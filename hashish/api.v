@@ -18,6 +18,7 @@ import hashish.internal.roomfs
 import hashish.internal.roomgit
 import hashish.internal.roomimages
 import hashish.internal.roomplugins
+import hashish.internal.roomports
 import hashish.internal.roomregistry
 import hashish.internal.roomrelay
 import hashish.internal.roomreviews
@@ -36,6 +37,19 @@ pub fn compact(value json2.Any) string {
 
 pub fn pretty(value json2.Any) string {
 	return model.pretty(value)
+}
+
+// A private route table belongs to one authenticated owner and machine.
+pub type VroomPortScope = roomports.Scope
+pub type VroomPortGrant = roomports.Grant
+pub type VroomPortDirectory = roomports.Directory
+pub type VroomForward = roomports.Forward
+
+pub fn new_vroom_ports(scope VroomPortScope, ports []int, check fn (VroomPortScope, int) VroomPortGrant) !VroomPortDirectory {
+	result := roomports.create(roomports.Scope(scope), ports, fn [check] (s roomports.Scope, port int) roomports.Grant {
+		return roomports.Grant(check(VroomPortScope(s), port))
+	})!
+	return VroomPortDirectory(result)
 }
 
 // Resolve metadata for a host-approved source. This does not install packages.

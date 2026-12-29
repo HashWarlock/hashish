@@ -1,0 +1,736 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "rows": [
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "viewer",
+      "provided": true,
+      "label": "web",
+      "accepted": false,
+      "id": 0,
+      "rows": []
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "admin",
+      "provided": true,
+      "label": "web",
+      "accepted": false,
+      "id": 0,
+      "rows": []
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "agent",
+      "provided": true,
+      "label": "web",
+      "accepted": false,
+      "id": 0,
+      "rows": []
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "owner",
+      "provided": true,
+      "label": "web",
+      "accepted": true,
+      "id": 1,
+      "rows": [
+        {
+          "id": 1,
+          "name": "web",
+          "port": 5173
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": -1,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": false,
+      "id": 0,
+      "rows": [
+        {
+          "id": 1,
+          "name": "web",
+          "port": 5173
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 0,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": false,
+      "id": 0,
+      "rows": [
+        {
+          "id": 1,
+          "name": "web",
+          "port": 5173
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 65536,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": false,
+      "id": 0,
+      "rows": [
+        {
+          "id": 1,
+          "name": "web",
+          "port": 5173
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 65535,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": true,
+      "id": 2,
+      "rows": [
+        {
+          "id": 1,
+          "name": "web",
+          "port": 5173
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 1,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": true,
+      "id": 3,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "web",
+          "port": 5173
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 8080,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": true,
+      "id": 4,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "web",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": true,
+      "id": 1,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "web",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "owner",
+      "provided": true,
+      "label": "rename",
+      "accepted": true,
+      "id": 1,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "rename",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "owner",
+      "provided": true,
+      "label": "",
+      "accepted": true,
+      "id": 1,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "owner",
+      "provided": true,
+      "label": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "accepted": true,
+      "id": 1,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "owner",
+      "provided": true,
+      "label": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "accepted": false,
+      "id": 0,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "owner",
+      "provided": true,
+      "label": "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐",
+      "accepted": true,
+      "id": 1,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "owner",
+      "provided": true,
+      "label": "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐",
+      "accepted": false,
+      "id": 0,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "owner",
+      "provided": true,
+      "label": "a\nb",
+      "accepted": false,
+      "id": 0,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "owner",
+      "provided": true,
+      "label": "",
+      "accepted": false,
+      "id": 0,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "owner",
+      "provided": true,
+      "label": "a\u0000b",
+      "accepted": false,
+      "id": 0,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "close",
+      "port": 5173,
+      "role": "viewer",
+      "provided": false,
+      "label": "",
+      "accepted": false,
+      "id": 0,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "close",
+      "port": 5173,
+      "role": "admin",
+      "provided": false,
+      "label": "",
+      "accepted": false,
+      "id": 0,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "close",
+      "port": 5173,
+      "role": "agent",
+      "provided": false,
+      "label": "",
+      "accepted": false,
+      "id": 0,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 1,
+          "name": "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "close",
+      "port": 5173,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": true,
+      "id": 1,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "close",
+      "port": 5173,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": false,
+      "id": 0,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "open",
+      "port": 5173,
+      "role": "owner",
+      "provided": true,
+      "label": "web",
+      "accepted": true,
+      "id": 5,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 5,
+          "name": "web",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        },
+        {
+          "id": 2,
+          "name": "",
+          "port": 65535
+        }
+      ]
+    },
+    {
+      "action": "close",
+      "port": 65535,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": true,
+      "id": 2,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 5,
+          "name": "web",
+          "port": 5173
+        },
+        {
+          "id": 4,
+          "name": "",
+          "port": 8080
+        }
+      ]
+    },
+    {
+      "action": "close",
+      "port": 8080,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": true,
+      "id": 4,
+      "rows": [
+        {
+          "id": 3,
+          "name": "",
+          "port": 1
+        },
+        {
+          "id": 5,
+          "name": "web",
+          "port": 5173
+        }
+      ]
+    },
+    {
+      "action": "close",
+      "port": 1,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": true,
+      "id": 3,
+      "rows": [
+        {
+          "id": 5,
+          "name": "web",
+          "port": 5173
+        }
+      ]
+    },
+    {
+      "action": "close",
+      "port": 5173,
+      "role": "owner",
+      "provided": false,
+      "label": "",
+      "accepted": true,
+      "id": 5,
+      "rows": []
+    }
+  ]
+}

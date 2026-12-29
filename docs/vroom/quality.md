@@ -2,6 +2,14 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Private port previews
+
+The [comparison](../../scripts/vroom-private-ports-conformance.mjs) uses the pinned owner rule, schema bounds and test carrier for 30 steps across five routes. It normalizes carrier-specific addresses and preserves route identity across edits. [Native tests](../../hashish/internal/roomports/forwards_test.v) check real loopback I/O, closed and stale links, revocation during reads, invalid headers and shutdown. The public API has a [separate embedding test](../../hashish/ports_test.v).
+
+V and Z3 proved 22 obligations for four [production decisions](../../hashish/internal/contracts/private_ports.v) and seven for six [sequence models](../../test/verification/port_steps.v). They cover owner admission, replacement, response limits and delivery after permission changes. The host supplies authenticated identities and a current grant. Socket, mutex and parser behavior require runtime tests.
+
+On Linux x86-64, one open, list, in-memory read and close took 6.72 µs at p50, 14.08 µs at p95 and 99.03 µs at maximum. The [30 samples](port-measurements.json) follow three warmups under build load and exclude the live network path. Run `HASHISH_PORT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomports/forwards_test.v`.
+
 ## Remote source selection
 
 The [pinned runner](../../scripts/vroom-remote-sources-conformance.mjs) checks 51 requests including 28 accepted candidates. [Native tests](../../hashish/internal/roomplugins/remote_sources_test.v) replay the metadata and check the selected pin in the installed planner. [Nine loopback cases](../../test/integration/remote-sources.mjs) run real Git and npm clients against temporary fixtures. The tests include missing permissions before dispatch, two inaccessible sources, a branch and a peeled tag.

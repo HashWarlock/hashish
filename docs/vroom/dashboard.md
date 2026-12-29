@@ -163,6 +163,16 @@ Each pane is a single keyboard target. Page Up and Page Down move through the re
 
 Tab to a divider and use arrow keys for a 5-point step, Shift + arrow for 10, Home or End for the limits, and Enter to center it. Double-clicking the divider also centers it. Large pane trees scroll within the workspace. Minimum window sizes can limit movement on small screens.
 
+## Private port previews
+
+A signed-in host can mount a private text preview with [`hashish.new_vroom_ports`](../../hashish/api.v). Supply one owner, product, room and machine, a fixed list of at most 64 loopback ports, and a callback that checks active membership and approval for that exact service. Advance the grant generation on any change of ownership or service. Keep the port list under the control of the host.
+
+- Call `open(owner, port, name)` and show the returned relative route to the owner. Opening the port again with the same active grant updates the label. Pass `none` to retain its name.
+- Mount `handle(actor, method, path)` behind authentication and the host's origin checks. Obtain the actor from the authenticated session. Never take a principal from the query or the request body. Only the signed-in owner can read the route.
+- Use `list(owner)` for the current list. `close(owner, id)` removes the route. Call `shutdown()` on sign-out. A response in progress must pass the same route and approval checks again before release.
+
+The reader sends a fixed HTTP `GET /` to 127.0.0.1. It accepts UTF-8 replies with status 200, an explicit length and at most 256 KiB. The size limit for headers is 8 KiB. It discards upstream headers and serves inert text under a sandbox policy. All rejections return the same 404. The [host example](../../hashish/ports_test.v) and [live test](../../hashish/internal/roomports/forwards_test.v) cover this SDK path. Public sharing, interactive web apps, agent tools and a dashboard settings panel remain separate work.
+
 ## Rex and mobile
 
 [Rex](https://www.superlogical.com/rex/docs/what-is-rex) keeps terminal sessions on its server. Its [iOS pane actions](https://www.superlogical.com/rex/docs/reference/ios-actions) and [keyboard shortcuts](https://www.superlogical.com/rex/docs/customize/keyboard-shortcuts) informed the split, resize, zoom and balance controls. Vroom renders a browser dashboard. Rex on iPhone or iPad can operate the **CLI** in a terminal on a trusted host.
