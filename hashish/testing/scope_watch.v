@@ -48,7 +48,7 @@ pub fn (t TestThings) watch_scope(header string, at string, ctx context.Context)
 	}
 	v := d.load(false)!
 	mut reader := &ScopeReader{ actor: actor, at: at }
-	reader.refresh(v, v.before.revision)!
+	reader.refresh(v, v.access_revision)!
 	if !host.signed_action(actor, 'scopeAccess') || thing_cancelled(ctx) {
 		return error(unavailable)
 	}
@@ -78,8 +78,8 @@ pub fn (w ScopeWatch) poll(ctx context.Context) !ScopeUpdate {
 	mut index := d.docks
 	mut reader := index.scopes[w.id] or { return error(unavailable) }
 	v := d.load(false)!
-	if contracts.watch_refresh(reader.revision != v.before.revision, false, false, reader.timed && reader.now != v.now) {
-		reader.refresh(v, v.before.revision) or {
+	if contracts.watch_refresh(reader.revision != v.access_revision, false, false, reader.timed && reader.now != v.now) {
+		reader.refresh(v, v.access_revision) or {
 			index.scopes.delete(w.id)
 			return error(unavailable)
 		}
@@ -129,7 +129,7 @@ fn (d &PeopleDirectory) advance_scopes(v &PeopleView, change GroupChanges) {
 		party := reader.parties.any(it in change.parties)
 		tree := change.tree || reader.path.any(it in change.lines)
 		affected := change.members || reader.path.any(it in change.places)
-		if contracts.watch_refresh(reader.revision != v.before.revision, party && affected, tree, reader.timed && reader.now != v.now) {
+		if contracts.watch_refresh(reader.revision != v.access_revision, party && affected, tree, reader.timed && reader.now != v.now) {
 			reader.refresh(v, v.before.revision + 1) or { index.scopes.delete(id) }
 		} else {
 			reader.revision = v.before.revision + 1

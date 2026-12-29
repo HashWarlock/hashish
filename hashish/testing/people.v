@@ -10,6 +10,7 @@ import sync
 pub struct PeopleConfig {
 pub:
 	user       string
+	publishers map[string]string // Trusted test fixture, kind to plugin ID.
 	pi         string = 'pi'
 	workspaces []string
 	parents    map[string]string
@@ -28,6 +29,9 @@ pub fn people_plugin(config PeopleConfig) !Plugin {
 		|| (config.user != '' && !directory_name(config.user)) {
 		return error(unavailable)
 	}
+	for kind, owner in config.publishers {
+		if kind !in summary_kinds || !label(owner) { return error(unavailable) }
+	}
 	mut seen := {
 		config.pi: true
 	}
@@ -45,7 +49,7 @@ pub fn people_plugin(config PeopleConfig) !Plugin {
 	}
 	return Plugin{
 		name:   'pi.things'
-		people: PeopleConfig{ ...config, workspaces: config.workspaces.clone(), parents: config.parents.clone() }
+		people: PeopleConfig{ ...config, publishers: config.publishers.clone(), workspaces: config.workspaces.clone(), parents: config.parents.clone() }
 	}
 }
 
@@ -120,14 +124,15 @@ pub fn (t TestThings) set_owner(header string, person string, owner bool, ctx co
 
 @[heap]
 struct PeopleDirectory {
-	host     &Instance
-	config   PeopleConfig
-	gate     &sync.Mutex     = sync.new_mutex()
-	registry &RosterRegistry = &RosterRegistry{}
-	settings &RowSettings    = &RowSettings{}
-	timer    &GrantTimer     = &GrantTimer{}
-	docks    &DockIndex      = &DockIndex{}
-	watches  &GroupIndex     = &GroupIndex{}
+	host       &Instance
+	config     PeopleConfig
+	gate       &sync.Mutex     = sync.new_mutex()
+	registry   &RosterRegistry = &RosterRegistry{}
+	settings   &RowSettings    = &RowSettings{}
+	activities &ActivityIndex  = &ActivityIndex{}
+	timer      &GrantTimer     = &GrantTimer{}
+	docks      &DockIndex      = &DockIndex{}
+	watches    &GroupIndex     = &GroupIndex{}
 }
 
 fn people_service(s &Instance, config PeopleConfig) !ThingService {
@@ -146,6 +151,7 @@ fn people_service(s &Instance, config PeopleConfig) !ThingService {
 			d.gate.lock()
 			mut registry := d.registry
 			registry.closed = true
+			d.close_activities()
 			mut watches := d.watches
 			watches.signals = map[int]&GroupSignal{}
 			mut docks := d.docks
@@ -276,6 +282,10 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	}
 	if request.method == 'pi' {
 		mut settings := d.settings
+		if settings.head == 0 && view.before.revision > 0 {
+			settings.head = view.before.revision
+			settings.access_revision = settings.head
+		}
 		settings.cache = view.docs.clone()
 		d.expire_due(ctx, true)!
 	}

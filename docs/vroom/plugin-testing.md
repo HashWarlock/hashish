@@ -728,11 +728,52 @@ assert store.mark_value(header, store.pi, store.pi, 'test.seen', ctx)! == '42'
 
 ## Test versioned row facts
 
-The directory accepts `test.noted` and `test.board` items and a leaf `test.chat` workspace with empty input. A `RowSummary` declares a kind, a positive version and a map of field names to `string`, `nonempty`, `boolean`, `integer` or `number`. Append `?` to a type for an optional field. A shape change requires a higher version and a migration function taking the stored JSON and its version. Return strict JSON in the new shape. Keep migrations pure.
+The directory accepts `test.noted` and `test.board` items and a leaf `test.chat` workspace with empty input. A `RowSummary` declares a kind, a positive version and a map of field names to `string`, `nonempty`, `boolean`, `integer`, `number` or `json`. A `json` field admits any strict JSON value. Append `?` to a type for an optional field. A shape change requires a higher version and a migration function taking the stored JSON and its version. Return strict JSON in the new shape. Keep migrations pure.
 
 To test a reload, call `store.stage_facts(args, ctx)!`, replace or remove the declaration with `register_summary` or `drop_summary`, then call `commit(ctx)!` on the pending write. A changed registration invalidates a pending summary. A failed migration hides that row's summary and increments the count from `summary_failures()!`. Read the original stored version with `stored_facts(id, ctx)!`.
 
 After restart the store recovers the rows and fingerprints. Register the plugin declarations again and sign in with a fresh test token. The [V tests](../../hashish/testing/row_settings_test.v) and [comparison results](quality.md#workspace-defaults-marks-and-facts) document the supported cases and limits.
+
+## Test workspace activity and recovery
+
+Use a person’s test header to request `workspace_info(header, at, ctx)!`. An empty ID means the root, whose parent is null. Someone who can reach a child through an ancestor sees its navigation fields. Only a person present in the workspace gets its privacy and visibility settings or can subscribe to its activity. The initial poll returns the activity and reports the current workspace details as changed.
+
+~~~v
+watch := store.watch_activity(header, chat, ctx)!
+defer { watch.close() }
+initial := watch.poll(ctx)!
+assert initial.changed
+store.call('setFacts', '{"kind":"test.chat","row":"' + chat + '","attention":"working"}', ctx)!
+assert watch.changed()
+update := watch.poll(ctx)!
+assert update.changed && !update.info_changed
+~~~
+
+A signal carries no data and consumes one pending notification. Several commits can share a notification. Poll for the latest authorized state. A role change during a migration invalidates the read. A subsequent poll after losing access detaches the subscription. The host allows 256 activity watchers. `fact_delivery()!` exposes test counters for permission passes and activity visits. A fact-only publication visits just the listeners for its rows.
+
+Use `open_summary_view(header, parent, kind, field, descending, ctx)!` and call `rows(ctx)!` to read direct children sorted by one numeric summary field. IDs break ties. Missing values sort last in either direction. A missing declaration or sort field yields an empty view until restored. World selections of items require a current owner. Workspace rows also require visibility to the signed-in reader. General filter expressions, multiple keys and browser delivery remain separate work.
+
+For a plugin with its own durable source, configure `PeopleConfig.publishers` with the kind and the trusted fixture plugin ID. This API is for the local test author. It does not authenticate arbitrary plugin code. The example assumes `'test.chat': 'test.notes'` and a live chat workspace.
+
+~~~v
+spec := testing.RowSummary{
+    kind: 'test.chat'
+    version: 1
+    fields: {'turns': 'integer'}
+}
+publisher := store.start_publisher('test.notes', spec, ctx)!
+publisher.record(chat, '{"turns":8}', ctx)!
+assert publisher.reconcile(ctx)! == 1
+assert publisher.reconcile(ctx)! == 0
+~~~
+
+To exercise crash recovery, interrupt the host between `record` and `reconcile`. Reopen the host, get the new store and call `start_publisher` again. It checks the stored version and field definitions before committing the declaration and any repairs together. It preserves separate attention and timestamp fields. A rebind retires the previous handle. The source holds up to 256 distinct row IDs per plugin and kind, including retired IDs. Repair skips missing rows. Source upgrades need compatible stored versions. See the [restart replay](../../hashish/testing/row_settings_test.v) and [failed upgrade test](../../hashish/testing/fact_views_test.v).
+
+Other test setup operations include the following.
+
+- `archived_of(ids, ctx)!` reads live and archived workspace keys once per ID. It omits unknown and removed workspaces. This trusted lookup grants no access.
+- `seed_item(name, args, hook, ctx)!` runs a trusted creation hook outside the directory lock. At most 32 hooks can run at once. A busy key or a changed input fails. An identical retry returns the committed ID. Keep external effects idempotent because a crash before the commit can repeat the hook.
+- `testing.summary_object(properties)!` checks foreign property descriptors before accepting a JSON object. Getters are refused without invocation. The V code never needs to run a JavaScript getter.
 
 ## Test temporary session access
 

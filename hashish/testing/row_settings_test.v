@@ -31,15 +31,27 @@ struct SettingStep {
 
 struct SettingReplay {
 mut:
-	facts  ?PendingFacts
-	homes  map[string]HeldHome
-	staged map[int]PendingMark
-	marks  map[int]MarkDefinition
+	facts    ?PendingFacts
+	seed     ?BusySeed
+	views    map[string]SummaryView
+	activity map[string]ActivityWatch
+	scopes   []ScopeWatch
+	groups   []GroupWatch
+	passes   i64
+	homes    map[string]HeldHome
+	staged   map[int]PendingMark
+	marks    map[int]MarkDefinition
 }
 
 fn settings_host(start i64) !Host {
 	return test_server(Options{
-		plugins: [people_plugin(PeopleConfig{ user: 'ann', now: fn [start] () i64 { return start } })!]
+		plugins: [people_plugin(PeopleConfig{
+			user:       'ann'
+			publishers: {
+				'test.chat': 'test.notes'
+			}
+			now:        fn [start] () i64 { return start }
+		})!]
 	})!
 }
 
@@ -116,12 +128,14 @@ fn (mut replay SettingReplay) step(host Host, t TestThings, method string, raw s
 		}
 		'offerDefaultApp' { t.offer_default_app(str_field(args, 'app'), ctx)! }
 		'reload' { host.reload_people(ctx)! }
-		'info' {
-			return encode({
-				'present':   json2.Any(t.scope_access(header, at, ctx)!.present)
-				'opensWith': thing_json(t.opening(header, at, ctx)!)!
-			})
+		'info' { return t.workspace_info(header, at, ctx)! }
+		'archivedOf' {
+			snapshot := t.fact_delivery()!
+			result := t.archived_of(field(args, 'workspaces').as_array().map(it.str()), ctx)!
+			assert t.fact_delivery()! == snapshot
+			return json2.encode(result)
 		}
+		'cutWorkspace' { t.cut_workspace(at, ctx)! }
 		'setOpensWith' {
 			host.hold_workspace(header, at, ctx)!.set_opening(encode(field(args, 'opensWith')), ctx)!
 		}
@@ -151,15 +165,71 @@ fn (mut replay SettingReplay) step(host Host, t TestThings, method string, raw s
 			pending.commit(ctx)!
 		}
 		'storedMarks' { return '[' + t.stored_marks(ctx)!.join(',') + ']' }
-		'form' {
-			spec := RowSummary{ kind: str_field(args, 'kind'), version: field(args, 'version').int(), fields: json2.decode[map[string]string](encode(field(args, 'fields')))! }
-			if spec.version == 2 && spec.fields['title'] != 'nonempty' {
-				t.register_summary(RowSummary{ ...spec, migrate: selective_upgrade }, ctx)!
-			} else if spec.version == 2 {
-				t.register_summary(RowSummary{ ...spec, migrate: title_upgrade }, ctx)!
-			} else {
-				t.register_summary(spec, ctx)!
+		'form' { t.register_summary(trace_summary(args)!, ctx)! }
+		'strictFacts' {
+			mut props := []SummaryProperty{}
+			for item in field(args, 'properties').as_array() {
+				prop := item.as_map()
+				if field(prop, 'getter') == json2.Any(true) {
+					props << SummaryProperty{ name: str_field(prop, 'name'), get: never_read }
+				} else {
+					props << SummaryProperty{ name: str_field(prop, 'name'), value: str_field(prop, 'value') }
+				}
 			}
+			summary_object(props)!
+		}
+		'seedStart' { replay.seed = busy_seed(t, str_field(args, 'kind'))! }
+		'seedDone' {
+			busy := replay.seed or { return error('missing seed') }
+			replay.seed = none
+			busy.finish()!
+		}
+		'viewOpen' {
+			replay.views[str_field(args, 'name')] = t.open_summary_view(header, str_field(args, 'under'), str_field(args, 'kind'), str_field(args, 'field'), field(args, 'descending') == json2.Any(true), ctx)!
+		}
+		'viewRows' {
+			view := replay.views[str_field(args, 'name')] or { return error('missing view') }
+			mut ordered := []string{}
+			for line in view.rows(ctx)! { ordered << str_field(thing_args(line)!, 'row') }
+			return json2.encode(ordered)
+		}
+		'listen' {
+			site := str_field(args, 'at')
+			replay.activity[site] = t.watch_activity(header, site, ctx)!
+		}
+		'activity' {
+			held := replay.activity[str_field(args, 'at')] or { return error('missing activity') }
+			signal := held.changed()
+			update := held.poll(ctx)!
+			assert !update.changed || signal || update.info_changed
+			return encode({
+				'facts':       thing_json(update.facts)!
+				'changed':     update.changed
+				'infoChanged': update.info_changed
+			})
+		}
+		'observe' {
+			site := str_field(args, 'at')
+			if str_field(args, 'kind') == 'scope' {
+				watch := t.watch_scope(header, site, ctx)!
+				watch.poll(ctx)!
+				replay.scopes << watch
+			} else {
+				watch := t.watch_group(header, site, ctx)!
+				watch.poll(ctx)!
+				replay.groups << watch
+			}
+			replay.passes = t.fact_delivery()!.authority_passes
+		}
+		'quiet' {
+			assert replay.scopes.len == 2 && replay.groups.len == 1
+			for watch in replay.scopes {
+				assert watch.poll(ctx)!.walks == 0
+			}
+			for watch in replay.groups {
+				assert watch.poll(ctx)!.workspace_reads == 0
+			}
+			return (replay.passes == t.fact_delivery()!.authority_passes).str()
 		}
 		'drop' { t.drop_summary(str_field(args, 'kind'), ctx)! }
 		'stageFacts' { replay.facts = t.stage_facts(raw, ctx)! }
@@ -179,10 +249,16 @@ fn (mut replay SettingReplay) step(host Host, t TestThings, method string, raw s
 }
 
 fn replay_settings(trace SettingCase, start i64) ! {
-	host := settings_host(start)!
+	mut host := settings_host(start)!
 	defer { host.close() or {} }
 	ctx := context.background()
 	mut replay := SettingReplay{}
+	defer {
+		if busy := replay.seed { busy.finish() or {} }
+		for _, watch in replay.activity { watch.close() }
+		for watch in replay.scopes { watch.close() }
+		for watch in replay.groups { watch.close() }
+	}
 	mut ids := {
 		trace.minted[0]: host.things_store(ctx)!.owner(ctx)!.person
 	}
@@ -191,13 +267,36 @@ fn replay_settings(trace SettingCase, start i64) ! {
 		before := settings_revision(host)!
 		where := trace.title + ' #' + index.str() + ' ' + step.method
 		raw := bind_row_ids(step.args, ids)
+		if step.method == 'republish' {
+			args := thing_args(raw)!
+			spec := RowSummary{
+				kind:    'test.chat'
+				version: 1
+				fields:  {
+					'turns': 'integer'
+				}
+			}
+			source := t.start_publisher('test.notes', spec, ctx)!
+			id := str_field(args, 'row')
+			source.record(id, encode(field(args, 'summary')), ctx)!
+			assert settings_revision(host)! == before
+			host.crash()!
+			host = host.restart()!
+			reopened := host.things_store(ctx)!
+			assert settings_revision(host)! == before
+			repaired := reopened.start_publisher('test.notes', spec, ctx)!
+			assert repaired.reconcile(ctx)! == 0
+			assert settings_revision(host)! == before + 1
+			assert step.answer == 'null' && !step.refused && ids.len == step.minted
+			continue
+		}
 		answer := replay.step(host, t, step.method, raw, ctx) or {
 			assert step.refused && err.msg() == unavailable, where + ' ' + err.msg()
 			assert settings_revision(host)! == before, where
 			continue
 		}
 		assert !step.refused, where
-		if step.method in ['makeWorkspace', 'make', 'createPerson'] {
+		if step.method in ['makeWorkspace', 'make', 'createPerson', 'makeGroup'] {
 			id := thing_json(answer)!.str()
 			assert directory_id(id) && id !in ids.values()
 			ids[trace.minted[ids.len]] = id
@@ -205,8 +304,9 @@ fn replay_settings(trace SettingCase, start i64) ! {
 		assert ids.len == step.minted, where
 		expected := bind_row_ids(step.answer, ids)
 		assert render(thing_json(answer)!, .canonical) == render(thing_json(expected)!, .canonical), where + ' ' + answer + ' expected ' + expected
-		if step.method in ['pi', 'machineOwner', 'holdHome', 'readHome', 'info', 'stage', 'stageFacts',
-			'storedMarks', 'storedFacts', 'factsOf', 'failures'] {
+		if step.method in ['pi', 'machineOwner', 'holdHome', 'readHome', 'info', 'archivedOf',
+			'stage', 'stageFacts', 'storedMarks', 'storedFacts', 'factsOf', 'viewRows', 'quiet',
+			'listen', 'activity', 'observe', 'viewOpen', 'seedStart', 'failures'] {
 			assert settings_revision(host)! == before, where
 		}
 	}
@@ -219,9 +319,9 @@ fn test_pinned_row_settings() ! {
 	)!
 	assert ref.revision == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
 	assert ref.cases.filter(it.suite == 'home').len == 8
-	assert ref.cases.filter(it.suite == 'opening').len == 2
+	assert ref.cases.filter(it.suite == 'opening').len == 6
 	assert ref.cases.filter(it.suite == 'marks').len == 13
-	assert ref.cases.filter(it.suite == 'facts').len == 13
+	assert ref.cases.filter(it.suite == 'facts').len == 21
 	mut count := 0
 	mut denied := 0
 	for trace in ref.cases {
@@ -229,8 +329,8 @@ fn test_pinned_row_settings() ! {
 		count += trace.steps.len
 		denied += trace.steps.filter(it.refused).len
 	}
-	assert count == 452 && denied == 51
-	println('Row settings | 36 cases, ' + count.str() + ' steps, ' + denied.str() + ' refusals')
+	assert count == 590 && denied == 54
+	println('Row settings | 48 cases, ' + count.str() + ' steps, ' + denied.str() + ' refusals')
 }
 
 fn make_note(store TestThings, ctx context.Context) !string {
@@ -481,4 +581,102 @@ fn test_summary_formats_and_unrelated_writes() ! {
 	t.call('setFacts', raw, ctx)!
 	assert t.facts_of([id], ctx)![0].contains('Plan')
 	println('Rows | registration changes, duplicate JSON keys, migration isolation and cache refresh checked')
+}
+
+fn never_read() !string {
+	panic('Getter called across the JSON boundary')
+}
+
+fn trace_summary(args map[string]json2.Any) !RowSummary {
+	spec := RowSummary{ kind: str_field(args, 'kind'), version: field(args, 'version').int(), fields: json2.decode[map[string]string](encode(field(args, 'fields')))! }
+	if spec.version == 1 { return spec }
+	if spec.version == 3 {
+		return RowSummary{
+			...spec
+			migrate: fn (_ string, _ int) !string {
+				return '{"answeredAt":1}'
+			}
+		}
+	}
+	if 'count' in spec.fields {
+		return RowSummary{
+			...spec
+			migrate: fn (old string, _ int) !string {
+				return encode({
+					'count': field(thing_args(old)!, 'turns')
+				})
+			}
+		}
+	}
+	if spec.fields['title'] == 'nonempty' { return RowSummary{ ...spec, migrate: title_upgrade } }
+	if 'extra' in spec.fields {
+		return RowSummary{
+			...spec
+			migrate: fn (old string, _ int) !string {
+				if str_field(thing_args(old)!, 'title') == 'big' {
+					return summary_object([
+						SummaryProperty{ name: 'title', value: '"big"' },
+						SummaryProperty{ name: 'extra', value: '100000000000000000000n' },
+					])!
+				}
+				return old
+			}
+		}
+	}
+	if spec.fields['title'] == 'string' {
+		return RowSummary{
+			...spec
+			migrate: fn (_ string, _ int) !string {
+				return summary_object([SummaryProperty{ name: 'title', get: never_read }])!
+			}
+		}
+	}
+	return RowSummary{ ...spec, migrate: selective_upgrade }
+}
+
+struct BusySeed {
+	entered chan bool
+	release chan bool
+	done    chan string
+}
+
+fn (s BusySeed) run(t TestThings, kind string) {
+	input := '{"workspace":"pi","kind":"' + kind + '","name":"one","input":{},"by":{"kind":"plugin","plugin":"test.waiter"}}'
+	id := t.seed_item('waiting', input, fn [s] (_ context.Context) ! {
+		s.entered <- true
+		_ := <-s.release
+	}, context.background()) or {
+		s.done <- ''
+		return
+	}
+	s.done <- id
+}
+
+fn busy_seed(t TestThings, kind string) !BusySeed {
+	busy := BusySeed{chan bool{cap: 1}, chan bool{cap: 1}, chan string{cap: 1}}
+	spawn busy.run(t, kind)
+	select {
+		_ := <-busy.entered {
+		}
+		_ := <-busy.done {
+			return error('seed failed to enter')
+		}
+		5 * time.second {
+			busy.release <- true
+			return error('seed hook timed out')
+		}
+	}
+	return busy
+}
+
+fn (s BusySeed) finish() ! {
+	s.release <- true
+	select {
+		id := <-s.done {
+			if !directory_id(id) { return error('seed failed') }
+		}
+		5 * time.second {
+			return error('seed finish timed out')
+		}
+	}
 }

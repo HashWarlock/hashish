@@ -66,7 +66,7 @@ pub fn (t TestThings) watch_group(header string, group string, ctx context.Conte
 		actor:    actor
 		group:    group
 		look:     look
-		revision: v.before.revision
+		revision: v.access_revision
 		now:      v.now
 		reads:    look.steps.len
 	}
@@ -102,7 +102,7 @@ pub fn (w GroupWatch) poll(ctx context.Context) !GroupNotice {
 	mut index := d.watches
 	mut signal := index.signals[w.id] or { return error(unavailable) }
 	v := d.load(false)!
-	if !host.signed_action(signal.actor, 'groupAccess') || !signal.refresh(v, v.before.revision, false, false) {
+	if !host.signed_action(signal.actor, 'groupAccess') || !signal.refresh(v, v.access_revision, false, false) {
 		index.signals.delete(w.id)
 		return error(unavailable)
 	}
@@ -114,7 +114,7 @@ pub fn (w GroupWatch) poll(ctx context.Context) !GroupNotice {
 }
 
 fn (mut signal GroupSignal) refresh(v &PeopleView, revision int, party bool, line bool) bool {
-	missed := signal.revision != v.before.revision
+	missed := signal.revision != v.access_revision
 	if contracts.watch_refresh(missed, party, line, signal.look.timed && signal.now != v.now) {
 		look := v.inspect_group(signal.actor, signal.group) or { return false }
 		action := contracts.watch_event(true, true, look.access != signal.look.access, signal.changes.len)
@@ -167,6 +167,8 @@ fn (mut change GroupChanges) include(key string, doc json2.Any) {
 fn (d &PeopleDirectory) advance_groups(v &PeopleView, put map[string]json2.Any, removed []string) {
 	mut index := d.watches
 	if index.signals.len == 0 && d.docks.holders.len == 0 && d.docks.scopes.len == 0 { return }
+	mut settings := d.settings
+	settings.dispatches++
 	mut changes := GroupChanges{}
 	for key, doc in put {
 		changes.include(key, doc)

@@ -24,7 +24,7 @@ fn (s RowSummary) fingerprint() !string {
 	}
 	for name, scalar in s.fields {
 		if !thing_text(name) || scalar.all_before_last('?') !in ['boolean', 'integer', 'string',
-			'number', 'nonempty'] {
+			'number', 'nonempty', 'json'] {
 			return error(unavailable)
 		}
 	}
@@ -48,13 +48,21 @@ pub fn (t TestThings) register_summary(spec RowSummary, ctx context.Context) ! {
 	mut host := d.host
 	host.enter()!
 	defer { host.work.done() }
-	fingerprint := spec.fingerprint()!
 	d.gate.lock()
 	defer { d.gate.unlock() }
 	if d.registry.closed || !host.tree.intact() || thing_cancelled(ctx) {
 		return error(unavailable)
 	}
 	mut v := d.load(false)!
+	if v.stage_form(spec)! {
+		v.validate()!
+		d.publish(v, ctx)!
+	}
+	d.activate_form(spec)
+}
+
+fn (mut v PeopleView) stage_form(spec RowSummary) !bool {
+	fingerprint := spec.fingerprint()!
 	key := 'form/' + spec.kind
 	prior := if doc := v.docs[key] { doc.as_map() } else { map[string]json2.Any{} }
 	if !contracts.summary_registration(field(prior, 'version').int(), spec.version, str_field(prior, 'fingerprint') == fingerprint, spec.migrate != none) {
@@ -68,12 +76,17 @@ pub fn (t TestThings) register_summary(spec RowSummary, ctx context.Context) ! {
 			'version':     spec.version
 			'fingerprint': fingerprint
 		})
-		v.validate()!
-		d.publish(v, ctx)!
+		return true
 	}
+	return false
+}
+
+fn (d &PeopleDirectory) activate_form(spec RowSummary) u64 {
 	mut settings := d.settings
 	settings.summaries[spec.kind] = RowSummary{ ...spec, fields: spec.fields.clone() }
 	settings.reset_reports(spec.kind)
+	d.notify_form(spec.kind)
+	return settings.epochs[spec.kind]
 }
 
 fn (mut settings RowSettings) reset_reports(kind string) {
@@ -94,6 +107,7 @@ pub fn (t TestThings) drop_summary(kind string, ctx context.Context) ! {
 	mut settings := d.settings
 	settings.summaries.delete(kind)
 	settings.reset_reports(kind)
+	d.notify_form(kind)
 }
 
 fn (v &PeopleView) row_kind(id string) string {
@@ -117,6 +131,10 @@ fn (v &PeopleView) fact_row(id string) !map[string]json2.Any {
 }
 
 fn (d &PeopleDirectory) set_facts(mut v PeopleView, args map[string]json2.Any) !json2.Any {
+	return v.write_facts(args, d.settings.summaries)!
+}
+
+fn (mut v PeopleView) write_facts(args map[string]json2.Any, forms map[string]RowSummary) !json2.Any {
 	id := str_field(args, 'row')
 	kind := str_field(args, 'kind')
 	mut row := v.fact_row(id)!
@@ -130,7 +148,7 @@ fn (d &PeopleDirectory) set_facts(mut v PeopleView, args map[string]json2.Any) !
 	mut current := false
 	mut valid := false
 	if 'summary' in args {
-		declaration := d.settings.summaries[kind] or { return error(unavailable) }
+		declaration := forms[kind] or { return error(unavailable) }
 		form := v.row('form/' + kind)!
 		fingerprint := declaration.fingerprint()!
 		current = field(form, 'version').int() == declaration.version && str_field(form, 'fingerprint') == fingerprint

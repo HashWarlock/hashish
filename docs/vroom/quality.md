@@ -4,16 +4,25 @@ For transcript search, see the [pinned comparisons and benchmark](search.md#refe
 
 ## Workspace defaults, marks and facts
 
-The [V test server](plugin-testing.md#test-workspace-defaults-and-personal-marks) now handles all 32 selected §TestThings§ methods. The [new comparison](../../scripts/vroom-row-settings-conformance.mjs) covers four writes. The [V replay](../../hashish/testing/row_settings_test.v) matched 452 steps from 36 original Pi callbacks. All 51 expected refusals left the Chord revision unchanged.
+The [V test server](plugin-testing.md#test-workspace-defaults-and-personal-marks) dispatches all 32 selected `TestThings` methods. The [reference runner](../../scripts/vroom-row-settings-conformance.mjs) executes original Pi callbacks. The [V replay](../../hashish/testing/row_settings_test.v) matched 590 steps from 48 callbacks, including 54 expected refusals. Each refusal left the directory revision unchanged. This run adds the last eight row fact cases and four workspace cases.
 
 | Pi suite | Cases | Steps | Expected refusals |
 |---|---:|---:|---:|
 | Default application, full file | 8 | 81 | 15 |
-| Workspace opening target | 2 | 23 | 4 |
+| Workspace opening, defaults, archives and activity | 6 of 59 | 60 | 4 |
 | Personal marks, full file | 13 | 165 | 23 |
-| Row facts and summary changes | 13 | 183 | 9 |
+| Row facts and summary changes, full file | 21 | 284 | 12 |
 
-The adapter runs Pi's admission, storage, mark, summary and fact functions against local table and registry fixtures. It supplies flat schema validation, test roles and synchronous reads. The V host uses authenticated people and Chord commits. The tests compare values and refusal outcomes. Browser delivery, every error detail, arbitrary schemas, view invalidation and full plugin startup remain outside this comparison.
+The [Pi adapter](../../scripts/vroom-fact-view-adapter.mjs) uses pinned Chord JSON checks, Pi workspace projections, keyed archive reads, line observers, selection resolution and ordering. It supplies test roles, transactions, flat schemas and synchronous scheduling. The trace represents a getter and an oversized integer as rejected property descriptors. The V host checks these without invoking a getter. The adapter runs the pinned area and session creation hooks. The two sides compare visible results. For example, after a cut, Pi can retain lines pending a sweep. V erases the branch at the cut. Both omit descendants from archive results.
+
+The V host supports one numeric sort key, direct children and declarations with scalar or strict JSON fields. Arbitrary schemas and filters, browser delivery, full plugin startup, error text and the other 53 workspace callbacks are outside this comparison.
+
+| Workspace cases outside this replay | Count |
+|---|---:|
+| Admission, role requirements and sharing | 20 |
+| Child lists and access through ancestors | 16 |
+| Archive, movement, renaming, hiding and removal | 14 |
+| Catalog changes and creation options | 3 |
 
 The Linux x64 tests also confirmed the following behavior.
 
@@ -21,21 +30,27 @@ The Linux x64 tests also confirmed the following behavior.
 - Eight simultaneous rising mark commits retained the highest value. A second person saw their own fallback. Losing a role blocked their pending write.
 - After a crash, a new sign-in recovered the default app and workspace target. Rebinding the same declarations exposed persisted values without advancing the stored revision. Old handles and pending writes failed.
 - A changed summary registration blocked an outdated write. A registration for another kind left the pending write valid. Failed migrations affected only the relevant rows and left the stored versions intact.
+- A plugin committed its own data before a crash interrupted summary publication. Startup republished the missing value in one Chord revision. Repeating the repair made no change. A rejected upgrade left the previous registration usable.
+- The [native activity tests](../../hashish/testing/fact_views_test.v) revoked a reader’s role inside a migration. The held read returned no value. A previous owner with a new Viewer grant could no longer use a held item selection. Numeric selections kept missing values last in both directions.
+- Creation hooks ran outside the directory lock. A hook could register a declaration. A duplicate request during the hook failed. A matching retry after restart returned the original item ID.
 
-The [decision contracts](../../hashish/internal/contracts/row_settings.v) and [composed checks](../../test/verification/row_setting_steps.v) passed 82 proof conditions across 18 functions. The sequence run passed 12,796 conditions across 1,692 functions. Both runs had zero counterexamples, unknowns, skips or cached results. The counts overlap. The focused checks cover identifier transitions, owner and editor checks, rising mark races, registration changes and summary selection. Native tests exercise the store and callbacks. Windows x64, Linux ARM64 and macOS on Intel and Apple silicon passed V type checking. Native execution here used Linux x64.
+The [fact delivery contracts](../../hashish/internal/contracts/fact_views.v) and [composed checks](../../test/verification/fact_view_steps.v) passed 68 proof conditions across 17 functions. The checks cover the permission cursor, signed delivery, sorting, duplicate seeds and repair decisions. The [original settings decisions](../../hashish/internal/contracts/row_settings.v) remain in the sequence run. The larger run passed 12,864 conditions across 1,709 functions. The counts overlap. Both runs had zero counterexamples, unknowns, skips or cached results. The proofs cover decisions. Native tests exercise callbacks, storage and concurrency. Both suites passed V type checking on Windows x64, Linux ARM64, macOS x64 and macOS ARM64 targets. Native execution here used Linux x64.
 
 ### Workspace fact timings
 
-The [samples](row-setting-measurements.json) use a shared Linux host. Each operation ran five warm-ups and 30 measured iterations. The commit measurement excludes row creation. Each batch read returns the same 30 summaries in order from the latest published snapshot. Times are elapsed milliseconds at the nearest rank.
+The [samples](row-setting-measurements.json) use a shared Linux host with concurrent builds and proofs. Each operation ran five warm-ups and 30 measured iterations. Times are elapsed milliseconds at the nearest rank. The commit measurement excludes row creation. Each batch read returns the same 30 summaries in order. The two listener measurements use a separate store with one target and 64 unrelated subscribers. The store visited one listener per write across all 35 writes, with no passes over permission observers. Each signed poll still checked access before and after resolving the facts. The two write workloads have different data sets and cannot establish the cost of adding listeners.
 
 | Operation | p50 | p95 | Maximum |
 |---|---:|---:|---:|
-| Commit a single summary | 4.599 | 18.731 | 26.188 |
-| Read 30 cached facts | 0.749 | 3.901 | 6.947 |
+| Commit a single summary | 5.030 | 19.653 | 27.022 |
+| Read 30 cached facts | 0.907 | 1.700 | 2.166 |
+| Publish with 65 activity listeners | 2.745 | 4.844 | 10.794 |
+| Read the changed activity as a signed-in owner | 0.156 | 1.484 | 1.630 |
 
 ~~~sh
 node --disable-warning=ExperimentalWarning scripts/vroom-row-settings-conformance.mjs "$PI" --check
 HASHISH_ROW_BENCH=1 v -cc gcc -cflags -pipe hashish/testing/row_settings_test.v
+v -cc gcc -cflags -pipe hashish/testing/fact_views_test.v
 bash scripts/verify.sh --sequences
 ~~~
 

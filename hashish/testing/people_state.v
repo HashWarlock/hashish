@@ -15,9 +15,10 @@ const directory_rungs = ['viewer', 'participant', 'editor', 'admin']
 // Rows never change in place. A failed operation discards the whole
 // proposed revision, including changes a provider made to several groups.
 struct PeopleView {
-	config PeopleConfig
-	before chord.Snapshot
-	now    i64
+	config          PeopleConfig
+	before          chord.Snapshot
+	access_revision int
+	now             i64
 mut:
 	sources      map[string]RosterRegistration
 	retired      []string
@@ -110,7 +111,7 @@ fn (mut v PeopleView) bootstrap() ! {
 
 fn (d &PeopleDirectory) load(opening bool) !PeopleView {
 	snapshot := chord.read(d.host.tree.dirs.state, record_scope, directory_object)!
-	mut view := PeopleView{ config: d.config, before: snapshot, now: d.config.clock()!, docs: snapshot.docs.clone(), sources: d.registry.entries.clone() }
+	mut view := PeopleView{ config: d.config, before: snapshot, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), sources: d.registry.entries.clone() }
 	if snapshot.revision == 0 {
 		if !opening || snapshot.docs.len != 0 { return error(unavailable) }
 		view.bootstrap()!
@@ -231,6 +232,8 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_detached(key, row)!
 		} else if key == 'home' || key.all_before('/') in ['opening', 'mark', 'form', 'facts'] {
 			v.validate_row_setting(key, row)!
+		} else if key.starts_with('seed/') {
+			v.validate_seed(key, row)!
 		} else if key.starts_with('elevation/') {
 			v.validate_elevation(key, row)!
 		} else if key.starts_with('switch/') || key.starts_with('hidden/') {
@@ -333,6 +336,9 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 			}
 		})!
 	mut settings := d.settings
+	quiet := contracts.fact_quiet(settings.head, revision, edits, remove.len == 0 && put.keys().all(it.starts_with('facts/')))
+	settings.head = revision + 1
+	if !quiet { settings.access_revision = settings.head }
 	settings.serial++
 	for key in put.keys() {
 		if key.starts_with('facts/') { settings.migrated.delete(key.all_after('/')) }
@@ -345,6 +351,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 		}
 	}
 	settings.cache = view.docs.clone()
-	d.advance_groups(view, put, remove)
+	d.notify_activities(put, remove, quiet)
+	if !quiet { d.advance_groups(view, put, remove) }
 	d.schedule_grants(next_end)
 }

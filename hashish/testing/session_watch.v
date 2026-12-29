@@ -48,7 +48,7 @@ pub fn (t TestThings) watch_session(header string, session string, ctx context.C
 	}
 	v := d.load(false)!
 	mut reader := &DockReader{ actor: actor, session: session }
-	reader.refresh(v, v.before.revision)!
+	reader.refresh(v, v.access_revision)!
 	if !host.signed_action(actor, 'sessionGrants') || thing_cancelled(ctx) {
 		return error(unavailable)
 	}
@@ -89,7 +89,7 @@ pub fn (w SessionWatch) poll(ctx context.Context) ![]SessionGrant {
 	v := d.load(false)!
 	if reader.needed(v, false, false) {
 		index.reads++
-		reader.refresh(v, v.before.revision) or {
+		reader.refresh(v, v.access_revision) or {
 			index.holders.delete(w.id)
 			return error(unavailable)
 		}
@@ -104,7 +104,7 @@ pub fn (w SessionWatch) poll(ctx context.Context) ![]SessionGrant {
 
 fn (r &DockReader) needed(v &PeopleView, party bool, tree bool) bool {
 	timer := v.now < r.now || (r.deadline != 0 && v.now >= r.deadline)
-	return contracts.watch_refresh(r.revision != v.before.revision, party, tree, timer)
+	return contracts.watch_refresh(r.revision != v.access_revision, party, tree, timer)
 }
 
 fn (mut r DockReader) refresh(v &PeopleView, revision int) ! {

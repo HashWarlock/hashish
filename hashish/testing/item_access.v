@@ -39,7 +39,7 @@ fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
 	if row.len != 6 || !directory_id(id) || key != 'thing/' + id || id in v.config.workspaces
 		|| id == v.config.pi || 'group/' + id in v.docs || 'person/' + id in v.docs || 'invite/' + id in v.docs
 		|| !v.known(str_field(row, 'workspace')) || !directory_name(str_field(row, 'name'))
-		|| str_field(row, 'kind') !in ['test.board', 'test.noted']
+		|| str_field(row, 'kind') !in ['test.board', 'test.noted', 'test.one-waiting']
 		|| (!maker.starts_with('plugin/') && !maker.starts_with('thing/') && !maker.starts_with('person/')) {
 		return error(unavailable)
 	}
@@ -73,7 +73,7 @@ fn (mut v PeopleView) make_item(args map[string]json2.Any) !json2.Any {
 
 fn (mut v PeopleView) erase_item(id string) ! {
 	for key in v.docs.keys() {
-		if key.starts_with('role/' + id + '/') || (key.starts_with('switch/') && key.ends_with('/' + id))
+		if (key.starts_with('seed/') && str_field(v.row(key)!, 'thing') == id) || key.starts_with('role/' + id + '/') || (key.starts_with('switch/') && key.ends_with('/' + id))
 			|| (key.starts_with('invite/')
 				&& str_field(v.row(key)!, 'target') == id) {
 			v.docs.delete(key)

@@ -448,7 +448,7 @@ The [reconnect test](../../hashish/testing/personal_test.v) changes a setting fr
 
 ## Track bundled behavior
 
-The [workspace settings replay](quality.md#workspace-defaults-marks-and-facts) exercises the core Things store behind home and workspace selection, personal marks and summary changes. It covers 36 pinned callbacks. The bundled plugin inventory tracks plugin-specific checks separately.
+The [workspace settings replay](quality.md#workspace-defaults-marks-and-facts) exercises the core Things store behind home and workspace selection, personal marks and summary changes. It covers 48 pinned callbacks, including all 21 row fact cases. A [separate V test](../../hashish/testing/fact_views_test.v) exercises the publisher, live views, access changes and creation hooks. The bundled plugin inventory tracks plugin-specific checks separately.
 
 The [session grant replay](quality.md#session-grants-and-recovery) covers both core Things elevation suites. It checks signed-in views, changes to group access, workspace moves and cleanup on restart. These callbacks exercise the test host. Production session pages, approval requests and the other bundled actions still require separate checks.
 

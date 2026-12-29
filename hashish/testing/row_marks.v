@@ -11,14 +11,18 @@ import rand
 @[heap]
 struct RowSettings {
 mut:
-	marks      map[string]MarkDefinition
-	summaries  map[string]RowSummary
-	failures   map[string]bool
-	cache      map[string]json2.Any
-	generation u64
-	serial     u64
-	migrated   map[string]json2.Any
-	epochs     map[string]u64
+	marks           map[string]MarkDefinition
+	summaries       map[string]RowSummary
+	failures        map[string]bool
+	cache           map[string]json2.Any
+	generation      u64
+	serial          u64
+	head            int
+	access_revision int
+	dispatches      i64
+	busy            map[string]bool
+	migrated        map[string]json2.Any
+	epochs          map[string]u64
 }
 
 pub struct MarkSpec {
@@ -38,6 +42,7 @@ pub struct MarkDefinition {
 }
 
 fn scalar_value(kind string, value json2.Any) bool {
+	if kind == 'json' { return true }
 	if kind == 'boolean' { return value is bool }
 	if kind == 'string' || kind == 'nonempty' {
 		return value is string && (kind == 'string' || value.len > 0)
