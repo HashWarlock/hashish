@@ -1,5 +1,6 @@
 // Compare local checkout naming and facet caching using pinned Chord and Roam.
 import {posix} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -133,6 +134,63 @@ for(const [action,index] of [['check',0],['edit',4],['edit',1],['edit',2],['edit
 }
 assert.equal(changes[5].changed.length,3);
 assert.deepEqual(changes.at(-1).changed,[]);
+// Use the worker's real before/after transformation. The identity of
+// the raw source must survive rewriting and an unrelated failed build.
+const workerSource=source('packages/chord/src/node/workers/base.ts');
+const generatorFiles=['schema/rules.ts','schema/label.ts','schema/declined.ts'];
+const raw=['export const where = import.meta.url;','export const label = "Review";','void __filename;'];
+const generatedReads=new Map();
+const readRecorded=load(block(source('packages/chord/src/node/plugins/base-inputs.ts'),
+  'export async function readRecorded(','/**\n * An esbuild plugin'),'readRecorded',{
+    contentHash,readFile:async path=>{
+      generatedReads.set(path,(generatedReads.get(path)??0)+1);
+      return contents.get(path);
+    }
+  });
+const moduleLocations=load(block(workerSource,'const MODULE_URL =','\n\n')+'\n'+
+  block(workerSource,'const LOCATIONS =','/**\n * The bundle as files:'),
+  'moduleLocations',{...posix,pathToFileURL,readRecorded});
+const memoGenerated=new BuildMemo({under:[checkout]});
+const generatedSources=[];
+const genPath=i=>checkout+'/'+generatorFiles[i];
+for(let i=0;i<raw.length;i++)contents.set(genPath(i),Buffer.from(raw[i]));
+async function generatedBuild(indices) {
+  const observed=new Map();
+  let transform;
+  moduleLocations(observed).setup({onLoad:(_opts,fn)=>{transform=fn;}});
+  for(const i of indices) {
+    const path=genPath(i);
+    assert.equal(await transform({path,namespace:'virtual'}),undefined);
+    const result=await transform({path,namespace:'file'});
+    assert.equal(result.loader,'ts');
+    assert.equal(generatedReads.get(path),1);
+    const hash=observed.get(path);
+    assert.equal(hash,contentHash(contents.get(path)));
+    const rewritten=contentHash(Buffer.from(result.contents))!==hash;
+    assert.equal(rewritten,i!==1);
+    generatedSources.push({file:generatorFiles[i],body:raw[i],hash,rewritten});
+  }
+  return {inputs:observed};
+}
+await memoGenerated.workerBase({entry:genPath(0),conditions:[]},()=>generatedBuild([0,1]),{});
+await assert.rejects(memoGenerated.workerBase({entry:genPath(2),conditions:[]},async()=>{
+  await generatedBuild([2]);throw new Error('declined');
+},{}),/declined/);
+const generatedChanges=[];
+for(const [action,i] of [['check',0],['edit',2],['edit',0],['edit',1],['delete',0],
+    ['restore',1],['restore',0],['delete',1],['restore',1]]) {
+  if(action==='delete')contents.delete(genPath(i));
+  else if(action!=='check')contents.set(genPath(i),Buffer.from(raw[i]+(action==='edit'?' ':'')));
+  const changed=memoGenerated.changedInputs().map(path=>posix.relative(checkout,path)).sort();
+  generatedChanges.push({action,file:generatorFiles[i],changed});
+}
+assert.deepEqual(generatedChanges.map(row=>row.changed.length),[0,0,1,2,2,1,0,1,0]);
+const generatedFile=new URL('../hashish/testing/testdata/pi-facet-generated.json',import.meta.url);
+const generatedText=JSON.stringify({revision,sources:generatedSources,changes:generatedChanges},null,2)+'\n';
+if(mode==='--write')writeFileSync(generatedFile,generatedText);
+else assert.equal(readFileSync(generatedFile,'utf8'),generatedText);
+console.log(generatedSources.length,'worker sources,',generatedChanges.length,'generated input checks');
+
 // Run the pinned onLoad hook on the files a two-hop consumer reads. The
 // input set here is specified independently of V's automatic resolution.
 const audited=['modules/messages/labels.v','modules/locale/names.bin',

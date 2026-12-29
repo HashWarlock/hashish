@@ -45,13 +45,35 @@ Review the relative names and each digest before granting access. `import module
 
 For files outside those namespaces, add `dependencies: [testing.FacetDependency{folder: 'billing', path: 'assets/labels'}]`. Manual declarations and discovered modules selecting the same bytes share a digest. The host can declare up to 64 namespaces and 64 explicit inputs. Each plugin may reach 64 distinct directories. Duplicate visits and cycles count once. The compiler decides whether the imports are valid V.
 
-A missing imported directory marks that plugin's rows `unresolved`. Its workers report `failed` without running a callback. Recheck and approve the new inputs after restoring the directory. Unsafe paths, overlapping namespaces, a bare namespace import, a missing explicit directory and links fail discovery. The loader never fetches packages or executes a generator. Run code generation separately and review the output before loading.
+A missing imported directory marks that plugin's rows `unresolved`. Its workers report `failed` without running a callback. Recheck and approve the new inputs after restoring the directory. Unsafe paths, overlapping namespaces, a bare namespace import, a missing explicit directory and links fail discovery. The loader never fetches packages. A trusted test host may [generate an entry](#generate-a-reviewed-entry) using an explicit V function.
 
 In a built-in copy, the host can explicitly select `copy/auth/contracts`. A provider that imports `copy.auth.contracts.session` then receives the session module. The auth plugin's manifest and private entry stay out of the provider's build. Call `loader.dirty_folders()!` for a fresh, sorted comparison with the opening snapshot. An edit to that contract marks `auth` and `providers`. Editing auth's private server marks only `auth`. This check also finds added and removed folders, requires no builds, and clears a mark after exact restoration. It runs on demand.
 
 Use `loader.plugin_facet(folder, kind)!` to resolve one entry. A cached entry is checked against a fresh inventory before return. Changes during a build prevent publication. Restoring the reviewed bytes makes a previous successful build eligible again. Concurrent requests share a build. A failed build leaves no cache entry. Use `loader.worker_scripts()!` to inspect enabled workers in discovery order. A build can fail independently. Invalid discovery rejects the root. Select only successful registrations when building a test server.
 
 To test an edit, review the new source and open a new loader with the updated approval and implementation. Call `loader.apply_workers(server, expected, folders)!` with the current server revision and the requested folders. Then call `h.reload_workers()!`. A renamed plugin, changed repository, missing build or altered tool contract blocks the batch. Active test workers keep the last approved snapshot until an edit is explicitly applied.
+
+### Generate a reviewed entry
+
+Use a host callback when a server, worker or web entry needs a build step. In the [preferences example](../../test/integration/browser_sessions/choices.v), a small `web.v` supplies the module declaration. A separate V file supplies the verified function bodies.
+
+```v
+options := testing.FacetOptions{
+	generators: [testing.FacetGenerator{
+		folder: 'preferences'
+		kind: 'web'
+		sources: ['decisions/preference_choice.v']
+		generate: choice_source
+	}]
+}
+inputs := testing.facet_inputs(root, 'preferences', .standalone, options)!
+```
+
+Pass the same options to `compiled_facets` after reviewing the input. The generator has signature `fn (entry string, files map[string]string) !string`. It receives the original entry and the declared files from a single snapshot. It must be deterministic, safe to run concurrently and free of side effects. The loader can call it during discovery, before an approval decision, on cache hits and at exit. Only the trusted host can register code. It runs in the test process with the host’s privileges.
+
+- Choose an existing folder and entry kind. The loader accepts up to 64 generators and up to 64 additional files per generator. Name each file relative to the private root, in a directory outside the plugin tree, SDK, Git metadata and installed packages. Duplicate entries, aliases, links, missing files and traversal fail discovery.
+- Return a nonempty V source file in UTF-8. It counts against the same 64 KiB file limit, 512 files and 4 MiB as physical inputs. The original stays on disk. The private compiler receives the generated entry and selected modules. Declaring a generator input alone never copies that input into the compiler tree.
+- Each approval binds the template, source names and bytes, output bytes and resolved imports. Review changes even when they generate the same code. The exit check names changed source files for successful builds. If those files are unchanged but the generator fails or returns different code, it reports the entry name. Restoring the original inputs permits reuse only after the normal grant checks.
 
 ### Check inputs at test exit
 
@@ -102,7 +124,7 @@ The compiler uses a private copy of the approved files, the pinned worker SDK, V
 
 ### Compile a web fixture
 
-Start with a reviewed `web.v` in the same checkout. Use a V `module main` with an empty `fn main() {}` and public functions for the reviewed operations. The [preference example](../../test/integration/browser_sessions/choices.v) prepares its file before discovery from the production V decision functions. The WebAssembly backend needs the function bodies without their postconditions. The native verifier checks those postconditions in the [original source](../../hashish/internal/contracts/preference_choice.v).
+Start with a reviewed `web.v` in the same checkout. Use a V `module main` with an empty `fn main() {}` and public functions for the reviewed operations. The [preference example](../../test/integration/browser_sessions/choices.v) uses a [generator](#generate-a-reviewed-entry) to prepare the production V decision functions for the browser. The WebAssembly backend needs the function bodies without their postconditions. The native verifier checks those postconditions in the [original source](../../hashish/internal/contracts/preference_choice.v).
 
 ```v
 build := testing.FacetBuild{
@@ -582,7 +604,7 @@ narrow.remove('tile')
 
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
-| Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Tracking dependencies generated during a build and loading full page components |
+| Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Production model and location changes |
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs, workspace page and image processing |

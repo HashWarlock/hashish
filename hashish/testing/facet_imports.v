@@ -3,8 +3,17 @@ module testing
 import hashish.internal.contracts
 
 fn (options FacetOptions) snapshot() !FacetOptions {
-	if options.dependencies.len > 64 || options.import_roots.len > 64 { return error(unavailable) }
+	if options.dependencies.len > 64 || options.import_roots.len > 64 || options.generators.len > 64 { return error(unavailable) }
+	mut generators := []FacetGenerator{}
+	for recipe in options.generators {
+		if recipe.sources.len > 64 { return error(unavailable) }
+		generators << FacetGenerator{
+			...recipe
+			sources: recipe.sources.clone()
+		}
+	}
 	return FacetOptions{
+		generators: generators
 		dependencies: options.dependencies.clone()
 		import_roots: options.import_roots.clone()
 	}

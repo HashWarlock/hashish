@@ -10,9 +10,9 @@ const choice_exports = ['preference_change', 'preference_pick', 'preference_answ
 
 // As in scripts/build-vroom-canvas.v, the pinned Wasm backend accepts
 // the production bodies but cannot parse their postconditions.
-fn choice_source() string {
-	contract := $embed_file('@VMODROOT/hashish/internal/contracts/preference_choice.v').to_string()
-	mut code := 'module main\n'
+fn choice_source(entry string, inputs map[string]string) !string {
+	contract := inputs['decisions/preference_choice.v']!
+	mut code := entry
 	mut skipping := false
 	for line in contract.replace('\r\n', '\n').all_after('\n').split('\n') {
 		if line in ['\trequires', '\tensures'] { skipping = true }
@@ -31,8 +31,20 @@ fn build_choice_fixture(tmp string) ! {
 	plugin := os.join_path(root, 'preferences')
 	os.mkdir(plugin, mode: 0o700)!
 	os.write_file(os.join_path(plugin, 'plugin.json'), '{"name":"ext.preferences","description":"Synthetic personal preference","title":"Preferences","version":"1"}')!
-	os.write_file(os.join_path(plugin, 'web.v'), choice_source())!
-	inputs := testing.facet_inputs(root, 'preferences', .standalone)!
+	os.write_file(os.join_path(plugin, 'web.v'), 'module main\n')!
+	os.mkdir(os.join_path(root, 'decisions'), mode: 0o700)!
+	source := $embed_file('@VMODROOT/hashish/internal/contracts/preference_choice.v').to_string()
+	decision := os.join_path(root, 'decisions', 'preference_choice.v')
+	os.write_file(decision, source)!
+	options := testing.FacetOptions{
+		generators: [testing.FacetGenerator{
+			folder: 'preferences'
+			kind: 'web'
+			sources: ['decisions/preference_choice.v']
+			generate: choice_source
+		}]
+	}
+	inputs := testing.facet_inputs(root, 'preferences', .standalone, options)!
 	assert inputs.len == 1
 	approved := inputs.first()
 	assert approved.kind == 'web' && approved.name == 'ext.preferences'
@@ -45,7 +57,7 @@ fn build_choice_fixture(tmp string) ! {
 	}
 	loader := testing.compiled_facets(root, 'preferences', .standalone, [
 		testing.FacetBuild{ input: approved, exports: choice_exports },
-	], permit)!
+	], permit, options)!
 	defer { loader.close() }
 	timer := time.new_stopwatch()
 	web := loader.web_facet(approved.folder)!
@@ -54,6 +66,14 @@ fn build_choice_fixture(tmp string) ! {
 	cached := loader.web_facet(approved.folder)!
 	cache_us := again.elapsed().microseconds()
 	assert web.digest == cached.digest && web.bytes == cached.bytes
+	// Even a change solely to a stripped postcondition voids approval.
+	altered := source.replace('result >= 0', 'result > 0')
+	assert source != altered
+	os.write_file(decision, altered)!
+	assert loader.changed_inputs()! == ['decisions/preference_choice.v']
+	if _ := loader.web_facet(approved.folder) { return error('Reused a changed source') }
+	os.write_file(decision, source)!
+	assert loader.web_facet(approved.folder)!.bytes == web.bytes
 	loader.close_checked()!
 	println(json2.encode({
 		'wasm':       base64.encode(web.bytes)

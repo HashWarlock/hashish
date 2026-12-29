@@ -35,7 +35,9 @@ pub:
 }
 
 pub struct NativeCheckout {
+	// Key by facet digest so a kept sibling never retains a different recipe.
 	paths  map[string][]string
+	generated map[string]GeneratedEntry
 	stamps map[string]string
 pub:
 	facets []NativeFacet
@@ -53,6 +55,8 @@ mut:
 	spellings map[string]string
 	references map[string][]string
 	stamps map[string]string
+	bodies map[string]string
+	capture_bodies bool
 	active []string
 	budget int = 4 * 1024 * 1024
 }
@@ -81,6 +85,7 @@ fn (mut files ModuleFiles) capture(r FolderReader, path string) !string {
 	files.budget = left
 	stamp := model.sha(body)
 	files.stamps[path] = stamp
+	if files.capture_bodies { files.bodies[path] = body }
 	return stamp
 }
 
@@ -139,7 +144,7 @@ fn dependency_paths(path string, dirs map[string]string, dependencies []NativeDe
 }
 
 pub fn native_checkout(root string, path string, layout FacetLayout, dependencies []NativeDependency,
-	imports NativeImports) !NativeCheckout {
+	imports NativeImports, generators []NativeGenerator) !NativeCheckout {
 	parts := path.split('/')
 	if root == '' || root.contains('\x00') || !utf8.validate_str(root)
 		|| path.len !in 1 .. 1025 || parts.len > 54 || !parts.all(folder_segment(it)) {
@@ -158,7 +163,9 @@ pub fn native_checkout(root string, path string, layout FacetLayout, dependencie
 	r.check_names()!
 	if r.files.len != 0 || r.dirs.len > 64 { return error(folder_facet_error) }
 	imports.validate(path, layout, r.dirs)!
-	mut files := ModuleFiles{ imports: imports }
+	recipes := generator_plans(path, r.dirs, generators)!
+	mut generated := map[string]GeneratedEntry{}
+	mut files := ModuleFiles{ imports: imports, capture_bodies: recipes.len > 0 }
 	mut resolved := []NativeDependency{}
 	mut results := []NativeFacet{}
 	mut taken := map[string]bool{}
@@ -189,34 +196,48 @@ pub fn native_checkout(root string, path string, layout FacetLayout, dependencie
 		own := if repo == dir { shared } else { files.tree(mut r, dir, false)! }
 		mut inputs := shared.paths.clone()
 		if repo != dir { inputs << own.paths }
-		mut bindings := [shared.digest, own.digest]
-		deps := files.dependencies(mut r, inputs, paths[folder], mut extra)!
-		mut unresolved := false
-		for dep in deps {
-			resolved << NativeDependency{folder, dep}
-			imported := extra[dep] or {
-				bindings << dep + '=missing'
-				unresolved = true
-				continue
-			}
-			if imported.paths.len == 0 && dep !in paths[folder] { unresolved = true }
-			bindings << dep + '=' + imported.digest
-			inputs << imported.paths
-		}
-		recorded[folder] = inputs
 		// Keep the metadata that was validated and the bytes being bound
 		// consistent, including a manifest rewritten during discovery.
 		if files.stamps[dir + '/plugin.json'] !in [model.sha(body), model.sha('\ufeff' + body)] {
 			return error(folder_input_error)
 		}
 		before := results.len
+		mut modules := map[string]bool{}
 		for kind in folder_kinds {
 			if kind + '.v' !in names { continue }
+			entry := dir + '/' + kind + '.v'
+			mut bindings := [shared.digest, own.digest]
+			mut sources := inputs.clone()
+			mut product := ?GeneratedEntry(none)
+			if recipe := recipes[folder + '/' + kind] {
+				output := files.render(mut r, entry, recipe)!
+				bindings << output.binding
+				sources << output.virtual_path()
+				product = output
+			}
+			deps := files.dependencies(mut r, sources, paths[folder], mut extra)!
+			mut selected := inputs.clone()
+			mut unresolved := false
+			for dep in deps {
+				modules[dep] = true
+				imported := extra[dep] or {
+					bindings << dep + '=missing'
+					unresolved = true
+					continue
+				}
+				if imported.paths.len == 0 && dep !in paths[folder] { unresolved = true }
+				bindings << dep + '=' + imported.digest
+				selected << imported.paths
+			}
 			stamp := model.sha([layout.str(), relative, folder, manifest.name, kind, bindings.join('\n')].join('\n'))
+			recorded[stamp] = selected
+			if output := product { generated[stamp] = output }
 			results << NativeFacet{folder, relative, manifest.name, kind, stamp, manifest.default_on, unresolved}
 		}
 		if before == results.len { return error(folder_facet_error) }
+		for dep in modules.keys().sorted() { resolved << NativeDependency{folder, dep} }
 	}
+	if generated.len != recipes.len { return error(folder_input_error) }
 	for dir, package in r.packages {
 		if package.digest != '' && files.capture(r, dir + '/package.json')! != 'sha256:' + package.digest {
 			return error(folder_input_error)
@@ -225,17 +246,24 @@ pub fn native_checkout(root string, path string, layout FacetLayout, dependencie
 	for relative, observed in r.walked {
 		if !folder_unchanged(observed.stat, r.info(relative)!) { return error(folder_input_error) }
 	}
-	return NativeCheckout{recorded, files.stamps, results, resolved}
+	checkout := NativeCheckout{recorded, generated, files.stamps, results, resolved}
+	// A generator may outlive an edit to its template, or to a source
+	// already read by a sibling. Check the original bytes after all callbacks.
+	for _, output in generated {
+		if !checkout.unchanged(base, output.entry) || !checkout.sources_match(base, output) {
+			return error(folder_input_error)
+		}
+	}
+	return checkout
 }
 
 // Return a copy of the reviewed inputs, never an instruction to compile
 // from the live directory. Only this facet's recorded paths may be read.
 pub fn (checkout NativeCheckout) build_inputs(root string, input NativeFacet) !map[string]string {
-	if !contracts.fixture_import_ready(input in checkout.facets, input.unresolved) {
-		return error(folder_input_error)
-	}
+	approved := contracts.fixture_import_ready(input in checkout.facets, input.unresolved)
+	if !approved { return error(folder_input_error) }
 	mut sources := map[string]string{}
-	for file in checkout.paths[input.folder] {
+	for file in checkout.paths[input.digest] {
 		if file in sources { continue }
 		body := storage.read_local_bounded(root, file, 65536) or { return error(folder_input_error) }
 		if body.len > 65536 || model.sha(body) != checkout.stamps[file] {
@@ -243,28 +271,55 @@ pub fn (checkout NativeCheckout) build_inputs(root string, input NativeFacet) !m
 		}
 		sources[file] = body
 	}
+	prepared := input.digest in checkout.generated
+	output := checkout.generated[input.digest]
+	same := prepared && checkout.sources_match(root, output)
+	bound := prepared && checkout.stamps[output.virtual_path()] == model.sha(output.body)
+	match contracts.fixture_render_use(approved, prepared, output.entry in sources, same, bound) {
+		0 {}
+		1 { sources[output.entry] = output.body }
+		else { return error(folder_input_error) }
+	}
 	return sources
 }
 
 // Read only recorded files. New entries are handled by full discovery
 // before reuse. A missing file must still be reportable after a failed scan.
-pub fn (checkout NativeCheckout) changed_inputs(root string, folders []string) []string {
+pub fn (checkout NativeCheckout) changed_inputs(root string, digests []string) []string {
 	mut kept := map[string]bool{}
-	for folder in folders {
-		for file in checkout.paths[folder] { kept[file] = true }
+	mut replay := map[string]string{}
+	for digest in digests {
+		for file in checkout.paths[digest] { kept[file] = true }
+		if output := checkout.generated[digest] {
+			replay[output.entry] = ''
+			for name in output.recipe.sources {
+				kept[name] = true
+				replay[name] = ''
+			}
+		}
 	}
-	mut changed := []string{}
+	mut changed := map[string]bool{}
 	for file in kept.keys().sorted() {
 		installed := 'node_modules' in file.all_before_last('/').split('/')
 		mut digest := ''
 		if !installed {
 			if body := storage.read_local_bounded(root, file, 65536) {
-				if body.len <= 65536 { digest = model.sha(body) }
+				if body.len <= 65536 {
+					digest = model.sha(body)
+					if file in replay && digest == checkout.stamps[file] { replay[file] = body }
+				}
 			}
 		}
 		if contracts.fixture_input_changed(installed, digest != '', digest == checkout.stamps[file]) {
-			changed << file
+			changed[file] = true
 		}
 	}
-	return changed
+	for digest in digests {
+		if output := checkout.generated[digest] {
+			// Never run a recipe on changed inputs during the exit audit.
+			if output.entry in changed || output.recipe.sources.any(it in changed) { continue }
+			if !output.matches(replay) { changed[output.entry] = true }
+		}
+	}
+	return changed.keys().sorted()
 }

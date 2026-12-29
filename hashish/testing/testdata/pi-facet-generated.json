@@ -1,0 +1,82 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "sources": [
+    {
+      "file": "schema/rules.ts",
+      "body": "export const where = import.meta.url;",
+      "hash": "740bcc75196a454d8f3684e9b92b81e14ef3bfdd9df2a4be30da1c58085168f7",
+      "rewritten": true
+    },
+    {
+      "file": "schema/label.ts",
+      "body": "export const label = \"Review\";",
+      "hash": "f81056f4f05cd8ef23868ffe2694515c40494c667d9106075c99b73211581f88",
+      "rewritten": false
+    },
+    {
+      "file": "schema/declined.ts",
+      "body": "void __filename;",
+      "hash": "ef518b61ff08242955b31d054cb38f771e0c9bc9aa754d67ec62594fcde21b1d",
+      "rewritten": true
+    }
+  ],
+  "changes": [
+    {
+      "action": "check",
+      "file": "schema/rules.ts",
+      "changed": []
+    },
+    {
+      "action": "edit",
+      "file": "schema/declined.ts",
+      "changed": []
+    },
+    {
+      "action": "edit",
+      "file": "schema/rules.ts",
+      "changed": [
+        "schema/rules.ts"
+      ]
+    },
+    {
+      "action": "edit",
+      "file": "schema/label.ts",
+      "changed": [
+        "schema/label.ts",
+        "schema/rules.ts"
+      ]
+    },
+    {
+      "action": "delete",
+      "file": "schema/rules.ts",
+      "changed": [
+        "schema/label.ts",
+        "schema/rules.ts"
+      ]
+    },
+    {
+      "action": "restore",
+      "file": "schema/label.ts",
+      "changed": [
+        "schema/rules.ts"
+      ]
+    },
+    {
+      "action": "restore",
+      "file": "schema/rules.ts",
+      "changed": []
+    },
+    {
+      "action": "delete",
+      "file": "schema/label.ts",
+      "changed": [
+        "schema/label.ts"
+      ]
+    },
+    {
+      "action": "restore",
+      "file": "schema/label.ts",
+      "changed": []
+    }
+  ]
+}

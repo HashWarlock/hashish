@@ -10,11 +10,13 @@ import sync
 pub type FacetLayout = roomplugins.FacetLayout
 pub type FacetInput = roomplugins.NativeFacet
 pub type FacetDependency = roomplugins.NativeDependency
+pub type FacetGenerator = roomplugins.NativeGenerator
 
 @[params]
 pub struct FacetOptions {
 pub:
 	dependencies []FacetDependency
+	generators   []FacetGenerator
 	// Trusted namespaces relative to root, e.g. ['modules'] for modules.labels.
 	import_roots []string
 }
@@ -35,10 +37,11 @@ pub:
 }
 
 fn scan_checkout(root string, path string, layout FacetLayout, options FacetOptions) !roomplugins.NativeCheckout {
-	if options.dependencies.len > 64 || options.import_roots.len > 64 { return error(unavailable) }
+	if options.dependencies.len > 64 || options.import_roots.len > 64 || options.generators.len > 64 { return error(unavailable) }
 	deps := options.dependencies.map(roomplugins.NativeDependency(it))
 	imports := roomplugins.NativeImports{ roots: options.import_roots }
-	return roomplugins.native_checkout(root, path, roomplugins.FacetLayout(layout), deps, imports) or {
+	generators := options.generators.map(roomplugins.NativeGenerator(it))
+	return roomplugins.native_checkout(root, path, roomplugins.FacetLayout(layout), deps, imports, generators) or {
 		return error(unavailable)
 	}
 }
@@ -157,8 +160,9 @@ fn (mut s BuildState) resolve(input FacetInput, batch bool) !Plugin {
 		1 {
 			value := s.ready[key]
 			s.gate.unlock()
+			plug := checked_plugin(input, value)!
 			if !batch && input !in s.inspect()! { return error(unavailable) }
-			return checked_plugin(input, value)!
+			return plug
 		}
 		2 {
 			task := s.busy[key] or {
@@ -169,8 +173,9 @@ fn (mut s BuildState) resolve(input FacetInput, batch bool) !Plugin {
 			mut done := task.done
 			done.wait()
 			value := task.result or { return error(unavailable) }
+			plug := checked_plugin(input, value)!
 			if !batch && input !in s.inspect()! { return error(unavailable) }
-			return checked_plugin(input, value)!
+			return plug
 		}
 		3 {}
 		else {
@@ -271,29 +276,26 @@ pub fn (l FacetLoader) apply_workers(server Host, expected int, folders []string
 	return server.apply_workers(expected, edits)!
 }
 
-fn (mut s BuildState) kept_folders(retire bool, final_check bool) ![]string {
+fn (mut s BuildState) kept_digests(retire bool, final_check bool) ![]string {
 	s.gate.lock()
 	defer { s.gate.unlock() }
 	if !contracts.fixture_exit_retain(s.closed, final_check, s.guarded) { return error(unavailable) }
 	if s.closed { return s.retained.clone() }
-	mut names := map[string]bool{}
-	for key, _ in s.ready {
-		names[s.links[key].input.folder] = true
-	}
+	keys := s.ready.keys()
 	if retire {
-		if s.guarded && !final_check { s.retained = names.keys() }
+		if s.guarded && !final_check { s.retained = keys }
 		s.closed = true
 		s.ready.clear()
 		s.links.clear()
 	}
-	return names.keys()
+	return keys
 }
 
 // Callbacks never run under the cache lock. Retiring before the audit
 // prevents any build still in flight from becoming a new kept result.
 fn (l FacetLoader) audit(retire bool, final_check bool) ![]string {
 	mut s := l.state
-	used := s.kept_folders(retire, final_check)!
+	used := s.kept_digests(retire, final_check)!
 	if (nativefs.environment_directory(s.root) or { return error(unavailable) }) != s.id {
 		return error(unavailable)
 	}
@@ -315,7 +317,7 @@ pub fn (l FacetLoader) close_checked() ! {
 
 pub fn (l FacetLoader) close() {
 	mut s := l.state
-	s.kept_folders(true, false) or {}
+	s.kept_digests(true, false) or {}
 }
 
 // Compose the two host facets from one discovery snapshot. Rechecking
