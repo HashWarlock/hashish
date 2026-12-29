@@ -2,6 +2,14 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Things retirement recovery
+
+[Pi's lifecycle and crash-test helper](../../scripts/vroom-thing-recovery-conformance.mjs) run against Chord's SQLite job records. The adapter controls the clock, registry changes and crash schedule. The [V replay](../../hashish/testing/thing_jobs_test.v) matched five interrupted reservations, five gate observations, 36 calls in order, nine retry delays and the attempt numbers that the hooks received. It also checks rejected and stale updates, revocation inside a call and unrelated work while one target waits. The [writer test](../../hashish/internal/durable/job_host_test.v) exits five processes during execution and one on each side of the replacement commit. The final process finds one fresh run with the original target and key.
+
+V and Z3 proved 105 conditions for [seven decisions](../../hashish/internal/contracts/thing_recovery.v) and 33 for [six sequences](../../test/verification/thing_recovery_steps.v). The focused run included 143 existing job conditions, for 281 proved with zero disproved, unknown, skipped or cached. These cover the decision model. SQLite, process loss and callback behavior are tested separately.
+
+On Linux x86-64, 30 [samples](thing-recovery-measurements.json) measured one complete retirement with a no-op deletion hook in a running server, including the SQLite commits. The nearest-rank median was 13.43 ms, p95 was 32.84 ms and the maximum was 89.74 ms. Reproduce with `HASHISH_TEST_THINGS_BENCH=1 v -cc gcc hashish/testing/thing_jobs_test.v`. The [native workflow](../../.github/workflows/native.yml) records the same samples per runner.
+
 ## Nested V worker inputs
 
 The [fixture tests](../../hashish/testing/facet_loader_test.v) track a nested plugin edit, changes in a shared module, additions and deletions, manifest and source changes during a build, restoration, links and per-file bounds. The [loader](../../hashish/testing/facet_loader.v) resolves reviewed implementations. The host can also bind assets and dependency directories under the trusted root. The [compiler tests](#native-module-discovery) build and apply reviewed edits. The host can [authorize local imports](plugin-testing.md#review-imported-modules) and inspect the selected modules before approval.

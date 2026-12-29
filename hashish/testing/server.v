@@ -130,7 +130,7 @@ pub fn (h Host) command(header string, key string, args json2.Any) !json2.Any {
 
 // All callers of stop, close and restart serialize on lifecycle. Native
 // callbacks must return before the owner waits on their own host.
-fn (mut s Instance) shutdown() {
+fn (mut s Instance) shutdown(crashed bool) {
 	if s.ended { return }
 	s.gate.lock()
 	s.active = false
@@ -138,6 +138,13 @@ fn (mut s Instance) shutdown() {
 	s.gate.unlock()
 	s.work.done()
 	s.work.wait()
+	// The store goes away first on a crash, while its invocations
+	// still have durable running reservations. A normal stop records
+	// each reservation as stopped instead.
+	if jobs := s.retirements {
+		jobs.shutdown(crashed) or { s.cleanup_failed('Things job cleanup failed') }
+		s.retirements = none
+	}
 	for client in s.clients {
 		client() or { s.cleanup_failed('client cleanup failed') }
 	}
@@ -165,11 +172,22 @@ fn (mut s Instance) shutdown() {
 	s.ended = true
 }
 
+// Simulate loss of a test server with outstanding Things jobs. Reopen
+// with restart(). Only this fixture store skips its graceful checkpoint.
+pub fn (h Host) crash() ! {
+	mut s := h.instance
+	s.lifecycle.lock()
+	defer { s.lifecycle.unlock() }
+	if s.plan.tier != 3 { return error(unavailable) }
+	s.shutdown(true)
+	if s.failed { return error(failed_stop) }
+}
+
 pub fn (h Host) stop() ! {
 	mut s := h.instance
 	s.lifecycle.lock()
 	defer { s.lifecycle.unlock() }
-	s.shutdown()
+	s.shutdown(false)
 	if s.failed { return error(failed_stop) }
 }
 
@@ -178,7 +196,7 @@ pub fn (h Host) restart() !Host {
 	s.lifecycle.lock()
 	defer { s.lifecycle.unlock() }
 	if s.plan.tier != 3 { return error(unavailable) }
-	s.shutdown()
+	s.shutdown(false)
 	if !contracts.fixture_handoff(s.plan.tier == 3, s.ended, s.failed, s.handed, s.removed, s.tree.intact()) {
 		return error(unavailable)
 	}
@@ -196,7 +214,7 @@ pub fn (h Host) close() ! {
 	mut s := h.instance
 	s.lifecycle.lock()
 	defer { s.lifecycle.unlock() }
-	s.shutdown()
+	s.shutdown(false)
 	// The receiving server may already have removed the tree. A stale
 	// handle must neither touch the new owner's data nor follow a rename.
 	owned := !s.handed && !s.removed && s.tree.intact()

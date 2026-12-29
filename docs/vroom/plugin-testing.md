@@ -389,6 +389,31 @@ Call `host.things_store(ctx)!` to obtain the root workspace ID in `store.pi`. Co
 - Use `store.read(name, keys, ctx)!` for the [16 queries](../../hashish/testing/thing_queries.v). For example, `store.read('children', '{"parent":"billing"}', ctx)!` returns encoded rows in page order. A single-record lookup returns zero or one row. List reads ask for 100 rows at a time. Invalid rows, duplicate keys, repeated cursors, cancellation or a failed page discard the entire read. Each reply is limited to 1 MiB and a collection to 128 pages and 4 MiB.
 - Use `store.share(header, row, choice, ctx)!` to test client choices. Supply a person’s test bearer header, a JSON party and its displayed extra roles, and a choice of `rung`, `extra`, `inherit` or `remove`. Include a thing ID to change one item. The [client path](../../hashish/testing/thing_share.v) forwards one change to the separate sharing callback. That callback must authorize the signed-in actor against the current grants before writing. The host rejects unknown sign-ins and worker credentials. It never falls back to the privileged setup callback.
 
+## Recover a Things retirement
+
+When a test removes a Thing, its kind can have a deletion hook and other plugins can own records that need cleanup. On a test server with `pi.things`, the [retirement queue](../../hashish/testing/thing_jobs.v) stores those jobs in the private SQLite directory. Supply the kind and the record owners as compiled plugins on that server.
+
+```v
+jobs := host.thing_jobs()!
+card := testing.thing_hook('card', fn (task testing.ThingTask) ! {
+    println('Remove card ${task.thing}')
+})!
+notes := testing.thing_cleanup(fn (task testing.ThingTask) ! {
+    println('Remove notes for ${task.thing}')
+})
+jobs.reload('demo.kind', 0, fn [card] () ![]testing.ThingHook { return [card] })!
+jobs.reload('demo.notes', 0, fn [notes] () ![]testing.ThingHook { return [notes] })!
+jobs.retire('demo.kind', 'card', 'roadmap-42', owners: ['demo.notes'])!
+for jobs.step()! {}
+assert jobs.runs()! == 0
+```
+
+Each call to `step` processes saved outcomes and invokes at most one hook. A false return means no job is ready. Check `runs` for work still waiting. Repeated requests for the same Thing return its existing run ID until finish. A missing hook waits for its owner. A failure restarts deletion and cleanup in order. Advance the fixture clock with `jobs.advance(1000)!` for the first retry. The delay doubles up to one minute. Keep hooks idempotent because a crash can interrupt a call after a side effect.
+
+Use `host.crash()!` to leave in-flight reservations on disk and `next := host.restart()!` to recover the private tree. Sign in again and register hooks on the new host. After the fifth interrupted attempt, the [durable store](../../hashish/internal/durable/job_chain.v) atomically transfers the key to a fresh run. The new run waits for a change to the kind or one of its record owners in that process. Republishing the same hook value, reloading an unrelated plugin or returning a rejected edit leaves it waiting. `jobs.reload_store()!` reopens the store under the current host, keeping the registrations. Once the changed code passes the gate, that decision survives a store reload. Old callbacks cannot settle a new invocation.
+
+The [reference replay](../../hashish/testing/thing_jobs_test.v) uses an explicit list of at most 32 owners and a queue of 64 targets. It simulates crash timing with test hosts. A [separate test](../../hashish/internal/durable/job_host_test.v) exits real writer processes. Read interruption and retry codes with `jobs.reports()!`. These reports omit raw callback errors and retain up to 256 events before draining. Enable `recording` to count deletion attempts with `host.count('pi.things.retire.attempts')!`.
+
 ## Make a test workspace
 
 Use `places := testing.test_places('billing')!` for one synthetic agent session. Add `places.plugin()` and `testing.test_model_provider()` to the test server and select `pi.test-places` in the harness. Give the agent a role with `places.set_role('billing', 'editor')!`. The worker’s `make` tool accepts a parent ID, a name of 1 to 200 characters and an optional privacy flag.
@@ -428,7 +453,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Build-time generated inputs and compiled web fixtures |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Production model and location changes |
-| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image processing |
+| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement) | Full Things store, live owner discovery, remaining jobs, workspace page and image processing |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
 | Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [recorded history and server calls](#record-page-navigation-and-plugin-calls), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, additional browser controls, accessibility and visual comparisons |

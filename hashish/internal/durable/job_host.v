@@ -167,11 +167,18 @@ pub fn (j JobHost) start(arguments string, key ?string) !JobRun {
 		2 {}
 		else { return error(if args == '' { job_invalid } else { job_busy }) }
 	}
-	id := rand.uuid_v7()
-	if job_index(host.rows, id) >= 0 { return error(job_invalid) }
-	promise := &JobPromise{}
+	row := host.new_run(rand.uuid_v7(), key, args)!
 	mut rows := host.rows.clone()
-	rows << JobRow{
+	rows << row
+	host.publish(rows)!
+	return JobRun{row.promise, row.id}
+}
+
+// Call with the owner gate held. Starting a replacement and starting the
+// first attempt share the same initial state and identity checks.
+fn (host &JobOwner) new_run(id string, key ?string, args string) !JobRow {
+	if job_index(host.rows, id) >= 0 { return error(job_invalid) }
+	return JobRow{
 		id:          id
 		version:     host.def.version
 		fingerprint: host.def.fingerprint
@@ -179,11 +186,9 @@ pub fn (j JobHost) start(arguments string, key ?string) !JobRun {
 		key:         key
 		args:        args
 		phase:       1
-		promise:     promise
+		promise:     &JobPromise{}
 		state:       if def := host.def.state { def.initial } else { '' }
 	}
-	host.publish(rows)!
-	return JobRun{promise, id}
 }
 
 // Mark before exposing cancellation to the worker. A blocked run is
@@ -233,16 +238,7 @@ pub fn (j JobHost) close() ! {
 	host.gate.lock()
 	defer { host.gate.unlock() }
 	if host.closed { return }
-	defer {
-		host.closed = true
-		for row in host.rows {
-			mut p := row.promise
-			p.settle('', job_closed)
-		}
-		host.rows.clear()
-		host.reports.clear()
-		host.release()
-	}
+	defer { host.fence() }
 	if host.def.resume != '' {
 		mut rows := host.rows.clone()
 		for mut row in rows {

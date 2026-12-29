@@ -1,0 +1,47 @@
+{
+  "target": "Linux x86_64",
+  "pi": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "compiler": "V 0.5.3 396bde5",
+  "cc": "GCC 14.2.0",
+  "command": "HASHISH_TEST_THINGS_BENCH=1 v -cc gcc hashish/testing/thing_jobs_test.v",
+  "runs": [
+    {
+      "operation": "Start, reserve, invoke deletion, save success and finish a keyed retirement",
+      "nanoseconds": [
+        32844228,
+        89738672,
+        20701062,
+        11883719,
+        17048524,
+        26297708,
+        15600548,
+        13205608,
+        12533511,
+        13539700,
+        20613935,
+        11943055,
+        14028511,
+        11854480,
+        14435674,
+        10776051,
+        11688455,
+        10931499,
+        11986703,
+        14043867,
+        19020163,
+        13429741,
+        17520386,
+        13046947,
+        13819492,
+        12810235,
+        11147822,
+        18217335,
+        10522803,
+        12301095
+      ],
+      "p50Ns": 13429741,
+      "p95Ns": 32844228,
+      "maxNs": 89738672
+    }
+  ]
+}

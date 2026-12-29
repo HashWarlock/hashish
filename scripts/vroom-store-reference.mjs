@@ -68,8 +68,8 @@ export async function storeReference(repo,{migration=false,documents=false,regis
     const {Documents}=await import('pin:/chord/src/documents/documents.ts');
     const {SealToken}=await import('pin:/chord/src/documents/fence.ts');
     const {defineDocument}=await import('pin:/chord/src/documents/definition.ts');
-    const {obj,int,str}=await import('pin:/chord/src/contracts/index.ts');
-    const docs={...base,Batch,Documents,SealToken,defineDocument,obj,int,str};
+    const {obj,int,str,opt,bool}=await import('pin:/chord/src/contracts/index.ts');
+    const docs={...base,Batch,Documents,SealToken,defineDocument,obj,int,str,opt,bool};
     if(persistence){
       const {Persistence,storedAfter}=await import('pin:/chord/src/documents/persistence.ts');
       const {track}=await import('pin:/chord/src/delta/index.ts');

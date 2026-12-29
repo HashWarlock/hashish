@@ -39,11 +39,7 @@ fn job_take(job JobHost, phase string) !JobInvocation {
 // Simulate loss of the owner after the last committed change, without
 // writing a clean stop. The new host reloads from SQLite alone.
 fn job_interrupt(job JobHost) {
-	mut owner := job.owner
-	owner.gate.lock()
-	defer { owner.gate.unlock() }
-	owner.closed = true
-	owner.release()
+	interrupt_job_host(job)
 }
 
 fn test_job_pinned_start_reserve_finish_and_reopen() ! {
@@ -476,4 +472,132 @@ fn test_job_restart_timing() ! {
 		'p99Ns':   sorted[98]
 		'ns':      json2.Any(samples.map(json2.Any(it)))
 	}))
+}
+const chained_declaration = '{"name":"release.check","version":1,"concurrency":1,
+	"args":{"type":"object","properties":{"service":{"type":"string"},"crashedIn":{"type":"string"}},"required":["service"],"additionalProperties":false},
+	"result":{"type":"string"},"persist":{"resume":"rerun"},
+	"state":{"name":"progress","version":1,"persist":true,"initial":{"n":0},
+	"schema":{"type":"object","properties":{"n":{"type":"integer"}},"required":["n"],"additionalProperties":false}}}'
+
+fn test_job_interrupt_and_replace_are_one_commit_with_same_key() ! {
+	root := job_tmp()!
+	defer { os.rmdir_all(root) or {} }
+	for keyed in [true, false] {
+		name := if keyed { 'keyed' } else { 'unkeyed' }
+		mut host := open_job(root, name, chained_declaration)!
+		mut key := ?string(none)
+		if keyed { key = 'check' }
+		original := host.start(job_args, key)!
+		for count in 0 .. 5 {
+			w := job_take(host, 'running')!
+			if count == 0 { w.progress('{"n":7}')! }
+			interrupt_job_host(host)
+			assert w.aborted()
+			if _ := w.succeed('"stale"') { assert false }
+			host = open_job(root, name, chained_declaration)!
+		}
+		if _ := original.outcome(0) { assert false } else { assert err.msg() == job_closed }
+		first := job_take(host, 'finishing')!
+		assert first.id == original.id
+		// Lose the first finish before replacement. The next host must
+		// see only the exhausted job and must not rerun its old body.
+		interrupt_job_host(host)
+		host = open_job(root, name, chained_declaration)!
+		defer { host.close() or {} }
+		incarnation := rand.uuid_v4()
+		if _ := chain_interrupted_job(first, incarnation) { assert false }
+		last := job_take(host, 'finishing')!
+		saved := host.find(original.id)!
+		revision := host.metrics()!.revision
+		if _ := chain_interrupted_job(last, '') { assert false }
+		assert host.metrics()!.revision == revision
+		assert host.metrics()!.active == 1
+		next := chain_interrupted_job(last, incarnation)!
+		assert next.id != original.id
+		assert host.metrics()!.revision == revision + 1
+		assert host.metrics()!.active == 1
+		assert saved.outcome(0)!.as_map()['kind']!.str() == 'failed'
+		if _ := chain_interrupted_job(last, incarnation) { assert false }
+		if _ := host.find(original.id) { assert false }
+		snapshot := chord.read(root, job_scope, host.owner.address)!
+		assert 'chord.jobs/' + original.id !in snapshot.docs
+		assert 'chord.job-states/' + original.id !in snapshot.docs
+		assert 'chord.jobs/' + next.id in snapshot.docs
+		assert 'chord.job-states/' + next.id in snapshot.docs
+		// Lose the new process before the next reservation.
+		interrupt_job_host(host)
+		host = open_job(root, name, chained_declaration)!
+		assert host.metrics()!.active == 1
+		assert host.owner.rows[0].restarts == 0
+		assert host.owner.rows[0].key == key
+		if keyed { assert host.start(job_args, key)!.id == next.id }
+		run := job_take(host,'running')!
+		assert run.id == next.id
+		assert run.state.as_map()['n']!.int() == 0
+		assert run.args.as_map()['service']!.str() == 'billing'
+		assert run.args.as_map()['crashedIn']!.str() == incarnation
+		run.succeed('"cleared"')!
+		finish := job_take(host,'finishing')!
+		if _ := chain_interrupted_job(finish, incarnation) { assert false }
+		finish.finish()!
+		assert host.metrics()!.active == 0
+		host.close()!
+	}
+}
+// The child has its own lease, heap and SQLite connection. Bypass normal
+// close on both sides of the atomic transfer, including the finish claim.
+fn testsuite_begin() {
+	if os.args.len != 3 || os.args[1] != '--interrupt-job' { return }
+	root := os.getwd()
+	if !os.file_name(root).starts_with('vroom-job-') { exit(2) }
+	host := open_job(root, 'crash', chained_declaration) or { exit(3) }
+	claims := host.claim() or { exit(4) }
+	if claims.len != 1 { exit(5) }
+	work := claims[0]
+	match os.args[2] {
+		'reserve' {
+			if work.phase != 'running' { exit(6) }
+			work.progress('{"n":7}') or { exit(7) }
+		}
+		'finish', 'replace' {
+			if work.phase != 'finishing' { exit(8) }
+			if os.args[2] == 'replace' {
+				chain_interrupted_job(work, rand.uuid_v4()) or { exit(9) }
+			}
+		}
+		else { exit(10) }
+	}
+	exit(42)
+}
+
+fn job_process_loss(root string, stage string) {
+	mut child := os.new_process(os.executable())
+	defer { child.close() }
+	child.set_work_folder(root)
+	child.set_args(['--interrupt-job',stage])
+	child.wait()
+	assert child.code == 42, 'Did not reach ${stage} in child process'
+}
+
+fn test_job_chain_after_actual_process_exits() ! {
+	root := job_tmp()!
+	defer { os.rmdir_all(root) or {} }
+	host := open_job(root,'crash',chained_declaration)!
+	original := host.start(job_args, 'review')!
+	host.close()!
+	for _ in 0 .. 5 { job_process_loss(root,'reserve') }
+	job_process_loss(root,'finish')
+	job_process_loss(root,'replace')
+	next := open_job(root,'crash',chained_declaration)!
+	defer { next.close() or {} }
+	assert next.running()!.len == 1
+	fresh := next.start(job_args,'review')!
+	assert fresh.id != original.id
+	item := job_take(next,'running')!
+	assert item.id == fresh.id && item.state.as_map()['n']!.int() == 0
+	assert item.args.as_map()['service']!.str() == 'billing'
+	assert item.args.as_map()['crashedIn']!.str().len == 36
+	item.succeed('"ok"')!
+	job_take(next,'finishing')!.finish()!
+	assert next.running()!.len == 0
 }

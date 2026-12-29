@@ -200,6 +200,7 @@ mut:
 	isolated map[string]IsolatedAction
 	prompt   map[string]string
 	things   ?BoundThings
+	retirements ?ThingJobs
 	listener ?thread
 	hold_failed bool
 	journal &ServerJournal = &ServerJournal{}
