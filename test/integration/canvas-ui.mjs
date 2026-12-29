@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import {registerRoomAccessTests} from './room-accessibility.mjs';
+import {registerRoomAccessTests, screenReader} from './room-accessibility.mjs';
 import {registerPageSlotTests} from './page-slots.mjs';
 import {registerFacetTests} from './registered-facets.mjs';
 
@@ -18,7 +18,12 @@ const digest = hex => 'sha256:' + hex.repeat(64);
 const card = id => `.product-node[data-product="${id}"]`;
 const dispatch = card('dispatch'), returns = card('returns');
 let browser;
-test.before(async () => { browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH }); });
+test.before(async () => {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    ...(screenReader ? {headless:false, slowMo:85, args:['--force-renderer-accessibility=complete']} : {})
+  });
+});
 test.after(() => browser?.close());
 
 // Intercept all requests. Exercise the actual embedded UI, with no listener,

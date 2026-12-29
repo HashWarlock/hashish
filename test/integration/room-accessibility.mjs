@@ -2,33 +2,67 @@
 // readers. No credentials or requests outside the map fixture.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {execFileSync} from 'node:child_process';
+
+// Only the dedicated runner starts Xvfb and an isolated session bus. DOM
+// events alone can move Chromium's focus without moving desktop focus.
+export const screenReader = process.env.HASHISH_ROOM_ORCA === '1';
+function keys(page) {
+  if (!screenReader) return page.keyboard;
+  assert.match(process.env.XAUTHORITY || '', /\/xvfb-run\.[^/]+\/Xauthority$/);
+  assert.match(process.env.DISPLAY || '', /^:\d+$/);
+  const send = (...args) => execFileSync('xdotool',args,{timeout:5000});
+  return {
+    async press(key) {
+      const action = key==='Enter' || key==='Escape';
+      if (action) await page.waitForTimeout(800);
+      send('key','--clearmodifiers',({Enter:'Return','Control+a':'ctrl+a'})[key] || key);
+      await page.waitForTimeout(action ? 1800 : key==='Tab' ? 650 : 160);
+    },
+    async type(text) {
+      send('type','--clearmodifiers','--delay','85',text);
+      await page.waitForTimeout(245);
+    }
+  };
+}
 
 async function tabTo(page, target, limit) {
   await target.waitFor();
   for (let i=0; i<=limit; i++) {
     if (await target.evaluate(el=>document.activeElement===el)) return i;
-    if (i<limit) await page.keyboard.press('Tab');
+    if (i<limit) await keys(page).press('Tab');
   }
   assert.fail('Focus did not reach '+target+' from '+await page.evaluate(()=>document.activeElement.outerHTML.slice(0,120)));
 }
 
 async function create(page,card,btn) {
+  if (screenReader) {
+    await page.bringToFront();
+    const session = await page.context().newCDPSession(page);
+    await session.send('Emulation.setFocusEmulationEnabled',{enabled:false});
+    await page.waitForTimeout(1250);
+    for (let i=0; i<5 && !await page.evaluate(()=>document.hasFocus()); i++) {
+      await keys(page).press('F6');
+      await page.waitForTimeout(480);
+    }
+    assert.ok(await page.evaluate(()=>document.hasFocus()),'Desktop focus did not reach the map');
+  }
   await tabTo(page,card,64);
-  await page.keyboard.press('Enter');
+  await keys(page).press('Enter');
   await tabTo(page,btn('New Vroom'),1);
-  await page.keyboard.press('Enter');
+  await keys(page).press('Enter');
   await page.getByRole('dialog',{name:'Create Vroom'}).waitFor();
   const title = page.getByRole('textbox',{name:'Vroom title'});
   await tabTo(page,title,0);
-  await page.keyboard.type('   ');
-  await page.keyboard.press('Enter');
+  await keys(page).type('   ');
+  await keys(page).press('Enter');
   await page.getByRole('alert').filter({hasText:'Enter a title'}).waitFor();
   assert.equal(await title.inputValue(),'   ');
   await tabTo(page,title,0);
-  await page.keyboard.press('Control+a');
-  await page.keyboard.type('Queue reliability');
+  await keys(page).press('Control+a');
+  await keys(page).type('Queue reliability');
   await tabTo(page,btn('Create Vroom'),1);
-  await page.keyboard.press('Enter');
+  await keys(page).press('Enter');
 }
 
 export function registerRoomAccessTests(roomFixture) {
@@ -58,11 +92,13 @@ export function registerRoomAccessTests(roomFixture) {
       }
       await route.fallback();
     });
-    await page.keyboard.press('Enter');
+    await keys(page).press('Enter');
     await page.getByRole('status').filter({hasText:'Context changed. Try again.'}).waitFor();
     assert.ok(failed);
     await page.locator('#build-vroom-context:focus').waitFor();
-    await page.keyboard.press('Enter');
+    const retry = (await visibleNodes()).find(n=>n.role.value==='button' && n.name.value==='Build Vroom context');
+    assert.equal(retry?.description?.value,'Context changed. Try again.');
+    await keys(page).press('Enter');
     const dialog = page.getByRole('dialog',{name:'Vroom context'});
     await dialog.waitFor();
     await tabTo(page,btn('Close dialog'),0);
@@ -71,10 +107,11 @@ export function registerRoomAccessTests(roomFixture) {
     assert.ok(shown.some(n=>n.role.value==='heading' && n.name.value===room.title));
     assert.ok(shown.some(n=>n.name?.value?.includes('Bounded queue')));
     assert.ok(!shown.some(n=>n.role.value==='textbox' && n.name.value==='Vroom message'));
-    await page.keyboard.press('Escape');
+    await keys(page).press('Escape');
     await dialog.waitFor({state:'hidden'});
     await page.locator('#build-vroom-context:focus').waitFor();
     await tabTo(page,build,0);
+    assert.equal(await build.getAttribute('aria-describedby'),null);
     assert.equal(calls.filter(c=>c.tool==='vroom.context').length,1);
     assert.deepEqual(calls.find(c=>c.tool==='vroom.context').args,{id:room.id,revision:room.revision});
     t.diagnostic('Composer to context · '+tabs+' Tab presses');

@@ -3762,7 +3762,14 @@ class Vrooms {
           product?.id !== origin?.id || product?.user !== origin?.user || this.current?.id !== room?.id) return;
       const target = opener?.isConnected ? opener :
         opener?.id === 'build-vroom-context' && $('#build-vroom-context');
-      if (target) target.focus({preventScroll:true});
+      if (!target) return;
+      // A refreshed transcript can displace the polite live announcement.
+      // Read the failure with the retry button when focus returns to it.
+      if (problem && target.id === 'build-vroom-context') {
+        target.setAttribute('aria-describedby','notice');
+        target.addEventListener('blur',() => target.removeAttribute('aria-describedby'),{once:true});
+      }
+      target.focus({preventScroll:true});
     };
     lock(true);
     try {

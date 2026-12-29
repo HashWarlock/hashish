@@ -176,9 +176,25 @@ The [local integration fixture](../../test/integration/ssh-host.mjs) uses an iso
 
 ## Signed-in browser testing
 
-The [V testing module](plugin-testing.md#drive-signed-in-browser-sessions) supports independent browser contexts, navigation, typed input, page errors and cleanup. The Chromium checks use synthetic credentials and a phone viewport. The [accessibility tests](../../test/integration/room-accessibility.mjs) follow real keyboard focus through room creation, invalid input, the message composer, a failed context request, retry and closing the preview. Chromium exposes named dialogs, the room heading, a live error message and only the active dialog controls. The composer reached **Build Vroom context** in seven Tab presses on both test viewports. Physical phone and screen reader checks remain open.
+The [V testing module](plugin-testing.md#drive-signed-in-browser-sessions) supports independent browser contexts, navigation, typed input, page errors and cleanup. The Chromium checks use synthetic credentials and a phone viewport. The [accessibility tests](../../test/integration/room-accessibility.mjs) follow real keyboard focus through room creation, invalid input, the message composer, a failed context request, retry and closing the preview. Chromium exposes named dialogs, the room heading, a live error message and only the active dialog controls. The composer reached **Build Vroom context** in seven Tab presses on both test viewports. A Linux desktop screen reader also passed the test below. Mobile screen reader verification remains open.
 
-For the screen reader pass, navigate by accessible name to a product, choose **New Vroom**, submit a blank title and confirm the alert is read. Enter a valid title, create the room and check that the composer is announced. Open **Build Vroom context**. Verify that a failed request is announced and leaves a usable retry target. On success, read the room title and product evidence and close the dialog. Verify focus returns to the context button. Record the operating system, browser, reader, versions, gestures or keys and actual announcements for each device.
+## Desktop screen reader
+
+On Debian 13, Orca 48.1 with AT-SPI 2.56.2, eSpeak NG 1.52 and Chromium 156 announced the product, creation form, invalid title, composer, context failure, retry result and return focus. The [runner](../../test/integration/room-orca.sh) uses real desktop keyboard input in a private Xvfb session with its own home directory, session bus and speech service. Browser traffic stays inside the synthetic fixture. The runner checks 12 phrases in Orca’s speech output in order and discards the private debug logs at exit.
+
+The first desktop run exposed a missed announcement. A transcript refresh could interrupt the polite error status. The [browser adapter](../../hashish/internal/canvas/vroom.js) now associates the error with **Build Vroom context** when it restores focus to that button in the same room. Orca said “Context changed. Try again.” Enter opened **Vroom context** and read the room title and “Bounded queue” evidence. Escape returned focus to the button with the error description removed.
+
+Run this optional test on Linux with Playwright installed under `test/integration`, a local Chromium executable, Orca, Xvfb, xauth, xdotool, xfwm4, D-Bus, AT-SPI, Speech Dispatcher and its eSpeak NG module. The runner uses Debian’s module and configuration directories. Set `ORCA_MODULES` and `ORCA_CONFIGS` for other installation paths.
+
+```sh
+CHROMIUM_PATH=/usr/bin/chromium bash test/integration/room-orca.sh
+```
+
+## Mobile screen reader
+
+For [check 16.02](acceptance.md), use a mobile screen reader such as VoiceOver or TalkBack on a phone. The phone-sized Chromium run checks focus and accessibility metadata. It cannot establish what the reader announces on a phone.
+
+On the device, navigate by accessible name to a product, choose **New Vroom**, submit a blank title and confirm the alert is read. Enter a valid title, create the room and check that the composer is announced. Open **Build Vroom context**. Verify that a failed request is announced and leaves a usable retry target. On success, read the room title and product evidence and close the dialog. Verify focus returns to the context button. Record the operating system, browser, reader, versions, gestures or keys and actual announcements for each device.
 
 ## Private port previews
 
