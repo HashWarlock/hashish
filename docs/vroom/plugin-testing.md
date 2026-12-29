@@ -164,6 +164,19 @@ Handle `testing.WaitFailure` to inspect `timeout`, `cleanup_failed` and `report.
 
 A case allows 4,096 attached waits, including named history, and 64 distinct pages. The timer cannot interrupt a blocked native function. Keep label callbacks short, honor cancellation in worker code and join threads before returning. These helpers operate on explicit V handles and reported events. They do not install browser hooks or infer the call site from a stack.
 
+## Link a page to a test server
+
+Use `testing.open_page(cases, options, listener, page_options, driver)!` for an isolated test server and its first browser adapter. To put a second page on a running server, call `site.link_page(cases, page_options, driver)!` on the original loopback listener. A shared server stays with its owner. Always call `page.close()!` in teardown.
+
+1. Give `PageOptions` either a synthetic person ID or a trusted `resolve(host) !string` callback. A failed lookup ends setup. The helper creates a separate sign-in for each page.
+2. The driver receives a scoped `LocalClient` and a `BrowserRequest`. It can call commands or [subscribe to objects](#follow-an-object-and-receive-events) using this identity. The adapter still owns rendering and browser isolation. A response is checked against the original session before use.
+3. Call `page.open('/w/billing/review')!` or use the browser methods below. The `origin` names the loopback transport. The test listener provides Chord and an identity probe. The adapter supplies the page content.
+4. Inspect `cases.diagnostics()` while running or `cases.end(false).diagnostics` after teardown. Each case lists its linked servers and pages in registration order. Use `cases.use_server(host)!` to include a server without a page. A restart gets a new journal.
+
+The [server journal](../../hashish/testing/server_reports.v) separates background errors, apply waiting notes and page errors. `host.report(testing.ServerIssue{kind: 'apply_waiting', message: 'comparing bases'})!` records a public fixture label. Each journal keeps 1,024 entries. `clean()` fails for a background error, page error in a page report, disallowed warning or overflow. A matching server page log is informational. Use explicit assertions on `clean()` in cases that require a clean run. Keep credentials and private adapter output out of every message.
+
+The [V tests](../../hashish/testing/open_page_test.v) compare six [Pi page lifecycles and six reports](../../hashish/testing/testdata/pi-testing.json) using synthetic adapters. They also exercise three concurrent page connections, a denied command, sign-in retirement, server restart and the journal limit. V and Z3 proved 48 conditions for the [decisions](../../hashish/internal/contracts/fixture_pages.v) and [sequences](../../test/verification/fixture_pages_steps.v).
+
 ## Drive signed-in browser sessions
 
 [Start a page](../../hashish/testing/browser.v) with `testing.start_browser(cases, errors, viewport, driver)!`. Give each page its own `PageErrors` instance and call `close()` in teardown. The V driver checks the session ID, reply sequence, case lifetime and input limits. One action runs at a time per page. A close during an action suppresses the reply and retires the context when the action returns. Repeated close calls retry failed cleanup and leave a successful cleanup alone.
@@ -306,7 +319,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
 | Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, nested V inputs, cache invalidation and failed setup | Dynamic compilation, external imports and non-V build inputs |
-| Test server | Built-in exclusions, [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), stop, handover and client failure | Linked page hosts and aggregate diagnostics across pages and servers |
+| Test server | Built-in exclusions, [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Automatic compilation of source edits and production model and location changes |
 | Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |

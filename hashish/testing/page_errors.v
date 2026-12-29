@@ -14,6 +14,7 @@ pub struct PageErrors {
 @[heap]
 struct PageState {
 	expected bool
+	log ?fn (string)
 	allowed  bool
 mut:
 	gate      &sync.Mutex = sync.new_mutex()
@@ -50,6 +51,7 @@ fn page_line(s string) string {
 
 pub fn (p PageErrors) report(message string, crash bool) {
 	line := page_line(message)
+	if record := p.state.log { record(line) }
 	mut s := p.state
 	s.gate.lock()
 	s.lines << line

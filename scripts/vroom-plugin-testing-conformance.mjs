@@ -101,6 +101,7 @@ attached.detach();
 const generations=[0,1,2].map(version=>reader.current(state.name,version));
 const lifecycle=[];
 let failClient=false;
+let report;
 const start=load(block(hosts,'async function homeIn(','/**')+
   block(hosts,'const TEST_IDLE_MS =',';')+';\n'+block(hosts,'async function startTestServer(','/** Links'),
   'startTestServer',{...fs,testSignIns,PLUGINS:'plugins',BASE_TEST_PLUGINS:[],builtInRoot:value,
@@ -110,6 +111,7 @@ const start=load(block(hosts,'async function homeIn(','/**')+
     startServer:async options=>{
       await fs.mkdir(options.dirs.data);
       lifecycle.push('start');
+      report=options.onError;
       return {runtime:{host:{}},port:0,close:async()=>{lifecycle.push('stop');}};
     },clientWith:async()=>({close:async()=>{
       lifecycle.push('client');
@@ -118,11 +120,18 @@ const start=load(block(hosts,'async function homeIn(','/**')+
   });
 const one=await start({},undefined,{});
 const person={kind:'person',id:'casey'};
+const notices=[['apply_waiting','comparing bases'],['page_error','review unavailable'],['host','offline'],
+  ['apply_waiting','updating worker'],['page_error','review unavailable'],['sources','folder removed']];
+for(const [kind,error] of notices)report({kind,error});
+const diagnostics={notices,errors:one.errors,waiting:one.waiting,page_errors:one.pageErrors};
+assert.deepEqual(one.errors.map(e=>e.kind),['host','sources']);
+assert.equal(one.pageErrors.length,2);
 await one.client(person,{});
 await Promise.all([one.stop({}),one.stop({})]);
 assert.ok(roots.has(one.dataDir));
 assert.throws(()=>one.token(person));
 const two=await one.restart({});
+assert.deepEqual([two.errors,two.waiting,two.pageErrors],[[],[],[]]);
 await one.close({});
 assert.equal(two.dataDir,one.dataDir);
 assert.ok(roots.has(two.dataDir));
@@ -256,12 +265,55 @@ for(const [op,changed,bad] of [
 }
 assert.deepEqual(edits[3].versions,{inventory:3,review:1});
 assert.deepEqual(edits[5].versions,{inventory:3,review:3});
-const data={revision,state,generations,authentication,headers,facets,lifecycle,idle:one.idleMs,selections,
+// Exercise the pinned page lifecycle. The browser records only the
+// authorized person's ID, viewport, relative paths and close order.
+const pages=[];
+for(const scenario of ['person','resolve','denied','start','open','close']){
+  const calls=[];
+  const actor={kind:'person',person:'casey',name:'Casey'};
+  const page=load(block(api('open-page'),'export async function openPage('),'openPage',{
+    testServer:async opts=>{
+      calls.push('server');
+      return {port:9000,host:{root:fn=>fn({get:()=>({issue:data=>{
+        assert.equal(data.person,actor.person);
+        calls.push('sign-in');
+        return {token:'synthetic-only'};
+      }})})},close:async()=>calls.push('stop')};
+    },SignIns:{},SIGN_IN_STORAGE:'test',Browser:{start:async()=>{
+      calls.push('start');
+      if(scenario==='start')throw Error('start');
+      return {size:v=>assert.equal(v.width,390),colorScheme:c=>assert.equal(c,'dark'),
+        open:url=>{
+          if(url.endsWith('/_pi-roam/signed-in'))return;
+          calls.push(new URL(url).pathname);
+          if(scenario==='open')throw Error('open');
+        },
+        evaluate:line=>assert.ok(line.includes('synthetic-only')),
+        close:async()=>{calls.push('close');if(scenario==='close')throw Error('close')}};
+    }},
+  });
+  let ok=false;
+  try{
+    const as=scenario==='person'?actor:async()=>{
+      calls.push('resolve');
+      if(scenario==='denied')throw Error('denied');
+      return actor;
+    };
+    const opened=await page({as,viewport:{width:390,height:844},colorScheme:'dark',plugins:[]},{});
+    assert.equal(opened.as.person,actor.person);
+    try{await opened.open('/w/billing/review')}finally{await opened.close({})}
+    ok=true;
+  }catch(error){assert.equal(error.message,scenario)}
+  assert.equal(calls.at(-1),'stop');
+  pages.push({scenario,ok,calls});
+}
+
+const data={revision,diagnostics,pages,state,generations,authentication,headers,facets,lifecycle,idle:one.idleMs,selections,
   classifier,answers,single,multiple,messages,results,sections,held,transitions:once,reload:transitions,edits};
 const file=new URL('../hashish/testing/testdata/pi-testing.json',import.meta.url);
 const body=JSON.stringify(data,null,2)+'\n';
 if(mode==='--write')writeFileSync(file,body);
 else assert.equal(readFileSync(file,'utf8'),body);
-console.log(facets.length,'facet kinds,',authentication.length,'sign-ins,',lifecycle.length,'server events,',
+console.log(pages.length,'page lifecycles,',notices.length,'reports,',facets.length,'facet kinds,',authentication.length,'sign-ins,',lifecycle.length,'server events,',
   selections.length,'worker selections,',answers.length,'scripts,',classifier.length,'classifications,',
   held.length,'hold lookups,',once.length+transitions.length,'worker events and',edits.length,'whole-worker loads');

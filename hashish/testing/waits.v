@@ -19,6 +19,7 @@ mut:
 	serial i64
 	slots  map[i64]WaitSlot
 	pages  []PageErrors
+	servers []&ServerJournal
 }
 
 struct WaitSlot {
@@ -39,6 +40,7 @@ pub struct WaitReport {
 pub:
 	name  string
 	waits []string
+	diagnostics CaseDiagnostics
 }
 
 pub fn (r WaitReport) summary() string {
@@ -155,6 +157,9 @@ pub fn (c CaseWaits) end(abort_case bool) WaitReport {
 	mut slots := []WaitSlot{cap: ids.len}
 	for id in ids { slots << b.slots[id] or { continue } }
 	b.slots.clear()
+	journals := b.servers.clone()
+	pages := b.pages.clone()
+	b.servers.clear()
 	b.pages.clear()
 	b.gate.unlock()
 	mut names := []string{}
@@ -166,5 +171,5 @@ pub fn (c CaseWaits) end(abort_case bool) WaitReport {
 		slot.cancel(error(description + ': the case ended'))
 		if action == 2 { names << description }
 	}
-	return WaitReport{b.name, names}
+	return WaitReport{b.name, names, case_diagnostics(journals,pages)}
 }

@@ -1,5 +1,124 @@
 {
   "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "diagnostics": {
+    "notices": [
+      [
+        "apply_waiting",
+        "comparing bases"
+      ],
+      [
+        "page_error",
+        "review unavailable"
+      ],
+      [
+        "host",
+        "offline"
+      ],
+      [
+        "apply_waiting",
+        "updating worker"
+      ],
+      [
+        "page_error",
+        "review unavailable"
+      ],
+      [
+        "sources",
+        "folder removed"
+      ]
+    ],
+    "errors": [
+      {
+        "kind": "host",
+        "error": "offline"
+      },
+      {
+        "kind": "sources",
+        "error": "folder removed"
+      }
+    ],
+    "waiting": [
+      "comparing bases",
+      "updating worker"
+    ],
+    "page_errors": [
+      "review unavailable",
+      "review unavailable"
+    ]
+  },
+  "pages": [
+    {
+      "scenario": "person",
+      "ok": true,
+      "calls": [
+        "server",
+        "sign-in",
+        "start",
+        "/w/billing/review",
+        "close",
+        "stop"
+      ]
+    },
+    {
+      "scenario": "resolve",
+      "ok": true,
+      "calls": [
+        "server",
+        "resolve",
+        "sign-in",
+        "start",
+        "/w/billing/review",
+        "close",
+        "stop"
+      ]
+    },
+    {
+      "scenario": "denied",
+      "ok": false,
+      "calls": [
+        "server",
+        "resolve",
+        "stop"
+      ]
+    },
+    {
+      "scenario": "start",
+      "ok": false,
+      "calls": [
+        "server",
+        "resolve",
+        "sign-in",
+        "start",
+        "stop"
+      ]
+    },
+    {
+      "scenario": "open",
+      "ok": false,
+      "calls": [
+        "server",
+        "resolve",
+        "sign-in",
+        "start",
+        "/w/billing/review",
+        "close",
+        "stop"
+      ]
+    },
+    {
+      "scenario": "close",
+      "ok": false,
+      "calls": [
+        "server",
+        "resolve",
+        "sign-in",
+        "start",
+        "/w/billing/review",
+        "close",
+        "stop"
+      ]
+    }
+  ],
   "state": {
     "name": "policy.json",
     "generation": 1,

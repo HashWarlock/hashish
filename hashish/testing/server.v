@@ -139,24 +139,24 @@ fn (mut s Instance) shutdown() {
 	s.work.done()
 	s.work.wait()
 	for client in s.clients {
-		client() or { s.failed = true }
+		client() or { s.cleanup_failed('client cleanup failed') }
 	}
 	s.clients.clear()
 	if listener := s.listener {
 		listener.wait()
-		if s.hold_failed { s.failed = true }
+		if s.hold_failed { s.cleanup_failed('object cleanup failed') }
 		s.listener = none
 	}
 	if bound := s.things {
-		bound.service.close() or { s.failed = true }
+		bound.service.close() or { s.cleanup_failed('Things cleanup failed') }
 		s.things = none
 	}
 	for end in s.cleanups.reverse() {
-		end() or { s.failed = true }
+		end() or { s.cleanup_failed('plugin cleanup failed') }
 	}
 	s.cleanups.clear()
 	for _, table in s.tables {
-		table.close() or { s.failed = true }
+		table.close() or { s.cleanup_failed('registry cleanup failed') }
 	}
 	s.tables.clear()
 	s.handlers.clear()

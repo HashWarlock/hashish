@@ -198,6 +198,7 @@ mut:
 	things   ?BoundThings
 	listener ?thread
 	hold_failed bool
+	journal &ServerJournal = &ServerJournal{}
 	work     &sync.WaitGroup = sync.new_waitgroup()
 	active   bool
 	ended    bool
