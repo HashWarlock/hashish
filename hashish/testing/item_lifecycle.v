@@ -124,6 +124,7 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 		}
 	}
 	for place, _ in cut {
+		v.remove_row_settings(place)
 		v.docs.delete('archive/' + place)
 		v.docs.delete('private/' + place)
 		v.docs.delete('hidden/' + place)

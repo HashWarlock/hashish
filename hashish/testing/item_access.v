@@ -39,14 +39,14 @@ fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
 	if row.len != 6 || !directory_id(id) || key != 'thing/' + id || id in v.config.workspaces
 		|| id == v.config.pi || 'group/' + id in v.docs || 'person/' + id in v.docs || 'invite/' + id in v.docs
 		|| !v.known(str_field(row, 'workspace')) || !directory_name(str_field(row, 'name'))
-		|| str_field(row, 'kind') != 'test.board'
+		|| str_field(row, 'kind') !in ['test.board', 'test.noted']
 		|| (!maker.starts_with('plugin/') && !maker.starts_with('thing/') && !maker.starts_with('person/')) {
 		return error(unavailable)
 	}
 	if id > v.last { v.last = id }
 }
 
-// Only the test board kind is installed. Its input is the empty object.
+// The fixture board and noted kinds take an empty object as input.
 // A person's maker row is independent of the lifetime of the board.
 fn (mut v PeopleView) make_item(args map[string]json2.Any) !json2.Any {
 	at := str_field(args, 'workspace')
@@ -79,6 +79,7 @@ fn (mut v PeopleView) erase_item(id string) ! {
 			v.docs.delete(key)
 		}
 	}
+	v.remove_row_settings(id)
 	v.docs.delete('thing/' + id)
 	v.delete_source({
 		'source': json2.Any({

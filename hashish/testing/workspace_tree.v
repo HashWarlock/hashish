@@ -47,7 +47,7 @@ fn (mut v PeopleView) validate_workspace(key string, row map[string]json2.Any) !
 	id := str_field(row, 'workspace')
 	if row.len != 6 || key != 'workspace/' + id || id == v.config.pi || !v.known(id)
 		|| !v.known(str_field(row, 'parent')) || !directory_name(str_field(row, 'name'))
-		|| str_field(row, 'kind') !in ['test.area', 'test.session']
+		|| str_field(row, 'kind') !in ['test.area', 'test.session', 'test.chat']
 		|| (id !in v.config.workspaces && !directory_id(id)) || 'thing/' + id in v.docs
 		|| 'person/' + id in v.docs || 'group/' + id in v.docs || 'invite/' + id in v.docs {
 		return error(unavailable)
@@ -61,16 +61,20 @@ fn (mut v PeopleView) make_workspace(args map[string]json2.Any) !json2.Any {
 	at := str_field(args, 'workspace')
 	kind := str_field(args, 'kind')
 	input := field(args, 'input')
-	if args.len != 5 || !v.live_place(at) || str_field(v.workspace_row(at), 'kind') == 'test.session' || kind !in [
+	if args.len != 5 || !v.live_place(at) || str_field(v.workspace_row(at), 'kind') in [
+		'test.session',
+		'test.chat',
+	] || kind !in [
 		'test.area',
 		'test.session',
+		'test.chat',
 	]
 		|| !directory_name(str_field(args, 'name')) || input !is map[string]json2.Any
 		|| v.workspace_ids().len >= 128 {
 		return error(unavailable)
 	}
 	options := input.as_map()
-	if options.len != 0 && (options.len != 1 || (kind == 'test.area' && field(options, 'private') !is bool) || (kind == 'test.session' && field(options, 'shared') !is bool)) {
+	if options.len != 0 && (options.len != 1 || kind == 'test.chat' || (kind == 'test.area' && field(options, 'private') !is bool) || (kind == 'test.session' && field(options, 'shared') !is bool)) {
 		return error(unavailable)
 	}
 	by := field(args, 'by')
@@ -165,7 +169,7 @@ fn (mut v PeopleView) move_workspace(args map[string]json2.Any, report bool) !js
 		return empty
 	}
 	if args.len != 3 || !contracts.session_move(at != v.config.pi && v.live_place(at), v.live_place(parent),
-		v.live_place(to) && str_field(v.workspace_row(to), 'kind') != 'test.session', v.parent_of(at) != parent, v.below(to, at), to == parent) {
+		v.live_place(to) && str_field(v.workspace_row(to), 'kind') !in ['test.session', 'test.chat'], v.parent_of(at) != parent, v.below(to, at), to == parent) {
 		return error(unavailable)
 	}
 	mut proposed := PeopleView{ config: v.config, before: v.before, now: v.now, docs: v.docs.clone() }
@@ -235,13 +239,10 @@ fn (v &PeopleView) workspace_list(method string, args map[string]json2.Any) ![]j
 		}
 		mut row := v.workspace_row(id)
 		row['private'] = json2.Any('private/' + id in v.docs)
-		if str_field(row, 'kind') == 'test.session' {
+		if str_field(row, 'kind') in ['test.session', 'test.chat'] {
 			row['showsThings'] = json2.Any(false)
-			row['opensWith'] = json2.Any({
-				'kind': json2.Any('view')
-				'view': 'test.view'
-			})
 		}
+		row['opensWith'] = v.opens_with(id)
 		rows << json2.Any(row)
 	}
 	return rows

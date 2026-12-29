@@ -124,6 +124,7 @@ struct PeopleDirectory {
 	config   PeopleConfig
 	gate     &sync.Mutex     = sync.new_mutex()
 	registry &RosterRegistry = &RosterRegistry{}
+	settings &RowSettings    = &RowSettings{}
 	timer    &GrantTimer     = &GrantTimer{}
 	docks    &DockIndex      = &DockIndex{}
 	watches  &GroupIndex     = &GroupIndex{}
@@ -170,6 +171,19 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	mut view := d.load(request.method == 'pi')!
 	args := thing_args(request.args)!
 	if request.limit > 0 { return view.page(request, args)! }
+	if request.method in ['readHome', 'readOpening', 'readMark'] {
+		answer := if request.method == 'readMark' {
+			encode(d.mark_action(mut view, actor, args, true)!)
+		} else {
+			view.read_opening(request.method, actor, args)!
+		}
+		if !d.host.signed_person(actor) || thing_cancelled(ctx) { return error(unavailable) }
+		return answer
+	}
+	if request.method == 'storedMarks' {
+		if args.len != 0 || actor.kind != 'server' { return error(unavailable) }
+		return view.stored_marks()
+	}
 	if request.method == 'inviteLink' {
 		answer := view.show_link(args, actor)!
 		if actor.kind != 'server' && !d.host.signed_person(actor) { return error(unavailable) }
@@ -218,6 +232,16 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	}
 	answer := if request.method == 'pi' {
 		json2.Any(d.config.pi)
+	} else if request.method in ['setOpensWith', 'setDefaultApp', 'offerDefaultApp'] {
+		view.write_opening(request.method, actor, args)!
+	} else if request.method == 'setMark' {
+		d.mark_action(mut view, actor, args, false)!
+	} else if request.method == 'commitFacts' {
+		if actor.kind != 'server' { return error(unavailable) }
+		d.commit_facts(mut view, args)!
+	} else if request.method == 'setFacts' {
+		if actor.kind != 'server' { return error(unavailable) }
+		d.set_facts(mut view, args)!
 	} else if request.method in ['make', 'remove', 'removeWorkspace', 'cutWorkspace', 'sweepCuts',
 		'setArchived', 'rename', 'move', 'setSwitch', 'setDefaults', 'moveWorkspace', 'moveReport',
 		'makeWorkspace', 'renameWorkspace'] {
@@ -250,6 +274,10 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 		mut host := d.host
 		host.revoke_retired(view.retired)
 	}
-	if request.method == 'pi' { d.expire_due(ctx, true)! }
+	if request.method == 'pi' {
+		mut settings := d.settings
+		settings.cache = view.docs.clone()
+		d.expire_due(ctx, true)!
+	}
 	return encode(answer)
 }

@@ -1,0 +1,3549 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "start": 1700000000000,
+  "cases": [
+    {
+      "title": "is none until an owner sets it, and every person sees it set live",
+      "suite": "home",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Leo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "false",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "readHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"test.launcher\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "readHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "\"test.launcher\"",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "gives `setApp` to an owner only",
+      "suite": "home",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Leo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "false",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "refuses a session's agent and the server",
+      "suite": "home",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Leo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"worker\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"server\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "title": "takes an app id's characters only",
+      "suite": "home",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Leo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"acme.board.app\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"a\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"roam-test-home.launcher\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"ab-c.d\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"Not a view\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"a~b\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"a:b\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"a/b\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"a_b-c.d\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"ab--c.d\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"@acme/polls.app\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"-a\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\".a\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"Things.admin\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "title": "keeps the default across a reload of the things plugin while held",
+      "suite": "home",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Leo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"test.launcher\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "false",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "reload",
+          "args": "{}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"acme.board.app\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "readHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "\"acme.board.app\"",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "is set while none is, and every person sees it",
+      "suite": "home",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Leo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "false",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "offerDefaultApp",
+          "args": "{\"app\":\"test.launcher\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "readHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "\"test.launcher\"",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "keeps an earlier offer, and an owner's choice",
+      "suite": "home",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Leo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "offerDefaultApp",
+          "args": "{\"app\":\"test.launcher\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "offerDefaultApp",
+          "args": "{\"app\":\"test.other\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "false",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "readHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "\"test.launcher\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setDefaultApp",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000001\",\"app\":\"things.admin\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "offerDefaultApp",
+          "args": "{\"app\":\"test.launcher\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "false",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "readHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "\"things.admin\"",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "takes an app id's characters only",
+      "suite": "home",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Leo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "offerDefaultApp",
+          "args": "{\"app\":\"Not an app\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "holdHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "false",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "readHome",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "Opens with: set on the workspace itself, a view or an app, reaches present and inert holders' `info`",
+      "suite": "opening",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Inner\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "info",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000005\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"present\":false,\"opensWith\":null}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "info",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000004\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"present\":true,\"opensWith\":null}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setOpensWith",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"opensWith\":{\"kind\":\"app\",\"app\":\"test.app\"},\"actor\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "info",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000004\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"present\":true,\"opensWith\":{\"kind\":\"app\",\"app\":\"test.app\"}}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "info",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000005\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"present\":false,\"opensWith\":{\"kind\":\"app\",\"app\":\"test.app\"}}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setOpensWith",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"opensWith\":{\"kind\":\"view\",\"view\":\"test.area.full\"},\"actor\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "info",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000004\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"present\":true,\"opensWith\":{\"kind\":\"view\",\"view\":\"test.area.full\"}}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setOpensWith",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"opensWith\":null,\"actor\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "info",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000004\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"present\":true,\"opensWith\":null}",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "refuses renaming or setting Opens with of an archived workspace and of none alike, from server code",
+      "suite": "opening",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Kids\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "renameWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"x\",\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "setOpensWith",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"opensWith\":null,\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "renameWorkspace",
+          "args": "{\"workspace\":\"absent\",\"name\":\"x\",\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "setOpensWith",
+          "args": "{\"workspace\":\"absent\",\"opensWith\":null,\"actor\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "title": "sets a mark on a row they are let in on; its fallback deletes the stored row",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.board\",\"name\":\"b\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":1,\"workspace\":\"pi\",\"row\":\"00000000-0000-7000-8000-000000000003\",\"mark\":\"test.pinned\",\"value\":true}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":1}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":2,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.read-at\",\"value\":12}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":2}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"00000000-0000-7000-8000-000000000003\",\"mark\":\"test.pinned\",\"value\":true},{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.read-at\",\"value\":12}]",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":3,\"workspace\":\"pi\",\"row\":\"00000000-0000-7000-8000-000000000003\",\"mark\":\"test.pinned\",\"value\":false}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":3}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.read-at\",\"value\":12}]",
+          "minted": 3,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "refuses alike a row they aren't let in on and one that doesn't exist, an undeclared mark, a value its schema refuses",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setPrivate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"private\":true}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"row\":\"00000000-0000-7000-8000-000000000003\",\"mark\":\"test.pinned\",\"value\":true}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":1}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":2,\"workspace\":\"nowhere\",\"row\":\"nowhere\",\"mark\":\"test.pinned\",\"value\":true}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":2}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":3,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.nobody\",\"value\":true}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":3}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":4,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.pinned\",\"value\":3}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":4}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[]",
+          "minted": 3,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "refuses, where it is registered, a mark whose fallback is no value of its schema",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "invalidMark",
+          "args": "{\"name\":\"test.rank\",\"scalar\":\"integer\",\"min\":1,\"fallback\":0}",
+          "answer": "null",
+          "minted": 1,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "title": "is a person's object only: the server holds no `MyMarks`",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"server\"}",
+          "answer": "null",
+          "minted": 1,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "title": "a mark's plugin gone: its rows stay stored, and no write names it",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":1,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.pinned\",\"value\":true}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":1}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "marks",
+          "args": "{\"list\":[]}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":2,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.pinned\",\"value\":false}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":2}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.pinned\",\"value\":true}]",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "go with their row, and with their person",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"thing\",\"thing\":\"share\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"thing\",\"thing\":\"share\"},\"by\":{\"kind\":\"thing\",\"thing\":\"share\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.board\",\"name\":\"b\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":1,\"workspace\":\"pi\",\"row\":\"00000000-0000-7000-8000-000000000003\",\"mark\":\"test.pinned\",\"value\":true}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":1}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":2,\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"row\":\"00000000-0000-7000-8000-000000000004\",\"mark\":\"test.pinned\",\"value\":true}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":2}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":3,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.pinned\",\"value\":true}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":3}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "remove",
+          "args": "{\"workspace\":\"pi\",\"thing\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.pinned\",\"value\":true}]",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "deleteEverythingFrom",
+          "args": "{\"source\":{\"kind\":\"thing\",\"thing\":\"share\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[]",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "is refused when its mark is declared anew between staging and the commit: never a success that stored nothing",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":1,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.late\",\"value\":true}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true},{\"id\":4,\"name\":\"test.late\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false}]}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":1}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[]",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "spanning its mark's registration replaced by another fallback: refused, the stored row kept",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":1,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.pinned\",\"value\":true}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":1}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":2,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.pinned\",\"value\":false}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":4,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":true,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":2}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.pinned\",\"value\":true}]",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "spanning its mark's registration replaced by the same declaration again: it stands",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":1,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.pinned\",\"value\":true}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":1}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":2,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.pinned\",\"value\":false}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "marks",
+          "args": "{\"list\":[]}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":2}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[]",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "refuses a value below the stored one, the stored kept; stores a higher one",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":1,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1200}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":1}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":2,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":900}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":2}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":3,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":0}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":3}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1200}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":4,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":-1}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":4}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":5,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1300}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":5}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1300}]",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "stages nothing for the value stored",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":1,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1200}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":1}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":2,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1200}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":2}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":3,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.read-at\",\"value\":5}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":3}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":4,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.read-at\",\"value\":5}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":4}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.read-at\",\"value\":5},{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1200}]",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "is decided at the write's turn: a stale set racing a higher one never lowers it",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":1,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":900}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":1}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":2,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1000}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":3,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":995}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":2}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":3}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1000}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":4,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1010}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":5,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1005}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":4}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":5}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1010}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":6,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1020}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":7,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1015}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":6}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":7}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1020}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":8,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1030}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":9,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1025}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":8}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":9}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1030}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":10,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1040}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":11,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1035}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":10}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":11}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1040}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":12,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1050}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":13,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1045}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":12}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":13}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1050}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":14,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1060}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":15,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1055}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":14}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":15}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1060}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":16,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1070}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":17,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1065}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":16}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":17}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1070}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":18,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1080}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":19,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1075}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":18}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":19}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1080}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":20,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1090}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stage",
+          "args": "{\"actor\":\"00000000-0000-7000-8000-000000000002\",\"id\":21,\"workspace\":\"pi\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1085}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":20}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commit",
+          "args": "{\"id\":21}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedMarks",
+          "args": "{}",
+          "answer": "[{\"person\":\"00000000-0000-7000-8000-000000000002\",\"row\":\"pi\",\"mark\":\"test.seen\",\"value\":1090}]",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "is a number mark's only: rising on another schema throws at its declaration",
+      "suite": "marks",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "marks",
+          "args": "{\"list\":[{\"id\":1,\"name\":\"test.pinned\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":false},{\"id\":2,\"name\":\"test.read-at\",\"scalar\":\"integer\",\"fallback\":0,\"rises\":false},{\"id\":3,\"name\":\"test.seen\",\"scalar\":\"integer\",\"min\":0,\"fallback\":0,\"rises\":true}]}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "invalidMark",
+          "args": "{\"name\":\"test.flag\",\"scalar\":\"boolean\",\"fallback\":false,\"rises\":true}",
+          "answer": "null",
+          "minted": 1,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "title": "a new row is touched when made, asks nothing and has no summary; set, a field left out stays",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"n\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":null,\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":0}",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"touchedAt\":5,\"attention\":\"working\",\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"summary\":{\"title\":\"Plan\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"title\":\"Plan\"},\"touchedAt\":5,\"attention\":\"working\",\"summaryVersion\":1}",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "sets a workspace's facts the same way",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.chat\",\"workspace\":\"pi\",\"name\":\"c\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"touchedAt\":9,\"attention\":\"needs-you\",\"summary\":{\"turns\":3},\"kind\":\"test.chat\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"turns\":3},\"touchedAt\":9,\"attention\":\"needs-you\",\"summaryVersion\":1}",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "refuses another kind's row, a kind with no summary, a summary its schema refuses, an attention of none",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"n\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.board\",\"name\":\"b\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\",\"touchedAt\":1,\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\",\"summary\":{},\"kind\":\"test.board\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"summary\":{\"title\":7},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "setFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.noted\",\"attention\":\"bored\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"touchedAt\":1,\"kind\":\"test.nobody\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":null,\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":0}",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"summary\":null,\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":0}",
+          "minted": 3,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "answers a thing's and a workspace's facts from memory, none of an archived, removed or unknown row",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"n\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.chat\",\"workspace\":\"pi\",\"name\":\"c\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.chat\",\"workspace\":\"pi\",\"name\":\"a\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.chat\",\"workspace\":\"pi\",\"name\":\"r\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"touchedAt\":5,\"attention\":\"working\",\"summary\":{\"title\":\"P\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\",\"touchedAt\":9,\"attention\":\"needs-you\",\"summary\":{\"turns\":3},\"kind\":\"test.chat\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"pi\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000002\",\"00000000-0000-7000-8000-000000000003\",\"00000000-0000-7000-8000-000000000004\",\"00000000-0000-7000-8000-000000000005\",\"nobody\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000002\",\"touchedAt\":5,\"attention\":\"working\",\"summary\":{\"title\":\"P\"}},{\"row\":\"00000000-0000-7000-8000-000000000003\",\"touchedAt\":9,\"attention\":\"needs-you\",\"summary\":{\"turns\":3}}]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "answers a summary in its kind's shape in use",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"n\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"summary\":{\"answeredAt\":4},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":2,\"fields\":{\"title\":\"nonempty\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000002\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000002\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":{\"title\":\"untitled\"}}]",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "is the root workspace's",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "pi",
+          "args": "{}",
+          "answer": "\"pi\"",
+          "minted": 1,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "reads every stored summary below it in its shape once its plugin registers it; no row is rewritten",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"a\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"b\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"c\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"d\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"summary\":{\"title\":\"Plan\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\",\"summary\":{\"answeredAt\":4},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000004\",\"summary\":{\"title\":\"bad\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":2,\"fields\":{\"title\":\"nonempty\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000002\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000002\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":{\"title\":\"Plan\"}}]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "failures",
+          "args": "{}",
+          "answer": "0",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000003\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000003\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":{\"title\":\"untitled\"}}]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "failures",
+          "args": "{}",
+          "answer": "0",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000005\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000005\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":null}]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "failures",
+          "args": "{}",
+          "answer": "0",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"title\":\"Plan\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"summary\":{\"answeredAt\":4},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"summary\":{\"title\":\"bad\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "{\"summary\":null,\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":0}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"title\":\"Plan\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"summary\":{\"answeredAt\":4},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"summary\":{\"title\":\"bad\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "{\"summary\":null,\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":0}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"title\":\"Plan\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"summary\":{\"answeredAt\":4},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"summary\":{\"title\":\"bad\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "{\"summary\":null,\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":0}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\",\"summary\":{\"title\":\"now\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"title\":\"Plan\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"summary\":{\"title\":\"now\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":2}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"summary\":{\"title\":\"bad\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "{\"summary\":null,\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":0}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"title\":\"Plan\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"summary\":{\"title\":\"now\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":2}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"summary\":{\"title\":\"bad\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "{\"summary\":null,\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":0}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000003\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000003\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":{\"title\":\"now\"}}]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "failures",
+          "args": "{}",
+          "answer": "0",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "a summary its migrate turns into what its schema refuses reads as none, reported once",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"a\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"b\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"c\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"d\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"summary\":{\"title\":\"Plan\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\",\"summary\":{\"answeredAt\":4},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000004\",\"summary\":{\"title\":\"bad\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":2,\"fields\":{\"title\":\"nonempty\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000004\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000004\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":null}]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "failures",
+          "args": "{}",
+          "answer": "1",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000004\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000004\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":null}]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "failures",
+          "args": "{}",
+          "answer": "1",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "a migrate that throws for one row reads that row as none, reported; the others, the other kinds read on",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"a\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"boom\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"c\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"summary\":{\"title\":\"ok\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000003\",\"summary\":{\"title\":\"boom\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000004\",\"summary\":{\"title\":\"ok\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.chat\",\"workspace\":\"pi\",\"name\":\"c0\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000005\",\"summary\":{\"turns\":0},\"kind\":\"test.chat\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.chat\",\"workspace\":\"pi\",\"name\":\"c1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000006\",\"summary\":{\"turns\":13},\"kind\":\"test.chat\"}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.chat\",\"workspace\":\"pi\",\"name\":\"c2\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000007\",\"summary\":{\"turns\":2},\"kind\":\"test.chat\"}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":2,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":2,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000002\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000002\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":{\"title\":\"ok\"}}]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "failures",
+          "args": "{}",
+          "answer": "0",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000003\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000003\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":null}]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "failures",
+          "args": "{}",
+          "answer": "1",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000004\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000004\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":{\"title\":\"ok\"}}]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "failures",
+          "args": "{}",
+          "answer": "1",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000005\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000005\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":{\"turns\":0}}]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "failures",
+          "args": "{}",
+          "answer": "1",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000006\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000006\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":null}]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "failures",
+          "args": "{}",
+          "answer": "2",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "factsOf",
+          "args": "{\"rows\":[\"00000000-0000-7000-8000-000000000007\"]}",
+          "answer": "[{\"row\":\"00000000-0000-7000-8000-000000000007\",\"touchedAt\":1700000000000,\"attention\":\"none\",\"summary\":{\"turns\":2}}]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "failures",
+          "args": "{}",
+          "answer": "2",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "one ahead of the store's registry handler judges its kind's new summary itself, and is written at it",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"n\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":2,\"fields\":{\"title\":\"nonempty\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"summary\":{\"title\":\"next\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"title\":\"next\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":2}",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"title\":\"next\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":2}",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "one ahead of the store's registry handler after its kind dropped its summary is refused, nothing written",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"n\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "drop",
+          "args": "{\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"summary\":{\"title\":\"retired shape\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":null,\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":0}",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "one staged for a summary no longer in use at its turn is refused, nothing written",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"n\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"summary\":{\"title\":\"first\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"summary\":{\"title\":\"stale\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":2,\"fields\":{\"title\":\"nonempty\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"title\":\"first\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"title\":\"first\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "one staged for a summary whose kind came back to it, another in use meanwhile, is refused at its turn",
+      "suite": "facts",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002"
+      ],
+      "steps": [
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.chat\",\"version\":1,\"fields\":{\"turns\":\"integer\"}}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.noted\",\"name\":\"n\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"summary\":{\"title\":\"first\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "stageFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\",\"summary\":{\"title\":\"stale\"},\"kind\":\"test.noted\"}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":2,\"fields\":{\"title\":\"nonempty\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "form",
+          "args": "{\"kind\":\"test.noted\",\"version\":1,\"fields\":{\"answeredAt\":\"integer?\",\"title\":\"string?\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "commitFacts",
+          "args": "{}",
+          "answer": "null",
+          "minted": 2,
+          "refused": true
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"title\":\"first\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "storedFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"summary\":{\"title\":\"first\"},\"touchedAt\":1700000000000,\"attention\":\"none\",\"summaryVersion\":1}",
+          "minted": 2,
+          "refused": false
+        }
+      ]
+    }
+  ]
+}

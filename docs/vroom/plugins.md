@@ -448,6 +448,8 @@ The [reconnect test](../../hashish/testing/personal_test.v) changes a setting fr
 
 ## Track bundled behavior
 
+The [workspace settings replay](quality.md#workspace-defaults-marks-and-facts) exercises the core Things store behind home and workspace selection, personal marks and summary changes. It covers 36 pinned callbacks. The bundled plugin inventory tracks plugin-specific checks separately.
+
 The [session grant replay](quality.md#session-grants-and-recovery) covers both core Things elevation suites. It checks signed-in views, changes to group access, workspace moves and cleanup on restart. These callbacks exercise the test host. Production session pages, approval requests and the other bundled actions still require separate checks.
 
 The [Things Share replay](quality.md#people-and-workspace-access) runs the four original role table tests. The V directory checks access changes across group membership, owner changes, private workspaces, expiry and restart. The [group and roster checks](quality.md#group-management-and-roster-recovery) cover all 23 Pi Group callbacks on a test host, including worker actions, access changes and member row reuse. Separate tests cover recovery after a provider disconnect. [Workspace invitation tests](quality.md#workspace-invitations-and-source-cleanup) cover revocation and provider removal. [Item roles and recovery](quality.md#item-roles-and-recovery) cover targeted invitations, child permissions, session-worker revocation, directory reload and subtree recovery. The full browser page, delegated identities, and plugin-specific actions still need integration checks.

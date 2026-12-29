@@ -21,6 +21,7 @@ struct PeopleView {
 mut:
 	sources      map[string]RosterRegistration
 	retired      []string
+	setting      ?SettingCheck
 	withdrawal   ?Withdrawal
 	intent       ?GroupIntent
 	link_intent  ?LinkIntent
@@ -228,6 +229,8 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_role(key, row)!
 		} else if key.starts_with('detached/') {
 			v.validate_detached(key, row)!
+		} else if key == 'home' || key.all_before('/') in ['opening', 'mark', 'form', 'facts'] {
+			v.validate_row_setting(key, row)!
 		} else if key.starts_with('elevation/') {
 			v.validate_elevation(key, row)!
 		} else if key.starts_with('switch/') || key.starts_with('hidden/') {
@@ -263,6 +266,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	}
 	if put.len + remove.len == 0 { return }
 	host := d.host
+	setting := view.setting
 	withdrawal := view.withdrawal
 	intent := view.intent
 	link_intent := view.link_intent
@@ -278,9 +282,13 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 		json2.Any(remove.map(json2.Any(it)))]))
 	next_end := view.nearest_end()!
 	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
-		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal] () ! {
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting] () ! {
 			// Re-evaluate the pre-write roles at the actual commit time.
 			// A deletion may legitimately remove the manager's own grant.
+			if s := setting {
+				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs }
+				d.setting_turn(s, turn, opened)!
+			}
 			if check := intent {
 				now := config.clock()!
 				turn := PeopleView{ config: config, before: snapshot, now: now, docs: snapshot.docs }
@@ -324,6 +332,19 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 				return error(unavailable)
 			}
 		})!
+	mut settings := d.settings
+	settings.serial++
+	for key in put.keys() {
+		if key.starts_with('facts/') { settings.migrated.delete(key.all_after('/')) }
+	}
+	for key in remove {
+		if key.starts_with('facts/') {
+			id := key.all_after('/')
+			settings.migrated.delete(id)
+			for kind in summary_kinds { settings.failures.delete(kind + '/' + id) }
+		}
+	}
+	settings.cache = view.docs.clone()
 	d.advance_groups(view, put, remove)
 	d.schedule_grants(next_end)
 }

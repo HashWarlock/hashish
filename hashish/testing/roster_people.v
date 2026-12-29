@@ -99,7 +99,7 @@ fn (mut v PeopleView) retire_person(id string) ! {
 	for name in v.docs.keys() {
 		if name.starts_with('invite/') && field(v.row(name)!, 'by') == directory_party(id) {
 			v.docs.delete(name)
-		} else if (name.starts_with('member/') || name.starts_with('enrollment/'))
+		} else if (name.starts_with('member/') || name.starts_with('enrollment/') || name.starts_with('mark/'))
 			&& str_field(v.row(name)!, 'person') == id {
 			v.docs.delete(name)
 		} else if name.starts_with('role/') || name.starts_with('elevation/') {

@@ -2,6 +2,43 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Workspace defaults, marks and facts
+
+The [V test server](plugin-testing.md#test-workspace-defaults-and-personal-marks) now handles all 32 selected §TestThings§ methods. The [new comparison](../../scripts/vroom-row-settings-conformance.mjs) covers four writes. The [V replay](../../hashish/testing/row_settings_test.v) matched 452 steps from 36 original Pi callbacks. All 51 expected refusals left the Chord revision unchanged.
+
+| Pi suite | Cases | Steps | Expected refusals |
+|---|---:|---:|---:|
+| Default application, full file | 8 | 81 | 15 |
+| Workspace opening target | 2 | 23 | 4 |
+| Personal marks, full file | 13 | 165 | 23 |
+| Row facts and summary changes | 13 | 183 | 9 |
+
+The adapter runs Pi's admission, storage, mark, summary and fact functions against local table and registry fixtures. It supplies flat schema validation, test roles and synchronous reads. The V host uses authenticated people and Chord commits. The tests compare values and refusal outcomes. Browser delivery, every error detail, arbitrary schemas, view invalidation and full plugin startup remain outside this comparison.
+
+The Linux x64 tests also confirmed the following behavior.
+
+- Dropping owner rights blocks a write from an existing handle. Only a current editor or administrator can change a workspace's opening target.
+- Eight simultaneous rising mark commits retained the highest value. A second person saw their own fallback. Losing a role blocked their pending write.
+- After a crash, a new sign-in recovered the default app and workspace target. Rebinding the same declarations exposed persisted values without advancing the stored revision. Old handles and pending writes failed.
+- A changed summary registration blocked an outdated write. A registration for another kind left the pending write valid. Failed migrations affected only the relevant rows and left the stored versions intact.
+
+The [decision contracts](../../hashish/internal/contracts/row_settings.v) and [composed checks](../../test/verification/row_setting_steps.v) passed 82 proof conditions across 18 functions. The sequence run passed 12,796 conditions across 1,692 functions. Both runs had zero counterexamples, unknowns, skips or cached results. The counts overlap. The focused checks cover identifier transitions, owner and editor checks, rising mark races, registration changes and summary selection. Native tests exercise the store and callbacks. Windows x64, Linux ARM64 and macOS on Intel and Apple silicon passed V type checking. Native execution here used Linux x64.
+
+### Workspace fact timings
+
+The [samples](row-setting-measurements.json) use a shared Linux host. Each operation ran five warm-ups and 30 measured iterations. The commit measurement excludes row creation. Each batch read returns the same 30 summaries in order from the latest published snapshot. Times are elapsed milliseconds at the nearest rank.
+
+| Operation | p50 | p95 | Maximum |
+|---|---:|---:|---:|
+| Commit a single summary | 4.599 | 18.731 | 26.188 |
+| Read 30 cached facts | 0.749 | 3.901 | 6.947 |
+
+~~~sh
+node --disable-warning=ExperimentalWarning scripts/vroom-row-settings-conformance.mjs "$PI" --check
+HASHISH_ROW_BENCH=1 v -cc gcc -cflags -pipe hashish/testing/row_settings_test.v
+bash scripts/verify.sh --sequences
+~~~
+
 ## Session grants and recovery
 
 The [V test server](plugin-testing.md#test-temporary-session-access) matched 586 steps from all 35 original callbacks in [elevations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/elevations.test.ts) and [session elevations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/session-elevations.test.ts). The ten expected refusals left the Chord revision unchanged.
@@ -18,7 +55,7 @@ The [pinned runner](../../scripts/vroom-session-grants-conformance.mjs) executes
 
 The [native replay](../../hashish/testing/session_grants_test.v) checked four lookups among six listeners on both grant and withdrawal. With 25 docks attached, renewing one grant recomputed one list. An unrelated switch, membership and role change each recomputed zero. A separate wall-clock test observed the durable records directly. The earlier deadline removed its grant, while a renewed grant survived its old deadline. A crash between a cut and a sweep left no effective grant. Reopening removed the redacted reference. A stale holder could read none of the three workspace views.
 
-The [session decisions](../../hashish/internal/contracts/session_grants.v) and [composed transitions](../../test/verification/session_grant_steps.v) passed 121 proof conditions across 21 functions with the shared workspace module. The full sequence run passed 12,714 conditions across 1,674 functions. Both had zero counterexamples, unknowns, skips and cache hits. The counts overlap. The proofs apply to the V decisions. The native tests exercise the timer, transaction and observation code.
+The [session decisions](../../hashish/internal/contracts/session_grants.v) and [composed transitions](../../test/verification/session_grant_steps.v) passed 121 proof conditions across 21 functions with the shared workspace module. The sequence run at the session grant checkpoint passed 12,714 conditions across 1,674 functions. Both had zero counterexamples, unknowns, skips and cache hits. The counts overlap. The proofs apply to the V decisions. The native tests exercise the timer, transaction and observation code.
 
 ### Grant timings
 
