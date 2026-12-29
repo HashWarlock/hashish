@@ -137,7 +137,7 @@ hashish vroom run <id> <task-id>
 hashish vroom drain
 hashish vroom worker
 hashish vroom worker <id> [idle-seconds]
-hashish vroom supervise [idle-seconds]
+hashish vroom supervise [idle-seconds [recover]]
 hashish vroom stats
 ```
 

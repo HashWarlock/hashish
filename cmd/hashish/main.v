@@ -130,6 +130,14 @@ fn parse(args []string) !Arguments {
 		}
 	} else if command == 'vroom' {
 		if !contracts.vroom_command(positional[0] or { '' }, positional.len) { return error(usage) }
+		if positional.len > 0 && positional[0] == 'supervise' {
+			if contracts.runner_option(positional.len, positional[2] or { '' }) == 0 {
+				return error(usage)
+			}
+			seconds := positional[1] or { '300' }
+			if seconds.len == 0 || seconds.len > 5 || !seconds.bytes().all(it.is_digit())
+				|| !contracts.worker_idle_seconds(seconds.int()) { return error(usage) }
+		}
 		if positional.len == 4 && positional[0] == 'follow' && positional[3] != 'once' { return error(usage) }
 		// A bare room ID requires its revision. Only a JSON request
 		// may supply the room and revision in one argument.

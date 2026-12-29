@@ -117,6 +117,21 @@ fn test_telemetry_scopes_and_formats() ! {
 	}
 }
 
+fn test_supervisor_recovery_requires_a_valid_interval_and_the_exact_mode() ! {
+	for seconds in ['1', '60', '300', '86400'] {
+		args := ['vroom', 'supervise', seconds, 'recover']
+		assert parse(args)!.args == args[1..]
+	}
+	for interval in ['one', '0', '1.5', '-1', '86401', '000001', '4294967297', 'recover'] {
+		if _ := parse(['vroom','supervise',interval]) { assert false, interval }
+		if _ := parse(['vroom','supervise',interval,'recover']) { assert false, interval }
+	}
+	for mode in ['two', 'auto', 'Recover', 'recover ', '60'] {
+		if _ := parse(['vroom','supervise','60',mode]) { assert false, mode }
+	}
+	if _ := parse(['vroom','supervise','60','recover','recover']) { assert false }
+}
+
 fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
 	for args in [['vroom'], ['vroom','backup','/private','first'], ['vroom','restore','/private','first'],
 		['vroom','export','id','4'], ['vroom','inspect-store','a'], ['vroom','recover-store','a','b'], ['vroom','query-store','a','request.json'],
