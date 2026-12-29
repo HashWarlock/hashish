@@ -2,7 +2,6 @@ module testing
 
 import hashish.internal.contracts
 import json2
-import sync
 
 pub struct BrowserPoint {
 pub:
@@ -31,22 +30,27 @@ pub struct HeldDrag {
 @[heap]
 struct DragState {
 	turn BrowserTurn
+	permit chan bool = chan bool{cap: 1}
 mut:
-	lock   &sync.Mutex = sync.new_mutex()
-	ended  bool
 	count  int
 	failed bool
 }
 
 fn (d HeldDrag) observe(action string, selector string) !string {
 	mut s := d.state
-	if !s.lock.try_lock() { return error(page_unavailable) }
-	defer { s.lock.unlock() }
+	// A driver may call back into this handle. Refuse concurrent or
+	// expired inspections without blocking or relying on try_lock,
+	// which returns false in V's default Windows builds.
+	select {
+		_ := <-s.permit {}
+		else { return error(page_unavailable) }
+	}
+	defer { s.permit <- true }
 	mut p := s.turn.page.state
 	p.lock.lock()
 	n := p.number
 	p.lock.unlock()
-	if !contracts.browser_observe(s.ended || s.failed, s.count, n)
+	if !contracts.browser_observe(s.failed, s.count, n)
 		|| !browser_input(action, selector, '') {
 		return error(page_unavailable)
 	}
@@ -67,14 +71,13 @@ pub fn (d HeldDrag) text(selector string) !string {
 
 fn (t BrowserTurn) hold(callback fn (HeldDrag) !) ! {
 	mut s := &DragState{ turn: t }
+	s.permit <- true
 	mut ok := true
 	callback(HeldDrag{s}) or { ok = false }
-	// Wait for a concurrent observation before releasing the pointer.
-	s.lock.lock()
-	s.ended = true
-	failed := s.failed
-	s.lock.unlock()
-	if !ok || failed { return error(page_unavailable) }
+	// Drain the only permit. This waits for an observation in progress
+	// and permanently retires every copy before sending mouse_up.
+	_ := <-s.permit
+	if !ok || s.failed { return error(page_unavailable) }
 }
 
 @[params]

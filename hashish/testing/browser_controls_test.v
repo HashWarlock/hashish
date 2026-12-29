@@ -334,6 +334,30 @@ fn test_device_changes_commit_only_valid_replies_and_failed_gestures_retire_the_
 	}
 }
 
+fn test_drag_inspection_rejects_reentry_and_retires_all_copies() ! {
+	c := new_case_waits('held drag')
+	defer { c.end(false) }
+	mut d := &Controls{}
+	d.answers['box'] = json2.encode(BrowserBox{10, 10, 5, 5})
+	d.answers['text'] = 'held'
+	b := d.browser(c, new_page_errors(false, ''), Viewport{})!
+	defer { b.close() or {} }
+	b.drag('#tile', 100, 100, held: fn [mut d] (handle HeldDrag) ! {
+		d.captured << handle
+		d.during = fn [handle] (req BrowserRequest) {
+			if req.action == 'text' {
+				if _ := handle.screenshot() { assert false }
+			}
+		}
+		assert handle.text('#entry')! == 'held'
+		handle.screenshot()!
+	})!
+	assert d.seen.filter(it.action == 'screenshot').len == 1
+	assert d.seen.last().action == 'mouse_up'
+	if _ := d.captured.first().text('#entry') { assert false }
+	assert d.seen.last().action == 'mouse_up'
+}
+
 fn test_controls_command_budget_reserves_the_release() ! {
 	c := new_case_waits('limit')
 	defer { c.end(false) }

@@ -1043,6 +1043,9 @@ jobs:
       - name: Check the isolated Windows release command before the full suite
         shell: bash
         run: .tools/v/v -cc ${{ matrix.cc }} examples/vroom/environment/main_test.v
+      - name: Check Windows drag inspection and release with default V flags
+        shell: bash
+        run: .tools/v/v -cc gcc hashish/testing/browser_controls_test.v
       - name: Verify the Windows command line and local machine connector
         shell: bash
         run: |
