@@ -2989,6 +2989,25 @@ async function openWorkerRoom(t,answer = ({id}) => workerState(id)) {
   return {...fixture,requests,status,until};
 }
 
+test('supervised room follows a replacement on the same view after a dropped link', async t => {
+  const answers = [['running',1],['reconnecting',1],['running',2]];
+  const {page,requests,status,until,btn} = await openWorkerRoom(t,({id}) => workerState(id,...answers.shift()));
+  await status('running');
+  const first = requests()[0].args.view;
+  const dropped = until('renew');
+  await page.clock.fastForward(10000);
+  await dropped;
+  await status('reconnecting');
+  assert.equal(await btn('Retry worker').isVisible(),false);
+  const restored = until('renew');
+  await page.clock.fastForward(2000);
+  await restored;
+  await status('running');
+  assert.deepEqual(requests().map(r => r.args.action),['attach','renew','renew']);
+  assert.ok(requests().every(r => r.args.view === first));
+  assert.deepEqual(answers,[]);
+});
+
 test('supervised room renews one view and releases on hide, page exit and navigation', async t => {
   const {page,room,requests,status,until,btn} = await openWorkerRoom(t);
   await status('running');

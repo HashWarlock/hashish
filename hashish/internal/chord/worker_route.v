@@ -5,9 +5,18 @@ module chord
 // principal or provider. See docs/vroom/PI-LICENSE.
 import hashish.internal.contracts
 
+pub enum WorkerBinding {
+	released
+	loading
+	live
+	suspended
+	failed
+}
+
 pub struct WorkerView {
 pub:
 	status     WorkerStatus
+	binding    WorkerBinding
 	holds      int
 	idle       bool
 	generation u64
@@ -28,11 +37,22 @@ pub fn worker_route(idle_ms int) WorkerRoute {
 	return WorkerRoute{ slot: WorkerSlot{ idle_ms: idle_ms } }
 }
 
+// A held reference follows this route, never the PID of a previous
+// worker. Recheck admission and the generation at each use.
+pub fn (v WorkerView) bound_to(generation u64, admitted bool, closing bool) bool {
+	return contracts.runner_bound(int(v.binding), v.generation, generation, admitted, closing)
+}
+
 pub fn (r &WorkerRoute) view() WorkerView {
+	status := r.slot.status()
+	detached := r.slot.link_down || r.slot.killed || r.slot.unpublished
+	binding := contracts.runner_binding(r.holds, r.suspended, status == .failed, status == .running,
+		detached)
 	return WorkerView{
-		status:     r.slot.status()
+		binding:    WorkerBinding.from(binding) or { WorkerBinding.released }
+		status:     status
 		holds:      r.holds
-		idle:       r.slot.status() == .running && !r.slot.link_down && r.idle
+		idle:       status == .running && !detached && r.idle
 		generation: r.generation
 	}
 }

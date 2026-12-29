@@ -49,15 +49,24 @@ fn service_command(root string, path string, action string) !json2.Any {
 		binding := service_plan(session).binding
 		plugins := configured_plugins()!
 		base := storage.startup_image()
-		reload := fn [plugins, root, path, binding, base] (ticket roomservice.Ticket) !roomservice.Applied {
-			return plugins.reload(root, path, binding, base, ticket)!
+		workers := worker_inbox()
+		reload := fn [plugins, root, path, binding, base, workers] (ticket roomservice.Ticket) !roomservice.Applied {
+			applied := plugins.reload(root, path, binding, base, ticket)!
+			if inbox := workers {
+				// Check the ticket again on the owner after serializing with
+				// outstanding view operations, before releasing the receipt.
+				ack := chan bool{cap: 1}
+				inbox <- ViewMessage{rollout: ViewRollout{ticket, applied, ack}}
+				_ := <-ack
+			}
+			return applied
 		}
 		launch_map(session.configured(plugins.settings), canvas.Lifecycle{
 			ready: fn [mut host, binding] (port int, key string) ! {
 				host.ready(binding, port, key)!
 			}
 			poll:  fn [mut host, reload] () !bool { return host.poll_changes(reload)! }
-		})!
+		}, workers)!
 		return json2.Any(json2.null)
 	}
 	session := map_session(root, harness_host(path), os.getenv('HASHISH_MAP_PORTFOLIO'))!

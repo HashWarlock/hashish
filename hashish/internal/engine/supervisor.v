@@ -90,6 +90,13 @@ fn (mut s RoomSupervisor) stop_all() ! {
 }
 
 fn (mut s RoomSupervisor) poll() !bool {
+	return s.poll_workers(false)!
+}
+
+// One authorized apply reaches each previously failed address once.
+// A live worker, a later failure and a user suspension survive this event.
+// Every replacement goes through the normal admission check below.
+fn (mut s RoomSupervisor) poll_workers(applied bool) !bool {
 	mut active := false
 	mut index := 0
 	for index < s.rooms.len {
@@ -100,7 +107,13 @@ fn (mut s RoomSupervisor) poll() !bool {
 		}
 		index++
 		if room.process == none {
-			if !s.automatic || !room.route.recover_due(s.now(), s.closing)! { continue }
+			if !s.automatic { continue }
+			recovered := if applied && s.embedded {
+				room.route.recover_rollout(s.now(), s.closing)!
+			} else {
+				room.route.recover_due(s.now(), s.closing)!
+			}
+			if !recovered { continue }
 			room.publish()!
 		} else {
 			s.poll_child(mut room)!

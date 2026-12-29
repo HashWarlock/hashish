@@ -347,3 +347,12 @@ const exitText=JSON.stringify({revision,cases:processCases},null,2)+'\n';
 if(mode==='--write')writeFileSync(exitFile,exitText);
 else assert.equal(readFileSync(exitFile,'utf8'),exitText,'Worker exit replay differs');
 console.log(processCases.length,'pinned worker lifecycle combinations');
+
+const {heldScenarios}=await import('./vroom-runner-held-reference.mjs');
+const heldCases=await heldScenarios({...runnerInput,route:chordSource('host/route.ts'),
+  path:chordSource('remote/path.ts'),tests:pinned('test/runner-e2e.test.ts')});
+const heldFile=new URL('../hashish/internal/chord/testdata/pi-runner-held.json',import.meta.url);
+const heldText=JSON.stringify({revision,cases:heldCases},null,2)+'\n';
+if(mode==='--write')writeFileSync(heldFile,heldText);
+else assert.equal(readFileSync(heldFile,'utf8'),heldText,'Held session replay differs');
+console.log(heldCases.length,'original held session tests,',heldCases.flatMap(c=>c.steps).length,'steps');

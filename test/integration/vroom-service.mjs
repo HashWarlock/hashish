@@ -3,6 +3,7 @@ import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { cpSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { exerciseApply } from './vroom-apply.mjs';
+import { withRoomWorker } from './vroom-worker.mjs';
 import { createServer } from 'node:net';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -145,12 +146,50 @@ export async function exerciseService({cli,home,session,user,secrets,setRevoked}
     signal(cli,root,second.pid,'SIGKILL');
     for (let i=0;i<50 && statIsLive(second.pid);i++) await sleep(20);
     await stopped();
-    const third = await service('start',0,{...env,HASHISH_VROOM_WORKERS:'1',HASHISH_VROOM_LINKS:'1'});
+    const supervised = {...env,HASHISH_VROOM_WORKERS:'1',HASHISH_VROOM_LINKS:'1'};
+    const third = await service('start',0,supervised);
     const last = endpoint(third);
     assert.ok(third.pid!==second.pid && last.hash!==next.hash);
     await post(last,'map.view',{},403,next.hash);
     assert.equal((await post(last,'vroom.read',{id})).revision,2);
     assert.equal((await post(last,'map.view')).roomWorkers,true);
+    // A test-owned worker occupies the room while the service acquires
+    // its hold. Force three failed generations so the next retry is four
+    // seconds away. A clean apply while the hold is live can recover it.
+    const view = randomUUID();
+    const worker = action=>post(last,'vroom.worker',{id,view,action});
+    async function waitFor(accept) {
+      const start = performance.now();
+      for (;;) {
+        const current = await worker('renew');
+        assert.equal(current.holds,1);
+        if (accept(current)) return current;
+        assert.ok(performance.now()-start<15000,'worker did not reach the expected state');
+        await sleep(50);
+      }
+    }
+    let failed;
+    await withRoomWorker({cli,root,env,id,secrets},async ({ready,input})=>{
+      await ready(true);
+      assert.equal((await worker('attach')).holds,1);
+      failed = await waitFor(r=>r.status==='failed' && r.generation>=3);
+      input.end();
+    },{seconds:20});
+    const before = performance.now();
+    const receipt = await service('apply',0,supervised);
+    assert.equal(receipt.pid,third.pid);
+    assert.equal(receipt.reloaded,false);
+    assert.deepEqual(receipt.restartNeeded,[]);
+    const replacement = await waitFor(r=>r.generation>failed.generation);
+    const elapsed = performance.now()-before;
+    assert.equal(replacement.generation,failed.generation+1);
+    assert.ok(elapsed<4000,'apply left the held room waiting for the backoff');
+    const current = await waitFor(r=>r.status==='running');
+    assert.equal(current.generation,replacement.generation);
+    await service('apply',0,supervised);
+    assert.equal((await worker('renew')).generation,current.generation);
+    assert.deepEqual(await worker('release'),{released:true});
+    console.log('A clean apply recovered one held room in '+Math.round(elapsed)+' ms. A second apply kept its live worker.');
     // The account owner retains local shutdown even with a locked vault.
     const locked = {...env,DBUS_SESSION_BUS_ADDRESS:'unix:path='+join(home,'no-bus')};
     await denied('start',{...locked,HASHISH_VROOM_WORKERS:'1',HASHISH_VROOM_LINKS:'1'});

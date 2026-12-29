@@ -43,6 +43,8 @@ async function session({cli,root,env,id,secrets}, run, {seconds=15, exit=0}={}) 
   }
 }
 
+export { session as withRoomWorker };
+
 export async function exerciseRoomWorker(cli,root,command,first,peer,mapper,model,secrets,block) {
   const create = title => command(first,'vroom','create',title);
   const {id} = await create('Managed worker');

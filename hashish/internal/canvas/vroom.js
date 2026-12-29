@@ -3054,7 +3054,7 @@ class RoomWorkerView {
       const room = vrooms.current;
       if (!this.live()) return;
       // Reconcile startup promptly. Ordinary renewals stay on the slower timer.
-      if (['starting','stopping'].includes(this.status)) this.send('renew');
+      if (['starting','stopping','reconnecting'].includes(this.status)) this.send('renew');
       const actor = taskActor();
       if (busy || dialog.open || this.reading || ['failed','unavailable','stopped'].includes(this.status) ||
           !room.tasks?.some(t => t.actor === actor && (['pending','running'].includes(t.status) ||
@@ -3091,7 +3091,7 @@ class RoomWorkerView {
       }
       if (!this.live()) return;
       if (reply?.kind !== 'state' || reply.id !== this.id ||
-          !['starting','running','stopping','stopped','failed'].includes(reply.status)) {
+          !['starting','running','reconnecting','stopping','stopped','failed'].includes(reply.status)) {
         throw Error('Invalid worker state');
       }
       this.show(reply.status);

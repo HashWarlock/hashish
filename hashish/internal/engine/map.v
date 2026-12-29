@@ -366,12 +366,17 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 pub fn serve_map(root string, path string) ! {
 	session := map_session(root, harness_host(path), os.getenv('HASHISH_MAP_PORTFOLIO'))!
 	plugins := configured_plugins()!
-	launch_map(session.configured(plugins.settings), none)!
+	launch_map(session.configured(plugins.settings), none, worker_inbox())!
 }
 
-fn launch_map(session MapSession, control ?canvas.Lifecycle) ! {
-	if os.getenv('HASHISH_VROOM_WORKERS') == '1' {
-		return serve_worker_map(session, control)
+fn worker_inbox() ?chan ViewMessage {
+	if os.getenv('HASHISH_VROOM_WORKERS') != '1' { return none }
+	return chan ViewMessage{}
+}
+
+fn launch_map(session MapSession, control ?canvas.Lifecycle, workers ?chan ViewMessage) ! {
+	if inbox := workers {
+		return serve_worker_map(session, control, inbox)
 	}
 	serve_map_endpoints(session, session, control)!
 }

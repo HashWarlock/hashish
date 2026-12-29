@@ -410,6 +410,16 @@ The [V contracts](../../hashish/internal/contracts/runner_process.v) and [four s
 
 The [V replay](../../hashish/internal/chord/runner_process_test.v) timed 30 batches after one warmup on a shared Linux x86-64 host with V 0.5.3 and GCC. The nearest-rank median for 101 decisions and their lifecycle assertions was 480.13 µs. The p95 was 2.810 ms. The timing excludes JSON decoding, OS process launch, I/O and actual waiting.
 
+### Held session recovery
+
+The [reference adapter](../../scripts/vroom-runner-held-reference.mjs) runs six original callbacks from [Pi’s runner tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/runner/test/runner-e2e.test.ts#L371) with the pinned local runner, worker process, telling link, Chord route and path. The registry, store, probe client and IPC are controlled fixtures. The callbacks check explicit retry, two lost links in sequence, crash backoff, an earlier recovery after apply, a stop preserved through apply and retry while a stop waits for startup.
+
+The [V replay](../../hashish/internal/chord/runner_held_test.v) matches all [83 steps](../../hashish/internal/chord/testdata/pi-runner-held.json) including 28 observations of the held reference and its attached generation. It checks that a revoked grant or stale generation cannot bind. After one warmup, 30 batches of all six cases had a nearest-rank median of 40.04 µs and p95 of 172.28 µs on shared Linux x86-64 with V 0.5.3 and GCC. These times include assertions and exclude decoding, process launch and actual waiting.
+
+The [binding and apply rules](../../hashish/internal/contracts/runner_held.v) contributed 34 solver checks and the [five sequences](../../test/verification/runner_held_steps.v) contributed nine. V and Z3 also rechecked the 19 hold, capacity and launch conditions. All 62 passed with zero cached, skipped or unknown results. The [map tests](../../hashish/internal/engine/map_workers_test.v) exercise a failed worker, denied readmission and persistent suspension. Six [Chromium tests](../../test/integration/canvas-ui.mjs) exercised supervised rooms including a dropped link and a new generation on the same view.
+
+The [signed-in Linux service test](../../test/integration/vroom-service.mjs) holds the room lock in another V process until the third failure, then releases it and runs `vroom apply`. The original view reached the next generation in 1,699 ms on one shared Linux x86-64 run, including the CLI, local issuer and keyring checks. The pending backoff was four seconds. A second apply kept the running generation. This exercise uses synthetic credentials in a disposable Secret Service session.
+
 ### Worker edits
 
 The [reload tests](../../hashish/testing/worker_edits_test.v) compare nine operations against the pinned Chord runtime and facet loader. They check per-plugin versions, failed setup and retry, prompt sections and nine Durable tool results. Eleven acquired objects were released. Additional cases exercise a superseded edit, a prompt key collision, an interrupted tool, setup failure, server handover and a failed cleanup. The tests use compiled factories and a scripted model.

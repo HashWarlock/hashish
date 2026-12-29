@@ -1,0 +1,485 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "line": 371,
+      "name": "keeps its worker stopped until retry; its holder's reference then reaches a new worker (Sol S6)",
+      "steps": [
+        {
+          "action": "hold",
+          "at": 0
+        },
+        {
+          "action": "start",
+          "at": 0
+        },
+        {
+          "action": "ready",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 1,
+          "attached": 1
+        },
+        {
+          "action": "stop",
+          "at": 0
+        },
+        {
+          "action": "exit",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "empty",
+          "binding": "suspended",
+          "generation": 1,
+          "attached": 0
+        },
+        {
+          "action": "retry",
+          "at": 0
+        },
+        {
+          "action": "start",
+          "at": 0
+        },
+        {
+          "action": "ready",
+          "at": 0
+        },
+        {
+          "action": "call",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "release",
+          "at": 0
+        }
+      ]
+    },
+    {
+      "line": 392,
+      "name": "a held session whose worker closed its link comes back on a new worker without a retry; a second loss within the minute fails it",
+      "steps": [
+        {
+          "action": "hold",
+          "at": 0
+        },
+        {
+          "action": "start",
+          "at": 0
+        },
+        {
+          "action": "ready",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 1,
+          "attached": 1
+        },
+        {
+          "action": "unlink",
+          "at": 0
+        },
+        {
+          "action": "exit",
+          "at": 0
+        },
+        {
+          "action": "start",
+          "at": 0
+        },
+        {
+          "action": "ready",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "call",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "unlink",
+          "at": 0
+        },
+        {
+          "action": "exit",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "failed",
+          "binding": "failed",
+          "generation": 2,
+          "attached": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "failed",
+          "binding": "failed",
+          "generation": 2,
+          "attached": 0
+        },
+        {
+          "action": "release",
+          "at": 0
+        }
+      ]
+    },
+    {
+      "line": 411,
+      "name": "a held session whose worker crashed comes back on a new worker after the backoff, without a retry or an apply",
+      "steps": [
+        {
+          "action": "hold",
+          "at": 0
+        },
+        {
+          "action": "start",
+          "at": 0
+        },
+        {
+          "action": "ready",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 1,
+          "attached": 1
+        },
+        {
+          "action": "crash",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "failed",
+          "binding": "failed",
+          "generation": 1,
+          "attached": 0
+        },
+        {
+          "action": "tick",
+          "at": 999
+        },
+        {
+          "action": "check",
+          "at": 999,
+          "status": "failed",
+          "binding": "failed",
+          "generation": 1,
+          "attached": 0
+        },
+        {
+          "action": "tick",
+          "at": 1000
+        },
+        {
+          "action": "start",
+          "at": 1000
+        },
+        {
+          "action": "ready",
+          "at": 1000
+        },
+        {
+          "action": "call",
+          "at": 1000,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "check",
+          "at": 1000,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "release",
+          "at": 1000
+        }
+      ]
+    },
+    {
+      "line": 454,
+      "name": "an apply after a crash starts the held session again: its holder's reference works without a retry",
+      "steps": [
+        {
+          "action": "hold",
+          "at": 0
+        },
+        {
+          "action": "start",
+          "at": 0
+        },
+        {
+          "action": "ready",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 1,
+          "attached": 1
+        },
+        {
+          "action": "crash",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "failed",
+          "binding": "failed",
+          "generation": 1,
+          "attached": 0
+        },
+        {
+          "action": "apply",
+          "at": 0
+        },
+        {
+          "action": "start",
+          "at": 0
+        },
+        {
+          "action": "ready",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "call",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "release",
+          "at": 0
+        }
+      ]
+    },
+    {
+      "line": 470,
+      "name": "a stop after a crash stays in force through an apply, until retry",
+      "steps": [
+        {
+          "action": "hold",
+          "at": 0
+        },
+        {
+          "action": "start",
+          "at": 0
+        },
+        {
+          "action": "ready",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 1,
+          "attached": 1
+        },
+        {
+          "action": "crash",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "failed",
+          "binding": "failed",
+          "generation": 1,
+          "attached": 0
+        },
+        {
+          "action": "stop",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "failed",
+          "binding": "suspended",
+          "generation": 1,
+          "attached": 0
+        },
+        {
+          "action": "apply",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "empty",
+          "binding": "suspended",
+          "generation": 1,
+          "attached": 0
+        },
+        {
+          "action": "retry",
+          "at": 0
+        },
+        {
+          "action": "start",
+          "at": 0
+        },
+        {
+          "action": "ready",
+          "at": 0
+        },
+        {
+          "action": "call",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "release",
+          "at": 0
+        }
+      ]
+    },
+    {
+      "line": 497,
+      "name": "a retry while a stop waits for a start under way leaves the holder live, without another retry",
+      "steps": [
+        {
+          "action": "hold",
+          "at": 0
+        },
+        {
+          "action": "start",
+          "at": 0
+        },
+        {
+          "action": "stop",
+          "at": 0
+        },
+        {
+          "action": "retry",
+          "at": 0
+        },
+        {
+          "action": "ready",
+          "at": 0
+        },
+        {
+          "action": "exit",
+          "at": 0
+        },
+        {
+          "action": "start",
+          "at": 0
+        },
+        {
+          "action": "ready",
+          "at": 0
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "call",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "check",
+          "at": 0,
+          "status": "running",
+          "binding": "live",
+          "generation": 2,
+          "attached": 2
+        },
+        {
+          "action": "release",
+          "at": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,11 @@
 module engine
 
 import hashish.internal.canvas
+import hashish.internal.chord
 import hashish.internal.contracts
 import hashish.internal.model { field, str_field }
 import hashish.internal.roomfs
+import hashish.internal.roomservice
 import json2
 import time
 
@@ -133,13 +135,27 @@ fn (mut router ViewRouter) apply(request ViewRequest) !json2.Any {
 		return error(view_denied)
 	}
 	router.views[request.view] = RoomView{product, request.id, router.now()}
-	return supervisor_state(request.id, state)
+	return map_worker_state(request.id, state)
 }
 
-fn (mut router ViewRouter) poll() ! {
+// The pipe reports the native process state. A signed-in map view reports
+// whether its hold is usable during the same supervisor turn. Keep the
+// existing six fields and never send the PID or the reason for denial.
+fn map_worker_state(id string, view chord.WorkerView) json2.Any {
+	mut reply := supervisor_state(id, view).as_map()
+	if view.binding == .suspended && view.status != .stopping {
+		reply['status'] = 'stopped'
+	} else if view.status == .running && view.binding != .live {
+		reply['status'] = 'reconnecting'
+		reply['idle'] = false
+	}
+	return reply
+}
+
+fn (mut router ViewRouter) poll(applied bool) ! {
 	router.expire(router.now())!
 	for mut controller in router.products {
-		controller.poll()!
+		controller.poll_workers(applied)!
 	}
 }
 
@@ -155,7 +171,16 @@ fn (mut router ViewRouter) shutdown() {
 	}
 }
 
+// Only the service listener can construct this in-process message. There
+// is no corresponding browser action, route, payload or local file path.
+struct ViewRollout {
+	ticket roomservice.Ticket
+	result roomservice.Applied
+	ack    chan bool
+}
+
 struct ViewMessage {
+	rollout ?ViewRollout
 	request ViewRequest
 	reply   chan json2.Any
 }
@@ -166,15 +191,23 @@ fn serve_views(sources []MapSource, inbox chan ViewMessage) {
 	mut router := view_router(sources)
 	defer { router.shutdown() }
 	for {
+		mut applied := false
 		select {
 			message := <-inbox {
-				if message.request.action == '' { return }
-				result := router.apply(message.request) or { json2.Any(json2.null) }
-				message.reply <- result
+				if update := message.rollout {
+					a := update.result
+					applied = contracts.runner_apply(update.ticket.current(), a.compared, a.rejected,
+						a.policy, a.base)
+					update.ack <- applied
+				} else {
+					if message.request.action == '' { return }
+					result := router.apply(message.request) or { json2.Any(json2.null) }
+					message.reply <- result
+				}
 			}
 			50 * time.millisecond {}
 		}
-		router.poll() or {
+		router.poll(applied) or {
 			// A broken local controller cannot retain stale references.
 			router.shutdown()
 			router = view_router(sources)
@@ -192,7 +225,7 @@ fn (app WorkerMap) handle(request map[string]json2.Any) !json2.Any {
 	if tool == 'vroom.worker' {
 		view := view_request(request)!
 		response := chan json2.Any{cap: 1}
-		app.inbox <- ViewMessage{view, response}
+		app.inbox <- ViewMessage{request: view, reply: response}
 		result := <-response
 		if result !is map[string]json2.Any { return error(view_denied) }
 		return result
@@ -204,8 +237,7 @@ fn (app WorkerMap) handle(request map[string]json2.Any) !json2.Any {
 	return snapshot
 }
 
-fn serve_worker_map(session MapSession, control ?canvas.Lifecycle) ! {
-	inbox := chan ViewMessage{}
+fn serve_worker_map(session MapSession, control ?canvas.Lifecycle, inbox chan ViewMessage) ! {
 	owner := spawn serve_views(session.sources, inbox)
 	defer {
 		inbox <- ViewMessage{}

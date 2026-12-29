@@ -128,3 +128,71 @@ fn test_embedded_supervisor_channel_can_shutdown_and_forget_closed_views() ! {
 		assert field(result.as_map(), key).bool()
 	}
 }
+
+fn test_map_worker_state_follows_one_hold_across_disconnection_and_failure() ! {
+	mut r := chord.worker_route(5000)
+	r.request('hold', 0)!
+	for i in 1 .. 3 {
+		id := u64(i)
+		r.begin(true, false, i)!
+		r.report(id, .started, false, i)!
+		r.report(id, .ready, true, i)!
+		live := map_worker_state(view_room, r.view()).as_map()
+		assert live.len == 6 && live['status']!.str() == 'running'
+		assert live['generation']!.int() == i && live['holds']!.int() == 1
+		r.link_ended(id, false, false, i)!
+		assert supervisor_state(view_room, r.view()).as_map()['status']!.str() == 'running'
+		down := map_worker_state(view_room, r.view()).as_map()
+		assert down.len == 6 && down['status']!.str() == 'reconnecting'
+		assert !down['idle']!.bool() && down['generation']!.int() == i
+		r.reaped(id, 0, i)!
+	}
+	assert map_worker_state(view_room, r.view()).as_map()['status']!.str() == 'failed'
+	r.request('stop', 3)!
+	assert map_worker_state(view_room, r.view()).as_map()['status']!.str() == 'stopped'
+	assert r.recover_rollout(4, false)!
+	assert map_worker_state(view_room, r.view()).as_map()['status']!.str() == 'stopped'
+	assert !r.wants_worker()
+	r.request('retry', 5)!
+	assert r.wants_worker()
+}
+
+fn test_worker_rollout_rechecks_failed_holds_and_honors_suspension() ! {
+	for stopped in [false, true] {
+		mut router := view_router([MapSource{ product: 'no_session' }])
+		mut controller := router.products[0]
+		mut room := held_view_room(view_room, 1)!
+		controller.rooms << room
+		room.route.begin(true, false, 0)!
+		assert room.route.reaped(1, 1, 0)! == .failed
+		if stopped { room.route.request('stop', 0)! }
+		router.poll(false)!
+		assert room.route.view().status == .failed
+		router.poll(true)!
+		// An active hold was denied fresh admission. A suspended hold
+		// never reached launch. Neither can attach to an old generation.
+		assert room.route.view().status == .empty
+		assert room.route.view().binding == .suspended
+		assert room.route.view().generation == 1
+		assert !room.route.wants_worker() && room.process == none
+		router.poll(true)!
+		assert room.route.view().generation == 1
+		assert !room.route.wants_worker()
+	}
+}
+
+fn test_rollout_requires_a_current_clean_apply_and_rejects_browser_injection() {
+	for ticket in [false,true] {
+		for compared in [false,true] {
+			for policy in [-1,0,1,2,3] {
+				for rejected in [-1,0,1] {
+					for changed in [false,true] {
+						assert contracts.runner_apply(ticket, compared, rejected, policy, changed) ==
+							(ticket && compared && policy == 0 && rejected == 0 && !changed)
+					}
+				}
+			}
+		}
+	}
+	assert !contracts.worker_view_route('apply', 3, 3, true, true, true)
+}
