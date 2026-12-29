@@ -5,6 +5,11 @@ import hashish.internal.durable
 import hashish.internal.model { encode, field, str_field }
 import json2
 
+struct CleanupWindow {
+	watch ThingWatch    @[required]
+	mark  ThingCallMark @[required]
+}
+
 @[heap]
 struct Retirement {
 	work         durable.JobInvocation @[required]
@@ -16,6 +21,8 @@ struct Retirement {
 	origin       string
 	chained_here bool
 mut:
+	window   ?CleanupWindow
+	again    bool
 	index    int
 	passed   bool
 	attempts int
@@ -85,6 +92,34 @@ fn (mut p Retirement) checkpoint(attempts int, passed bool) ! {
 	p.attempts = attempts
 }
 
+// Observe the entire deletion and owner sequence. Each repeat waits for
+// the last overlapping call, without blocking dispatch to other targets.
+fn (mut p Retirement) observe_calls(s &Instance) !bool {
+	if p.window != none { return true }
+	mut book := s.thing_activity
+	watch := book.observe(p.thing)!
+	sample := watch.mark() or {
+		watch.release()
+		return error(unavailable)
+	}
+	if !contracts.thing_call_ready(true, false, p.again, sample.running) {
+		watch.release()
+		return false
+	}
+	p.window = CleanupWindow{watch, sample}
+	return true
+}
+
+fn (mut p Retirement) stop_observing() {
+	if window := p.window { window.watch.release() }
+	p.window = none
+}
+
+fn (mut q ThingQueue) clear_pending() {
+	for mut p in q.waiting { p.stop_observing() }
+	q.waiting.clear()
+}
+
 // Read at most the store's 64 rows and one replacement per exhausted
 // row. A waiting, busy or delayed job does not hold back another target.
 fn (mut q ThingQueue) select_action() !([]ThingAction, bool) {
@@ -106,6 +141,7 @@ fn (mut q ThingQueue) select_action() !([]ThingAction, bool) {
 				continue
 			}
 			hook := q.hooks[key] or { return error(unavailable) }
+			if !pending.observe_calls(q.host)! { continue }
 			pending.busy = true
 			return [ThingAction{pending, hook, q.epoch, owner, key}], true
 		}
@@ -147,6 +183,11 @@ fn (mut q ThingQueue) ready(action ThingAction, allowed bool) !ThingTask {
 			return error(unavailable)
 		}
 	}
+	if p.again {
+		mut host := q.host
+		host.count('pi.things.cleanup-reruns')
+		p.again = false
+	}
 	return ThingTask{p.work.id, action.owner, p.kind, p.thing, p.attempts, p.index > 0}
 }
 
@@ -166,7 +207,15 @@ fn (mut q ThingQueue) complete(action ThingAction, allowed bool, ok bool) ! {
 				p.index = next
 				return
 			}
+			window := p.window or { return error(unavailable) }
+			if !window.watch.quiet_since(window.mark)! {
+				p.stop_observing()
+				p.index = 0
+				p.again = true
+				return
+			}
 			p.work.succeed('true')!
+			p.stop_observing()
 			for i, item in q.waiting {
 				if item.work.id == p.work.id {
 					q.waiting.delete(i)
@@ -180,6 +229,7 @@ fn (mut q ThingQueue) complete(action ThingAction, allowed bool, ok bool) ! {
 			if delay <= 0 || due < 0 || p.attempts == 2147483647 { return error(unavailable) }
 			p.checkpoint(p.attempts + 1, p.passed)!
 			p.index = next
+			p.stop_observing()
 			p.delay = delay
 			p.due = due
 			q.report('hook_failed', p.work.id, p.attempts)

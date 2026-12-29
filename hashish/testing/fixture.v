@@ -201,6 +201,7 @@ mut:
 	prompt   map[string]string
 	things   ?BoundThings
 	retirements ?ThingJobs
+	thing_activity &RunningCalls = &RunningCalls{}
 	listener ?thread
 	hold_failed bool
 	journal &ServerJournal = &ServerJournal{}

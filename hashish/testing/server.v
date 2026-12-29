@@ -136,6 +136,7 @@ fn (mut s Instance) shutdown(crashed bool) {
 	s.active = false
 	s.issued.clear()
 	s.gate.unlock()
+	s.thing_activity.stop()
 	s.work.done()
 	s.work.wait()
 	// The store goes away first on a crash, while its invocations

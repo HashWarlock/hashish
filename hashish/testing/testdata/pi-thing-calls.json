@@ -1,0 +1,85 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "suites": [
+    "counts it under its thing and its workspace while it runs, once when they are one id",
+    "counts a rejected call and a synchronously throwing one until they end, and passes their failure on",
+    "passes the method its two arguments (Chord's `(args, ctx)`)",
+    "keeps a number per id, no entry object per call: calls one after another",
+    "keeps no entry once its calls ended and nobody watches: 10,000 calls over 1,000 things",
+    "keeps no id whose calls ended beside busy ones: 512 things busy, 500 more called one after another",
+    "keeps its id's entry while it watches, and lets it go when released",
+    "is quiet when no call ran beside a run, not when one ran at the mark or started since",
+    "sees a call that started after the mark and ended before the check",
+    "waits idle until the last call ends; resolves at once when none runs",
+    "rejects its idle wait when the context aborts; the call goes on counted",
+    "two watches of one id share its entry: it stays until both are released and no call runs",
+    "runs the cleanup once when no call runs beside it, counting no rerun",
+    "runs it again after each round of calls beside a run, waiting for them to end",
+    "starts no run for a job already stopped",
+    "starts no run once its context aborted, also when the calls beside the last one ended already",
+    "rethrows the context's abort while it waits, and a cleanup's throw, releasing its watch"
+  ],
+  "marks": [
+    {
+      "running": 0,
+      "starts": 0
+    },
+    {
+      "running": 0,
+      "starts": 0
+    },
+    {
+      "running": 1,
+      "starts": 1
+    },
+    {
+      "running": 1,
+      "starts": 1
+    },
+    {
+      "running": 1,
+      "starts": 1
+    },
+    {
+      "running": 2,
+      "starts": 2
+    },
+    {
+      "running": 0,
+      "starts": 1
+    },
+    {
+      "running": 1,
+      "starts": 2
+    },
+    {
+      "running": 0,
+      "starts": 1
+    },
+    {
+      "running": 0,
+      "starts": 2
+    }
+  ],
+  "quiet": [
+    true,
+    false,
+    false,
+    false,
+    false
+  ],
+  "sizes": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    0
+  ],
+  "rounds": [
+    2,
+    1,
+    1
+  ],
+  "reruns": 2
+}

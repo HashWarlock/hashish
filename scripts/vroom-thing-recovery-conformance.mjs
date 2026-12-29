@@ -19,6 +19,7 @@ const source=(name,start,end)=>{
   return text.slice(a,b).replace(/^export /gm,'');
 };
 const js=stripTypeScriptTypes([
+  source('src/things/calls.ts','type Watched ='),
   source('src/things/jobs.ts','const Retries ='),
   source('src/things/lifecycle.ts','export const RetireArgs ='),
   source('test/things/jobs.test.ts','async function crashedFiveTimes(', '/** `list`'),
@@ -43,6 +44,7 @@ const publish=async(ref,name,value)=>{
 const helpers={
   obj,int,str,opt,bool,ThingOrWorkspaceId:str(),KindName:str(),context,open,until,
   thingsPlugin:{
+    registry:name=>name,id:name=>'pi.things.'+name,
     document:(name,options)=>defineDocument(name,options),
     job:(name,options)=>defineJob('pi.things.'+name,{...options,concurrency:64}),
   },
@@ -52,12 +54,12 @@ const helpers={
     const ac=new AbortController();
     return {context:{...ctx,abortSignal:ac.signal},cancel:()=>ac.abort()};
   },
-  untilQuiet:(_calls,_target,once)=>once(),
+  awaitWithContext:pending=>pending,
   ids:{workspace:path=>path},
   eventually:async(read,done)=>{await tick();assert.ok(done(read()))},
 };
-const {serveLifecycle,Retire,crashedFiveTimes}=Function(...Object.keys(helpers),
-  '"use strict";\n'+js+'\nreturn {serveLifecycle,Retire,crashedFiveTimes};')(...Object.values(helpers));
+const {serveLifecycle,Retire,crashedFiveTimes,RunningCalls}=Function(...Object.keys(helpers),
+  '"use strict";\n'+js+'\nreturn {serveLifecycle,Retire,crashedFiveTimes,RunningCalls};')(...Object.values(helpers));
 
 async function open(path){
   const owner={label:path,batch:new Batch(fail,context.telemetry.metrics),context,store:{store,owner:path},
@@ -81,7 +83,8 @@ const hooks=watches(),cleanups=watches();
 const kind={deleted:async()=>data.calls.push('demo.kind')};
 const cleanup={retire:async()=>data.calls.push('demo.records')};
 const incarnation='recovery';
-const bindings={hooks,cleanups,incarnation:()=>incarnation,calls:()=>[],
+const calls=new RunningCalls();
+const bindings={hooks,cleanups,incarnation:()=>incarnation,calls:()=>calls,
   recordOwners:async()=>['demo.records','demo.notes'],
   deleteOf:row=>({kind:'hook',deleted:hooks.value.get(row.kind).value.deleted})};
 const bind=w=>{
@@ -144,6 +147,7 @@ assert.equal(data.calls.length,30);
 await impl.run(fresh.args,ctx); // A store reload, same process and state.
 await impl.run(fresh.args,{incarnation:'next',state:{value:{attempts:0}}});
 assert.equal(data.calls.length,36);
+assert.equal(calls.size,0);
 await store.close(context);
 const fixture=new URL('../hashish/testing/testdata/pi-thing-recovery.json',import.meta.url);
 const text=JSON.stringify(data,null,2)+'\n';

@@ -128,7 +128,7 @@ fn (j ThingJobs) shutdown(crash bool) ! {
 	defer { q.gate.unlock() }
 	if q.closed { return }
 	q.closed = true
-	q.waiting.clear()
+	q.clear_pending()
 	q.hooks.clear()
 	if crash || !q.host.tree.intact() {
 		durable.interrupt_job_host(q.ledger)
@@ -148,7 +148,7 @@ pub fn (j ThingJobs) reload_store() ! {
 	if !q.live() || q.epoch >= max_int { return error(unavailable) }
 	q.collect_interruptions()!
 	q.closed = true
-	q.waiting.clear()
+	q.clear_pending()
 	q.ledger.close() or { return error(unavailable) }
 	q.ledger = retire_store(q.host)!
 	q.epoch++

@@ -389,6 +389,25 @@ Call `host.things_store(ctx)!` to obtain the root workspace ID in `store.pi`. Co
 - Use `store.read(name, keys, ctx)!` for the [16 queries](../../hashish/testing/thing_queries.v). For example, `store.read('children', '{"parent":"billing"}', ctx)!` returns encoded rows in page order. A single-record lookup returns zero or one row. List reads ask for 100 rows at a time. Invalid rows, duplicate keys, repeated cursors, cancellation or a failed page discard the entire read. Each reply is limited to 1 MiB and a collection to 128 pages and 4 MiB.
 - Use `store.share(header, row, choice, ctx)!` to test client choices. Supply a person’s test bearer header, a JSON party and its displayed extra roles, and a choice of `rung`, `extra`, `inherit` or `remove`. Include a thing ID to change one item. The [client path](../../hashish/testing/thing_share.v) forwards one change to the separate sharing callback. That callback must authorize the signed-in actor against the current grants before writing. The host rejects unknown sign-ins and worker credentials. It never falls back to the privileged setup callback.
 
+## Track calls during cleanup
+
+One [call tracker](../../hashish/testing/thing_calls.v) belongs to each test server that enables `pi.things`. Wrap a trusted plugin operation in `calls.run`. While it runs, the server tracks both the Thing ID and its workspace ID, counting a shared ID only once. Returning an error releases both counts. Reloading a plugin or its job store keeps this activity. A fresh server starts empty.
+
+```v
+calls := host.thing_calls()!
+reply := calls.run('roadmap-42', 'product', fn () !string {
+    return 'written'
+})!
+assert reply == 'written'
+calls.until_quiet('roadmap-42', ctx, fn () ! {
+    // Perform the idempotent cleanup here.
+})!
+```
+
+A cleanup can overlap a call that was already running or one that starts and finishes before cleanup returns. In either case the tracker waits for the last writer, then repeats the cleanup. A retirement watches the entire sequence from the kind's hook through the last record owner. While one retirement waits, `jobs.step()!` can serve another target. These repeats increment `pi.things.cleanup-reruns` with recording enabled. They do not increase the failure count or consume the retry delay.
+
+For a manual check, take `watch := calls.watch(id)!`, then `sample := watch.mark()!`. Use `watch.quiet_since(sample)!` to detect overlap and `watch.idle(ctx)!` to wait until all current writers finish. Always call `watch.release()` when done. Cancellation ends the wait while the active call stays counted. The tracker only sees wrapped calls.
+
 ## Recover a Things retirement
 
 When a test removes a Thing, its kind can have a deletion hook and other plugins can own records that need cleanup. On a test server with `pi.things`, the [retirement queue](../../hashish/testing/thing_jobs.v) stores those jobs in the private SQLite directory. Supply the kind and the record owners as compiled plugins on that server.
@@ -453,7 +472,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Build-time generated inputs and compiled web fixtures |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Production model and location changes |
-| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement) | Full Things store, live owner discovery, remaining jobs, workspace page and image processing |
+| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup) | Full Things store, live owner discovery, remaining jobs, workspace page and image processing |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
 | Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [recorded history and server calls](#record-page-navigation-and-plugin-calls), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, additional browser controls, accessibility and visual comparisons |

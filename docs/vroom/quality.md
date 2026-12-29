@@ -2,6 +2,12 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Overlapping calls during Things cleanup
+
+The [pinned runner](../../scripts/vroom-thing-calls-conformance.mjs) executes 17 Pi tests for counters, watches and cleanup. It supplies cancellation and telemetry locally. The [V tests](../../hashish/testing/thing_calls_test.v) match ten call marks, five quiet checks, six tracker sizes and three cleanup rounds including two repeats. Separate checks cover two writers on one ID, cancellation, shutdown, a new process identity and a retirement that can proceed while another waits. The tracker released every ID after 10,000 calls over 1,000 targets. With 512 targets still busy, 500 additional calls left only the busy targets and their one workspace.
+
+V and Z3 proved 47 conditions for [four decisions](../../hashish/internal/contracts/thing_calls.v) and 13 for [four sequences](../../test/verification/thing_call_steps.v). The proofs cover counts, the last writer, an intervening call, stale observations and cancellation. Thread scheduling and the shared wakeup channel are exercised in native tests.
+
 ## Things retirement recovery
 
 [Pi's lifecycle and crash-test helper](../../scripts/vroom-thing-recovery-conformance.mjs) run against Chord's SQLite job records. The adapter controls the clock, registry changes and crash schedule. The [V replay](../../hashish/testing/thing_jobs_test.v) matched five interrupted reservations, five gate observations, 36 calls in order, nine retry delays and the attempt numbers that the hooks received. It also checks rejected and stale updates, revocation inside a call and unrelated work while one target waits. The [writer test](../../hashish/internal/durable/job_host_test.v) exits five processes during execution and one on each side of the replacement commit. The final process finds one fresh run with the original target and key.
