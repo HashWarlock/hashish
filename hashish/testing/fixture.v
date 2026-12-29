@@ -202,6 +202,7 @@ mut:
 	revision int = 1
 	sources  map[string]Source
 	runner   chord.RunnerIdle
+	file_queue &FileQueue = &FileQueue{}
 	isolated map[string]IsolatedAction
 	prompt   map[string]string
 	things   ?BoundThings

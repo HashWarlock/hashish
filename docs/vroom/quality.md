@@ -363,6 +363,16 @@ The [timer decisions](../../hashish/internal/contracts/runner_idle.v) add 61 pro
 
 A warmup and 30 timed batches completed 3,100 cycles on shared Linux x86-64. A batch of 100 took a median 56.65 µs and nearest-rank p95 of 406.44 µs. Each cycle holds and releases one reference, observes expiration, delivers one stop and rejects a duplicate tick. The [test](../../hashish/testing/worker_idle_test.v) also checks reentrant shutdown, rejected calls, abandoned handles, full capacity and the largest signed timestamp.
 
+### Worker storage cancellation
+
+The [runner comparison](../../scripts/vroom-runner-conformance.mjs) executes five original Pi tests with the pinned `LocalRunner` and Chord cancellation functions. The adapter uses in-memory directory entries, a synthetic process and a delayed read in place of a saturated thread pool. Two additional cases cancel after removal begins and check both the successful and failed outcome.
+
+The [V tests](../../hashish/testing/worker_files_test.v) compare the [seven results](../../hashish/testing/testdata/pi-runner-files.json) against the exact remaining directories and file contents in a private test server. They use real filesystem operations and controlled stop callbacks. Other checks cover an invalid ID before any stop, access revocation, directory replacement, stale handles, queue order and independent sessions. The Linux run includes a symlink refusal.
+
+The [storage decisions](../../hashish/internal/contracts/runner_files.v) add 23 proved conditions and the [four sequences](../../test/verification/runner_file_steps.v) add nine. The proofs cover admission, cancellation and selection of the irreversible step. Directory identity checks, exclusive rename, OS cleanup and thread scheduling rely on executable tests.
+
+The shared Linux x86-64 run warmed up with 31 session directories, then listed and removed one at a time from 30 down to one. The median and nearest-rank p95 were 1.945 ms and 13.337 ms for a listing and 6.744 ms and 20.683 ms for removal. Each directory included a nested file. Stop and drain callbacks returned immediately. Compilation and cross-target checks ran concurrently.
+
 ### Worker edits
 
 The [reload tests](../../hashish/testing/worker_edits_test.v) compare nine operations against the pinned Chord runtime and facet loader. They check per-plugin versions, failed setup and retry, prompt sections and nine Durable tool results. Eleven acquired objects were released. Additional cases exercise a superseded edit, a prompt key collision, an interrupted tool, setup failure, server handover and a failed cleanup. The tests use compiled factories and a scripted model.

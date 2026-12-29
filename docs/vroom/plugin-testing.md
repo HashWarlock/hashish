@@ -48,6 +48,27 @@ Isolated tool calls count automatically until they return or fail. Hold a `.job`
 
 Use `worker_activity()!` to inspect the counts. Call `end_worker()!` to take ownership of shutdown, disarm pending timers and prevent new work. Outstanding calls and releases may finish. Call `close()!` for final cleanup. Clock reversal, an absent callback and a server fixture all prevent clock operations. See the [executable cases](../../hashish/testing/worker_idle_test.v).
 
+### Test stored worker sessions
+
+Use a test server with the `pi.runner` plugin selected. The [worker directory tests](../../hashish/testing/worker_files_test.v) place synthetic data in the server’s private `data/workers` folder. The API accepts a session ID. The host owns all paths.
+
+```v
+files := host.worker_files(testing.WorkerStops{
+	stop: stop_session
+	drain: finish_queued_start
+})!
+sessions := files.stored(ctx)!
+if 'billing' in sessions {
+	files.remove('billing', ctx)!
+}
+```
+
+Both callbacks take a session ID and return `!`. Suspend the route and wait for its current worker in `stop`. In `drain` wait for a queued start to settle and stop any replacement. Keep callbacks independent of the same session’s file queue and allow them to finish after cancellation. Use a V `context.Context` for each operation.
+
+A listing returns sorted session directories. IDs start with an ASCII letter or digit, continue with letters, digits, hyphens or underscores and contain at most 128 bytes. The V host also excludes Windows device names on every OS. Unknown paths, aliases, links and replaced directories cannot authorize deletion. A valid session with no directory still follows the stop sequence.
+
+Cancellation lets the caller leave a blocked listing or stop. The host keeps its cleanup lease until the underlying work returns. Once deletion starts, the caller waits for its actual result. Read or remove operations require the selected runner and a live test server. Removals for a given session run in arrival order. Different sessions can proceed independently. Up to 64 requests may be outstanding per host. A failed deletion can leave a private `.retiring-` directory for fixture teardown.
+
 ## Load a reviewed V checkout
 
 Use `facet_inputs(root, path, layout)!` to inspect a private fixture folder relative to a trusted root. The returned rows contain folder, repository, manifest name, kind, enabled flag and digest. A scoped folder such as `@acme/suite/polls` keeps its full name. The manifest name, such as `acme.polls`, identifies the plugin on a test server.
@@ -630,7 +651,7 @@ narrow.remove('tile')
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
 | Single plugin and worker | Private directories, stubs, registries, [worker idle time and lingering objects](#test-worker-shutdown), scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
-| Test server | [Built-in selection](#start-from-a-built-in-checkout), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
+| Test server | [Built-in selection](#start-from-a-built-in-checkout), [worker storage and cancellation](#test-stored-worker-sessions), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Production model and location changes |
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs, workspace page and image processing |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |

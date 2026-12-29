@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
-import {join} from 'node:path';
+import {join,posix} from 'node:path';
 
 const [repo,mode]=process.argv.slice(2);
 assert.ok(repo && process.argv.length===4 && ['--write','--check'].includes(mode));
@@ -240,3 +240,96 @@ if(mode==='--write')writeFileSync(idleFile,idleOutput);
 else assert.equal(readFileSync(idleFile,'utf8'),idleOutput,'Runner worker replay differs');
 console.log(callbacks.length,'original runner worker tests,',workerCases.length,'cases,',
   workerCases.flatMap(c=>c.steps).length,'activity checks');
+
+// The five original storage callbacks run in a virtual installation. A
+// gate in readdir takes the place of the test's saturated libuv pool.
+// LocalRunner, withCancel and awaitWithContext come from pinned Git blobs.
+const contexts=execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',
+  revision+':packages/chord/src/context/index.ts'],{encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}});
+const code=contexts.slice(contexts.indexOf('export function withCancel(')).replace(/^export /gm,'');
+const {withCancel,awaitWithContext}=Function('withAbortSignal','"use strict";\n'+stripTypeScriptTypes(code)+
+  '\nreturn {withCancel,awaitWithContext};')((abortSignal,parent)=>({...parent,abortSignal}));
+const serverTests=pinned('test/runner.test.ts');
+const from=serverTests.indexOf('it("removes one session');
+const to=serverTests.indexOf('it("an exit counts once',from);
+assert.ok(from>0&&to>from);
+const settledSoon=serverTests.slice(serverTests.indexOf('async function settledSoon('),
+  serverTests.indexOf('describe("what the local runner'));
+function storeRig() {
+  const tree=new Set(),record={route:[],reported:[]},removed=[];
+  const names=()=>[...tree].sort();
+  let paused,atDelete;
+  const listing=async (file,options)=>{
+    assert.equal(file,'/data/workers');
+    if(paused)await paused.promise;
+    return options?.withFileTypes?names().map(name=>({name,isDirectory:()=>true})):names();
+  };
+  const runtime={dataDir:'/data',cacheDir:'/tmp',worker:{},workerScripts:async()=>[],excluded:()=>[],
+    sessions:{suspend:id=>record.route.push('suspend '+id+': none'),recover:()=>{}}};
+  class Process {
+    constructor(_rt,{session}) {
+      this.id=session;this.status='running';this.started=Promise.resolve();
+      this.gone=new Promise(r=>{this.finish=r;});
+    }
+    stop() {
+      return this.stopping??=(async()=>{
+        await record.settled?.();
+        record.reported.push('exited '+this.id);
+        this.finish({kind:'stop'});
+      })();
+    }
+  }
+  const environment={...posix,Session:({session})=>session,WorkerProcess:Process,awaitWithContext,
+    invalid:(_code,message)=>new Error(message),readdir:listing,rm:async path=>{
+      assert.equal(posix.dirname(path),'/data/workers');
+      if(atDelete)await atDelete();
+      const name=posix.basename(path);removed.push(name);tree.delete(name);
+    }};
+  const Runner=Function(...Object.keys(environment),'"use strict";\n'+js+'\nreturn LocalRunner;')(...Object.values(environment));
+  const runner=new Runner(()=>runtime);
+  const rows=[];
+  const adapters={
+    t:Object.assign(record,{runtime,runner}),A:'a',context:{},ids:{session:x=>x},assert,withCancel,
+    join:posix.join,it:(name,run)=>rows.push({name,run}),
+    mkdir:async file=>{if(file!=='/data/workers')tree.add(posix.basename(file));},readdir:listing,
+    process:{env:{UV_THREADPOOL_SIZE:'1'}},constants:{O_RDONLY:0,O_RDWR:2},
+    execFileSync:cmd=>assert.equal(cmd,'mkfifo'),open:async()=>{
+      paused=Promise.withResolvers();await paused.promise;return {close:async()=>{}};
+    },openSync:()=>{paused.resolve();return 1;},closeSync:()=>{},
+    ready:(_t,id)=>runner.start({params:{session:id}},{}),
+    eventually:async (read,accept)=>{
+      for(let i=0;i<30;i++){if(accept(read()))return;await new Promise(r=>setImmediate(r));}
+      assert.fail('missing worker exit');
+    },
+  };
+  execute(settledSoon+serverTests.slice(from,to),adapters);
+  assert.equal(rows.length,5);
+  return {runner,rows,names,removed,tree,pause:fn=>{atDelete=fn;}};
+}
+const stores=[];
+for(let i=0;i<5;i++) {
+  const rig=storeRig();
+  const {name,run}=rig.rows[i];
+  await run();await rig.runner.close();
+  stores.push({name,kept:rig.names(),removed:rig.removed});
+}
+// Once rm has begun, an abort must wait for its real result.
+for(const fail of [false,true]) {
+  const rig=storeRig(),started=Promise.withResolvers(),finish=Promise.withResolvers();
+  rig.tree.add('billing');
+  rig.pause(async()=>{started.resolve();await finish.promise;if(fail)throw new Error('storage failure');});
+  const {context:ctx,cancel}=withCancel({});
+  let settled=false;
+  const answer=rig.runner.remove('billing',ctx).then(()=>'ok',e=>e.message).finally(()=>{settled=true;});
+  await started.promise;
+  cancel(new Error('caller left'));await new Promise(r=>setImmediate(r));
+  assert.equal(settled,false);finish.resolve();
+  assert.equal(await answer,fail?'storage failure':'ok');
+  await rig.runner.close();
+  stores.push({name:'cancel after deletion started, failure='+fail,kept:rig.names(),removed:rig.removed});
+}
+const storeFile=new URL('../hashish/testing/testdata/pi-runner-files.json',import.meta.url);
+const storeOutput=JSON.stringify({revision,cases:stores},null,2)+'\n';
+if(mode==='--write')writeFileSync(storeFile,storeOutput);
+else assert.equal(readFileSync(storeFile,'utf8'),storeOutput,'Runner files replay differs');
+console.log('5 original worker storage tests, 2 cancellations after deletion started');
