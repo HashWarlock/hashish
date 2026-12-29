@@ -1,0 +1,396 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "traces": [
+    {
+      "initial": "a",
+      "options": [
+        "a",
+        "b",
+        "c"
+      ],
+      "steps": [
+        {
+          "op": "pick",
+          "text": "b",
+          "id": 1,
+          "message": "",
+          "pending": 1,
+          "refusal": ""
+        },
+        {
+          "op": "pick",
+          "text": "c",
+          "id": 2,
+          "message": "",
+          "pending": 2,
+          "refusal": ""
+        },
+        {
+          "op": "settle",
+          "text": "c",
+          "id": 2,
+          "message": "",
+          "pending": 1,
+          "refusal": ""
+        },
+        {
+          "op": "settle",
+          "text": "b",
+          "id": 1,
+          "message": "B not saved.",
+          "pending": 0,
+          "refusal": ""
+        }
+      ],
+      "title": "says nothing of an earlier pick refused after a later one was saved"
+    },
+    {
+      "initial": "a",
+      "options": [
+        "a",
+        "b",
+        "c"
+      ],
+      "steps": [
+        {
+          "op": "pick",
+          "text": "b",
+          "id": 1,
+          "message": "",
+          "pending": 1,
+          "refusal": ""
+        },
+        {
+          "op": "pick",
+          "text": "c",
+          "id": 2,
+          "message": "",
+          "pending": 2,
+          "refusal": ""
+        },
+        {
+          "op": "settle",
+          "text": "c",
+          "id": 2,
+          "message": "C not saved.",
+          "pending": 1,
+          "refusal": "C not saved."
+        },
+        {
+          "op": "settle",
+          "text": "b",
+          "id": 1,
+          "message": "B not saved.",
+          "pending": 0,
+          "refusal": "C not saved."
+        }
+      ],
+      "title": "says the latest pick's refusal, whichever answers last"
+    },
+    {
+      "initial": "a",
+      "options": [
+        "a",
+        "b",
+        "c"
+      ],
+      "steps": [
+        {
+          "op": "pick",
+          "text": "b",
+          "id": 1,
+          "message": "",
+          "pending": 1,
+          "refusal": ""
+        },
+        {
+          "op": "pick",
+          "text": "a",
+          "id": 2,
+          "message": "",
+          "pending": 2,
+          "refusal": ""
+        }
+      ],
+      "title": "sends a pick back to the value shown while another pick is out"
+    },
+    {
+      "initial": "a",
+      "options": [
+        "a",
+        "b",
+        "c"
+      ],
+      "steps": [
+        {
+          "op": "pick",
+          "text": "b",
+          "id": 1,
+          "message": "",
+          "pending": 1,
+          "refusal": ""
+        },
+        {
+          "op": "settle",
+          "text": "b",
+          "id": 1,
+          "message": "B not saved.",
+          "pending": 0,
+          "refusal": "B not saved."
+        },
+        {
+          "op": "pick",
+          "text": "c",
+          "id": 2,
+          "message": "",
+          "pending": 1,
+          "refusal": ""
+        }
+      ],
+      "title": "takes a refusal away as the next pick goes out"
+    },
+    {
+      "initial": 2,
+      "options": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "steps": [
+        {
+          "op": "pick",
+          "text": "2",
+          "id": 0,
+          "message": "",
+          "pending": 0,
+          "refusal": ""
+        },
+        {
+          "op": "pick",
+          "text": "0",
+          "id": 0,
+          "message": "",
+          "pending": 0,
+          "refusal": ""
+        },
+        {
+          "op": "pick",
+          "text": "01",
+          "id": 0,
+          "message": "",
+          "pending": 0,
+          "refusal": ""
+        },
+        {
+          "op": "pick",
+          "text": "1",
+          "id": 1,
+          "message": "",
+          "pending": 1,
+          "refusal": ""
+        },
+        {
+          "op": "pick",
+          "text": "1",
+          "id": 0,
+          "message": "",
+          "pending": 1,
+          "refusal": ""
+        },
+        {
+          "op": "pick",
+          "text": "2",
+          "id": 2,
+          "message": "",
+          "pending": 2,
+          "refusal": ""
+        },
+        {
+          "op": "settle",
+          "text": "1",
+          "id": 1,
+          "message": "Earlier refusal",
+          "pending": 1,
+          "refusal": ""
+        },
+        {
+          "op": "settle",
+          "text": "2",
+          "id": 2,
+          "message": "",
+          "pending": 0,
+          "refusal": ""
+        }
+      ]
+    },
+    {
+      "initial": null,
+      "options": [
+        "",
+        "en",
+        "pt-BR"
+      ],
+      "steps": [
+        {
+          "op": "pick",
+          "text": "",
+          "id": 1,
+          "message": "",
+          "pending": 1,
+          "refusal": ""
+        },
+        {
+          "op": "settle",
+          "text": "",
+          "id": 1,
+          "message": "",
+          "pending": 0,
+          "refusal": ""
+        },
+        {
+          "op": "pick",
+          "text": "pt-BR",
+          "id": 2,
+          "message": "",
+          "pending": 1,
+          "refusal": ""
+        },
+        {
+          "op": "settle",
+          "text": "pt-BR",
+          "id": 2,
+          "message": "Unavailable",
+          "pending": 0,
+          "refusal": "Unavailable"
+        }
+      ]
+    }
+  ],
+  "shared": [
+    {
+      "kind": "person",
+      "person": "leo",
+      "write": null,
+      "ok": true,
+      "leo": {
+        "version": 1,
+        "value": "system"
+      },
+      "pat": {
+        "version": 1,
+        "value": "system"
+      }
+    },
+    {
+      "kind": "person",
+      "person": "leo",
+      "write": {
+        "version": 1,
+        "value": "wrong"
+      },
+      "ok": false,
+      "leo": {
+        "version": 1,
+        "value": "system"
+      },
+      "pat": {
+        "version": 1,
+        "value": "system"
+      }
+    },
+    {
+      "kind": "worker",
+      "person": "leo",
+      "write": null,
+      "ok": false,
+      "leo": {
+        "version": 1,
+        "value": "system"
+      },
+      "pat": {
+        "version": 1,
+        "value": "system"
+      }
+    },
+    {
+      "kind": "person",
+      "person": "leo",
+      "write": {
+        "version": 1,
+        "value": "dark"
+      },
+      "ok": true,
+      "leo": {
+        "version": 1,
+        "value": "dark"
+      },
+      "pat": {
+        "version": 1,
+        "value": "system"
+      }
+    },
+    {
+      "kind": "person",
+      "person": "pat",
+      "write": null,
+      "ok": true,
+      "leo": {
+        "version": 1,
+        "value": "dark"
+      },
+      "pat": {
+        "version": 1,
+        "value": "system"
+      }
+    },
+    {
+      "kind": "person",
+      "person": "leo",
+      "write": {
+        "version": 2,
+        "value": "light"
+      },
+      "ok": false,
+      "leo": {
+        "version": 1,
+        "value": "dark"
+      },
+      "pat": {
+        "version": 1,
+        "value": "system"
+      }
+    },
+    {
+      "kind": "person",
+      "person": "leo",
+      "write": null,
+      "ok": true,
+      "leo": {
+        "version": 1,
+        "value": "dark"
+      },
+      "pat": {
+        "version": 1,
+        "value": "system"
+      }
+    },
+    {
+      "kind": "person",
+      "person": "pat",
+      "write": {
+        "version": 1,
+        "value": "light"
+      },
+      "ok": true,
+      "leo": {
+        "version": 1,
+        "value": "dark"
+      },
+      "pat": {
+        "version": 1,
+        "value": "light"
+      }
+    }
+  ]
+}

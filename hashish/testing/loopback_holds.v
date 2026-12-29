@@ -3,6 +3,7 @@ module testing
 import hashish.internal.chord
 import hashish.internal.contracts
 import json2
+import sync
 
 // Registration and authorization belong only to trusted fixture code.
 // Admission gets the authenticated actor, never a claimed wire principal.
@@ -15,6 +16,8 @@ pub:
 }
 
 pub struct ObjectBinding {
+	// Serializes the snapshot with writes in a built-in fixture.
+	observe_gate ?&sync.Mutex
 pub:
 	permissions []int
 	members map[int]json2.Any

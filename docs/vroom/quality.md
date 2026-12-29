@@ -1164,12 +1164,16 @@ bash scripts/verify.sh --sequences
 
 The [source comparison](../../scripts/vroom-personal-preferences-conformance.mjs) runs Pi's validators and preference callbacks from pinned Git blobs. The reference uses an in-memory table and test host. V replays all 93 cases with its own declarations and SQLite store, including 28 rejected writes. A version-two reader migrates a version-one value for display. Reading again with version one recovers the original. A committed version-two write blocks older writers.
 
+For [preference choices](plugins.md#handle-overlapping-preference-choices-in-v), the generator extracts the component's pick logic and runs the four original test callbacks using controlled promises, hooks and a simulated menu. The [V tests](../../hashish/preference_choice_test.v) replay 25 steps across six rows. The [live server suite](../../hashish/testing/personal_test.v) compares eight more reference steps with the Vroom test server. It checks separate sign-ins for the same person, a different person, worker denial, invalid versions, private storage and restart. The [choice decisions](../../hashish/internal/contracts/preference_choice.v) and [three sequences](../../test/verification/preference_choice_steps.v) have 28 proved conditions. These comparisons cover ordering and values. They do not exercise React layout or an external browser provider.
+
 The [signed-in test](../../test/integration/personal-preferences.mjs) uses separate keyrings, processes and sign-ins on the same primary root. It checks a stale save, another person's defaults, restart, unchanged product data and audit exclusions. The [browser tests](../../test/integration/canvas-ui.mjs) cover desktop and mobile, lost acknowledgements and unsent drafts. The [contracts](../../hashish/internal/contracts/personal_preferences.v) and [six sequences](../../test/verification/personal_steps.v) prove the scalar decisions. SQLite, the issuer and browser rendering are exercised by tests.
 
 Run from the repository root. The OAuth suite needs the Linux integration environment and a current CLI.
 
 ```sh
 node --disable-warning=ExperimentalWarning scripts/vroom-personal-preferences-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/preference_choice_test.v
+.tools/v/v -cc gcc hashish/testing/personal_test.v
 .tools/v/v -cc gcc hashish/internal/roomplugins/personal_conformance_test.v
 .tools/v/v -cc gcc hashish/internal/roomplugins/personal_store_test.v
 .tools/v/v -cc gcc hashish/internal/canvas/server_test.v

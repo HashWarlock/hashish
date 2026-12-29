@@ -109,7 +109,14 @@ fn (mut stream ObjectStream) replace(obj ObjectBinding, members []json2.Any, num
 	for idx in wanted.keys().sorted() {
 		if idx in stream.watches { continue }
 		source := obj.followed[idx] or { return error(unavailable) }
-		stream.watches[idx] = start_member(source, if initial { i64(0) } else { number })!
+		first_set := if initial { i64(0) } else { number }
+		if gate := obj.observe_gate {
+			gate.lock()
+			defer { gate.unlock() }
+			stream.watches[idx] = start_member(source, first_set)!
+		} else {
+			stream.watches[idx] = start_member(source, first_set)!
+		}
 	}
 	stream.number = number
 }

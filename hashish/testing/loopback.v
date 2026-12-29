@@ -19,6 +19,7 @@ pub:
 	authorize ?fn (Actor, bool) AddressGrant
 	other     []string
 	objects   []TestObject
+	preferences bool
 }
 
 @[noinit]
@@ -37,7 +38,10 @@ pub fn (h Host) loopback(options ListenerOptions) !Loopback {
 	mut s := h.instance
 	s.enter()!
 	defer { s.work.done() }
-	objects := test_objects(options.objects)!
+	mut registered := options.objects.clone()
+	if registered.any(it.name == preference_name) { return error(unavailable) }
+	if options.preferences { registered << preference_object(h) }
+	objects := test_objects(registered)!
 	mut router := ?roomplugins.Addresses(none)
 	if options.authorize != none {
 		router = roomplugins.public_addresses(s.tree.dirs.data, options.other, fn (_ bool) AddressGrant {
@@ -55,7 +59,7 @@ pub fn (h Host) loopback(options ListenerOptions) !Loopback {
 	defer { s.gate.unlock() }
 	if !contracts.fixture_listen(s.plan.tier == 3, s.active, s.listener == none,
 		address.starts_with('127.0.0.1:')) { return error(unavailable) }
-	site := Loopback{h, ListenerOptions{authorize: options.authorize, other: options.other.clone(), objects: objects}, router, address}
+	site := Loopback{h, ListenerOptions{authorize: options.authorize, other: options.other.clone(), objects: objects, preferences: options.preferences}, router, address}
 	s.listener = spawn site.accept(mut socket)
 	attached = true
 	return site

@@ -164,6 +164,26 @@ Handle `testing.WaitFailure` to inspect `timeout`, `cleanup_failed` and `report.
 
 A case allows 4,096 attached waits, including named history, and 64 distinct pages. The timer cannot interrupt a blocked native function. Keep label callbacks short, honor cancellation in worker code and join threads before returning. These helpers operate on explicit V handles and reported events. They do not install browser hooks or infer the call site from a stack.
 
+## Share a preference between test clients
+
+An isolated test server can opt into personal preferences. A second sign-in for the same person observes committed updates. A different person has a separate row. A worker cannot open the object.
+
+```v
+site := server.loopback(testing.ListenerOptions{ preferences: true })!
+reader := site.client('person', 'leo')!
+writer := site.client('person', 'leo')!
+theme := reader.preference('pi.chrome.theme')!
+editor := writer.preference('pi.chrome.theme')!
+editor.set(1, 'dark')!
+assert theme.current()!.as_map()['value']!.str() == 'dark'
+editor.close()!
+theme.close()!
+```
+
+Use `page.client.preference(key)!` from a linked page. Version 1 supports `pi.chrome.theme`, `pi.chrome.language` and `pi.transcript.detail`. An unknown valid key reads as version zero and rejects writes. The client supplies only a declared key, version and value. The server derives the person and storage directory. It serializes writes and uses the [same revision check and SQLite store](../../hashish/internal/roomplugins/personal_store.v) as the map. The fixture publishes changes made through its listener.
+
+On restart, start a new listener with preferences enabled and sign in again. Clients attached to the old listener cannot read or write. The [live tests](../../hashish/testing/personal_test.v) use four connections, two people, a worker and a restart. The fixture has its own contract identity and uses Chord's explicit follow set for the current value.
+
 ## Link a page to a test server
 
 Use `testing.open_page(cases, options, listener, page_options, driver)!` for an isolated test server and its first browser adapter. To put a second page on a running server, call `site.link_page(cases, page_options, driver)!` on the original loopback listener. A shared server stays with its owner. Always call `page.close()!` in teardown.

@@ -145,3 +145,95 @@ const expected = '[\n'+cases.map(row=>'  '+JSON.stringify(row)).join(',\n')+'\n]
 if (mode === '--write') writeFileSync(file,expected);
 else assert.equal(readFileSync(file,'utf8'),expected);
 console.log(cases.length,'pinned preference cases,',cases.filter(c=>!c.accepted && c.write).length,'refused writes');
+
+// Replay the pinned component's pick handler and its four test bodies.
+// Hooks, pending actions and the DOM read are local, with the order of
+// promise settlements controlled by the original test callbacks.
+{
+  const root='apps/roam/plugins/preferences/';
+  const part=source(root+'choice.tsx');
+  const suite=source(root+'test/choice.test.tsx');
+  const core=fragment(part,'const action = useAction();','const offered =');
+  const start=part.indexOf('onPick={(text) => {');
+  const end=part.indexOf('}}',start);
+  assert.ok(start>0 && end>start);
+  const click=part.slice(start+'onPick={'.length,end+1);
+  const create=Function('options','value','onPick','useAction','useState','useRef',
+    '"use strict";\n'+stripTypeScriptTypes(core+'\nconst click=(text:string)=>('+click+')(text);')+'\nreturn click;');
+  const traces=[],tests=[];
+  const picks=new Map();
+  let current;
+  function opened(initial='a',values=['a','b','c']){
+    const trace={initial,options:values,steps:[]};
+    traces.push(trace);
+    picks.clear();
+    let pending=0,issued=0,refusal;
+    const action={get pending(){return pending>0},async overlap(op){
+      pending++;
+      try{await op({});return {kind:'saved'}}
+      catch(error){return {kind:'failed',error:error.message}}
+      finally{pending--}
+    }};
+    const click=create(values.map(value=>({value})),initial,value=>{
+      const pair=Promise.withResolvers();
+      picks.set(value,{...pair,id:++issued});
+      return pair.promise;
+    },()=>action,()=>[undefined,text=>{refusal=text}],value=>({current:value}));
+    const record=(op,text,id,message='')=>trace.steps.push({op,text,id,message,pending,refusal:refusal??''});
+    current={said:()=>refusal??null,choose(text){
+      const before=issued;
+      click(text);
+      record('pick',text,before===issued?0:issued);
+    },async answer(value,message){
+      const task=picks.get(value);
+      assert.ok(task);
+      if(message)task.reject(Error(message));else task.resolve();
+      await new Promise(resolve=>setImmediate(resolve));
+      record('settle',String(value),task.id,message);
+    }};
+    return current;
+  }
+  const env={assert,describe:(_,run)=>run(),it:(title,fn)=>tests.push({title,fn}),opened,picks,
+    pick:(ui,value)=>ui.choose(String(value)),save:(ui,value)=>ui.answer(value,''),
+    refuse:(ui,value,reason)=>ui.answer(value,reason),said:()=>current.said(),waitFor:fn=>fn()};
+  Function(...Object.keys(env),'"use strict";\n'+stripTypeScriptTypes(fragment(suite,'describe("a preference')))(
+    ...Object.values(env));
+  assert.equal(tests.length,4);
+  for(const test of tests){
+    const count=traces.length;
+    await test.fn();
+    assert.equal(traces.length,count+1);
+    traces.at(-1).title=test.title;
+  }
+  const levels=opened(2,[1,2,3,4]);
+  for(const target of ['2','0','01','1','1','2'])levels.choose(target);
+  await levels.answer(1,'Earlier refusal');
+  await levels.answer(2,'');
+  const language=opened(null,['','en','pt-BR']);
+  language.choose('');
+  await language.answer('','');
+  language.choose('pt-BR');
+  await language.answer('pt-BR','Unavailable');
+  // Use the same server handler on two sign-ins for one person, a
+  // separate reader, an old writer, and a later write.
+  rows.clear();
+  activate('');
+  const key='pi.chrome.theme',shared=[];
+  const observe=(kind,person)=>{
+    const session=client(kind,person,key);
+    return session?session.current:null;
+  };
+  for(const [kind,person,write] of [['person','leo'],['person','leo',{version:1,value:'wrong'}],
+    ['worker','leo'],['person','leo',{version:1,value:'dark'}],['person','pat'],
+    ['person','leo',{version:2,value:'light'}],['person','leo'],['person','pat',{version:1,value:'light'}]]){
+    const mine=client(kind,person,key);
+    let ok=!!mine;
+    if(write)try{await mine.set(write,{})}catch(error){assert.ok(error instanceof RangeError);ok=false}
+    shared.push({kind,person,write:write??null,ok,leo:observe('person','leo'),pat:observe('person','pat')});
+  }
+  const target=new URL('../hashish/internal/roomplugins/testdata/pi-preference-choice.json',import.meta.url);
+  const data=JSON.stringify({revision,traces,shared},null,2)+'\n';
+  if(mode==='--write')writeFileSync(target,data);else assert.equal(readFileSync(target,'utf8'),data);
+  console.log('Preference choice',tests.length,'Pi test callbacks,',traces.length,'rows,',
+    traces.flatMap(t=>t.steps).length,'steps and',shared.length,'sharing steps');
+}

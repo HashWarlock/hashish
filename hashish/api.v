@@ -420,6 +420,16 @@ pub fn vroom_shell_values(names []string, snapshot VroomShellSnapshot) !map[stri
 	return roomenv.shell_values(names,snapshot)!
 }
 
+pub type VroomPreferenceChoice = roomplugins.PreferenceChoice
+pub type VroomPreferencePick = roomplugins.PreferencePick
+pub type VroomChoiceView = roomplugins.ChoiceView
+
+// A native plugin owns rendering, authentication and storage. This row
+// tracks overlapping selections and which refusal may still be displayed.
+pub fn new_vroom_preference_choice(options []json2.Any, current json2.Any) !VroomPreferenceChoice {
+	return VroomPreferenceChoice(roomplugins.preference_choice(options, current)!)
+}
+
 pub type VroomGuide = roomplugins.Guide
 pub type VroomGuideHeading = roomplugins.GuideHeading
 pub type VroomGuideHead = roomplugins.GuideHead

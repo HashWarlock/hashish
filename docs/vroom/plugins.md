@@ -378,6 +378,26 @@ The [workspace cases](../../hashish/internal/roomplugins/testdata/pi-workspaces.
 
 The app uses native Vroom features for the three switches above. The offline tools cover metadata and switch decisions. A native embedding application can also run a preinstalled worker as described below. The [local install host](#apply-folder-dependency-changes) accepts dependency changes in an approved folder. Remote resolution, managed downloads and general server and browser execution remain open. Test counts describe the upstream inventory. Each plugin’s behavior needs separate verification.
 
+## Handle overlapping preference choices in V
+
+Keep one `hashish.new_vroom_preference_choice(options, current)!` per person and setting. Options can be strings or safe integers of one type. Use `json2.null` for an empty selection. An empty string can be a real option.
+
+```v
+row := hashish.new_vroom_preference_choice([json2.Any('system'), 'dark', 'light'], 'system')!
+dark := row.pick('dark') or { return error('No change') }
+light := row.pick('light') or { return error('No change') }
+row.settle(light, '')
+row.settle(dark, 'Earlier change refused')
+row.observe(true, 'light')!
+assert row.view().refusal == ''
+```
+
+- Send each returned `pick.value` through the authorized save path. Up to 256 requests can be pending. A repeated pick of the current target produces no request. Picking the displayed value while a different save is pending sends a new request.
+- On completion, call `row.settle(pick, public_message)` with an empty string for success. Only the newest pick can change the visible refusal. A saved value changes on an authoritative `observe` call. Completing requests does not write preferences.
+- During a disconnect use `row.observe(false, json2.null)!`. The row keeps its last displayed value and accepts no new picks. Rehydrate from the server after reconnecting. Create a new row when the user or preference changes.
+
+The [tests](../../hashish/preference_choice_test.v) compare the V API with Pi's four original choice callbacks, a numeric menu and an empty language option. [Sharing and restart](plugin-testing.md#share-a-preference-between-test-clients) use live V clients. The existing map controls still serialize browser saves and reconcile a lost reply by reading current state.
+
 ## Track bundled behavior
 
 The [bundled plugin index](bundled-replay.md) lists direct comparisons and upstream test counts for each plugin. Before counting a plugin as verified, replay the actual operation, refusal and recovery against the pinned implementation. A settings transition alone cannot establish the behavior of an enabled plugin.
