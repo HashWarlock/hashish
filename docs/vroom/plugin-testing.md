@@ -224,7 +224,7 @@ Use `places := testing.test_places('billing')!` for one synthetic agent session.
 {"workspace":"billing","name":"Release review","private":true}
 ```
 
-The response contains just the workspace ID. Inspect `places.created()` in the test to check the parent, name and privacy setting. Only editors and admins can create a child. Give the agent an explicit role on a child before creating a workspace under it. A repeated receipt with the same arguments reuses the ID while access holds. A changed request or withdrawn grant fails. The [test directory](../../hashish/testing/test_places.v) holds up to 512 workspaces in memory and survives a worker restart within the same test. It is separate from the product catalog and real user grants.
+The response contains just the workspace ID. Inspect `places.created()` in the test to check the parent, name and privacy setting. Only editors and admins can create a child. Give the agent an explicit role on a child before creating a workspace under it. A repeated receipt with the same arguments reuses the ID while access holds. A changed request or withdrawn grant fails. The [test directory](../../hashish/testing/places_fixture.v) holds up to 512 workspaces in memory and survives a worker restart within the same test. It is separate from the product catalog and real user grants.
 
 ## Follow agent settings and grants
 

@@ -508,11 +508,16 @@ async function browserCheck({ href, post }) {
     await dashboard.getByText(/Set review_choice \/ qwen3:1\.7b as the default/).waitFor();
     const originalSetting=await post('vroom.read',{id:roomId,providerSetting:true});
     assert.equal(originalSetting.defaultProvider,undefined);
+    // Suggestions are derived only while the room lacks an explicit choice.
+    const {suggestedModel,suggestionSource,...storedSetting}=originalSetting;
+    assert.equal(suggestionSource,'catalog');
+    assert.deepEqual(suggestedModel,{provider:'review_choice',modelId:'qwen3:0.6b',
+      thinkingLevel:'medium',runThinkingLevel:'off'});
     await capture('vroom-model-confirm');
     await mobileCommand('model confirm');
     await dashboard.getByText('Default provider saved for new prompts.',{exact:true}).waitFor();
     const selected=await post('vroom.read',{id:roomId,providerSetting:true});
-    assert.deepEqual(selected,{...originalSetting,revision:originalSetting.revision+1,defaultProvider:'review_choice',defaultModelId:'qwen3:1.7b',defaultThinkingLevel:'medium',defaultRunThinkingLevel:'high'});
+    assert.deepEqual(selected,{...storedSetting,revision:storedSetting.revision+1,defaultProvider:'review_choice',defaultModelId:'qwen3:1.7b',defaultThinkingLevel:'medium',defaultRunThinkingLevel:'high'});
     await mobileCommand('/tools find literal');
     await dashboard.getByText(/Type tools confirm or tools cancel/).waitFor();
     await capture('vroom-tools-confirm');

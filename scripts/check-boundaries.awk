@@ -74,6 +74,8 @@ BEGIN {
 }
 
 FNR == 1 {
+    if (FILENAME ~ /(^|\/)test_[^/]*\.v$/)
+        fail("V reserves the test_ prefix. Use a production filename or the _test.v suffix.")
     domain = ""
     if (FILENAME == "hashish/api.v") {
         domain = "api"
