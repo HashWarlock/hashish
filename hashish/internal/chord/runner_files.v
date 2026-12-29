@@ -2,7 +2,6 @@ module chord
 
 // Cancellation of a runner storage pass can win up to the deletion
 // boundary. Once claimed, only the actual filesystem result can settle it.
-import context
 import hashish.internal.contracts
 import hashish.internal.storage
 import sync
@@ -29,12 +28,12 @@ pub fn (mut p RunnerFilePass) abandon() bool {
 	return true
 }
 
-pub fn (mut p RunnerFilePass) claim(ctx context.Context, allowed bool, stopped bool, drained bool, same bool) bool {
+pub fn (mut p RunnerFilePass) claim(cancelled fn () bool, allowed bool, stopped bool, drained bool, same bool) bool {
 	p.gate.lock()
 	defer { p.gate.unlock() }
-	mut current := ctx
-	cancelled := p.cancelled || current.err() !is none
-	if !contracts.runner_delete_ready(allowed, stopped, drained, same, cancelled, p.begun) {
+	// Read the host's signal inside the same critical section as abandon.
+	aborted := p.cancelled || cancelled()
+	if !contracts.runner_delete_ready(allowed, stopped, drained, same, aborted, p.begun) {
 		return false
 	}
 	p.begun = true

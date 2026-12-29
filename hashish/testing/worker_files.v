@@ -127,7 +127,10 @@ fn (f WorkerFiles) retire(session string, ctx context.Context, mut pass chord.Ru
 	f.stops.drain(session) or { return error(unavailable) }
 	allowed := f.host.runner_allowed()
 	same := target == f.target(session)!
-	if !pass.claim(ctx, allowed && f.host.live(), true, true, same) { return error(unavailable) }
+	cancelled := fn [ctx] () bool { return thing_cancelled(ctx) }
+	if !pass.claim(cancelled, allowed && f.host.live(), true, true, same) {
+		return error(unavailable)
+	}
 	if hook := f.after_claim { hook() or { return error(unavailable) } }
 	if !target.exists { return }
 	// Detach the exact directory under a name no session can claim.
