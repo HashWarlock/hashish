@@ -30,7 +30,10 @@ pub:
 
 pub fn (r Registry) page_apps() !AppSnapshot {
 	if r.core.scope.kind != .page_apps { return error(refused) }
-	view := r.read()!
+	return apps_of(r.read()!)
+}
+
+fn apps_of(view View) AppSnapshot {
 	mut entries := []PageApp{}
 	for row in view.entries {
 		options := row.item.app

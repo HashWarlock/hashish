@@ -1,0 +1,3493 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "checks": [
+    "reads home with the app `?app=` names and its piece after `-`",
+    "reads a home piece without `-`, the old /me and a bare /w as no address",
+    "reads a target at its full path, the last id its workspace, with its choice and its piece after `-`",
+    "reads the Settings face, a stray choice and piece left for the page to replace away",
+    "reads the app a Settings face was opened from (`?from=`), on the Settings face alone",
+    "reads both `?app=` and `?view=` anywhere, and a reserved segment out of place, as no address",
+    "reads a person's or a group's Settings face as no address",
+    "reads an `?app=` or `?view=` of other characters as none named, and writes the address back as it read it",
+    "reads both `?app=` and `?view=` as no address, and a choice on Settings as stray, also with a malformed id",
+    "reads an arrival address: a target by its ids, its face, `?from=` or a choice, and its piece",
+    "reads an arrival address no link writes as no address",
+    "reads a malformed escape as no address",
+    "round-trips synced group addresses through a segment the HTTP router can serve",
+    "round-trips every address the formatters write, ids with any characters",
+    "writes a segment's `:` as it is and encodes everything else, `@` too (no name or id holds one)",
+    "throws for a segment no address carries back: empty, `.` or `..`",
+    "is no part of the page's route: the page's part leaves it out, the other fields as written",
+    "reads the modal route's id and its piece, its segments split before they are decoded",
+    "reads a value naming no modal route readably as malformed",
+    "writes it last over any page, and reads back what it wrote",
+    "reserves t, p, g, settings and -, and takes view and app ids of a plugin name's characters"
+  ],
+  "addresses": [
+    {
+      "input": "/",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/",
+      "page": "/",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/?app=acme.board.app",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "app",
+          "id": "acme.board.app",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/?app=acme.board.app",
+      "page": "/?app=acme.board.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/-/w.coding~v.markdown-documents.document/n1?app=acme.board.app",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "app",
+          "id": "acme.board.app",
+          "from": ""
+        },
+        "piece": [
+          "w.coding~v.markdown-documents.document",
+          "n1"
+        ],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/-/w.coding~v.markdown-documents.document/n1?app=acme.board.app",
+      "page": "/-/w.coding~v.markdown-documents.document/n1?app=acme.board.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/-/x?pick=pi.coding.app",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [
+          "x"
+        ],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/-/x",
+      "page": "/-/x?pick=pi.coding.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/x",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/x",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/me",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/me",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/me/x",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/me/x",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/coding/p3/deploy-fix/-/checklist?app=pi.coding.app",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "deploy-fix",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "coding",
+          "p3",
+          "deploy-fix"
+        ],
+        "face": {
+          "kind": "app",
+          "id": "pi.coding.app",
+          "from": ""
+        },
+        "piece": [
+          "checklist"
+        ],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/coding/p3/deploy-fix/-/checklist?app=pi.coding.app",
+      "page": "/w/pi/coding/p3/deploy-fix/-/checklist?app=pi.coding.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/t/openai?view=logins.login",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "thing",
+          "workspace": "pi",
+          "id": "openai"
+        },
+        "path": [
+          "pi"
+        ],
+        "face": {
+          "kind": "view",
+          "id": "logins.login",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/t/openai?view=logins.login",
+      "page": "/w/pi/t/openai?view=logins.login",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f?pick=pi.coding.app",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f",
+      "page": "/w/pi/f?pick=pi.coding.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f",
+      "page": "/w/pi/f",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/p/leo",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "person",
+          "workspace": "f",
+          "id": "leo"
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f/p/leo",
+      "page": "/w/pi/f/p/leo",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/g/kids",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "group",
+          "workspace": "f",
+          "id": "kids"
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f/g/kids",
+      "page": "/w/pi/f/g/kids",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/settings",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f/settings",
+      "page": "/w/pi/f/settings",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/t/n/settings/-/x?app=a",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "thing",
+          "workspace": "f",
+          "id": "n"
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [
+          "x"
+        ],
+        "from": "",
+        "stray": true
+      },
+      "canonical": "/w/pi/f/t/n/settings/-/x",
+      "page": "/w/pi/f/t/n/settings/-/x?app=a",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/settings?view=a",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": true
+      },
+      "canonical": "/w/pi/f/settings",
+      "page": "/w/pi/f/settings?view=a",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/settings?pick=a",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f/settings",
+      "page": "/w/pi/f/settings?pick=a",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/settings?utm=x",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f/settings",
+      "page": "/w/pi/f/settings?utm=x",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f?view=v",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "view",
+          "id": "v",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f?view=v",
+      "page": "/w/pi/f?view=v",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/t/n/settings?from=pi.home.app",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "thing",
+          "workspace": "f",
+          "id": "n"
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": "pi.home.app"
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f/t/n/settings?from=pi.home.app",
+      "page": "/w/pi/f/t/n/settings?from=pi.home.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/settings?from=bad%20id",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f/settings",
+      "page": "/w/pi/f/settings?from=bad%20id",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/settings?from=pi.home.app&view=a",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": true
+      },
+      "canonical": "/w/pi/f/settings",
+      "page": "/w/pi/f/settings?from=pi.home.app&view=a",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/settings/-/x?from=pi.home.app",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [
+          "x"
+        ],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f/settings/-/x",
+      "page": "/w/pi/f/settings/-/x?from=pi.home.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f?from=pi.home.app",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f",
+      "page": "/w/pi/f?from=pi.home.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f?app=a&view=b",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w/pi/f?app=a&view=b",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f?view=b&app=a",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w/pi/f?view=b&app=a",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/?app=a&view=b",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/?app=a&view=b",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/?view=b&app=a",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/?view=b&app=a",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/-/x?app=a&view=b",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/-/x?app=a&view=b",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/-/x?view=b&app=a",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/-/x?view=b&app=a",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/me?app=a&view=b",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/me?app=a&view=b",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/me?view=b&app=a",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/me?view=b&app=a",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/t/x",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w/t/x",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/t",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w/pi/t",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/t/settings",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w/pi/t/settings",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/t/n/x",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w/pi/t/n/x",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/settings/x",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w/pi/settings/x",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/p/leo/settings",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w/pi/f/p/leo/settings",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/g/kids/settings",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w/pi/f/g/kids/settings",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/?app=flowers%26view%3Dgarden",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/",
+      "page": "/?app=flowers%26view%3Dgarden",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f?view=Bad%20view",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f",
+      "page": "/w/pi/f?view=Bad%20view",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f?app=a~b",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f",
+      "page": "/w/pi/f?app=a~b",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/?app=flowers&view=",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/?app=flowers&view=",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/me?app=flowers&view=",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/me?app=flowers&view=",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi?app=flowers&view=",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w/pi?app=flowers&view=",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/settings?view=",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "pi",
+          "id": ""
+        },
+        "path": [
+          "pi"
+        ],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": true
+      },
+      "canonical": "/w/pi/settings",
+      "page": "/w/pi/settings?view=",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1?from=pi.coding.app",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "workspace",
+          "workspace": "s1",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "pi.coding.app",
+        "stray": false
+      },
+      "canonical": "/at/w/s1?from=pi.coding.app",
+      "page": "/at/w/s1?from=pi.coding.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/t/n1/settings?from=acme.herd.app",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "thing",
+          "workspace": "s1",
+          "id": "n1"
+        },
+        "path": [],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "acme.herd.app",
+        "stray": false
+      },
+      "canonical": "/at/w/s1/t/n1/settings?from=acme.herd.app",
+      "page": "/at/w/s1/t/n1/settings?from=acme.herd.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/-/~space/tasks?app=acme.herd.app",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "workspace",
+          "workspace": "s1",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "app",
+          "id": "acme.herd.app",
+          "from": ""
+        },
+        "piece": [
+          "~space",
+          "tasks"
+        ],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/at/w/s1/-/~space/tasks?app=acme.herd.app",
+      "page": "/at/w/s1/-/~space/tasks?app=acme.herd.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/p/leo?view=pi.things.person",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "person",
+          "workspace": "s1",
+          "id": "leo"
+        },
+        "path": [],
+        "face": {
+          "kind": "view",
+          "id": "pi.things.person",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/at/w/s1/p/leo?view=pi.things.person",
+      "page": "/at/w/s1/p/leo?view=pi.things.person",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/g/ops",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "group",
+          "workspace": "s1",
+          "id": "ops"
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/at/w/s1/g/ops",
+      "page": "/at/w/s1/g/ops",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/w",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/s1",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/s1",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/t",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/w/t",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/x",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/w/s1/x",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/t",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/w/s1/t",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1?from=a.b&app=c.d",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/w/s1?from=a.b&app=c.d",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1?from=a.b&view=c.d",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/w/s1?from=a.b&view=c.d",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1?app=a.b&view=c.d",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/w/s1?app=a.b&view=c.d",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/-/x?from=a.b",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/w/s1/-/x?from=a.b",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/settings?app=a.b",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/w/s1/settings?app=a.b",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/settings?view=a.b",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/w/s1/settings?view=a.b",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/p/leo/settings",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/w/s1/p/leo/settings",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/g/ops/settings",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/at/w/s1/g/ops/settings",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/%E0%A4%A",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w/%E0%A4%A",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/team/g/~synced-groups%252Fpi.radius%252Fradius%252Ftest-org%252Fengineering%25252Fops",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "group",
+          "workspace": "team",
+          "id": "synced-groups/pi.radius/radius/test-org/engineering%2Fops"
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/at/w/team/g/~synced-groups%252Fpi.radius%252Fradius%252Ftest-org%252Fengineering%25252Fops",
+      "page": "/at/w/team/g/~synced-groups%252Fpi.radius%252Fradius%252Ftest-org%252Fengineering%25252Fops",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/team/g/~synced-groups%252Fpi.radius%252Fradius%252Ftest-org%252Fengineering%25252Fops",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "group",
+          "workspace": "team",
+          "id": "synced-groups/pi.radius/radius/test-org/engineering%2Fops"
+        },
+        "path": [
+          "pi",
+          "team"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/team/g/~synced-groups%252Fpi.radius%252Fradius%252Ftest-org%252Fengineering%25252Fops",
+      "page": "/w/pi/team/g/~synced-groups%252Fpi.radius%252Fradius%252Ftest-org%252Fengineering%25252Fops",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/team/g/~~local",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "group",
+          "workspace": "team",
+          "id": "~local"
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/at/w/team/g/~~local",
+      "page": "/at/w/team/g/~~local",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/team/g/~~local",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "group",
+          "workspace": "team",
+          "id": "~local"
+        },
+        "path": [
+          "pi",
+          "team"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/team/g/~~local",
+      "page": "/w/pi/team/g/~~local",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/team/g/~team%255Ceast",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "group",
+          "workspace": "team",
+          "id": "team\\east"
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/at/w/team/g/~team%255Ceast",
+      "page": "/at/w/team/g/~team%255Ceast",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/team/g/~team%255Ceast",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "group",
+          "workspace": "team",
+          "id": "team\\east"
+        },
+        "path": [
+          "pi",
+          "team"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/team/g/~team%255Ceast",
+      "page": "/w/pi/team/g/~team%255Ceast",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/team/g/~%25zz",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/w/pi/team/g/~%25zz",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/-/w.coding~v.pi.markdown-documents.document?app=acme.board.app",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "app",
+          "id": "acme.board.app",
+          "from": ""
+        },
+        "piece": [
+          "w.coding~v.pi.markdown-documents.document"
+        ],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/-/w.coding~v.pi.markdown-documents.document?app=acme.board.app",
+      "page": "/-/w.coding~v.pi.markdown-documents.document?app=acme.board.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi?app=acme.board.app",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "pi",
+          "id": ""
+        },
+        "path": [
+          "pi"
+        ],
+        "face": {
+          "kind": "app",
+          "id": "acme.board.app",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi?app=acme.board.app",
+      "page": "/w/pi?app=acme.board.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/coding/p3/deploy-fix?app=pi.coding.app",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "deploy-fix",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "coding",
+          "p3",
+          "deploy-fix"
+        ],
+        "face": {
+          "kind": "app",
+          "id": "pi.coding.app",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/coding/p3/deploy-fix?app=pi.coding.app",
+      "page": "/w/pi/coding/p3/deploy-fix?app=pi.coding.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/coding/p3/deploy-fix/-/checklist/item-4?app=pi.coding.app",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "deploy-fix",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "coding",
+          "p3",
+          "deploy-fix"
+        ],
+        "face": {
+          "kind": "app",
+          "id": "pi.coding.app",
+          "from": ""
+        },
+        "piece": [
+          "checklist",
+          "item-4"
+        ],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/coding/p3/deploy-fix/-/checklist/item-4?app=pi.coding.app",
+      "page": "/w/pi/coding/p3/deploy-fix/-/checklist/item-4?app=pi.coding.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/t/n?view=pi.markdown-documents.document",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "thing",
+          "workspace": "f",
+          "id": "n"
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "view",
+          "id": "pi.markdown-documents.document",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f/t/n?view=pi.markdown-documents.document",
+      "page": "/w/pi/f/t/n?view=pi.markdown-documents.document",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/t/n/settings",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "thing",
+          "workspace": "f",
+          "id": "n"
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f/t/n/settings",
+      "page": "/w/pi/f/t/n/settings",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/p/leo?view=test.person",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "person",
+          "workspace": "f",
+          "id": "leo"
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "view",
+          "id": "test.person",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f/p/leo?view=test.person",
+      "page": "/w/pi/f/p/leo?view=test.person",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/a%2Fb/x%20y?view=test.app",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "x y",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "a/b",
+          "x y"
+        ],
+        "face": {
+          "kind": "view",
+          "id": "test.app",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/a%2Fb/x%20y?view=test.app",
+      "page": "/w/pi/a%2Fb/x%20y?view=test.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/f/-/a:b/c%40d",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "f",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "f"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [
+          "a:b",
+          "c@d"
+        ],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/f/-/a:b/c%40d",
+      "page": "/w/pi/f/-/a:b/c%40d",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/settings?from=pi.coding.app",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "workspace",
+          "workspace": "s1",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "pi.coding.app",
+        "stray": false
+      },
+      "canonical": "/at/w/s1/settings?from=pi.coding.app",
+      "page": "/at/w/s1/settings?from=pi.coding.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/t/n1/settings",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "thing",
+          "workspace": "s1",
+          "id": "n1"
+        },
+        "path": [],
+        "face": {
+          "kind": "settings",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/at/w/s1/t/n1/settings",
+      "page": "/at/w/s1/t/n1/settings",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/-/inside?app=acme.herd.app",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "workspace",
+          "workspace": "s1",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "app",
+          "id": "acme.herd.app",
+          "from": ""
+        },
+        "piece": [
+          "inside"
+        ],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/at/w/s1/-/inside?app=acme.herd.app",
+      "page": "/at/w/s1/-/inside?app=acme.herd.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1?app=acme.herd.app",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "workspace",
+          "workspace": "s1",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "app",
+          "id": "acme.herd.app",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/at/w/s1?app=acme.herd.app",
+      "page": "/at/w/s1?app=acme.herd.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/t/n1/-/a:b?view=pi.markdown-documents.document",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "thing",
+          "workspace": "s1",
+          "id": "n1"
+        },
+        "path": [],
+        "face": {
+          "kind": "view",
+          "id": "pi.markdown-documents.document",
+          "from": ""
+        },
+        "piece": [
+          "a:b"
+        ],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/at/w/s1/t/n1/-/a:b?view=pi.markdown-documents.document",
+      "page": "/at/w/s1/t/n1/-/a:b?view=pi.markdown-documents.document",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/s1/p/leo",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "person",
+          "workspace": "s1",
+          "id": "leo"
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/at/w/s1/p/leo",
+      "page": "/at/w/s1/p/leo",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/at/w/a%2Fb",
+      "route": {
+        "kind": "at",
+        "target": {
+          "kind": "workspace",
+          "workspace": "a/b",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/at/w/a%2Fb",
+      "page": "/at/w/a%2Fb",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/-/a:b/c%40d",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "pi",
+          "id": ""
+        },
+        "path": [
+          "pi"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [
+          "a:b",
+          "c@d"
+        ],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/-/a:b/c%40d",
+      "page": "/w/pi/-/a:b/c%40d",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/-/tab/...",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [
+          "tab",
+          "..."
+        ],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/-/tab/...",
+      "page": "/-/tab/...",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/a?app=pi.coding.app&modal=pi.chrome.me/sign-ins",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "a",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "a"
+        ],
+        "face": {
+          "kind": "app",
+          "id": "pi.coding.app",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/a?app=pi.coding.app",
+      "page": "/w/pi/a?app=pi.coding.app",
+      "modal": {
+        "kind": "modal-route",
+        "id": "pi.chrome.me",
+        "piece": [
+          "sign-ins"
+        ]
+      },
+      "overlay": "/w/pi/a?app=pi.coding.app&modal=pi.chrome.me/sign-ins"
+    },
+    {
+      "input": "/?modal=pi.chrome.me",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/",
+      "page": "/",
+      "modal": {
+        "kind": "modal-route",
+        "id": "pi.chrome.me",
+        "piece": []
+      },
+      "overlay": "/?modal=pi.chrome.me"
+    },
+    {
+      "input": "/w/pi?modal=x&probe=p&w=a%2Eb",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "pi",
+          "id": ""
+        },
+        "path": [
+          "pi"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi",
+      "page": "/w/pi?probe=p&w=a%2Eb",
+      "modal": {
+        "kind": "modal-route",
+        "id": "x",
+        "piece": []
+      },
+      "overlay": "/w/pi?probe=p&w=a%2Eb&modal=x"
+    },
+    {
+      "input": "/w/pi?modality=1",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "pi",
+          "id": ""
+        },
+        "path": [
+          "pi"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi",
+      "page": "/w/pi?modality=1",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi/a?app=pi.coding.app&modal=pi.chrome.me",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "a",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "a"
+        ],
+        "face": {
+          "kind": "app",
+          "id": "pi.coding.app",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/a?app=pi.coding.app",
+      "page": "/w/pi/a?app=pi.coding.app",
+      "modal": {
+        "kind": "modal-route",
+        "id": "pi.chrome.me",
+        "piece": []
+      },
+      "overlay": "/w/pi/a?app=pi.coding.app&modal=pi.chrome.me"
+    },
+    {
+      "input": "/w/pi/a?app=pi.coding.app",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "a",
+          "id": ""
+        },
+        "path": [
+          "pi",
+          "a"
+        ],
+        "face": {
+          "kind": "app",
+          "id": "pi.coding.app",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi/a?app=pi.coding.app",
+      "page": "/w/pi/a?app=pi.coding.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/no-such-screen?modal=pi.chrome.me",
+      "route": {
+        "kind": "unknown",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "",
+      "page": "/no-such-screen",
+      "modal": {
+        "kind": "modal-route",
+        "id": "pi.chrome.me",
+        "piece": []
+      },
+      "overlay": "/no-such-screen?modal=pi.chrome.me"
+    },
+    {
+      "input": "/w/pi",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "pi",
+          "id": ""
+        },
+        "path": [
+          "pi"
+        ],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi",
+      "page": "/w/pi",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/?app=a.app&modal=pi.chrome.me/sign-ins",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "app",
+          "id": "a.app",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/?app=a.app",
+      "page": "/?app=a.app",
+      "modal": {
+        "kind": "modal-route",
+        "id": "pi.chrome.me",
+        "piece": [
+          "sign-ins"
+        ]
+      },
+      "overlay": "/?app=a.app&modal=pi.chrome.me/sign-ins"
+    },
+    {
+      "input": "/?modal=pi.chrome.me/a%2Fb/c+d/%2B//e",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/",
+      "page": "/",
+      "modal": {
+        "kind": "modal-route",
+        "id": "pi.chrome.me",
+        "piece": [
+          "a/b",
+          "c+d",
+          "+",
+          "e"
+        ]
+      },
+      "overlay": "/?modal=pi.chrome.me/a%2Fb/c%2Bd/%2B/e"
+    },
+    {
+      "input": "/?modal=pi.chrome.me&modal=x.y",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/",
+      "page": "/",
+      "modal": {
+        "kind": "modal-route",
+        "id": "pi.chrome.me",
+        "piece": []
+      },
+      "overlay": "/?modal=pi.chrome.me"
+    },
+    {
+      "input": "/?modal=",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/",
+      "page": "/",
+      "modal": {
+        "kind": "malformed",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/?modal",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/",
+      "page": "/",
+      "modal": {
+        "kind": "malformed",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/?modal=Pi.Chrome",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/",
+      "page": "/",
+      "modal": {
+        "kind": "malformed",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/?modal=pi.chrome.me/%E0%A4%A",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/",
+      "page": "/",
+      "modal": {
+        "kind": "malformed",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/?modal=a~b",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/",
+      "page": "/",
+      "modal": {
+        "kind": "malformed",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/w/pi?app=acme.board.app&modal=pi.chrome.me",
+      "route": {
+        "kind": "target",
+        "target": {
+          "kind": "workspace",
+          "workspace": "pi",
+          "id": ""
+        },
+        "path": [
+          "pi"
+        ],
+        "face": {
+          "kind": "app",
+          "id": "acme.board.app",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/w/pi?app=acme.board.app",
+      "page": "/w/pi?app=acme.board.app",
+      "modal": {
+        "kind": "modal-route",
+        "id": "pi.chrome.me",
+        "piece": []
+      },
+      "overlay": "/w/pi?app=acme.board.app&modal=pi.chrome.me"
+    },
+    {
+      "input": "/?modal=pi.chrome.me/sign-ins",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "none",
+          "id": "",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/",
+      "page": "/",
+      "modal": {
+        "kind": "modal-route",
+        "id": "pi.chrome.me",
+        "piece": [
+          "sign-ins"
+        ]
+      },
+      "overlay": "/?modal=pi.chrome.me/sign-ins"
+    },
+    {
+      "input": "/?app=pi.home.app",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "app",
+          "id": "pi.home.app",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/?app=pi.home.app",
+      "page": "/?app=pi.home.app",
+      "modal": {
+        "kind": "none",
+        "id": "",
+        "piece": []
+      },
+      "overlay": ""
+    },
+    {
+      "input": "/?app=pi.home.app&modal=pi.chrome.me/a%2Fb/c%20d/e:f/%2B",
+      "route": {
+        "kind": "home",
+        "target": {
+          "kind": "",
+          "workspace": "",
+          "id": ""
+        },
+        "path": [],
+        "face": {
+          "kind": "app",
+          "id": "pi.home.app",
+          "from": ""
+        },
+        "piece": [],
+        "from": "",
+        "stray": false
+      },
+      "canonical": "/?app=pi.home.app",
+      "page": "/?app=pi.home.app",
+      "modal": {
+        "kind": "modal-route",
+        "id": "pi.chrome.me",
+        "piece": [
+          "a/b",
+          "c d",
+          "e:f",
+          "+"
+        ]
+      },
+      "overlay": "/?app=pi.home.app&modal=pi.chrome.me/a%2Fb/c%20d/e:f/%2B"
+    }
+  ],
+  "names": [
+    {
+      "value": "pi.coding.app",
+      "valid": true
+    },
+    {
+      "value": "acme.polls.results",
+      "valid": true
+    },
+    {
+      "value": "Coding",
+      "valid": false
+    },
+    {
+      "value": "a~b",
+      "valid": false
+    },
+    {
+      "value": "a:b",
+      "valid": false
+    },
+    {
+      "value": "",
+      "valid": false
+    },
+    {
+      "value": "@acme/polls.results",
+      "valid": false
+    },
+    {
+      "value": "a/b",
+      "valid": false
+    },
+    {
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true
+    },
+    {
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false
+    },
+    {
+      "value": "a_b.c",
+      "valid": false
+    },
+    {
+      "value": "a.b--c",
+      "valid": false
+    },
+    {
+      "value": "a.-b",
+      "valid": false
+    },
+    {
+      "value": "a.b-",
+      "valid": false
+    },
+    {
+      "value": "a..b",
+      "valid": false
+    },
+    {
+      "value": "2d.polls.x",
+      "valid": false
+    },
+    {
+      "value": "acme.9.x",
+      "valid": false
+    },
+    {
+      "value": "acme.polls.2x",
+      "valid": false
+    },
+    {
+      "value": "acme.polls-2x.x2",
+      "valid": true
+    }
+  ],
+  "invalid": [
+    {
+      "op": "homePath",
+      "piece": [
+        "tab",
+        ""
+      ]
+    },
+    {
+      "op": "targetPath",
+      "piece": [
+        "",
+        "tab"
+      ]
+    },
+    {
+      "op": "atPath",
+      "piece": [
+        ""
+      ]
+    },
+    {
+      "op": "homePath",
+      "piece": [
+        "tab",
+        "."
+      ]
+    },
+    {
+      "op": "targetPath",
+      "piece": [
+        ".",
+        "tab"
+      ]
+    },
+    {
+      "op": "atPath",
+      "piece": [
+        "."
+      ]
+    },
+    {
+      "op": "homePath",
+      "piece": [
+        "tab",
+        ".."
+      ]
+    },
+    {
+      "op": "targetPath",
+      "piece": [
+        "..",
+        "tab"
+      ]
+    },
+    {
+      "op": "atPath",
+      "piece": [
+        ".."
+      ]
+    },
+    {
+      "op": "modalRoutePath",
+      "piece": [
+        ""
+      ]
+    },
+    {
+      "op": "modalRoutePath",
+      "piece": [
+        "."
+      ]
+    },
+    {
+      "op": "modalRoutePath",
+      "piece": [
+        ".."
+      ]
+    }
+  ],
+  "reserved": [
+    "-",
+    "g",
+    "p",
+    "settings",
+    "t"
+  ]
+}

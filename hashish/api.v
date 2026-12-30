@@ -314,6 +314,34 @@ pub type VroomPageFace = roomregistry.PageFace
 pub type VroomPageRow = roomregistry.PageRow
 pub type VroomPageView = roomregistry.PageView
 pub type VroomPageViews = roomregistry.PageViews
+pub type VroomPageRoute = roomregistry.PageRoute
+pub type VroomPageTarget = roomregistry.PageTarget
+pub type VroomPageLink = roomregistry.PageLink
+pub type VroomPageFrame = roomregistry.PageFrame
+pub type VroomPageParts = roomregistry.PageParts
+pub type VroomPageRead = roomregistry.PageRead
+pub type VroomPageDisplay = roomregistry.PageDisplay
+pub type VroomPageHost = roomregistry.PageHost
+
+// A page address is data only. Use a separate host for every document
+// and embedded tab. The lookup must check this reader at the target.
+pub fn vroom_page_link(address string) VroomPageLink {
+	return VroomPageLink(roomregistry.page_link(address))
+}
+
+pub fn (r VroomPluginRegistry) page_host(lookup fn (VroomPageTarget) VroomPageRead) !VroomPageHost {
+	return VroomPageHost(r.host.page_host(fn [lookup] (target roomregistry.PageTarget) roomregistry.PageRead {
+		return roomregistry.PageRead(lookup(VroomPageTarget(target)))
+	})!)
+}
+
+pub fn (h VroomPageHost) render(frame VroomPageFrame,
+	run fn (VroomPageFrame, VroomRegistryEntry) !json2.Any) !json2.Any {
+	return roomregistry.PageHost(h).draw(roomregistry.PageFrame(frame),
+		fn [run] (current roomregistry.PageFrame, entry roomregistry.Entry) !json2.Any {
+			return run(VroomPageFrame(current), VroomRegistryEntry(entry))
+		})!
+}
 
 // Select from this user's current registration winners. A selected entry
 // must pass the live draw check before its implementation can run.

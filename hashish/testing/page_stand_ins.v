@@ -87,7 +87,7 @@ mut:
 }
 
 fn check_location(entry PageLocation) ! {
-	if !safe_path(entry.path) { return error('Invalid test page address') }
+	if !recorded_page(entry.path) { return error('Invalid test page address') }
 	model.parse_json(entry.state)!
 }
 

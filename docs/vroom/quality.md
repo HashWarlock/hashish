@@ -3734,3 +3734,50 @@ npm run test:product-pages --prefix test/integration
 ```
 
 For the four browser scenarios, set `HASHISH_PAGE_FIREFOX=1` or `HASHISH_ROOM_WEBKIT=1` individually. The history adapter operates on the local product inspector. Full cross-frame navigation, durable external addresses for all page types, remote deployments, broader plugin replay and physical mobile screen-reader checks remain open.
+
+## Page moves and embedded views
+
+A user can keep the selected app and tab when a workspace moves. The [native V host](../../hashish/internal/roomregistry/page_host.v) replaces the address in the same history entry. Back follows an earlier path only if this document previously showed the same target there. A fresh document refuses the old path. On removal, the host can return the nearest readable parent without the former target's tab or name. When an app disappears during a move, its private path segments are dropped.
+
+The host belongs to one reader, product, room and document. It remembers at most 256 distinct target paths in memory. Older paths may require a fresh link. A changed reader grant clears the record. A tab can show only a view offered for that target. An explicit missing view cannot fall back to a different component. Switching items resets the embedded component's navigation. An unreadable row yields no embedded controls.
+
+The V API accepts resolved local paths up to 65,536 bytes with at most 512 segments per path or modal value. It rejects external locations, raw fragments, unresolved dot segments and invalid encodings. The parser handles escaped separators in synced groups and modal panels. Paths select a page and carry no authority. The private canvas inspector continues to use the opaque references described above. The new host is available to native callers and test fixtures. Publishing external deep links and wiring every browser frame to this host remain open.
+
+| Local comparison | Result |
+| --- | --- |
+| [Addresses](../../scripts/vroom-page-routes-conformance.mjs) | All 21 route callbacks. V matched 112 addresses, 19 name checks and 12 formatting refusals. |
+| [Decisions](../../scripts/vroom-page-host-conformance.mjs) | Six original drawn-page callbacks, 17 retention cases, 332 decisions and 75 address changes. Synthetic hooks supply registry, location, hold and grant facts to the pinned functions. |
+| [Moves](../../hashish/testing/page_history_test.v) | All five original page-follow callbacks ran with in-memory placement, browser probes and history. V matched 14 observations across open, move, arrival, Back and reload. Separate V tests included Forward and pending traversal. |
+| [Hosted views](../../scripts/vroom-hosted-view-conformance.mjs) | Seven hosted-view callbacks and one embedded-part callback ran with pinned React components in isolated Chromium. Native V matched 48 tab choices, 24 part decisions, redraw counts and correction counts. The stand-ins supply the component registry, command scope storage and synthetic placements. |
+| [Access](../../hashish/internal/roomregistry/page_host_test.v) | Refused stale, revoked, cross-document and superseded frames. A change of invocation grant or app owner during rendering withholds the result. Restored access requires a fresh frame. |
+| [Formal checks](../../test/verification/page_host_steps.v) | 106 conditions proved across nine decision functions and nine sequence checks. Zero unknown, disproved or skipped. These proofs cover the predicates over supplied facts. Parsing, lookup, React, native callbacks and operating systems have separate tests. |
+| Platform scope | Linux x64 runtime with V 0.5.3. Static checks passed on Linux ARM64 and both AMD64 and ARM64 Windows and macOS. The 23 canvas pane suites passed 113 tests locally. |
+
+### Page host timing
+
+The [benchmark](../../hashish/internal/roomregistry/page_host_test.v) registers 24 synthetic apps. The page includes a thing, two inner segments and a modal. The initial implementation read five registry snapshots per app draw. The revised host uses the winning entries from the two permission checks, one before calling the host and one before releasing its result.
+
+Four runs per build alternated order on the shared Linux x64 machine. Each run discarded 30 warm-ups and recorded 300 observations per operation. The table reports milliseconds at the median and 95th percentile across 1,200 observations. Both versions were measured during development. CPU contention also affected the unchanged operations. The callback joined two strings and performed no I/O. This is a local microbenchmark.
+
+| Operation | Initial median | Revised median | Initial p95 | Revised p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Parse and format | 0.0149 | 0.0126 | 0.0485 | 0.0287 |
+| Resolve a page | 0.8661 | 0.6420 | 5.7057 | 4.2486 |
+| Authorize and draw | 3.6650 | 0.6317 | 9.6055 | 4.3584 |
+| Keep a page during loading | 0.7648 | 0.5325 | 5.6934 | 4.0249 |
+
+Run from the repository root with V, GCC, Z3, Chromium and the integration dependencies installed. Substitute the path of the pinned Pi checkout for `../pi`.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-routes-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-page-host-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-hosted-view-conformance.mjs ../pi --check
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomregistry/page_routes_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomregistry/page_decisions_test.v
+HASHISH_PAGE_BENCH=1 .tools/v/v -cc gcc -cflags -pipe hashish/internal/roomregistry/page_host_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/testing/page_history_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/page_host_test.v
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/page_host.v test/verification/page_host_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir/"*.v
+```

@@ -1,0 +1,507 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "checks": [
+    "draws the view the order picks, Not available once the reader isn't present there",
+    "draws the view in a command scope of its own named by the view, another target another scope",
+    "draws the generic Settings face of a thing whose order ends there; Not available when a view id is asked",
+    "draws nothing while the order loads",
+    "draws a failed hold's words for a workspace",
+    "draws a failed hold's words for a bare thing",
+    "keys the Settings face it falls back to by its target",
+    "starts another thing at the view's start, not at the piece the first one moved to"
+  ],
+  "tabs": [
+    {
+      "kind": "workspace",
+      "mode": "ready",
+      "asked": "",
+      "face": "view",
+      "scope": "view acme.probe"
+    },
+    {
+      "kind": "workspace",
+      "mode": "ready",
+      "asked": "unknown",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "workspace",
+      "mode": "loading",
+      "asked": "",
+      "face": "loading",
+      "scope": ""
+    },
+    {
+      "kind": "workspace",
+      "mode": "loading",
+      "asked": "acme.probe",
+      "face": "loading",
+      "scope": ""
+    },
+    {
+      "kind": "workspace",
+      "mode": "unavailable",
+      "asked": "",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "workspace",
+      "mode": "unavailable",
+      "asked": "acme.probe",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "workspace",
+      "mode": "failed",
+      "asked": "",
+      "face": "failed",
+      "scope": ""
+    },
+    {
+      "kind": "workspace",
+      "mode": "failed",
+      "asked": "acme.probe",
+      "face": "failed",
+      "scope": ""
+    },
+    {
+      "kind": "workspace",
+      "mode": "empty",
+      "asked": "",
+      "face": "settings",
+      "scope": ""
+    },
+    {
+      "kind": "workspace",
+      "mode": "empty",
+      "asked": "acme.probe",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "workspace",
+      "mode": "outer",
+      "asked": "",
+      "face": "settings",
+      "scope": ""
+    },
+    {
+      "kind": "workspace",
+      "mode": "outer",
+      "asked": "acme.probe",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "thing",
+      "mode": "ready",
+      "asked": "",
+      "face": "view",
+      "scope": "view acme.probe"
+    },
+    {
+      "kind": "thing",
+      "mode": "ready",
+      "asked": "unknown",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "thing",
+      "mode": "loading",
+      "asked": "",
+      "face": "loading",
+      "scope": ""
+    },
+    {
+      "kind": "thing",
+      "mode": "loading",
+      "asked": "acme.probe",
+      "face": "loading",
+      "scope": ""
+    },
+    {
+      "kind": "thing",
+      "mode": "unavailable",
+      "asked": "",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "thing",
+      "mode": "unavailable",
+      "asked": "acme.probe",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "thing",
+      "mode": "failed",
+      "asked": "",
+      "face": "failed",
+      "scope": ""
+    },
+    {
+      "kind": "thing",
+      "mode": "failed",
+      "asked": "acme.probe",
+      "face": "failed",
+      "scope": ""
+    },
+    {
+      "kind": "thing",
+      "mode": "empty",
+      "asked": "",
+      "face": "settings",
+      "scope": ""
+    },
+    {
+      "kind": "thing",
+      "mode": "empty",
+      "asked": "acme.probe",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "thing",
+      "mode": "outer",
+      "asked": "",
+      "face": "view",
+      "scope": "view acme.probe"
+    },
+    {
+      "kind": "thing",
+      "mode": "outer",
+      "asked": "acme.probe",
+      "face": "view",
+      "scope": "view acme.probe"
+    },
+    {
+      "kind": "person",
+      "mode": "ready",
+      "asked": "",
+      "face": "view",
+      "scope": "view acme.probe"
+    },
+    {
+      "kind": "person",
+      "mode": "ready",
+      "asked": "unknown",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "person",
+      "mode": "loading",
+      "asked": "",
+      "face": "loading",
+      "scope": ""
+    },
+    {
+      "kind": "person",
+      "mode": "loading",
+      "asked": "acme.probe",
+      "face": "loading",
+      "scope": ""
+    },
+    {
+      "kind": "person",
+      "mode": "unavailable",
+      "asked": "",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "person",
+      "mode": "unavailable",
+      "asked": "acme.probe",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "person",
+      "mode": "failed",
+      "asked": "",
+      "face": "failed",
+      "scope": ""
+    },
+    {
+      "kind": "person",
+      "mode": "failed",
+      "asked": "acme.probe",
+      "face": "failed",
+      "scope": ""
+    },
+    {
+      "kind": "person",
+      "mode": "empty",
+      "asked": "",
+      "face": "none",
+      "scope": ""
+    },
+    {
+      "kind": "person",
+      "mode": "empty",
+      "asked": "acme.probe",
+      "face": "none",
+      "scope": ""
+    },
+    {
+      "kind": "person",
+      "mode": "outer",
+      "asked": "",
+      "face": "view",
+      "scope": "view acme.probe"
+    },
+    {
+      "kind": "person",
+      "mode": "outer",
+      "asked": "acme.probe",
+      "face": "view",
+      "scope": "view acme.probe"
+    },
+    {
+      "kind": "group",
+      "mode": "ready",
+      "asked": "",
+      "face": "view",
+      "scope": "view acme.probe"
+    },
+    {
+      "kind": "group",
+      "mode": "ready",
+      "asked": "unknown",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "group",
+      "mode": "loading",
+      "asked": "",
+      "face": "loading",
+      "scope": ""
+    },
+    {
+      "kind": "group",
+      "mode": "loading",
+      "asked": "acme.probe",
+      "face": "loading",
+      "scope": ""
+    },
+    {
+      "kind": "group",
+      "mode": "unavailable",
+      "asked": "",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "group",
+      "mode": "unavailable",
+      "asked": "acme.probe",
+      "face": "unavailable",
+      "scope": ""
+    },
+    {
+      "kind": "group",
+      "mode": "failed",
+      "asked": "",
+      "face": "failed",
+      "scope": ""
+    },
+    {
+      "kind": "group",
+      "mode": "failed",
+      "asked": "acme.probe",
+      "face": "failed",
+      "scope": ""
+    },
+    {
+      "kind": "group",
+      "mode": "empty",
+      "asked": "",
+      "face": "none",
+      "scope": ""
+    },
+    {
+      "kind": "group",
+      "mode": "empty",
+      "asked": "acme.probe",
+      "face": "none",
+      "scope": ""
+    },
+    {
+      "kind": "group",
+      "mode": "outer",
+      "asked": "",
+      "face": "view",
+      "scope": "view acme.probe"
+    },
+    {
+      "kind": "group",
+      "mode": "outer",
+      "asked": "acme.probe",
+      "face": "view",
+      "scope": "view acme.probe"
+    }
+  ],
+  "parts": [
+    {
+      "placement": "here",
+      "part": "Status",
+      "face": "part",
+      "locked": true
+    },
+    {
+      "placement": "here",
+      "part": "Settings",
+      "face": "part",
+      "locked": true
+    },
+    {
+      "placement": "here",
+      "part": "acme.probe",
+      "face": "view",
+      "locked": false
+    },
+    {
+      "placement": "here",
+      "part": "unknown",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "above",
+      "part": "Status",
+      "face": "part",
+      "locked": true
+    },
+    {
+      "placement": "above",
+      "part": "Settings",
+      "face": "part",
+      "locked": true
+    },
+    {
+      "placement": "above",
+      "part": "acme.probe",
+      "face": "view",
+      "locked": false
+    },
+    {
+      "placement": "above",
+      "part": "unknown",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "hidden",
+      "part": "Status",
+      "face": "part",
+      "locked": true
+    },
+    {
+      "placement": "hidden",
+      "part": "Settings",
+      "face": "part",
+      "locked": true
+    },
+    {
+      "placement": "hidden",
+      "part": "acme.probe",
+      "face": "view",
+      "locked": false
+    },
+    {
+      "placement": "hidden",
+      "part": "unknown",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "bare",
+      "part": "Status",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "bare",
+      "part": "Settings",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "bare",
+      "part": "acme.probe",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "bare",
+      "part": "unknown",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "loading",
+      "part": "Status",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "loading",
+      "part": "Settings",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "loading",
+      "part": "acme.probe",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "loading",
+      "part": "unknown",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "unavailable",
+      "part": "Status",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "unavailable",
+      "part": "Settings",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "unavailable",
+      "part": "acme.probe",
+      "face": "empty",
+      "locked": false
+    },
+    {
+      "placement": "unavailable",
+      "part": "unknown",
+      "face": "empty",
+      "locked": false
+    }
+  ],
+  "corrections": [
+    0,
+    1,
+    1
+  ],
+  "renders": [
+    1,
+    1,
+    2
+  ]
+}

@@ -5,6 +5,13 @@ import json2
 import sync
 
 fn (mut c Core) permission(entry Entry, held ?Lease) !Lease {
+	_, fresh := c.authorized_view(entry, held)!
+	return fresh
+}
+
+// Keep the winner table and its approval together. A page rechecking its
+// target and app can consume this exact table for one side of a draw.
+fn (mut c Core) authorized_view(entry Entry, held ?Lease) !(View, Lease) {
 	c.enter()!
 	defer { c.leave() }
 	view := c.snapshot()!
@@ -25,7 +32,7 @@ fn (mut c Core) permission(entry Entry, held ?Lease) !Lease {
 		prior.grant.generation, fresh.grant.generation) {
 		return error(refused)
 	}
-	return fresh
+	return view, fresh
 }
 
 // The trusted host supplies the native dispatch function. Resolve the key
