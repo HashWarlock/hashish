@@ -159,13 +159,16 @@ fn (v &PeopleView) project_party(own string) !PeopleRoles {
 	mut groups := map[string]bool{}
 	mut grants := []roomroles.Grant{}
 	for key, value in v.docs {
-		row := value.as_map()
-		if key.starts_with('member/') && own == 'person/' + str_field(row, 'person') {
-			groups['group/' + str_field(row, 'group')] = true
+		if key.starts_with('member/') {
+			row := value.as_map()
+			if own == 'person/' + str_field(row, 'person') {
+				groups['group/' + str_field(row, 'group')] = true
+			}
 			continue
 		}
 		overlay := key.starts_with('elevation/')
 		if !overlay && !key.starts_with('role/') { continue }
+		row := value.as_map()
 		at := str_field(row, 'at')
 		if !v.live_place(at) && !v.live_place(v.item_home(at)) { continue }
 		party := thing_key(field(row, 'party'), true)!

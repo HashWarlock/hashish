@@ -14,7 +14,7 @@ fn (v &PeopleView) can_hold(at string) bool {
 }
 
 fn (v &PeopleView) single_kind(name string) bool {
-	return name == 'test.defaults' || (v.config.making_rules && name in [
+	return name in ['test.defaults', 'test.kit'] || (v.config.making_rules && name in [
 		'test.switches',
 		'test.preset',
 	])
@@ -119,17 +119,7 @@ pub fn (w HeldWorkspace) listed_items(kind string, ctx context.Context) ![]Liste
 		id := key.all_after('/')
 		name := v.row_kind(id)
 		if kind != '' && name != kind { continue }
-		// A new declaration does not grant either audience a tick.
-		if name !in making_items && name !in ['test.fixture', 'test.board', 'test.login',
-			'test.defaults', 'test.guide', 'test.seeded'] {
-			continue
-		}
-		if (name == 'test.board' && v.boards_absent) || (!r.worker && name in [
-			'test.tools',
-			'test.login',
-		]) || (r.worker && name == 'test.poster') {
-			continue
-		}
+		if name in ['test.board', 'test.guard'] && v.boards_absent { continue }
 		homes[v.item_home(id)] << id
 	}
 	mut shown := []ListedItem{}
@@ -142,9 +132,8 @@ pub fn (w HeldWorkspace) listed_items(kind string, ctx context.Context) ![]Liste
 			}
 			a := roomroles.decide_item(r.viewer.own, r.viewer.groups, steps, r.viewer.grants, id, step.at)!
 			name := v.row_kind(id)
-			if a.role == 'none' || (name in ['test.tools', 'test.login'] && a.role == 'viewer') {
-				continue
-			}
+			ticks, _ := item_ticks(name, roomroles.ranks.index(a.role), r.worker)
+			if ticks.len == 0 { continue }
 			entry := ListedItem{id, name, !available}
 			if available { shown << entry } else { hidden << entry }
 		}

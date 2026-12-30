@@ -730,6 +730,61 @@ The handle binds the workspace and actor. Each write checks the signed identity 
 
 See the [source comparison and limitations](quality.md#workspace-rights-and-navigation) and the [runnable V tests](../../hashish/testing/workspace_authority_test.v).
 
+## Watch workspace items and find shared items
+
+Use a signed header from the [people fixture](#test-people-and-workspace-access). The empty workspace ID means Pi. `ItemFilter.from` accepts `here`, `above` or an empty string for both.
+
+```v
+items := store.watch_items(header, team, testing.ItemFilter{ management: true }, ctx)!
+defer { items.close() }
+current := items.read(ctx)!
+for row in current.rows {
+    origin := current.from_label(row.from)
+    println(row.name + ' · ' + origin.text)
+    if row.hidden || !row.let_in || !row.available { continue }
+    println(row.ticks)
+}
+```
+
+`rows` runs from the root to the local workspace, with item IDs breaking ties. `page` gives the same IDs in folded name order with hidden items last. `from_label` resolves only the returned path. It displays “inherited” for an unknown workspace.
+
+A person may have permission to move or hide an agent tool without being able to run it. `management` includes these rows with no ticks. A hidden row can describe what the caller could use if it were shown. Recheck access at dispatch. Treat all returned fields as display data.
+
+```v
+where := store.watch_location(header, team, item_id, '', ctx)!
+defer { where.close() }
+result := where.read(ctx)!
+if result.placement == 'denied' { return }
+for step in result.path {
+    if step.present { println(step.name) }
+}
+```
+
+The fourth argument limits a lookup to a named ancestor where the caller is present. Leave it empty to allow an item-only grant at its exact home. An item-only grant can show an inert path. It grants no list or editor access. A denied location returns neither rows nor a path.
+
+Read a held subscription after a commit to get its current value. Repeated renames before a read refresh one row. Reads check the signed identity and current roles even on a cache hit. Release subscriptions with `close()` and acquire new handles after a host restart or plugin reload.
+
+## Build a New menu
+
+Starting with a [signed workspace](#test-workspace-permissions-and-navigation), obtain offers and visible inherited defaults from the same directory revision.
+
+```v
+menu := held.creation_menu(ctx)!
+sections := menu.page(testing.CreatePage{
+    recommended: ['test.board']
+    folded: ['test.defaults']
+    titles: {'test.board': 'Board', 'test.defaults': 'Defaults'}
+    query: ''
+}, ctx)!
+for offer in sections.recommended { println(offer.title) }
+```
+
+The page can narrow by kind or interface with `wanted`. Supply `interfaces` to map a kind to an interface and `headings` to name each interface. Groups contain at least two offers. Search matches folded word prefixes in titles and headings. It also searches the configuration section.
+
+Only an inherited, readable, visible default can supply `overrides` for a form. Use `listing.defaults(kind, makes, move, hide)` on the hierarchy order to inspect the effective value and the value that would apply after removing the local item. The writer checks current permissions again on submission.
+
+See the [coverage checklist](item-coverage.md), [list tests](../../hashish/testing/item_lists_test.v) and [New menu tests](../../hashish/testing/creation_page_test.v).
+
 ## Test creation, archive and recovery
 
 A signed handle can retain a menu across writes. Read it again after a role change or plugin reload. The host checks each write against the current registration and grants. The example uses a person with Editor access to a workspace that can contain children.

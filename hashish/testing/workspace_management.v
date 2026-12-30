@@ -71,8 +71,12 @@ pub fn (w HeldWorkspace) managed_items(kind string, ctx context.Context) ![]Mana
 		}
 		rank := if visible { roomroles.ranks.index(v.on_item(r.viewer, w.at, id)!.role) } else { 0 }
 		places := contracts.placement_action(true, true, v.guarded_item(id), r.rank) == 3
-		opens := if name == 'test.renamer' { rank == 4 } else { rank > 0 }
-		mode := contracts.placement_row(home == w.at, visible, opens, places, r.right(3), r.right(5), r.right(6) && rank == 4)
+		ticks, known := item_ticks(name, rank, r.worker)
+		if !known { continue }
+		opens := ticks.len > 0
+		doc := v.docs[key] or { continue }
+		fixed := 'fixed' in doc.as_map()
+		mode := contracts.placement_row(home == w.at, visible, opens, places, !fixed && r.right(3), r.right(5), r.right(6) && rank == 4)
 		if mode != 0 { mapped << ManagedItem{id, !visible, places, mode == 2} }
 	}
 	// Do not release a list computed from superseded permissions.

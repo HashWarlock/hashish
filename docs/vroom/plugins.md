@@ -448,6 +448,8 @@ The [reconnect test](../../hashish/testing/personal_test.v) changes a setting fr
 
 ## Track bundled behavior
 
+The [Things list and menu comparison](quality.md#workspace-item-lists-and-the-new-menu) covers 22 workspace list callbacks, 11 override cases, 16 New menu cases and four origin labels. The [remaining cases](item-coverage.md#remaining-cases) include invitation cleanup, live party labels and group membership. The comparison uses a component stand-in for labels. Browser behavior remains separate.
+
 The [Harness creation comparison](quality.md#creation-policies-and-agent-tools) covers eight callbacks for creating items and workspaces and locating visible defaults. Agents inherit access through the parent. A private workspace requires Admin there. The [inventory](creation-coverage.md) tracks the separate core tests for declarations, policies, writes and interrupted work.
 
 The [request comparisons](request-coverage.md) cover all 119 callbacks in the eleven core Things request test files. V checks resolution, signed questions, trusted raises, replies, recovery, schema registration, upgrades, inbox privacy, worker requests, session delivery, [temporary access approvals](quality.md#elevation-requests) and [Make requests](quality.md#make-requests). The browser interface and production plugin integrations need independent checks.

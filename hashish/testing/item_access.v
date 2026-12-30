@@ -72,6 +72,9 @@ fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
 			'test.seeded',
 			'test.login',
 			'test.guide',
+			'test.tools',
+			'test.kit',
+			'test.sealed',
 		])
 		|| (!maker.starts_with('plugin/') && !maker.starts_with('thing/') && !maker.starts_with('person/') && !maker.starts_with('agent/')) {
 		return error(unavailable)

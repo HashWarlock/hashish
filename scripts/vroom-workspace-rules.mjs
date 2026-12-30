@@ -62,6 +62,6 @@ export const api=compile(code,{
   NEEDS_RUNG:{admin:'needsAdmin'},thingItemKey:no,MANUAL:{kind:'manual'},keptFromColumns:()=>null,
   shows:()=>true,MISSING:{kind:"missing"},CUT:{kind:"cut"},NO_TIME:0,NO_TICKS:[],
   DENIED:null,callerKey:no,heldIdOf:no,Gives:'Gives',OnPath:'OnPath',allow:no,
-},'{ARCHIVED,LIVE,methods,Own,partyKey,managedByKey,roleAt,thingRole,thingSideOf,homeWalkOf,accessHere,partyRungsOf,placeShortfall,'+
+},'{ARCHIVED,LIVE,methods,Own,reachOf,rungTableOf,ticksAt,ticksOfRole,partyKey,managedByKey,roleAt,thingRole,thingSideOf,homeWalkOf,accessHere,partyRungsOf,placeShortfall,'+
    'shareCheck,moveCheck,placeCheck,offerCheck,tickCheck,switchRefusal,livesAt,livesHereRefusal,comesDownTo,removeRefusal,'+
-   'roleRowRefusal,sourceOfPrincipal,actorOfPrincipal,creation,Guard,Defaults,oneHere,opensColumnsOf,presentInfo,inertInfo,infoOf,bareAt,placesHere,admitWorkspace,collected}');
+   'roleRowRefusal,sourceOfPrincipal,actorOfPrincipal,creation,Guard,Defaults,oneHere,opensColumnsOf,opensWithOf,presentInfo,inertInfo,infoOf,bareAt,placesHere,admitWorkspace,collected}');

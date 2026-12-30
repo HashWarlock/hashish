@@ -32,6 +32,7 @@ mut:
 	next    int
 	builds  i64
 	readers map[int]&WorkspaceListener
+	items   map[int]&ItemWatch
 	paths   map[string]&WorkspacePaths
 }
 
@@ -85,6 +86,7 @@ fn (mut index WorkspaceObservers) detach(id int) {
 fn (d &PeopleDirectory) end_workspace_observers() {
 	mut index := d.observers
 	for id in index.readers.keys() { index.detach(id) }
+	index.items.clear()
 }
 
 fn (r &WorkspaceListener) signal() {
@@ -162,7 +164,9 @@ pub fn (t TestThings) attach_workspace(header string, at string, source string, 
 	d.gate.lock()
 	defer { d.gate.unlock() }
 	mut index := d.observers
-	if index.next >= 2147483647 || index.readers.len >= 256 { return error(unavailable) }
+	if index.next >= 2147483647 || index.readers.len + index.items.len >= 256 {
+		return error(unavailable)
+	}
 	v := d.observer_view(ctx)!
 	workspace := if at == '' { v.config.pi } else { at }
 	p := v.group_projection(actor)!
@@ -225,6 +229,7 @@ fn (v &PeopleView) changed_geometry(keys []string) bool {
 // at most one cache per viewer and coalesce successive unread signals.
 fn (d &PeopleDirectory) notify_workspace_observers(v &PeopleView, put map[string]json2.Any, removed []string) {
 	mut index := d.observers
+	d.route_items(v, put, removed)
 	if index.readers.len == 0 { return }
 	mut keys := put.keys()
 	keys << removed

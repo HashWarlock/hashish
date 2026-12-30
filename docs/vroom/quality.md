@@ -2,6 +2,33 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Workspace item lists and the New menu
+
+The [four-file inventory](item-coverage.md) tracks **53 of 99 cases**. The remaining 46 are in the people, group, sharing and invitation portions of the list suite. The [signed test API](plugin-testing.md#watch-workspace-items-and-find-shared-items) checks state after each commit. This pass covers the test host and presentation decisions. Native page hosts, browser rendering and assistive technology need separate checks.
+
+| Pinned behavior | Cases matched | Evidence |
+|---|---:|---|
+| Item lists, management, location and live edits | 22 of 68 | [388 steps, including four refusals](../../hashish/testing/item_lists_test.v) |
+| Effective defaults, overrides, hidden rows and fallback | 11 of 11 | [V tests](../../hashish/testing/creation_page_test.v) |
+| New menu, recommendations, configuration groups and word search | 16 of 16 | [42 decisions across both menu suites](../../hashish/testing/testdata/creation_page.json) |
+| Origin labels on component stand-ins | 4 of 4 | [V labels](../../hashish/testing/item_lists.v) |
+
+The [list generator](../../scripts/vroom-item-lists-conformance.mjs) executes the original assertions and pinned list, permission, location, ordering and label functions. It supplies local tables, subscriptions, commit routing, component hooks and elements. The [menu generator](../../scripts/vroom-creation-page-conformance.mjs) records the original pure functions. V replays the same inputs with its own signed readers and durable Chord writes. The tests also check these outcomes.
+
+- A person with Move could manage an agents-only tool without gaining Run. A kind with no usable tick was absent for both audiences. Sharing required Admin on the item and Share in the workspace.
+- A grant on one item returned an inert path at its home. Neither its parent nor a child disclosed the item through that grant. The grant survived a restart. Revocation removed the row and path. Expiry during a cached read prevented the result from being returned.
+- A rename reevaluated one of 32 list rows and one of 24 individual locations. An unrelated insert left the list cached. Each retained benchmark list recorded one full build and 35 single-row patches. Counts describe row evaluations. The reader still checks access and orders the returned rows.
+- Hidden and management-only settings never supplied the initial value of a new form. A local override removed the corresponding creation option. The held menu rejected a subsequent read after role withdrawal.
+
+The [list decisions](../../hashish/internal/contracts/item_lists.v) and [transitions](../../test/verification/item_list_steps.v) passed 123 proof conditions across 15 functions. They are included in the [combined sequence run](#workspace-rights-and-navigation). Five [menu decisions](../../hashish/internal/contracts/creation_page.v) separately passed 65 conditions. Both focused runs used V 0.5.3 and Z3 4.8.12 with no skips, unknowns, counterexamples or cached proofs.
+
+The [raw samples](item-list-measurements.json) are Linux x64 microseconds. Each row uses 30 measurements after five warm-ups and nearest-rank percentiles. Opening includes attachment, first read and release. Cached reads recheck access. A patch read follows one rename and excludes the write. Other builds and verification shared the host, so these numbers describe this run only.
+
+| Boards | Open p50 | Open p95 | Cached p50 | Cached p95 | Patch p50 | Patch p95 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 278 | 980 | 45 | 530 | 93 | 269 |
+| 32 | 2,234 | 8,247 | 315 | 2,423 | 388 | 2,986 |
+
 ## Signed creation and atomic workspace parts
 
 The [creation inventory](creation-coverage.md) now covers **109 of 109 core callbacks** and eight separate Harness callbacks. The last 22 came from [make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts). The other six tests in that file belong to the [server comparison](../../scripts/vroom-server-make-conformance.mjs).
@@ -337,7 +364,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission and composite workspace decisions. It passed 14,165 conditions across 1,907 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace and item list decisions. It passed 14,288 conditions across 1,922 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|
