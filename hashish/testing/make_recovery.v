@@ -11,11 +11,11 @@ const make_pending_prefix = 'preparing/'
 
 fn (mut v PeopleView) validate_preparation(key string, row map[string]json2.Any) ! {
 	id := str_field(row, 'thing')
-	if !directory_id(id) || key != make_pending_prefix + id || row.len != 2 || 'thing/' + id in v.docs
+	if !item_id(id) || key != make_pending_prefix + id || row.len != 2 || 'thing/' + id in v.docs
 		|| !make_kind_name(str_field(row, 'kind')) {
 		return error(unavailable)
 	}
-	if id > v.last { v.last = id }
+	if directory_id(id) && id > v.last { v.last = id }
 }
 
 fn (turn MakeTurn) journals() bool {
@@ -30,10 +30,7 @@ fn (d &PeopleDirectory) remember_make(mut v PeopleView, turn MakeTurn, ctx conte
 	key := make_pending_prefix + id
 	mut settings := d.settings
 	if key in v.docs || key in settings.delivering { return error(unavailable) }
-	v.docs[key] = json2.Any({
-		'thing': json2.Any(id)
-		'kind':  turn.prep.kind
-	})
+	v.docs[key] = make_journal(id, turn.prep.kind)
 	v.make_intent = turn.intent
 	v.validate()!
 	d.publish(v, ctx)!
@@ -41,10 +38,17 @@ fn (d &PeopleDirectory) remember_make(mut v PeopleView, turn MakeTurn, ctx conte
 }
 
 fn (d &PeopleDirectory) release_make(id string) {
+	d.release_server_make(id, false)
+}
+
+fn (d &PeopleDirectory) release_server_make(id string, committed bool) {
 	d.gate.lock()
 	defer { d.gate.unlock() }
 	mut settings := d.settings
 	settings.delivering.delete(make_pending_prefix + id)
+	settings.claims.preparing.delete(id)
+	if committed { d.schedule_item_cleanup(id) }
+	settings.claims.wake_first(id)
 }
 
 // A failed callback or interrupted acknowledgment keeps the same id for
@@ -86,7 +90,7 @@ fn (d &PeopleDirectory) claim_preparation(id string, ctx context.Context) !MakeK
 	defer { d.gate.unlock() }
 	mut settings := d.settings
 	key := make_pending_prefix + id
-	if !directory_id(id) || !d.delivery_live(ctx) || key in settings.delivering || settings.request_restore != '' {
+	if !item_id(id) || !d.delivery_live(ctx) || key in settings.delivering || id in settings.delivering || settings.request_restore != '' {
 		return error(unavailable)
 	}
 	v := d.question_snapshot()!

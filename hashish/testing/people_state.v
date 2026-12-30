@@ -182,7 +182,7 @@ fn (mut v PeopleView) validate() ! {
 	}
 	v.validate_lines()!
 	mut roster_members := 0
-	mut defaults := map[string]bool{}
+	mut slots := map[string]bool{}
 	for key, data in v.docs {
 		if key == 'machine' { continue }
 		if data !is map[string]json2.Any { return error(unavailable) }
@@ -245,6 +245,8 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_row_setting(key, row)!
 		} else if key.starts_with(place_receipt_prefix) {
 			validate_place_receipt(key, row)!
+		} else if key == run_rules_key {
+			validate_run_rules(row)!
 		} else if key == make_limits_key {
 			validate_make_limits(row)!
 		} else if key == 'archiveClock' {
@@ -265,11 +267,11 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_switch(key, row)!
 		} else if key.starts_with('thing/') {
 			v.validate_item(key, row)!
-			if str_field(row, 'kind') == 'test.defaults' {
-				home := str_field(row, 'workspace')
-				if home in defaults { return error('invalid/oneHere') }
-				defaults[home] = true
-			}
+			kind := str_field(row, 'kind')
+			slot := str_field(row, 'workspace') + '/' + kind
+			single := kind == 'test.defaults' || field(row, 'single') == json2.Any(true)
+			if slot in slots && (single || slots[slot]) { return error('invalid/oneHere') }
+			slots[slot] = single
 		} else if key.starts_with('workspace/') {
 			v.validate_workspace(key, row)!
 		} else if key.starts_with(request_form_prefix) {
@@ -415,6 +417,11 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	}
 	settings.cache = view.docs.clone()
 	settings.directory_last = view.last
+	for key in remove {
+		if key.starts_with('thing/') && make_pending_prefix + key.all_after('/') in settings.cache {
+			d.schedule_item_cleanup(key.all_after('/'))
+		}
+	}
 	if settings.request_running && (put.keys().any(it.starts_with('request/') || it.starts_with(end_prefix))
 		|| remove.any(it.starts_with('request/'))) {
 		settings.wake_request_bridge()

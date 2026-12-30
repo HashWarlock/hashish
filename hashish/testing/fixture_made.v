@@ -19,8 +19,8 @@ fn (v &PeopleView) made_task(key string) !MadeTask {
 	id := str_field(row, 'thing')
 	at := str_field(row, 'workspace')
 	attempts := people_time(field(row, 'attempts'))!
-	if key != 'made/' + id || !directory_id(id) || !label(at) || attempts > 2147483647 || row.len != 3
-		|| (v.row_kind(id) != 'test.seeded' && 'makeRequest' !in v.row('thing/' + id)!) || !v.live_place(v.item_home(id)) {
+	if key != 'made/' + id || !item_id(id) || !label(at) || attempts > 2147483647 || row.len != 3
+		|| (v.row_kind(id) != 'test.seeded' && 'makeRequest' !in v.row('thing/' + id)! && 'retire' !in v.row('thing/' + id)!) || !v.live_place(v.item_home(id)) {
 		return error(unavailable)
 	}
 	return MadeTask{id, at, int(attempts)}
@@ -85,10 +85,17 @@ fn (d &PeopleDirectory) settle_made(task MadeTask, succeeded bool, ctx context.C
 pub fn (t TestThings) deliver_made(id string, hook fn (MadeTask, context.Context) !, ctx context.Context) ! {
 	d := t.service.directory or { return error(unavailable) }
 	task := d.claim_made(id, ctx)!
+	d.run_made(task, hook, ctx)!
+}
+
+fn (d &PeopleDirectory) run_made(task MadeTask, hook fn (MadeTask, context.Context) !, ctx context.Context) ! {
+	id := task.thing
 	defer {
 		d.gate.lock()
 		mut settings := d.settings
 		settings.delivering.delete(id)
+		d.schedule_item_cleanup(id)
+		settings.claims.wake_first(id)
 		d.gate.unlock()
 	}
 	hook(task, ctx) or {

@@ -1,0 +1,1967 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "root": "01940e2a-0000-7000-8000-000000000001",
+  "cases": [
+    {
+      "file": "test/things/keyed-make.test.ts",
+      "title": "is the UUIDv5 of Pi's id and the kind's name and key, and never changes",
+      "line": 119,
+      "steps": [
+        {
+          "op": "derive",
+          "args": "{\"pi\":\"6ba7b810-9dad-11d1-80b4-00c04fd430c8\",\"kind\":\"test.kept\",\"key\":\"models\"}",
+          "answer": "\"b72eb3e5-2cef-57dc-b764-a562ce35dcf6\"",
+          "refused": false
+        }
+      ],
+      "state": "{\"events\":[],\"data\":{}}",
+      "waited": false
+    },
+    {
+      "file": "test/things/keyed-make.test.ts",
+      "title": "is another one per Pi, per kind and per key",
+      "line": 129,
+      "steps": [
+        {
+          "op": "derive",
+          "args": "{\"pi\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.kept\",\"key\":\"models\"}",
+          "answer": "\"1d7423e8-8ccf-527c-a9dc-237f2fb64c63\"",
+          "refused": false
+        },
+        {
+          "op": "derive",
+          "args": "{\"pi\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.kept\",\"key\":\"models\"}",
+          "answer": "\"f085fe0d-24ff-588f-9a33-b0796b126752\"",
+          "refused": false
+        },
+        {
+          "op": "derive",
+          "args": "{\"pi\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.other\",\"key\":\"models\"}",
+          "answer": "\"e350d4ae-78b0-5f4c-854b-2060c67b4009\"",
+          "refused": false
+        },
+        {
+          "op": "derive",
+          "args": "{\"pi\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.kept\",\"key\":\"mcp\"}",
+          "answer": "\"abddf3ec-f1c5-51c3-a667-481fd2010ba3\"",
+          "refused": false
+        }
+      ],
+      "state": "{\"events\":[],\"data\":{}}",
+      "waited": false
+    },
+    {
+      "file": "test/things/keyed-make.test.ts",
+      "title": "is the id a keyed make makes (`thingIdFor`)",
+      "line": 141,
+      "steps": [
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":1},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        },
+        {
+          "op": "derive",
+          "args": "{\"pi\":\"01940e2a-0000-7000-8000-000000000001\",\"kind\":\"test.kept\",\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        }
+      ],
+      "state": "{\"events\":[\"making 1\"],\"data\":{\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\":1}}",
+      "waited": false
+    },
+    {
+      "file": "test/things/keyed-make.test.ts",
+      "title": "of a live thing answers it and makes nothing",
+      "line": 147,
+      "steps": [
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":1},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":2},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        }
+      ],
+      "state": "{\"events\":[\"making 1\"],\"data\":{\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\":1}}",
+      "waited": false
+    },
+    {
+      "file": "test/things/keyed-make.test.ts",
+      "title": "of a thing deleted makes it again under the same id",
+      "line": 154,
+      "steps": [
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":1},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        },
+        {
+          "op": "remove",
+          "args": "{\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"thing\":\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":2},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        }
+      ],
+      "state": "{\"events\":[\"making 1\",\"deleted\",\"making 2\"],\"data\":{\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\":2}}",
+      "waited": false
+    },
+    {
+      "file": "test/things/keyed-make.test.ts",
+      "title": "waits while the earlier thing's retirement runs, then makes it with clean data",
+      "line": 166,
+      "steps": [
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":1},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        },
+        {
+          "op": "remove",
+          "args": "{\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"thing\":\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":2},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        }
+      ],
+      "state": "{\"events\":[\"making 1\",\"deleted\",\"making 2\"],\"data\":{\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\":2}}",
+      "waited": true
+    },
+    {
+      "file": "test/things/keyed-make.test.ts",
+      "title": "made twice at once makes one thing",
+      "line": 188,
+      "steps": [
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":1},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":2},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        }
+      ],
+      "state": "{\"events\":[\"making 1\"],\"data\":{\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\":1}}",
+      "waited": false
+    },
+    {
+      "file": "test/things/keyed-make.test.ts",
+      "title": "given up while it waits makes nothing, and holds no later one back",
+      "line": 194,
+      "steps": [
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":1},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        },
+        {
+          "op": "remove",
+          "args": "{\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"thing\":\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":2},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"cancelled\"",
+          "refused": true
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":3},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        },
+        {
+          "op": "cancel",
+          "args": "{}",
+          "answer": "null",
+          "refused": false
+        }
+      ],
+      "state": "{\"events\":[\"making 1\",\"deleted\",\"making 3\"],\"data\":{\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\":3}}",
+      "waited": true
+    },
+    {
+      "file": "test/things/keyed-make.test.ts",
+      "title": "never makes while the sweep of a removed archive retires the earlier thing",
+      "line": 215,
+      "steps": [
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Kept\",\"input\":{\"n\":0},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-0\"}",
+          "answer": "\"d38842dc-a629-5432-843b-558ba6ca7ce6\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":0},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-0\"}",
+          "answer": "\"d38842dc-a629-5432-843b-558ba6ca7ce6\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Kept\",\"input\":{\"n\":1},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-1\"}",
+          "answer": "\"f5cb37d9-edd2-5809-8984-4437b0b4dd0d\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":1},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-1\"}",
+          "answer": "\"f5cb37d9-edd2-5809-8984-4437b0b4dd0d\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Kept\",\"input\":{\"n\":2},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-2\"}",
+          "answer": "\"005cbe9e-edf6-5316-8b74-5234cdb88571\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":2},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-2\"}",
+          "answer": "\"005cbe9e-edf6-5316-8b74-5234cdb88571\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"name\":\"Kept\",\"input\":{\"n\":3},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-3\"}",
+          "answer": "\"7883f63f-1099-5796-94ad-3e96bb35f547\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":3},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-3\"}",
+          "answer": "\"7883f63f-1099-5796-94ad-3e96bb35f547\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"name\":\"Kept\",\"input\":{\"n\":4},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-4\"}",
+          "answer": "\"ba538c1e-c48b-5888-97bd-b186a2d987e1\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":4},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-4\"}",
+          "answer": "\"ba538c1e-c48b-5888-97bd-b186a2d987e1\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"name\":\"Kept\",\"input\":{\"n\":5},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-5\"}",
+          "answer": "\"cd16f5b9-d2b3-518c-8084-b4d991eca066\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":5},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-5\"}",
+          "answer": "\"cd16f5b9-d2b3-518c-8084-b4d991eca066\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000008\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000008\",\"name\":\"Kept\",\"input\":{\"n\":6},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-6\"}",
+          "answer": "\"bcfb8ddd-05e4-505d-a934-25b9243f2ece\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000008\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":6},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-6\"}",
+          "answer": "\"bcfb8ddd-05e4-505d-a934-25b9243f2ece\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000009\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000009\",\"name\":\"Kept\",\"input\":{\"n\":7},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-7\"}",
+          "answer": "\"39e44b23-0690-52b9-acc9-c9ce737f4ddc\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000009\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000009\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":7},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-7\"}",
+          "answer": "\"39e44b23-0690-52b9-acc9-c9ce737f4ddc\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000000a\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-00000000000a\",\"name\":\"Kept\",\"input\":{\"n\":8},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-8\"}",
+          "answer": "\"a2c42fc4-6d34-5e63-b455-0959107a33f0\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-00000000000a\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-00000000000a\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":8},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-8\"}",
+          "answer": "\"a2c42fc4-6d34-5e63-b455-0959107a33f0\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000000b\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-00000000000b\",\"name\":\"Kept\",\"input\":{\"n\":9},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-9\"}",
+          "answer": "\"f199c95a-a3b9-562e-b303-6efd40e27203\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-00000000000b\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-00000000000b\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":9},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-9\"}",
+          "answer": "\"f199c95a-a3b9-562e-b303-6efd40e27203\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000000c\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-00000000000c\",\"name\":\"Kept\",\"input\":{\"n\":10},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-10\"}",
+          "answer": "\"80496799-f2bd-5805-b7b2-c2cf7279c061\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-00000000000c\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-00000000000c\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":10},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-10\"}",
+          "answer": "\"80496799-f2bd-5805-b7b2-c2cf7279c061\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000000d\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-00000000000d\",\"name\":\"Kept\",\"input\":{\"n\":11},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-11\"}",
+          "answer": "\"c753713d-d3e7-5f14-a71c-66e26737fcd8\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-00000000000d\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-00000000000d\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":11},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-11\"}",
+          "answer": "\"c753713d-d3e7-5f14-a71c-66e26737fcd8\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000000e\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-00000000000e\",\"name\":\"Kept\",\"input\":{\"n\":12},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-12\"}",
+          "answer": "\"a64fdb22-c4b2-5703-9526-f20d92daf3e0\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-00000000000e\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-00000000000e\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":12},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-12\"}",
+          "answer": "\"a64fdb22-c4b2-5703-9526-f20d92daf3e0\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000000f\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-00000000000f\",\"name\":\"Kept\",\"input\":{\"n\":13},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-13\"}",
+          "answer": "\"4a6cf082-f442-5042-9735-5a26f51782f8\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-00000000000f\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-00000000000f\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":13},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-13\"}",
+          "answer": "\"4a6cf082-f442-5042-9735-5a26f51782f8\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000010\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000010\",\"name\":\"Kept\",\"input\":{\"n\":14},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-14\"}",
+          "answer": "\"6728a470-189a-5b28-ba9e-0d6b9700edcf\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000010\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000010\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":14},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-14\"}",
+          "answer": "\"6728a470-189a-5b28-ba9e-0d6b9700edcf\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000011\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000011\",\"name\":\"Kept\",\"input\":{\"n\":15},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-15\"}",
+          "answer": "\"2608b96c-bc39-5892-b512-ca83eab7b343\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000011\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000011\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":15},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-15\"}",
+          "answer": "\"2608b96c-bc39-5892-b512-ca83eab7b343\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000012\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000012\",\"name\":\"Kept\",\"input\":{\"n\":16},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-16\"}",
+          "answer": "\"a537508c-da88-50b7-9e52-99825158f69f\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000012\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000012\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":16},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-16\"}",
+          "answer": "\"a537508c-da88-50b7-9e52-99825158f69f\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000013\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000013\",\"name\":\"Kept\",\"input\":{\"n\":17},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-17\"}",
+          "answer": "\"d2c79edb-9f52-545a-b986-8d393bedeec6\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000013\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000013\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":17},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-17\"}",
+          "answer": "\"d2c79edb-9f52-545a-b986-8d393bedeec6\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000014\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000014\",\"name\":\"Kept\",\"input\":{\"n\":18},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-18\"}",
+          "answer": "\"d18beffa-d54c-56d2-8470-d2a12ab07787\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000014\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000014\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":18},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-18\"}",
+          "answer": "\"d18beffa-d54c-56d2-8470-d2a12ab07787\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000015\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000015\",\"name\":\"Kept\",\"input\":{\"n\":19},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-19\"}",
+          "answer": "\"4a8e946f-db6a-55d2-b9b7-f728ae8ab594\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000015\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000015\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":19},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-19\"}",
+          "answer": "\"4a8e946f-db6a-55d2-b9b7-f728ae8ab594\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000016\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000016\",\"name\":\"Kept\",\"input\":{\"n\":20},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-20\"}",
+          "answer": "\"88b36a61-7069-550a-bcaf-9838b570ff3f\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000016\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000016\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":20},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-20\"}",
+          "answer": "\"88b36a61-7069-550a-bcaf-9838b570ff3f\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000017\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000017\",\"name\":\"Kept\",\"input\":{\"n\":21},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-21\"}",
+          "answer": "\"38d83d49-1184-5db5-99a1-92ed9848d3e1\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000017\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000017\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":21},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-21\"}",
+          "answer": "\"38d83d49-1184-5db5-99a1-92ed9848d3e1\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000018\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000018\",\"name\":\"Kept\",\"input\":{\"n\":22},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-22\"}",
+          "answer": "\"22a3a9d4-a949-52f7-8bdf-c97bcecb0fd9\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000018\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000018\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":22},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-22\"}",
+          "answer": "\"22a3a9d4-a949-52f7-8bdf-c97bcecb0fd9\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000019\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000019\",\"name\":\"Kept\",\"input\":{\"n\":23},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-23\"}",
+          "answer": "\"c8948de7-2162-5f64-842e-45f2701e1b77\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000019\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000019\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":23},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-23\"}",
+          "answer": "\"c8948de7-2162-5f64-842e-45f2701e1b77\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000001a\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-00000000001a\",\"name\":\"Kept\",\"input\":{\"n\":24},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-24\"}",
+          "answer": "\"5c1e89d9-50ef-5a6d-95da-d4b3c8292734\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-00000000001a\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-00000000001a\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":24},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-24\"}",
+          "answer": "\"5c1e89d9-50ef-5a6d-95da-d4b3c8292734\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000001b\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-00000000001b\",\"name\":\"Kept\",\"input\":{\"n\":25},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-25\"}",
+          "answer": "\"314dd404-e0ba-50c6-84ab-142b62d85c29\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-00000000001b\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-00000000001b\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":25},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-25\"}",
+          "answer": "\"314dd404-e0ba-50c6-84ab-142b62d85c29\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000001c\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-00000000001c\",\"name\":\"Kept\",\"input\":{\"n\":26},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-26\"}",
+          "answer": "\"ebaf8506-dbc0-5f04-aa61-78264f0e0d3d\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-00000000001c\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-00000000001c\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":26},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-26\"}",
+          "answer": "\"ebaf8506-dbc0-5f04-aa61-78264f0e0d3d\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000001d\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-00000000001d\",\"name\":\"Kept\",\"input\":{\"n\":27},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-27\"}",
+          "answer": "\"7c585d70-e08f-5962-875e-dd4c23f6a284\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-00000000001d\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-00000000001d\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":27},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-27\"}",
+          "answer": "\"7c585d70-e08f-5962-875e-dd4c23f6a284\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000001e\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-00000000001e\",\"name\":\"Kept\",\"input\":{\"n\":28},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-28\"}",
+          "answer": "\"9a07a502-868a-5987-9415-8a187a6806c8\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-00000000001e\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-00000000001e\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":28},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-28\"}",
+          "answer": "\"9a07a502-868a-5987-9415-8a187a6806c8\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000001f\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-00000000001f\",\"name\":\"Kept\",\"input\":{\"n\":29},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-29\"}",
+          "answer": "\"6942caf2-9b74-52b5-8c97-c9b6e0f9b2fd\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-00000000001f\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-00000000001f\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":29},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-29\"}",
+          "answer": "\"6942caf2-9b74-52b5-8c97-c9b6e0f9b2fd\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000020\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000020\",\"name\":\"Kept\",\"input\":{\"n\":30},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-30\"}",
+          "answer": "\"43cd1dd0-5adb-5fb4-a349-8674873f726b\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000020\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000020\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":30},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-30\"}",
+          "answer": "\"43cd1dd0-5adb-5fb4-a349-8674873f726b\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000021\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000021\",\"name\":\"Kept\",\"input\":{\"n\":31},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-31\"}",
+          "answer": "\"ede284dd-c3e1-51a3-add2-7635fd94b492\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000021\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000021\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":31},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-31\"}",
+          "answer": "\"ede284dd-c3e1-51a3-add2-7635fd94b492\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000022\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000022\",\"name\":\"Kept\",\"input\":{\"n\":32},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-32\"}",
+          "answer": "\"f06c3326-589d-57b1-9496-543b1500f688\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000022\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000022\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":32},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-32\"}",
+          "answer": "\"f06c3326-589d-57b1-9496-543b1500f688\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000023\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000023\",\"name\":\"Kept\",\"input\":{\"n\":33},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-33\"}",
+          "answer": "\"4b519c83-8dc3-5fee-aef7-ba0229100108\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000023\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000023\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":33},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-33\"}",
+          "answer": "\"4b519c83-8dc3-5fee-aef7-ba0229100108\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000024\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000024\",\"name\":\"Kept\",\"input\":{\"n\":34},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-34\"}",
+          "answer": "\"7ad75688-3f76-52dc-9250-483026609901\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000024\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000024\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":34},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-34\"}",
+          "answer": "\"7ad75688-3f76-52dc-9250-483026609901\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000025\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000025\",\"name\":\"Kept\",\"input\":{\"n\":35},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-35\"}",
+          "answer": "\"d513e273-9c25-5c83-98d6-71225274e468\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000025\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000025\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":35},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-35\"}",
+          "answer": "\"d513e273-9c25-5c83-98d6-71225274e468\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000026\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000026\",\"name\":\"Kept\",\"input\":{\"n\":36},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-36\"}",
+          "answer": "\"0ec87eeb-f9a5-5905-a9e2-1ded9e9c517b\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000026\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000026\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":36},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-36\"}",
+          "answer": "\"0ec87eeb-f9a5-5905-a9e2-1ded9e9c517b\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000027\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000027\",\"name\":\"Kept\",\"input\":{\"n\":37},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-37\"}",
+          "answer": "\"1e118c7f-9664-5074-a6fd-702929d5f0c9\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000027\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000027\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":37},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-37\"}",
+          "answer": "\"1e118c7f-9664-5074-a6fd-702929d5f0c9\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000028\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000028\",\"name\":\"Kept\",\"input\":{\"n\":38},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-38\"}",
+          "answer": "\"89c1e934-7046-5dd7-b663-ccc7cdbea193\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000028\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000028\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":38},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-38\"}",
+          "answer": "\"89c1e934-7046-5dd7-b663-ccc7cdbea193\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000029\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"00000000-0000-7000-8000-000000000029\",\"name\":\"Kept\",\"input\":{\"n\":39},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-39\"}",
+          "answer": "\"19787245-4926-5b3a-960f-d697b6434ade\"",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000029\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000029\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":39},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"swept-39\"}",
+          "answer": "\"19787245-4926-5b3a-960f-d697b6434ade\"",
+          "refused": false
+        }
+      ],
+      "state": "{\"events\":[\"deleted\",\"making 39\"],\"data\":{\"d38842dc-a629-5432-843b-558ba6ca7ce6\":0,\"f5cb37d9-edd2-5809-8984-4437b0b4dd0d\":1,\"005cbe9e-edf6-5316-8b74-5234cdb88571\":2,\"7883f63f-1099-5796-94ad-3e96bb35f547\":3,\"ba538c1e-c48b-5888-97bd-b186a2d987e1\":4,\"cd16f5b9-d2b3-518c-8084-b4d991eca066\":5,\"bcfb8ddd-05e4-505d-a934-25b9243f2ece\":6,\"39e44b23-0690-52b9-acc9-c9ce737f4ddc\":7,\"a2c42fc4-6d34-5e63-b455-0959107a33f0\":8,\"f199c95a-a3b9-562e-b303-6efd40e27203\":9,\"80496799-f2bd-5805-b7b2-c2cf7279c061\":10,\"c753713d-d3e7-5f14-a71c-66e26737fcd8\":11,\"a64fdb22-c4b2-5703-9526-f20d92daf3e0\":12,\"4a6cf082-f442-5042-9735-5a26f51782f8\":13,\"6728a470-189a-5b28-ba9e-0d6b9700edcf\":14,\"2608b96c-bc39-5892-b512-ca83eab7b343\":15,\"a537508c-da88-50b7-9e52-99825158f69f\":16,\"d2c79edb-9f52-545a-b986-8d393bedeec6\":17,\"d18beffa-d54c-56d2-8470-d2a12ab07787\":18,\"4a8e946f-db6a-55d2-b9b7-f728ae8ab594\":19,\"88b36a61-7069-550a-bcaf-9838b570ff3f\":20,\"38d83d49-1184-5db5-99a1-92ed9848d3e1\":21,\"22a3a9d4-a949-52f7-8bdf-c97bcecb0fd9\":22,\"c8948de7-2162-5f64-842e-45f2701e1b77\":23,\"5c1e89d9-50ef-5a6d-95da-d4b3c8292734\":24,\"314dd404-e0ba-50c6-84ab-142b62d85c29\":25,\"ebaf8506-dbc0-5f04-aa61-78264f0e0d3d\":26,\"7c585d70-e08f-5962-875e-dd4c23f6a284\":27,\"9a07a502-868a-5987-9415-8a187a6806c8\":28,\"6942caf2-9b74-52b5-8c97-c9b6e0f9b2fd\":29,\"43cd1dd0-5adb-5fb4-a349-8674873f726b\":30,\"ede284dd-c3e1-51a3-add2-7635fd94b492\":31,\"f06c3326-589d-57b1-9496-543b1500f688\":32,\"4b519c83-8dc3-5fee-aef7-ba0229100108\":33,\"7ad75688-3f76-52dc-9250-483026609901\":34,\"d513e273-9c25-5c83-98d6-71225274e468\":35,\"0ec87eeb-f9a5-5905-a9e2-1ded9e9c517b\":36,\"1e118c7f-9664-5074-a6fd-702929d5f0c9\":37,\"89c1e934-7046-5dd7-b663-ccc7cdbea193\":38,\"19787245-4926-5b3a-960f-d697b6434ade\":39}}",
+      "waited": true
+    },
+    {
+      "file": "test/things/keyed-make.test.ts",
+      "title": "refuses while an archived thing holds its id",
+      "line": 249,
+      "steps": [
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":1},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"A\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "refused": false
+        },
+        {
+          "op": "move",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"from\":\"01940e2a-0000-7000-8000-000000000001\",\"thing\":\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"archived\":true}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":2},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"invalid/keptArchived\"",
+          "refused": true
+        },
+        {
+          "op": "setArchived",
+          "args": "{\"parent\":\"01940e2a-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"archived\":false}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.kept\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Kept\",\"input\":{\"n\":3},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"key\":\"models\"}",
+          "answer": "\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\"",
+          "refused": false
+        }
+      ],
+      "state": "{\"events\":[\"making 1\"],\"data\":{\"47f3c10f-7bf5-5b47-9082-13d05e4a530b\":1}}",
+      "waited": false
+    },
+    {
+      "file": "test/things/keyed-make.test.ts",
+      "title": "is server code's alone: a make over the wire takes no key",
+      "line": 264,
+      "steps": [
+        {
+          "op": "wire",
+          "args": "{\"kind\":\"test.kept\",\"name\":\"K\",\"input\":{\"n\":1},\"key\":\"models\"}",
+          "answer": "\"invalid\"",
+          "refused": true
+        }
+      ],
+      "state": "{\"events\":[],\"data\":{}}",
+      "waited": false
+    },
+    {
+      "file": "test/things/make-policy.test.ts",
+      "title": "prepares its input once, hands it to making and writes what it runs as the thing's fact",
+      "line": 128,
+      "steps": [
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.made-server\",\"name\":\"a.test\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{\"host\":\"a.test\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "refused": false
+        },
+        {
+          "op": "judgedRow",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"runsState\":1,\"runs\":{\"kind\":\"url\",\"url\":\"https://a.test/\"},\"keptBy\":\"\",\"keptFile\":\"\"}",
+          "refused": false
+        }
+      ],
+      "state": "{\"prepared\":[\"a.test\"],\"making\":[{\"url\":\"https://a.test/\"}]}",
+      "waited": false
+    },
+    {
+      "file": "test/things/make-policy.test.ts",
+      "title": "is refused before making for what device policy denies, nothing prepared",
+      "line": 141,
+      "steps": [
+        {
+          "op": "install",
+          "args": "{\"kinds\":{\"test.made-server\":{\"deny\":[{\"url\":\"https://evil.test/\"}]}}}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.made-server\",\"name\":\"evil.test\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{\"host\":\"evil.test\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"forbidden/policyNotAllowed\"",
+          "refused": true
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.made-server\",\"name\":\"good.test\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{\"host\":\"good.test\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "refused": false
+        }
+      ],
+      "state": "{\"prepared\":[\"evil.test\",\"good.test\"],\"making\":[{\"url\":\"https://good.test/\"}]}",
+      "waited": false
+    },
+    {
+      "file": "test/things/make-policy.test.ts",
+      "title": "is refused at its commit when the policy narrowed while making ran",
+      "line": 148,
+      "steps": [
+        {
+          "op": "install",
+          "args": "{\"kinds\":{\"test.made-server\":{\"allow\":[{\"url\":\"https://a.test/\"}]}}}",
+          "answer": "null",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.made-server\",\"name\":\"a.test\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{\"host\":\"a.test\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"forbidden/policyNotAllowed\"",
+          "refused": true
+        },
+        {
+          "op": "install",
+          "args": "{\"kinds\":{\"test.made-server\":{\"allow\":[{\"url\":\"https://b.test/\"}]}}}",
+          "answer": "null",
+          "refused": false
+        }
+      ],
+      "state": "{\"prepared\":[\"a.test\"],\"making\":[{\"url\":\"https://a.test/\"}]}",
+      "waited": false
+    },
+    {
+      "file": "test/things/make-policy.test.ts",
+      "title": "takes a keeper's prepared value, checked by the kind's schema, instead of preparing",
+      "line": 165,
+      "steps": [
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.made-server\",\"name\":\"ignored.test\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{\"host\":\"ignored.test\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"prepared\":{\"url\":\"https://placed.test/\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "refused": false
+        },
+        {
+          "op": "judgedRow",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"runsState\":1,\"runs\":{\"kind\":\"url\",\"url\":\"https://placed.test/\"},\"keptBy\":\"\",\"keptFile\":\"\"}",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.made-server\",\"name\":\"ignored-too.test\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{\"host\":\"ignored-too.test\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"prepared\":null}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "refused": false
+        },
+        {
+          "op": "judgedRow",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"thing\":\"00000000-0000-7000-8000-000000000003\",\"runsState\":1,\"runs\":{\"kind\":\"url\",\"url\":\"https://own.test/\"},\"keptBy\":\"\",\"keptFile\":\"\"}",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.made-server\",\"name\":\"x\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{\"host\":\"x\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"prepared\":{\"address\":1}}",
+          "answer": "\"invalid\"",
+          "refused": true
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.made-server\",\"name\":\"x\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{\"host\":\"x\"},\"by\":{\"kind\":\"person\",\"person\":\"p\"},\"caller\":{\"kind\":\"person\",\"person\":\"p\"},\"prepared\":{\"url\":\"https://x/\"}}",
+          "answer": "\"invalid\"",
+          "refused": true
+        }
+      ],
+      "state": "{\"prepared\":[],\"making\":[{\"url\":\"https://placed.test/\"},null]}",
+      "waited": false
+    },
+    {
+      "file": "test/things/make.test.ts",
+      "title": "are UUIDv7s: workspaces and things made one after another sort in the order they were made",
+      "line": 177,
+      "steps": [
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"a\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.seeded\",\"name\":\"a\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"b\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.seeded\",\"name\":\"b\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"c\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.seeded\",\"name\":\"c\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "refused": false
+        }
+      ],
+      "state": "{\"making\":3,\"made\":3,\"deleted\":0,\"items\":3,\"places\":3}",
+      "waited": false
+    },
+    {
+      "file": "test/things/make.test.ts",
+      "title": "refuses a make whose parent went while `making` waited",
+      "line": 438,
+      "steps": [
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"invalid\"",
+          "refused": true
+        },
+        {
+          "op": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "refused": false
+        }
+      ],
+      "state": "{\"making\":1,\"made\":0,\"deleted\":1,\"items\":0,\"places\":0}",
+      "waited": false
+    },
+    {
+      "file": "test/things/make.test.ts",
+      "title": "refuses a kind's make whose plugin reloaded its hooks (the same declaration) while `making` waited",
+      "line": 486,
+      "steps": [
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"invalid/makeRefused\"",
+          "refused": true
+        },
+        {
+          "op": "reload",
+          "args": "{}",
+          "answer": "null",
+          "refused": false
+        }
+      ],
+      "state": "{\"making\":1,\"made\":0,\"deleted\":1,\"items\":0,\"places\":0}",
+      "waited": false
+    },
+    {
+      "file": "test/things/make.test.ts",
+      "title": "keeps a leaf without workspaces; a workspace that holds them takes any workspace kind",
+      "line": 550,
+      "steps": [
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.leaf\",\"name\":\"l\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "refused": false
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"invalid/leafHoldsNoWorkspaces\"",
+          "refused": true
+        },
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"name\":\"a\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "refused": false
+        }
+      ],
+      "state": "{\"making\":0,\"made\":0,\"deleted\":0,\"items\":0,\"places\":0}",
+      "waited": false
+    },
+    {
+      "file": "test/things/make.test.ts",
+      "title": "runs no `deleted` for a refused make whose kind has no `making`: nothing was prepared",
+      "line": 561,
+      "steps": [
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.once\",\"name\":\"o\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.once\",\"name\":\"o\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"invalid/oneHere\"",
+          "refused": true
+        }
+      ],
+      "state": "{\"making\":0,\"made\":0,\"deleted\":0,\"items\":1,\"places\":1}",
+      "waited": false
+    },
+    {
+      "file": "test/things/make.test.ts",
+      "title": "allows one thing of an override kind per workspace: two racing makes make one",
+      "line": 586,
+      "steps": [
+        {
+          "op": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"01940e2a-0000-7000-8000-000000000001\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.defaults\",\"name\":\"d\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "refused": false
+        },
+        {
+          "op": "make",
+          "args": "{\"kind\":\"test.defaults\",\"name\":\"d\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"invalid/oneHere\"",
+          "refused": true
+        }
+      ],
+      "state": "{\"making\":0,\"made\":0,\"deleted\":0,\"items\":1,\"places\":1}",
+      "waited": false
+    }
+  ],
+  "vectors": [
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.kept",
+      "key": "models",
+      "id": "47f3c10f-7bf5-5b47-9082-13d05e4a530b"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.kept",
+      "key": "Models",
+      "id": "b72aac8e-f00d-5f8a-b5e0-f0aedfea5796"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.kept",
+      "key": "",
+      "id": "9623a0e5-06ec-5b5e-8efa-9b5a328b4796"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.kept",
+      "key": "one\ntwo",
+      "id": "b4b56b59-3669-552a-a397-9202c0b4f9b1"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.kept",
+      "key": "✓",
+      "id": "fc18f409-90ed-58fd-880b-f0fb939f8c61"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.kept",
+      "key": "café",
+      "id": "134c1a2f-692c-5846-ad41-61ab49df973d"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.kept",
+      "key": "café",
+      "id": "f3922f17-3c19-5f9e-8a63-bc7b9474164c"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.kept",
+      "key": "🚀",
+      "id": "483fd3a5-ba5b-5d81-8d5c-17a7cdfba824"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.other",
+      "key": "models",
+      "id": "06d9f7ee-7939-588f-98d7-904a68608f37"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.other",
+      "key": "Models",
+      "id": "a2f2196f-9c7e-59f2-80d3-ad3496859fd0"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.other",
+      "key": "",
+      "id": "c9daf505-1419-54a8-8f6c-0ff3d4d5b9ec"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.other",
+      "key": "one\ntwo",
+      "id": "65dc0924-64a7-5787-a07f-d3646074083d"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.other",
+      "key": "✓",
+      "id": "fa9da6c8-f222-5fad-8411-7bb3b7d5652c"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.other",
+      "key": "café",
+      "id": "333a4019-4601-5fd7-af8a-c4fee5369195"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.other",
+      "key": "café",
+      "id": "7581d1fa-e096-516b-92eb-eee50db95214"
+    },
+    {
+      "pi": "01940e2a-0000-7000-8000-000000000001",
+      "kind": "test.other",
+      "key": "🚀",
+      "id": "cebfc4ef-6dbc-594f-a103-75648153c3a4"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.kept",
+      "key": "models",
+      "id": "b72eb3e5-2cef-57dc-b764-a562ce35dcf6"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.kept",
+      "key": "Models",
+      "id": "685d2254-501f-54d8-b968-9cda7ad09102"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.kept",
+      "key": "",
+      "id": "7f9f557d-6ebf-5f2b-8472-205c3dd4c4eb"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.kept",
+      "key": "one\ntwo",
+      "id": "1f1de99f-bc31-5904-8231-b73edf42e790"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.kept",
+      "key": "✓",
+      "id": "d7c6b54b-f8ec-5671-bcee-290f20f4a281"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.kept",
+      "key": "café",
+      "id": "83d93950-b6c5-5e12-b965-ce204df12153"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.kept",
+      "key": "café",
+      "id": "41ac40e8-bc98-5e12-ad46-d3af354baea9"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.kept",
+      "key": "🚀",
+      "id": "a01dc073-7a01-5bed-a10d-abf8b2d02607"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.other",
+      "key": "models",
+      "id": "3c228646-9479-5fdc-97a0-86731635caa6"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.other",
+      "key": "Models",
+      "id": "f7b53e6f-6ab5-5af0-a4e8-054881fac186"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.other",
+      "key": "",
+      "id": "01a1b39d-6dda-5cdd-9f90-0cccc5af35c1"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.other",
+      "key": "one\ntwo",
+      "id": "234feecc-d451-5f4f-8167-9908fac1861a"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.other",
+      "key": "✓",
+      "id": "28720b6b-3049-5ce9-a93e-440d389fa4b4"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.other",
+      "key": "café",
+      "id": "1023c612-46ef-59d1-ae03-16c7f5ff861f"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.other",
+      "key": "café",
+      "id": "20ff7f55-1a85-5acb-b4a4-8a560c1ae888"
+    },
+    {
+      "pi": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "kind": "test.other",
+      "key": "🚀",
+      "id": "b6efa143-a685-530c-bf57-2d343a7f90a0"
+    }
+  ]
+}

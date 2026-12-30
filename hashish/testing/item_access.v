@@ -46,15 +46,28 @@ fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
 	if guard != ('placeAtLeast' in row) || (guard && str_field(row, 'placeAtLeast') != 'admin') {
 		return error(unavailable)
 	}
-	if row.len != 6 + int('view' in row) + int(guard) + int(requested) || !directory_id(id) || key != 'thing/' + id || id in v.config.workspaces
+	registered := 'retire' in row
+	if !contracts.keyed_identity(directory_id(id), derived_thing(id), registered && derived_thing(id), maker.starts_with('plugin/'), requested)
+		|| (registered && (requested || !maker.starts_with('plugin/') || field(row, 'retire') !is bool || !make_kind_name(str_field(row, 'kind')))) {
+		return error(unavailable)
+	}
+	if 'single' in row && ((!registered && !requested) || field(row, 'single') != json2.Any(true)) {
+		return error(unavailable)
+	}
+	if 'runs' in row {
+		if !registered && !requested { return error(unavailable) }
+		run_url(str_field(row, 'runs'))!
+	}
+	if row.len != 6 + int('view' in row) + int(guard) + int(requested) + int(registered) + int('single' in row) + int('runs' in row) || key != 'thing/' + id || id in v.config.workspaces
 		|| id == v.config.pi || 'group/' + id in v.docs || 'person/' + id in v.docs || 'invite/' + id in v.docs
 		|| !v.known(str_field(row, 'workspace')) || !directory_name(str_field(row, 'name'))
-		|| (!requested && str_field(row, 'kind') !in ['test.board', 'test.noted', 'test.one-waiting',
-			'test.guard', 'test.renamer', 'test.defaults', 'test.seeded', 'test.login', 'test.guide'])
+		|| (!requested && !registered && str_field(row, 'kind') !in ['test.board', 'test.noted',
+			'test.one-waiting', 'test.guard', 'test.renamer', 'test.defaults', 'test.seeded',
+			'test.login', 'test.guide'])
 		|| (!maker.starts_with('plugin/') && !maker.starts_with('thing/') && !maker.starts_with('person/') && !maker.starts_with('agent/')) {
 		return error(unavailable)
 	}
-	if id > v.last { v.last = id }
+	if directory_id(id) && id > v.last { v.last = id }
 }
 
 // The fixture board and noted kinds take an empty object as input.
@@ -105,6 +118,7 @@ fn (mut v PeopleView) erase_item(id string) ! {
 	}
 	v.docs.delete('made/' + id)
 	v.remove_row_settings(id)
+	v.retire_registered(id)!
 	v.docs.delete('thing/' + id)
 	v.delete_source({
 		'source': json2.Any({

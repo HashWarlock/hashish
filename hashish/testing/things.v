@@ -114,7 +114,13 @@ pub fn (t TestThings) call(method string, args string, ctx context.Context) !str
 		&& t.instance.plan.plugins.any(it.name == 'pi.things' && it.people != none)) {
 		return error(unavailable)
 	}
-	return t.request(method, encode(thing_args(args)!), ctx)!
+	input := thing_args(args)!
+	if method == 'make' {
+		if d := t.service.directory {
+			if d.registered_kind(input) { return t.registered_args(input, ctx)! }
+		}
+	}
+	return t.request(method, encode(input), ctx)!
 }
 
 fn (t TestThings) request(method string, args string, ctx context.Context) !string {

@@ -118,6 +118,7 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 	}
 	if server && method == 'beginRestore' {
 		settings.restore_epoch++
+		settings.claims.wake_all()
 		settings.request_restore = rand.uuid_v4()
 		// Retain each claim until its callback returns, but invalidate
 		// the right to acknowledge across a completed restore.
@@ -170,7 +171,6 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 		if str_field(row, 'type') == make_request_type {
 			if method == 'answer' {
 				turn := d.plan_make(actor, mut v, row, args)!
-				d.remember_make(mut v, turn, ctx)!
 				d.gate.unlock()
 				host.work.done()
 				released = true

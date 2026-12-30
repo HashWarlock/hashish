@@ -1,16 +1,16 @@
 # Item and workspace creation coverage
 
-**13 of 109 core callbacks** have direct replays. The Harness plugin has a separate row. Each entry requires the pinned title, source line, a trace with steps and a V test that reads it. Related checks in other suites can exercise the same code.
+**34 of 109 core callbacks** have direct replays. The Harness plugin has a separate row. Each entry requires the pinned title, source line, a trace with steps and a V test that reads it. Related checks in other suites can exercise the same code.
 
-See [results and scope](quality.md#creation-policies-and-agent-tools) for executed tests. The [inventory](../../scripts/vroom-creation-coverage.mjs) checks coverage independently of execution. It counts both variants of the leaf rule.
+See [results and scope](quality.md#stable-ids-and-device-policy) for executed tests. The [inventory](../../scripts/vroom-creation-coverage.mjs) checks coverage independently of execution. It counts both variants of the leaf rule.
 
 | Source file | Callbacks | In replay | Remaining | Evidence |
 | --- | ---: | ---: | ---: | --- |
 | [test/things/held-make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/held-make.test.ts) | 1 | 1 | 0 | [V test](../../hashish/testing/agent_creation_test.v) · [trace](../../hashish/testing/testdata/agent_creation.json) |
-| [test/things/keyed-make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts) | 11 | 0 | 11 | Open |
-| [test/things/make-policy.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make-policy.test.ts) | 4 | 0 | 4 | Open |
+| [test/things/keyed-make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts) | 11 | 11 | 0 | [V test](../../hashish/testing/server_make_test.v) · [trace](../../hashish/testing/testdata/server_make.json) |
+| [test/things/make-policy.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make-policy.test.ts) | 4 | 4 | 0 | [V test](../../hashish/testing/server_make_test.v) · [trace](../../hashish/testing/testdata/server_make.json) |
 | [test/things/make-workspace-tool.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make-workspace-tool.test.ts) | 2 | 2 | 0 | [V test](../../hashish/testing/agent_creation_test.v) · [trace](../../hashish/testing/testdata/agent_creation.json) |
-| [test/things/make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts) | 28 | 0 | 28 | Open |
+| [test/things/make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts) | 28 | 6 | 22 | [V test](../../hashish/testing/server_make_test.v) · [trace](../../hashish/testing/testdata/server_make.json) |
 | [test/things/makes.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/makes.test.ts) | 10 | 10 | 0 | [V test](../../hashish/internal/roomroles/creation_test.v) · [trace](../../hashish/internal/roomroles/testdata/creation_offers.json) |
 | [test/things/making-rules.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts) | 25 | 0 | 25 | Open |
 | [test/things/pending-makes.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts) | 28 | 0 | 28 | Open |
@@ -18,44 +18,17 @@ See [results and scope](quality.md#creation-policies-and-agent-tools) for execut
 
 ## Remaining callbacks
 
-### keyed-make.test.ts
-
-- [Line 119](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts#L119) is the UUIDv5 of Pi's id and the kind's name and key, and never changes
-- [Line 129](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts#L129) is another one per Pi, per kind and per key
-- [Line 141](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts#L141) is the id a keyed make makes (`thingIdFor`)
-- [Line 147](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts#L147) of a live thing answers it and makes nothing
-- [Line 154](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts#L154) of a thing deleted makes it again under the same id
-- [Line 166](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts#L166) waits while the earlier thing's retirement runs, then makes it with clean data
-- [Line 188](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts#L188) made twice at once makes one thing
-- [Line 194](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts#L194) given up while it waits makes nothing, and holds no later one back
-- [Line 215](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts#L215) never makes while the sweep of a removed archive retires the earlier thing
-- [Line 249](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts#L249) refuses while an archived thing holds its id
-- [Line 264](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/keyed-make.test.ts#L264) is server code's alone: a make over the wire takes no key
-
-### make-policy.test.ts
-
-- [Line 128](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make-policy.test.ts#L128) prepares its input once, hands it to making and writes what it runs as the thing's fact
-- [Line 141](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make-policy.test.ts#L141) is refused before making for what device policy denies, nothing prepared
-- [Line 148](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make-policy.test.ts#L148) is refused at its commit when the policy narrowed while making ran
-- [Line 165](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make-policy.test.ts#L165) takes a keeper's prepared value, checked by the kind's schema, instead of preparing
-
 ### make.test.ts
 
-- [Line 177](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L177) are UUIDv7s: workspaces and things made one after another sort in the order they were made
 - [Line 189](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L189) makes only what `makes` offers, as its caller (the maker's rows), with `makeThing` granted while it offers anything
 - [Line 219](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L219) checks the pair before anything is written or prepared, and again in the commit
 - [Line 246](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L246) is refused at the commit when Make went while `making` waited, and `deleted` clears what it prepared
 - [Line 291](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L291) refuses, at its commit, a server make whose workspace kind was withdrawn after it was staged: no line
 - [Line 321](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L321) refuses a make whose kind was reloaded while its offer was read: the new `making` never gets the old input
 - [Line 385](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L385) starts no withdrawn `making` after the pending make was written, and runs no `deleted`
-- [Line 438](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L438) refuses a make whose parent went while `making` waited
 - [Line 456](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L456) refuses a make whose workspace kind was removed, or its plugin reloaded, while `making` waited
-- [Line 486](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L486) refuses a kind's make whose plugin reloaded its hooks (the same declaration) while `making` waited
 - [Line 504](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L504) lets another plugin's reload pass: a workspace kind registered beside it, a kind evolved beside it
 - [Line 533](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L533) refuses a make into a workspace below a removed one (cut, not swept yet), from server code too
-- [Line 550](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L550) keeps a leaf without workspaces; a workspace that holds them takes any workspace kind
-- [Line 561](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L561) runs no `deleted` for a refused make whose kind has no `making`: nothing was prepared
-- [Line 586](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L586) allows one thing of an override kind per workspace: two racing makes make one
 - [Line 597](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L597) writes `making`'s answer in the commit, its own agents' row and the maker's, and starts no `made` job
 - [Line 626](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L626) are started only for a phase its kind has a hook for: none, `making` only, `made` only, both
 - [Line 681](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L681) an area's make is one commit: no making job is written down

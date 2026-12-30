@@ -21,6 +21,7 @@ struct MakeTurn {
 	intent MakeIntent
 	prep   MakePreparation
 	kind   MakeKind
+	runs   string
 }
 
 fn (d &PeopleDirectory) make_boundary(op MakeIntent, v &PeopleView, opened i64, ctx context.Context) ! {
@@ -79,14 +80,30 @@ fn (d &PeopleDirectory) plan_make(actor Actor, mut v PeopleView, row map[string]
 	if rank < entry.minimum { return error('forbidden/needs' + entry.kind.at_least.capitalize()) }
 	entry.full.validate('input', field(answer, 'input')) or { return error('invalid/makeInput') }
 	intent := d.make_intent(actor, row, choice)!
-	prep := MakePreparation{v.new_id()!, intent.request, intent.at, choice, name, person, encode(field(answer, 'input'))}
-	return MakeTurn{intent, prep, entry.kind}
+	prep := MakePreparation{v.new_id()!, intent.request, intent.at, choice, name, person, encode(field(answer, 'input')), ''}
+	return MakeTurn{intent, prep, entry.kind, ''}
 }
 
 // Run arbitrary preparation and cleanup outside the directory gate.
 // A staged item remains invisible until both writes have committed.
-fn (t TestThings) perform_make(turn MakeTurn, ctx context.Context) !string {
+fn (d &PeopleDirectory) start_answer(turn MakeTurn, ctx context.Context) ! {
+	mut host := d.host
+	host.enter()!
+	defer { host.work.done() }
+	d.gate.lock()
+	defer { d.gate.unlock() }
+	if !d.delivery_live(ctx) { return error(unavailable) }
+	mut v := d.question_snapshot()!
+	d.make_boundary(turn.intent, v, v.now, ctx)!
+	v.allow_run(turn.prep.kind, turn.runs, false)!
+	d.remember_make(mut v, turn, ctx)!
+}
+
+fn (t TestThings) perform_make(plan MakeTurn, ctx context.Context) !string {
 	d := t.service.directory or { return error(unavailable) }
+	prepared, runs := prepare_run(plan.kind, plan.prep, '', false, ctx)!
+	turn := MakeTurn{ ...plan, runs: runs, prep: MakePreparation{ ...plan.prep, prepared: prepared } }
+	d.start_answer(turn, ctx)!
 	mut committed := false
 	defer {
 		if turn.journals() { d.release_make(turn.prep.thing) }
@@ -124,6 +141,7 @@ fn (d &PeopleDirectory) complete_make(turn MakeTurn, ctx context.Context) !strin
 	d.make_boundary(op, v, v.now, ctx)!
 	v.make_intent = op
 	p := turn.prep
+	v.allow_run(p.kind, turn.runs, false)!
 	if 'thing/' + p.thing in v.docs { return error(unavailable) }
 	if turn.journals() {
 		key := make_pending_prefix + p.thing
@@ -142,6 +160,8 @@ fn (d &PeopleDirectory) complete_make(turn MakeTurn, ctx context.Context) !strin
 		'madeAt':      v.now
 		'makeRequest': p.request
 	}
+	if turn.kind.single { made['single'] = true }
+	if turn.runs != '' { made['runs'] = turn.runs }
 	if p.kind == 'test.guard' { made['placeAtLeast'] = 'admin' }
 	v.docs['thing/' + p.thing] = json2.Any(made)
 	v.system_grant(p.thing, 'person/' + p.person, by, 'admin', 'maker')

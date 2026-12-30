@@ -750,6 +750,33 @@ if 'test.board' in menu.read(ctx)!.kinds {
 
 See [comparison scope and timings](quality.md#workspace-archive-and-creation), [archive tests](../../hashish/testing/workspace_archive_test.v) and [creation tests](../../hashish/testing/workspace_creation_test.v).
 
+### Create a server item with a stable ID
+
+Use the [local server fixture](../../hashish/testing/server_make.v) when a plugin must find its own item after a retry, a move or a restart. Register a trusted implementation before making the first call.
+
+```v
+store := host.things_store(ctx)!
+store.bind_make_kinds([testing.MakeKind{ name: 'demo.dashboard' }], [], ctx)!
+request := testing.ServerMake{
+    workspace: project
+    plugin: 'demo'
+    kind: 'demo.dashboard'
+    name: 'Delivery'
+    key: 'weekly'
+}
+id := store.make_registered(request, ctx)!
+assert id == store.thing_id_for('demo.dashboard', 'weekly', ctx)!
+assert id == store.make_registered(request, ctx)!
+```
+
+- The root UUID, kind and exact UTF-8 key determine the ID. A root label uses the persisted machine UUID as its namespace. Omitting the key creates a fresh UUIDv7. An empty key is a stable key. An ID grants no access.
+- A live retry returns the prior ID without changing the item or repeating preparation. An archived item blocks reuse. A deleted item can be recreated only after cleanup. Set `single: true` for a kind with at most one item in a workspace. The directory checks that constraint on the proposed revision, including moves.
+- `keyed_activity(ctx)!` reports active claims, queued callers, blocked turns, preparations and retirements. A cancellation releases just that caller. When a host stops, queued calls fail. Bind the plugin again on restart and use `pending_make_cleanup(ctx)!` and `retry_make_cleanup(id, ctx)!`. Hooks must handle repeated delivery for the same item. A preparation or deletion hook should avoid waiting on another make of its own key.
+- A registered `URLPreparation` maps its input to JSON containing one `url` field or the literal `null` for the declared address. The server can supply a prepared value. Signed callers cannot supply a key or bypass preparation. Use `install_make_urls('{"kinds":{"demo.service":{"allow":[{"url":"https://a.test/docs"}]}}}', ctx)!` to replace the complete device policy snapshot. An invalid update leaves the current revision unchanged.
+- The [URL matcher](../../hashish/testing/creation_runs.v) checks an HTTP or HTTPS origin and whole path segments. It accepts ASCII DNS names and canonical IPv4 addresses. It rejects credentials, query strings, fragments and ambiguous paths. Use public, nonsecret fixture URLs. The directory stores the judged URL, which the trusted host can inspect with `judged_row(id, ctx)!`.
+
+See [the replay and timing limits](quality.md#stable-ids-and-device-policy) for the tested scope.
+
 ### Create through a signed session
 
 Use `PeopleConfig{user: 'Ann', places: true}` for the Chord-backed Place fixture. The test host issues a worker credential for an existing `test.session`. The agent can name the parent but cannot choose a different maker. In the example, `session` has Editor or Admin at `project`.

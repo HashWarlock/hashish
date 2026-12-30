@@ -2,9 +2,30 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Stable IDs and device policy
+
+The [creation inventory](creation-coverage.md) now has direct replays for **34 of 109 core callbacks** and all eight Harness creation callbacks. There are 75 open core cases. Of these, 28 concern interrupted work, 25 cover permission checks and 22 cover creation or rollback.
+
+The [Pi comparison](../../scripts/vroom-server-make-conformance.mjs) and [V replay](../../hashish/testing/server_make_test.v) agreed on **21 additional callbacks in 263 steps**, including 12 expected refusals. This covers all 11 keyed creation cases, all four device policy cases and six of 28 general creation cases.
+
+- All 32 UUIDv5 vectors matched, including empty keys and distinct Unicode sequences. A live retry returned the existing ID without another hook or write. The archive case repeated 40 removal cycles. V also checked ordered UUIDv7 allocation after UUIDv5 records.
+- A parent disappeared and a plugin reloaded while work was in progress. Both writes failed, and both preparations were retired. Each race for an exclusive slot committed one item. A losing writer that prepared nothing ran no cleanup.
+- All 1,536 URL comparisons agreed, with 154 matches. Pi and V also agreed on 80 decisions over five policy states. The V test reloaded the prior policy and judged URL after restart and rejected 13 malformed updates. A policy change during preparation stopped the commit.
+- Additional V tests cancelled a middle waiter and made progress on a different key. A failed cleanup blocked reuse through restart. A crash during preparation released a waiting caller. After recovery, the old writer could not modify the recreated row. A live retry completed during notification. Reuse after deletion waited for both notification and retirement.
+- Pi ran the original callbacks and pinned functions over memory tables, an in-memory policy folder and local scheduling. The [V server fixture](plugin-testing.md#create-a-server-item-with-a-stable-id) used Chord on disk. This covers a restricted HTTP and HTTPS matcher. Production plugin hosting, filesystem watches and general URL parsing remain outside this comparison.
+
+The [contracts](../../hashish/internal/contracts/keyed_make.v) and [sequences](../../test/verification/keyed_make_steps.v) passed 101 conditions across 22 functions. The proofs check choices about queue ownership, commit, cleanup, identity, prepared values and policy. Native tests cover the parser, UUID generation, concurrency, hooks and storage. The suite ran on Linux x64 and passed V type checks for Windows x64, Linux ARM64 and both macOS architectures.
+
+The [30 measured pairs](server-creation-measurements.json) followed five warm-up pairs on Linux x64 with other jobs sharing the host. Every new item had a preparation journal and a final write. Each immediate retry returned the same ID without changing the Chord revision. Times include the local server call. They exclude the external snapshot checks. The table uses nearest ranks.
+
+| Local call | Median µs | P95 µs | Maximum µs |
+| --- | ---: | ---: | ---: |
+| Create a new item | 40,502 | 61,339 | 66,081 |
+| Retry a live key | 3,073 | 11,653 | 13,290 |
+
 ## Creation policies and agent tools
 
-The [creation inventory](creation-coverage.md) tracks 109 core callbacks in eight files and eight callbacks from the Harness plugin. The two new comparisons matched **21 callbacks in 139 steps**. The remaining 96 core callbacks cover keyed identity, device policy, creation rules, writes and pending jobs.
+The [creation inventory](creation-coverage.md) tracks 109 core callbacks in eight files and eight callbacks from the Harness plugin. The two offer and agent comparisons matched **21 callbacks in 139 steps**. They include 13 core cases and all eight Harness cases.
 
 - [Offers](../../scripts/vroom-creation-offers-conformance.mjs) matched all ten original callbacks in 47 steps across 15 catalogs. [V](../../hashish/internal/roomroles/creation_test.v) also matched 32 policy combinations and nine catalog changes. Among 51,200 synthetic choices, 1,020 were allowed. All 50,180 refusals matched the first applicable reason. These counts describe the input grid.
 - [Agent creation](../../scripts/vroom-agent-creation-conformance.mjs) matched eight Harness callbacks, one held creation and two Place tool callbacks in 92 steps with 13 expected refusals. The [V tests](../../hashish/testing/agent_creation_test.v) check signed identities, inherited visibility and private workspaces. A person receives a maker grant. Agents use the role at their workspace.
@@ -255,7 +276,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make and agent authorization decisions. It passed 13,745 conditions across 1,832 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization and stable creation decisions. It passed 13,846 conditions across 1,854 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

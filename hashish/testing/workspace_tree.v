@@ -80,7 +80,10 @@ fn (mut v PeopleView) make_workspace(args map[string]json2.Any) !json2.Any {
 	at := str_field(args, 'workspace')
 	kind := str_field(args, 'kind')
 	input := field(args, 'input')
-	if args.len != 5 || !v.live_place(at) || !v.holds_children(v.row_kind(at))
+	if v.live_place(at) && !v.holds_children(v.row_kind(at)) {
+		return error('invalid/leafHoldsNoWorkspaces')
+	}
+	if args.len != 5 || !v.live_place(at)
 		|| (v.extra_absent && kind == 'test.extra') || (v.session_absent && kind == 'test.session')
 		|| (kind == 'pi.test-places.place' && !v.config.places)
 		|| kind !in ['test.area', 'test.session', 'test.chat', 'test.leaf', 'test.extra',

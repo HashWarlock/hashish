@@ -145,7 +145,10 @@ fn people_service(s &Instance, config PeopleConfig) !ThingService {
 	return ThingService{
 		directory: d
 		invoke:    fn [d] (request ThingRequest, ctx context.Context) !string {
-			return d.execute(Actor{ kind: 'server' }, request, ctx) or { return error(unavailable) }
+			return d.execute(Actor{ kind: 'server' }, request, ctx) or {
+				if err.msg() == 'invalid/leafHoldsNoWorkspaces' { return err }
+				return error(unavailable)
+			}
 		}
 		share:     fn [d] (actor Actor, request ThingRequest, ctx context.Context) !string {
 			if !d.host.signed_action(actor, request.method) { return error(unavailable) }
@@ -155,6 +158,7 @@ fn people_service(s &Instance, config PeopleConfig) !ThingService {
 			d.gate.lock()
 			mut registry := d.registry
 			registry.closed = true
+			d.settings.claims.wake_all()
 			d.close_activities()
 			d.end_workspace_observers()
 			mut watches := d.watches

@@ -21,6 +21,7 @@ pub:
 	name      string
 	person    string
 	input     string
+	prepared  string
 }
 
 pub struct MakeKind {
@@ -31,6 +32,8 @@ pub:
 	implements_name string
 	version         int = 1
 	fingerprint     string
+	single          bool
+	runs            ?URLPreparation
 	making          ?fn (MakePreparation, context.Context) !
 	deleted         ?fn (string, context.Context) !
 	made            ?fn (MadeTask, context.Context) !
@@ -83,6 +86,7 @@ pub fn (t TestThings) bind_make_kinds(kinds []MakeKind, interfaces []MakeInterfa
 			|| (k.implements_name != '' && (!make_kind_name(k.implements_name) || k.version < 1 || k.fingerprint == '')) {
 			return error('invalid/makeCatalog')
 		}
+		if run := k.runs { run_url(run.own_url)! }
 		mut schema := thing_args(k.input_schema)!
 		if str_field(schema, 'type') != 'object' { return error('invalid/makeCatalog') }
 		full := durable.request_schema(json2.Any(schema))!

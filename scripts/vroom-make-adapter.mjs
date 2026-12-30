@@ -1,5 +1,5 @@
 // Pinned Make path. The test host supplies schema primitives, transactions,
-// registry snapshots, hook storage and a device policy with no restrictions.
+// registry snapshots, hook storage and optional compiled policy bindings.
 import assert from 'node:assert/strict';
 import {compile,part,tables} from './vroom-people-conformance.mjs';
 import {file,forbidden,invalid} from './vroom-workspace-rules.mjs';
@@ -43,7 +43,7 @@ const rules=compile([
   '{thingRequestKinds,makeRefusalOf,mayMake}');
 
 export const fixtureBindings={
-  str,obj,ThingId:str(),checkValue:(check,v)=>check(v),participant:'participant',editor:'editor',
+  str,obj,opt,ThingId:str(),checkValue:(check,v)=>check(v),participant:'participant',editor:'editor',
   plugin:name=>({
     name,interface:(short,opts)=>({name:name+'.'+short,identity:{version:opts.version,fingerprint:'empty'}}),
     thing:(short,opts)=>({name:name+'.'+short,...opts}),
@@ -56,8 +56,8 @@ export const fixtureBindings={
   },
 };
 
-export function maker(f,now,registry){
-  const {TreeWrites,makeFromRequest}=compile([
+export function maker(f,now,registry,overrides={}){
+  const {TreeWrites,makeFromRequest,make}=compile([
     part(file('contract'),'export function sourceKey','/** The beginning of a thing'),
     stub('contract','export function pluginOfName('),stub('tree','function oneHere('),
     stub('tree','export function makeRefusal('),stub('tree','export function belowRefusal('),
@@ -71,7 +71,8 @@ export function maker(f,now,registry){
     epochNow:now,uuidv7:()=>f.mint(),checkRequirements:()=>{},runChecks:async()=>{},
     mayMake:rules.mayMake,makeBlock:()=>undefined,keptColumns:()=>({}),newFacts:()=>({}),
     mustBeLive:(c,at)=>{const line=c.workspaces.get({workspace:at});assert.equal(line?.archivedAt,0);return line;},
-  },'{TreeWrites,makeFromRequest}');
+    ...overrides,
+  },'{TreeWrites,makeFromRequest,make}');
   const lookup=rules.thingRequestKinds(()=>registry.kinds,()=>registry.faces);
   const tree=new TreeWrites(tables,f.roleOps);
   const spaceKinds=new Map([['test.area',{value:{leaf:false}}]]);
@@ -114,7 +115,7 @@ export function maker(f,now,registry){
       return out;
     };
   }
-  return {lookup,bind,TreeWrites};
+  return {lookup,bind,TreeWrites,make};
 }
 
 // Synthetic registrations and permission bits cover name reuse, missing
