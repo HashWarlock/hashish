@@ -1789,3 +1789,36 @@ pub type VroomModelToolSpec = roomplugins.ModelToolSpec
 pub fn vroom_model_tool_spec() VroomModelToolSpec {
 	return VroomModelToolSpec(roomplugins.model_tool_spec())
 }
+
+pub type VroomRadiusSignIn = auth.RadiusSignIn
+pub const vroom_radius_flow = auth.radius_flow
+
+pub type VroomSignIns = auth.SignIns
+pub type VroomSignInDestination = auth.SignInDestination
+pub type VroomSignInCandidate = auth.SignInCandidate
+pub type VroomPreparedCredential = auth.PreparedCredential
+pub type VroomSignInNeed = auth.SignInNeed
+pub type VroomOAuthRedirect = auth.OAuthRedirect
+pub type VroomOAuthCallback = auth.OAuthCallback
+pub type VroomRedirectChoice = auth.RedirectChoice
+
+pub const vroom_oauth_callback_path = auth.oauth_callback_path
+
+// Create one host per authenticated principal and product. Policy is a
+// trusted lookup of operation, flow, method, product item and target.
+// Zero denies. Use a fresh positive generation for every new grant.
+pub fn vroom_sign_ins(product string, principal string, policy fn (string, string, string, string, string) i64) !VroomSignIns {
+	return VroomSignIns(auth.sign_ins(product, principal, policy)!)
+}
+
+// Trusted host callback only. Store the opaque token with the authorized
+// item and keep all credential bytes out of product data and telemetry.
+pub fn save_vroom_sign_in(host VroomSignIns, dest VroomSignInDestination, prepare fn ([]u8) !VroomPreparedCredential) !VroomSignInCandidate {
+	return VroomSignInCandidate(host.save(auth.SignInDestination(dest), fn [prepare] (raw []u8) !auth.PreparedCredential {
+		return auth.PreparedCredential(prepare(raw)!)
+	})!)
+}
+
+pub fn vroom_sign_in_need(page string, working bool, waiting bool, prompt string, address string, alternate bool, others []string) !VroomSignInNeed {
+	return VroomSignInNeed(auth.sign_in_need(page, working, waiting, prompt, address, alternate, others)!)
+}

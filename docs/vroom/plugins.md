@@ -76,7 +76,27 @@ Pass the HTTP method, trusted transport origin, raw pathname and unmodified quer
 
 Read `attempt.response()` once from the controlling task. It waits until completion or cancellation. A refusal or cancellation has no code. Close an abandoned attempt with `attempt.close()` and call `close()` on the receiver at shutdown. A receiver admits up to 256 pending attempts and queries of up to 8 KiB with 64 unique parameters. Codes stay in process. Never write them to logs or telemetry.
 
-The [replay](../../hashish/internal/auth/oauth_returns_test.v) covers the pinned callback receiver, including cancellation and concurrent delivery. The host owns the route, issuer validation, PKCE exchange and system keystore. This helper does not change the existing device login flow or open a callback listener.
+The [replay](../../hashish/internal/auth/oauth_returns_test.v) covers the pinned callback receiver, including cancellation and concurrent delivery. For an embedded callback route, a Radius exchange and OS credential storage, see [provider sign-in](#adopt-a-provider-sign-in). The existing device login flow remains available.
+
+## Adopt a provider sign-in
+
+Create one `hashish.vroom_sign_ins(product, principal, policy)!` host per product and authenticated principal. Use the product's stable ID and the principal digest from the verified session. Bind policy to that product and person. Ignore identity, roles, state and destination supplied by a browser. Reuse the same host across reconnects.
+
+The policy callback receives operation, flow, method, product item and target. It returns zero to refuse, or a positive grant generation. A replacement grant needs a new generation. Keep this lookup short and never call the host from the lookup. The host checks `start` or `hold` throughout the attempt and checks `save` before claiming it and again around the native write. The `read` and `erase` lookups receive an empty method.
+
+1. Call `host.start(flow, method, item, target)!`. A new interactive start retires its predecessor. Supply the provider's fresh unpredictable state to `host.redirect` with a trusted page origin and cancellation channel. An exact provider URL or incompatible page leaves the redirect to the provider. A waiting form can use `hashish.vroom_sign_in_need` to choose a direct question, a paste fallback or another method.
+2. On a dedicated connection with a read deadline, pass the configured origin and buffered HTTP/1.1 reader to `returns.callback_http`. Write the response once and close the connection. Keep request lines and bodies out of access logs. An existing router can instead pass the literal method and target to `returns.callback` after checking the listener, Host and request framing.
+3. The trusted provider consumes the private address once. Verify issuer, state and proof of possession, exchange the code and pass validated JSON bytes to `host.finish`. Clear the caller's bytes. To stage a server credential before an item exists, use `host.hold(flow, bytes)!`.
+4. Use `hashish.save_vroom_sign_in(host, destination, prepare)!` with the exact person, attempt, flow, item and target. Use binding `thing` for an existing item or `unbound` for an explicitly unbound attempt. Preparation returns owned JSON bytes and separately reviewed public metadata. Matching consumes the attempt even when preparation fails. A mismatch preserves the rightful owner's attempt.
+5. Save the opaque token alongside the authorized item. Never store provider credentials in a Vroom, trace or log. Use `host.with_credential` inside approved server code and `host.forget` on removal or a failed item commit. The callback borrows the bytes for that call only. A lost keyring or token requires sign-in again.
+
+Call `host.sweep()` on a timer and on access changes. Operations also check expiry. The pending deadline is ten minutes and a finished grant lasts fifteen minutes. A host accepts at most 32 entries. Cancel abandoned attempts and close both the host and receiver on shutdown. Pending grants are process-local. Saved credentials survive a host restart on the same OS account.
+
+### Radius browser login
+
+For a loopback Vroom page, call `host.radius(returns, page, item, gateway, authority)!`. Configure both gateway and authorization origin as trusted, exact HTTPS origins. Limit policy to `hashish.vroom_radius_flow`, the intended item and the approved gateway. Only the authenticated person's page should receive `login.url`. Run `login.complete()!` on a worker while the listener handles the callback. Vroom checks the discovered endpoint, uses S256 PKCE and sends the code only to the configured gateway. Save the result with `login.attempt`, method `oauth` in policy, binding `thing` and the gateway as target.
+
+The [public API test](../../hashish/sign_in_test.v) shows a provider rejection and one-time adoption. The [comparison results](quality.md#provider-sign-in) describe the local Radius issuer, remaining browser work and platform limits.
 
 ## Route an approved host
 

@@ -20,3 +20,9 @@ fn vault_write_borrowed(name string, encoded []u8) ! {
 	data := unsafe { (&u8(encoded.data)).vstring_with_len(encoded.len) }
 	platform_add_vault(name, data)!
 }
+// Borrow bounded JSON synchronously. All three native backends accept
+// an explicit length and return before the host clears the byte slice.
+fn put_sign_in_bytes(key string, data []u8) ! {
+	raw := unsafe { (&u8(data.data)).vstring_with_len(data.len) }
+	platform_add_vault(key, raw)!
+}

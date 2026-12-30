@@ -42,6 +42,34 @@ Each row uses 100 measured calls after five warmups with V 0.5.3 `396bde5` on Li
 
 Four suites passed 16 cross-target type checks for Windows x64, Linux ARM64 and both macOS architectures. Native execution of this change on those targets remains separate. The [acceptance matrix](acceptance.md) keeps interactive page parity, full plugin replay and physical mobile accessibility open.
 
+## Provider sign-in
+
+[The V sign-in host](plugins.md#adopt-a-provider-sign-in) now has comparisons for six of the twelve pinned Pi Auth test files. The [callback receiver](../../scripts/vroom-oauth-returns-conformance.mjs) matches 59 operations from ten tests. The [sign-in replay](../../scripts/vroom-sign-in-conformance.mjs) runs another 26 cases over 86 V actions. All 36 tests passed on Linux x64 with V 0.5.3 (396bde5) and GCC.
+
+| Pinned Pi suite | Cases | What ran |
+| --- | ---: | --- |
+| OAuth returns | 10 | Match state, origin and path once. Reject malformed returns, duplicates and cancelled attempts. |
+| Attempt needs | 7 | Compare the original prompt decisions with V, including unreachable return hosts and fallback methods. |
+| Redirect catcher | 7 | Compare the provider's accepted redirects, issuer and code encoding, denial, flow abort and attempt cancellation. |
+| Callback route | 8 | Run the original assertions with a V loopback HTTP listener. Check HEAD, replay, the static receipt and the hash of its stylesheet. |
+| Credential adoption | 3 | Run the original assertions against one-time V adoption and a disposable in-memory store. Test wrong person, flow, item and binding, exact UTF-8 bytes, metadata, oversize refusal and replay. |
+| Radius browser redirect | 1 | Use Pi's local HTTP stand-in for discovery, redirect and token issuance. Verify the access token against the issuer's own set. Independently compare the V verifier with the S256 challenge. |
+
+The [V replay driver](../../hashish/internal/auth/sign_in_replay_test.v) keeps synthetic test values on a private pipe. The adapter supplies the page and server context, normalizes the product name in the two receipt sentences and forwards V's provider requests only to the temporary Pi gateway. The HTTPS page in the redirect selection tests is a configured origin. No live issuer or remote TLS session was used. Three more runs with the prebuilt driver produced identical case logs in 1,502, 1,856 and 1,855 ms on shared Linux x64. Each measurement includes Node startup, reading the pin, local HTTP and shutdown.
+
+Separate [request tests](../../hashish/internal/auth/oauth_redirect_test.v) reject normalized or duplicate input, a different issuer and invalid provider responses. [Host tests](../../hashish/internal/auth/sign_ins_test.v) exercise cancellation, replacement, deadlines, duplicate adoption during preparation, failed native writes and a grant revoked during a write or read. The [isolated Linux Secret Service test](../../test/integration/sign-in-keyring.mjs) stored an 8 KiB synthetic value, reopened the host, rejected other principals, products, flows, items and targets, then erased it. All seven internal authentication suites passed compiler checks for Windows x64, Linux ARM64 and macOS x64 and ARM64. Native credential tests run in the platform jobs.
+
+The [sign-in decisions](../../hashish/internal/contracts/sign_in.v), OAuth return contracts and their [sequence checks](../../test/verification/sign_in_steps.v) passed 145 proof conditions across 34 functions. There were no counterexamples, unknowns, skips or cached results. This proof scope excludes HTTP, credential storage, random generation, PKCE primitives and provider behavior.
+
+Run both comparisons with Node 24 and a local Pi checkout at the [pinned revision](comparisons.md).
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-oauth-returns-conformance.mjs "$PI" --check
+node --disable-warning=ExperimentalWarning scripts/vroom-sign-in-conformance.mjs "$PI" --check
+```
+
+The remaining Pi Auth files cover provider tabs, help and alternate methods, the sign-in form, press interactions and provider text. Production issuer integration, refresh and fallback listeners require separate evidence. The [bundled plugin check](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open.
+
 ## Plugin rollout recovery
 
 The [owner panel](plugins.md#apply-plugins-across-running-hosts) kept both rooms running when a reviewed release was missing. After repair, both rooms switched to the new release. Applying it again kept both worker IDs. A new [native host](../../test/integration/rollout_host/deployment.v) read the last rollout from the product directory.

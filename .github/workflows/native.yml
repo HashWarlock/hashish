@@ -219,6 +219,20 @@ jobs:
             trap 'security lock-keychain "$keychain"' EXIT
           fi
           HASHISH_TEST_KEYSTORE=1 node --test --test-reporter=spec test/integration/service-host.test.mjs
+      - name: Check sign-in storage across host reopen
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            .tools/v/v -cc ${{ matrix.cc }} -o bin/sign-ins hashish/internal/auth/sign_ins_test.v
+            node --test --test-reporter=spec test/integration/sign-in-keyring.mjs
+          else
+            if [[ "$RUNNER_OS" == macOS ]]; then
+              keychain="$RUNNER_TEMP/hashish-test.keychain-db"
+              security unlock-keychain -p "" "$keychain"
+              trap 'security lock-keychain "$keychain"' EXIT
+            fi
+            HASHISH_TEST_KEYSTORE=1 .tools/v/v -cc ${{ matrix.cc }} hashish/internal/auth/sign_ins_test.v
+          fi
       - name: Resume deferred summaries in fresh processes
         shell: bash
         run: |

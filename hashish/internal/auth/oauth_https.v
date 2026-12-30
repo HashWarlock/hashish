@@ -1,7 +1,7 @@
 module auth
 
 import hashish.internal.contracts
-import hashish.internal.model { parse_json }
+import hashish.internal.model { parse_json, unique_json_keys }
 import json2
 import os
 import strings
@@ -100,7 +100,8 @@ fn oauth_decode_response(exit_code int, elapsed time.Duration, response string) 
 	decode, rejected := contracts.oauth_http_response(exit_code, response.contains('\n'), status)
 	if rejected { return error(oauth_sign_in) }
 	if !decode { return error(oauth_network) }
-	data := parse_json(response.all_before_last('\n')) or { return error(oauth_invalid) }
-	if data !is map[string]json2.Any { return error(oauth_invalid) }
+	text := response.all_before_last('\n')
+	data := parse_json(text) or { return error(oauth_invalid) }
+	if !unique_json_keys(text, data) || data !is map[string]json2.Any { return error(oauth_invalid) }
 	return OAuthResponse{status, data.as_map()}
 }
