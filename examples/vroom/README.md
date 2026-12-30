@@ -218,3 +218,7 @@ Run `.tools/v/v -cc gcc run examples/vroom/board`. The [example](board/main.v) s
 ## Host a shared board and send a review
 
 Run `.tools/v/v -cc gcc run examples/vroom/board-host`. The [example](board-host/main.v) shares a billing board, edits its title, sends a review through a local durable turn queue, reopens the queue, retries the same request and revokes viewer access. It uses a temporary directory and synthetic identities. See [host permissions and limits](../../docs/vroom/board.md#host-a-shared-board).
+
+## Board worker and private review
+
+Run `.tools/v/v -cc gcc run examples/vroom/board-worker`. The [example](board-worker/main.v) draws a gateway, checks a PNG preview, switches the agent to read-only access and expands a text reference. A person sends a region to a local model. The queue is reopened before retrying. Only one review reaches the model, with a pseudonymous sender. The broker, product and identities are synthetic. See [worker setup](../../docs/vroom/board.md#run-a-board-worker).

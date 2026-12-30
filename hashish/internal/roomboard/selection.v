@@ -3,13 +3,9 @@ module roomboard
 // A guarded handoff to a trusted session host. See Pi canvas/sends.ts.
 import encoding.utf8
 import hashish.internal.contracts
-import hashish.internal.model { digest, encode, field, sha, str_field }
+import hashish.internal.model { board_selection, digest, encode, field, sha, str_field }
 import hashish.internal.roomfs
 import json2
-
-fn escape_xml(value string) string {
-	return value.replace('&', '&amp;').replace('"', '&quot;').replace('<', '&lt;').replace('>', '&gt;')
-}
 
 fn (s Hold) send_gate(epoch i64) !Authority {
 	if !s.live() { return error(unavailable) }
@@ -61,11 +57,6 @@ pub fn (p Selection) ready() !json2.Any {
 	m := json2.decode[json2.Any](p.payload, strict: true)!.as_map()
 	s := p.hold.b.scope
 	frame := field(m, 'region')
-	r := frame.as_map()
-	mut line := '<canvas-send board="' + escape_xml(s.board) + '" name="' + escape_xml(p.title) + '">\n<region'
-	for k in ['x', 'y', 'w', 'h'] { line += ' ' + k + '="' + field(r, k).str() + '"' }
-	line += '/>'
-	if 'note' in m { line += '\n<note>' + escape_xml(str_field(m, 'note')) + '</note>' }
 	data := {
 		'board':     json2.Any(s.board)
 		'name':      a.title
@@ -76,7 +67,7 @@ pub fn (p Selection) ready() !json2.Any {
 		}
 	}
 	return {
-		'text':      json2.Any(line + '\n</canvas-send>')
+		'text':      json2.Any(board_selection(s.board, a.title, frame.as_map(), field(m, 'note')))
 		'requestId': s.board + ':' + str_field(m, 'requestId')
 		'whenBusy':  'followUp'
 		'author':    {

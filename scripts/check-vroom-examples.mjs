@@ -12,6 +12,9 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['board-worker',['Checkout board saved. Two items with a PNG preview.',
+    'Viewer access applied. Drawing refused. Text reference available.',
+    'One private review survived a restart and retry. The sender stayed pseudonymous.']],
   ['model-tools',['Billing  |  Review saved before dispatch.','Recovery |  Open cases require review.',
     'Access   |  Cached result withheld.']],
   ['backup-stream',['Inventory |  Access denied.','Billing   |  Review saved.','Recovery  |  Review approved',

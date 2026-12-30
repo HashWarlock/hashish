@@ -531,6 +531,19 @@ pub fn open_vroom_board(root string, scope VroomBoardScope, create bool,
 		})!)
 }
 
+// Preserve typed board metadata and separate sender and text blocks.
+pub fn vroom_board_send_typed(selection VroomBoardSelection, turns VroomTurns) !string {
+	return selection.dispatch_entry(fn [turns] (root string, product string, room string, key string, draft json2.Any, current fn () bool) ! {
+		turns.submit_drawn(root, product, room, key, draft, current)!
+	})!
+}
+
+pub fn vroom_board_entry(selection VroomBoardSelection, turns VroomTurns) !json2.Any {
+	return selection.read_entry(fn [turns] (root string, product string, room string, key string, draft json2.Any, current fn () bool) !json2.Any {
+		return turns.drawn_entry(root, product, room, key, draft, current)!
+	})!
+}
+
 pub const vroom_board_kind = roomboard.kind_name
 
 pub type VroomBoardHost = roomboard.Host
@@ -559,6 +572,20 @@ pub fn vroom_board_send(selection VroomBoardSelection, turns VroomTurns) !string
 	return selection.dispatch(fn [turns] (root string, product string, room string, key string, text string, current fn () bool) ! {
 		turns.submit_review(root, product, room, key, text, current)!
 	})!
+}
+
+pub type VroomBoardAgent = roomboard.Agent
+pub type VroomBoardDestination = roomboard.Destination
+pub type VroomBoardWorker = roomboard.Worker
+pub type VroomBoardAnswer = roomboard.Answer
+pub type VroomBoardWorkerHost = roomboard.WorkerHost
+
+pub fn vroom_board_tools() []string {
+	return roomboard.worker_names.clone()
+}
+
+pub fn vroom_board_worker(root string, actor VroomBoardAgent, broker VroomBoardWorkerHost) !VroomBoardWorker {
+	return VroomBoardWorker(roomboard.worker(root, roomboard.Agent(actor), roomboard.WorkerHost(broker))!)
 }
 
 pub type VroomBoardRelay = roomboard.Relay

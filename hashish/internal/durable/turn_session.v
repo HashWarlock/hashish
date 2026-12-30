@@ -210,13 +210,21 @@ fn (s TurnSession) admit(kind string, request_id string, content string, mode st
 
 fn (s TurnSession) admit_checked(kind string, request_id string, content string, mode string,
 	caller string, guard fn () bool) !json2.Any {
+	return s.admit_payload(kind,request_id,content,mode,caller,guard,json2.null)!
+}
+
+fn (s TurnSession) admit_payload(kind string, request_id string, content string, mode string,
+	caller string, guard fn () bool, drawn json2.Any) !json2.Any {
 	if caller != '' && !turn_trace_id(caller) { return error(turn_invalid) }
 	mut r := s.owner
 	r.gate.lock()
 	defer { r.gate.unlock() }
 	allowed := !r.closing && r.bindings.allowed() && (kind != 'write' || r.bindings.host.authorize('note','write')) && guard()
 	index := r.state.admission(allowed,kind,request_id,content,mode)!
-	if index >= 0 { return r.state.requests[index].view() }
+	if index >= 0 {
+		if r.state.requests[index].drawn != (drawn !is json2.Null) { return error(turn_invalid) }
+		return r.state.requests[index].view()
+	}
 	parent := if caller == '' { telemetry.IngestContext{} } else {
 		telemetry.ingest_extract(telemetry.root_carrier(caller))
 	}
@@ -228,6 +236,7 @@ fn (s TurnSession) admit_checked(kind string, request_id string, content string,
 	}
 	obs := r.signals.admission(kind,parent,steer)
 	mut event := {'requestId': json2.Any(request_id),'content': content,'mode': mode}
+	if drawn !is json2.Null { event['drawn'] = drawn }
 	trace := obs.carrier()
 	if trace != '' { event['trace'] = trace }
 	op := if kind == 'input' { 'submit' } else { kind }

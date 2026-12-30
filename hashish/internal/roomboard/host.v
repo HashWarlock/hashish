@@ -23,6 +23,7 @@ pub:
 	title        string
 	session      string
 	send         bool
+	share_sender bool
 }
 
 fn (a Authority) grant(s Scope, workspace string) Grant {

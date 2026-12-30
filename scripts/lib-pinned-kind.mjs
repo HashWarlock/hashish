@@ -20,6 +20,7 @@ function git(args,input){
 }
 const files=new Map();
 const roots=['apps/roam/src','apps/roam/plugins/canvas','apps/roam/test/things/kind-hooks.ts',
+  ...['agent-make','get-thing','role-fix','harness-part','contract','own'].map(n=>roam+'plugins/harness/'+n+'.ts'),
   'apps/roam/test/until.ts','apps/roam/test/things/catalog.ts','packages/chord/package.json','package-lock.json',
   ...['chord','schema','durable','telemetry'].map(n=>'packages/'+n+'/src')];
 const paths=git(['ls-tree','-r','--name-only',revision,'--',...roots]).toString().split('\n')
@@ -89,6 +90,13 @@ function source(path){
   if(path===api+'testing/things-host.ts'){
     code=code.replace('"../../../config/config-reader.ts"','"../unused.ts"');
   }
+  if(path===roam+'plugins/canvas/test/send.test.ts'){
+    code=code.replace('"@earendil-works/pi-roam/v1/testing"','"kind:/fixture/session.ts"')
+      .replace('"../../../test/support.ts"','"kind:/fixture/session.ts"');
+  }
+  if(path===roam+'plugins/canvas/test/worker.test.ts'){
+    code=code.replace('"@earendil-works/pi-roam/v1/testing"','"kind:/fixture/canvas.ts"');
+  }
   if(path.includes('/plugins/canvas/test/')){
     code=code.replaceAll('import.meta.url','"file:///fixture/plugins/canvas/test/case.ts"')
       .replace('"node:test"','"kind:/fixture/tests.ts"');
@@ -96,14 +104,44 @@ function source(path){
   return code;
 }
 
-export async function kindReference(){
+export async function kindReference({canvasWorker=false,canvasSend=false}={}){
+  if(canvasSend){
+    // Only load the input author and draft functions. No provider, worker
+    // scheduler, shell, route or credentials participate in this comparison.
+    const harness=roam+'plugins/harness/contract.ts', code=blob(harness);
+    const begin=code.indexOf('export function inputDraft(');
+    const end=code.indexOf('/**',code.indexOf('function drawnOf('));
+    assert.ok(begin>0&&end>begin);
+    fixtures.set(harness,'import {senderText} from "./own.ts";const INPUT_ENTRY="pi.harness.input";\n'+
+      stripTypeScriptTypes(code.slice(begin,end)));
+    aliases.set('@earendil-works/pi-roam/v1/harness',harness);
+    aliases.set('@earendil-works/pi-roam/v1/sessions','fixture/session-contract.ts');
+    const submissions='packages/durable/src/harness/submissions.ts', original=blob(submissions);
+    const start=original.indexOf('function checkInputEntry(');
+    assert.ok(start>0);
+    fixtures.set(submissions,`import {copyJson} from "@earendil-works/chord/json";
+      import {ConversationBusy,ConversationIdle} from "../errors.ts";
+      import {appendInput,applyBoundary,hasQueuedReset,InboxDoc,isDisplayOnly,isStale,pickInputEntry,
+        prepareBoundary,removeInboxItem} from "./inbox.ts";
+      export const LiveDoc=Symbol('live');
+      const startRun=async (tx,id,live,run)=>tx.start(id,live,run);\n`+
+      stripTypeScriptTypes(original.slice(start)));
+    for(const part of ['session-contract','session']){
+      fixtures.set('fixture/'+part+'.ts',readFileSync(new URL('./lib-pinned-canvas-'+part+'.mjs',import.meta.url),'utf8'));
+    }
+  }
+  if(canvasWorker){
+    const adapter='fixture/canvas.ts';
+    fixtures.set(adapter,readFileSync(new URL('./lib-pinned-canvas-worker.mjs',import.meta.url),'utf8'));
+    for(const suffix of ['','/harness','/mentions'])aliases.set('@earendil-works/pi-roam/v1/worker'+suffix,adapter);
+  }
   const hooks=registerHooks({
     resolve(specifier,{parentURL}){
       if(specifier==='@codemirror/state')return {url:state,shortCircuit:true};
       if(specifier==='articulated')return {url:idList,shortCircuit:true};
       if(native.has(specifier))return {url:specifier,shortCircuit:true};
       const url=aliases.has(specifier)?prefix+aliases.get(specifier):new URL(specifier,parentURL).href;
-      assert.match(url,/^kind:\/(?:packages\/(?:chord|schema|telemetry|durable)\/src|apps\/roam\/(?:src|plugins\/canvas|test)|fixture)\/[\w./-]+\.ts$/,specifier+' from '+parentURL);
+      assert.match(url,/^kind:\/(?:packages\/(?:chord|schema|telemetry|durable)\/src|apps\/roam\/(?:src|plugins\/(?:canvas|harness)|test)|fixture)\/[\w./-]+\.ts$/,specifier+' from '+parentURL);
       assert.ok(specifier.startsWith('.')||specifier.startsWith(prefix)||aliases.has(specifier),specifier+' from '+parentURL);
       return {url,shortCircuit:true};
     },
@@ -150,8 +188,9 @@ export async function kindReference(){
     const base=await get('src/api/v1/index.ts');
     const server=await get('src/api/v1/server.ts');
     const testing=await get('src/api/v1/kind-tests.ts');
-    return {base,server,testing,get,close:()=>hooks.deregister(),async run(name){
-      assert.match(name,/^(server|here|messages)$/);
+    return {base,server,testing,get,sender:canvasSend?await import('kind:/fixture/session.ts'):undefined,
+      worker:canvasWorker?await import('kind:/fixture/canvas.ts'):undefined,close:()=>hooks.deregister(),async run(name){
+      assert.match(name,canvasSend?/^send$/:canvasWorker?/^worker$/:/^(server|here|messages)$/);
       tests.reset();
       await get('plugins/canvas/test/'+name+'.test.ts');
       return tests.replay();

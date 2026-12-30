@@ -2,6 +2,29 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Board worker and session
+
+The [worker and session comparison](plugin-testing.md#replay-the-board-worker-and-session) adds **16 original callbacks across two Pi canvas files**. We reran the twelve earlier files, bringing the local total to **87 callbacks in fourteen files**. Thirteen page and browser cases remain in two files. Pi runs with local adapters for device links, the model and session services. Native V tests use private SQLite stores and a local model.
+
+| Check | Result |
+| --- | --- |
+| [Worker](../../hashish/internal/roomboard/worker_test.v) | Ten callbacks, six tool descriptions, 34 scripted calls and five added probes. All ordered item IDs matched. The 500-item case paged through 208, 207 and 85 items. Small pages compare full rows. Large pages compare the first and last row in addition to order. |
+| Images, mentions and movement | Four decoded PNG comparisons, three reference expansions and six motion events with a viewer. No motion without a viewer. Additional V tests cover cancellation, failed previews, grant loss, hidden references and malformed input. |
+| [Typed session](../../hashish/internal/durable/turn_drawn_test.v) | Six callbacks. Seven authorized submissions produced six entries. One retry reused its placement. Both refusal reasons matched. The comparison includes the escaped selection, typed entry data and both model blocks. |
+| [Recovery](board.md#preserve-the-typed-entry) | V rejected a changed payload, a forged model block, a foreign target and a grant change under the turn lock. A queued selection with 4,000 Unicode characters survived abort, restart and continuation while ordinary queued text was withdrawn. A second restart check placed two retained selections with fractional coordinates ahead of a fresh submission and returned one shared answer. |
+| [Worker contracts](../../hashish/internal/contracts/board_worker.v) and [scenarios](../../test/verification/board_worker_steps.v) | 202 conditions proved across nine decision functions and nineteen scenarios. No skipped, unknown, disproved or cached results. This covers admission, paging, budgets and cursor decisions. Storage, adapter I/O and rendering have runtime checks. |
+
+The eight board suites, typed session suite and five existing Durable regression suites ran natively on Linux x64. The eight board suites and typed session suite passed 36 type checks across Windows x64, Linux ARM64, macOS x64 and macOS ARM64. These checks do not demonstrate native execution on those targets. Production routing, remote collaboration and mobile screen readers still need separate evidence.
+
+### Board worker timings
+
+The [samples](board-worker-measurements.json) measure two calls on one private 500-rectangle board. Each call obtains a fresh authorized hold. Each series includes 100 observations after ten warm-ups. Values are nearest-rank milliseconds on a shared Linux x64 host running other checks. They describe this run and include no network or provider latency.
+
+| Call | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| First compact page, 50 KiB budget | 143.31 | 283.53 | 385.35 |
+| Reference, 4 KiB and zero images | 99.57 | 230.79 | 286.77 |
+
 ## Board host and presence
 
 The [local host](board.md#host-a-shared-board) adds **34 original Pi callbacks in three canvas files**. The [earlier board checks](#product-boards) ran again. This brings the total to **71 callbacks in twelve files**. The [kind adapter](plugin-testing.md#replay-the-board-host) runs Pi Things and Chord with local setup. V comparisons use selected observations from a fresh Pi instance. Executing a Pi callback alone does not establish V equivalence.
@@ -14,7 +37,7 @@ The [local host](board.md#host-a-shared-board) adds **34 original Pi callbacks i
 | Session handoff | Two typed inputs captured at Pi SessionControl matched with and without a note. The [V example](../../examples/vroom/board-host/main.v) submitted one review, reopened the private turn queue and retried. The model callback received one copy. Lost permissions and oversized submissions were refused. |
 | [Contracts](../../hashish/internal/contracts/board_host.v) and [sequences](../../test/verification/board_host_steps.v) | 238 conditions proved across eight decisions and fourteen scenarios. No skipped, unknown, disproved or cached results. These conditions are included in the combined run. SQLite, the cache, renderer and live session host use runtime tests. |
 
-Seven V suites and the example ran on Linux x64. The same seven suites passed 28 type checks across Windows x64, Linux ARM64, macOS x64 and macOS ARM64. Native execution on those four targets requires separate evidence. The remaining canvas test files cover the worker, the full session path, page controls and browser views. The V host uses a local event loop and a private text queue. The Pi shared text protocol, complete transcript entry persistence and remote viewer delivery remain open.
+Seven V suites and the example ran on Linux x64. The same seven suites passed 28 type checks across Windows x64, Linux ARM64, macOS x64 and macOS ARM64. Native execution on those four targets requires separate evidence. These tests use the text-only queue. The [worker and session replay](#board-worker-and-session) adds tool calls and typed transcript persistence. The Pi shared text protocol, remote viewer delivery and page controls remain open.
 
 ### Board host timings
 
@@ -503,7 +526,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery, product board and board host decisions. It passed 15,180 conditions across 2,049 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery, product board, board host and board worker decisions. It passed 15,382 conditions across 2,077 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

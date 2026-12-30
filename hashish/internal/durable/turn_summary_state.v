@@ -170,13 +170,18 @@ fn (mut d TurnDraft) stop_run(host TurnHost, reason string) ! {
 	if d.state.hook_id != 0 {
 		d.hook_record(host,{'status':json2.Any('terminal'),'outcome':{'status':json2.Any('aborted')}})
 	}
+	mut remaining := inbox_snapshot(1,[])!
+	if reason == 'aborted' {
+		remaining = d.state.queue.withdraw_aborted_inputs()!.remaining
+	}
 	for j,item in d.state.requests {
 		if item.answer != 0 || item.reason != '' || (item.run != run && item.entry > 0) { continue }
+		if item.drawn && remaining.rows.any(it.id == item.id) { continue }
 		stopped := TurnInput{...item,reason:reason}
 		d.state.requests[j] = stopped
 		d.emit('submission',stopped.row())
 	}
-	d.state.queue = inbox_snapshot(1,[])!
+	d.state.queue = remaining
 	d.state.run = 0
 	d.state.assistant = 0
 	d.state.calls = []

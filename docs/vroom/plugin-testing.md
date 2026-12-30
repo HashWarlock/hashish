@@ -1615,4 +1615,22 @@ HASHISH_BOARD_HOST_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomboard/text_te
 .tools/v/v -cc gcc run examples/vroom/board-host
 ```
 
-The [example](../../examples/vroom/board-host/main.v) opens a private durable queue and retries a selection across a restart. It uses synthetic principals and a local model callback. Track the remaining full worker, session and page scenarios separately from these comparisons.
+The [example](../../examples/vroom/board-host/main.v) opens a private durable queue and retries a selection across a restart. It uses synthetic principals and a local model callback. Continue with the [worker and session replay](#replay-the-board-worker-and-session) below. The interactive board page requires a separate browser host.
+
+## Replay the board worker and session
+
+From a checkout with the test dependencies installed, run the following comparisons. Keep the pinned checkout local. Both scripts read immutable Git objects. Neither starts a process for a model provider.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-board-worker-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-board-send-conformance.mjs ../pi --check
+HASHISH_BOARD_WORKER_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomboard/worker_test.v
+.tools/v/v -cc gcc hashish/internal/durable/turn_drawn_test.v
+.tools/v/v -cc gcc run examples/vroom/board-worker
+```
+
+The [worker runner](../../scripts/vroom-board-worker-conformance.mjs) loads the actual Pi worker, maker policy and Things server. Its [test adapter](../../scripts/lib-pinned-canvas-worker.mjs) supplies the device, model and code-mode transport. It evaluates only the pinned test program. Never feed arbitrary model output to this adapter. V replays the calls against a private store and compares ordered item IDs, every small row, the edges of large pages, errors, decoded images and active viewer motion. Separate V checks exercise cancellation, grant changes, hidden references and workspace isolation.
+
+The [send runner](../../scripts/vroom-board-send-conformance.mjs) loads the original six send callbacks. Its [session adapter](../../scripts/lib-pinned-canvas-session.mjs) uses the local Chord and Things board server, a [minimal session contract](../../scripts/lib-pinned-canvas-session-contract.mjs), a synthetic page link, transaction and assistant. The board send, sender formatting, harness draft, Durable admission and inbox placement come from the pin. The fixture normalizes generated board IDs and the synthetic principal. The [V replay](../../hashish/internal/durable/turn_drawn_test.v) compares every request, both model parts, the stored entry data, duplicate placement and both denial reasons. It also checks revocation while a request waits and replay after a process-style close and reopen.
+
+These local adapters exercise selected production functions. Testing the complete remote session service, provider and browser editor still requires their hosts.

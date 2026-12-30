@@ -74,7 +74,7 @@ Start with `relay.poll(handle, 0)!`, then use the returned `through` position. T
 
 ## Verification scope
 
-The [reference comparison](plugin-testing.md#test-product-boards) executes Pi's original test bodies against local adapters. The [measurements](quality.md#product-boards) distinguish native runs, type checks and formal decision proofs. The board API, local relay and agent image renderer are available to a native host. The organization map does not yet mount this as a collaborative browser editor. Production workspace admission, remote relay, worker tool and mention dispatch, complete session entry persistence, persistent page slots and platform accessibility remain separate integration work.
+The [reference comparison](plugin-testing.md#test-product-boards) executes Pi's original test bodies against local adapters. The [measurements](quality.md#product-boards) distinguish native runs, type checks and formal decision proofs. The board API, local relay and agent image renderer are available to a native host. The organization map does not yet mount this as a collaborative browser editor. The native worker and private typed queue run locally. Production workspace admission, remote relay and session routing, persistent page slots and platform accessibility remain separate integration work.
 
 The [Pi notice](PI-LICENSE) applies to the port. The [stroke font](../../hashish/internal/roomboard/font.v) credits Dr. A. V. Hershey of the U. S. National Bureau of Standards and James Hurt of Cognition, Inc. for the font and its data format.
 
@@ -108,4 +108,35 @@ Call `host.hold(actor, workspace, create)!`, then use `members()` to inspect gra
 
 A person can call `prepare({requestId, region, note})` on the home board. The note is optional. Use `ready()` inside the destination's admission transaction to get the escaped input and typed `pi.canvas.send` entry. Confirm the board is still visible, lives in the same session and still grants Send after any wait.
 
-The private V adapter `vroom_board_send(selection, turns)!` verifies the destination store, product and session. It rechecks the selection under the turn lock and queues the escaped text with a board-specific pseudonymous sender. It returns the queue key. Reusing the same key and content after restart returns the original admission. A different payload for that key fails. A different board or sender gets an independent key. The private queue limits the encoded text, including the sender, to 1,024 bytes. It retains the model input only. Full typed transcript entries require a separate session integration.
+The private V adapter `vroom_board_send(selection, turns)!` verifies the destination store, product and session. It rechecks the selection under the turn lock and queues the escaped text with a board-specific pseudonymous sender. It returns the queue key. Reusing the same key and content after restart returns the original admission. A different payload for that key fails. A different board or sender gets an independent key. The private queue limits the encoded text, including the sender, to 1,024 bytes. It retains the model input only. Use the typed adapter below to keep the entry metadata and two model blocks.
+
+### Preserve the typed entry
+
+Use `vroom_board_send_typed(selection, turns)!` to retain the board, title, region, optional note and author alongside the two model text blocks. The private queue checks the binding and active grant while holding the turn lock. It rebuilds both escaped blocks from the typed data at admission and on journal recovery. A model callback receives a list of content blocks. The default author is a board-specific pseudonym named `Contributor`. The host can set `share_sender` only when it has explicit permission to include the sender's principal and display name in the transcript and model input. Advance the authority generation when that permission changes.
+
+Read the committed input with `vroom_board_entry(selection, turns)!`. This requires an active selection, the same scope and identical content. Queued inputs have no readable entry until placed. After an abort, a pending board input remains available for the next boundary. Ordinary queued text is withdrawn. This rule applies to an already admitted input. Changing the sender's permission does not erase history. Apply session access policy to every subsequent use of that history.
+
+Choose one delivery method for a request. The text and typed adapters have separate queue keys. A selection accepts a nonempty request ID up to 160 Unicode scalars and an optional nonempty note up to 4,000. The typed draft also passes the session's size and structure checks. Never share the session root, a raw selection or the host callbacks with a client.
+
+## Run a board worker
+
+The [worker example](../../examples/vroom/board-worker/main.v) shows a local agent drawing a gateway, a role downgrade and a person sending a private review through a restarted session.
+
+```sh
+.tools/v/v -cc gcc run examples/vroom/board-worker
+```
+
+1. Bind `vroom_board_worker(root, actor, broker)!` to a trusted product, session and principal. The broker must enforce the approved registry, membership and requested workspace before reserving a new board or locating an existing one. `reserve` supplies an unused board ID and a host for it. `locate` supplies the authorized home, display workspace, board ID and host. Reuse one serialized host per board.
+2. Offer only allowed names from `vroom_board_tools()`. Pass the complete tool name and validated JSON to `worker.call(name, input)!`. The worker checks the route and resolves current grants. Writes require Draw. Make checks creation rights in the destination. A role downgrade or a cancellation during a cursor walk stops the edit before commit.
+3. Use `answer.output` for the model, `answer.structured_output` for typed consumers and `answer.subject` for a board reference. Only Read and View are replay safe. After an interrupted write, consult the committed revision before considering another attempt.
+
+| Tool suffix after `pi__canvas__board__` | Behavior |
+| --- | --- |
+| `make` | Create a board by name, optionally in an authorized workspace. |
+| `read` | Read compact rows in paint order. Pass `next` back as `after` while `more` is positive. |
+| `view` | Return an image of the selected region and one page of compact rows. The cursor pages the rows only. |
+| `draw` | Add a validated batch. A present viewer can see a bounded cursor walk. |
+| `change` | Apply changes to existing items after resolving access. |
+| `erase` | Remove the selected items. |
+
+The compact item budget is 50 KiB per call, with room for at least one item on a nonempty page. Call `worker.mention(board, bytes, images)!` for a bounded reference. Pass zero images for text only. A hidden or missing board returns the same unavailable result. Reference expansion is separate from a live subscription. A production host must bind the broker to the product catalog, implement its own scheduling and deliver events to remote viewers.
