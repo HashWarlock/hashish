@@ -107,7 +107,7 @@ fn (mut h PanelHub) exchange(operation string, payload string) !string {
 	reply := h.base(operation, payload, h.issued) or {
 		// There may have been a commit. Invalidate all handles on an
 		// indeterminate mutation. Never resend the request from here.
-		if operation in ['switch', 'apply', 'restart'] { h.stop() }
+		if operation in ['switch', 'apply', 'recheck', 'restart'] { h.stop() }
 		return error(owner_unavailable)
 	}
 	if !h.live() { return error(owner_forbidden) }
@@ -244,12 +244,18 @@ pub fn (v OwnerView) call(name string, text string) !string {
 		'changes', 'plugin-list', 'apply' {
 			if args.as_map().len != 0 { return error(owner_invalid) }
 			if name == 'apply' {
-				h.apply_now()!
+				h.apply_now('apply', args)!
 			} else if name == 'changes' {
 				h.view.changes()
 			} else {
 				h.view.plugin_list()
 			}
+		}
+		'recheck' {
+			if args.as_map().len != 2 || !failure_label(source_text(args, 'plugin')) || !source_safe_text(source_text(args, 'root')) {
+				return error(owner_invalid)
+			}
+			h.apply_now('recheck', args)!
 		}
 		'details', 'file', 'topics' { h.document(name, args)! }
 		'switch', 'plugin-switch' { h.switch_now(args, name == 'plugin-switch')! }
@@ -259,11 +265,11 @@ pub fn (v OwnerView) call(name string, text string) !string {
 	return model.encode(result)
 }
 
-fn (mut h PanelHub) apply_now() !json2.Any {
+fn (mut h PanelHub) apply_now(name string, args json2.Any) !json2.Any {
 	previous := h.view.last
-	outcome := source_body(h.exchange('apply', model.encode({
-		'revision': json2.Any(h.view.revision)
-	}))!) or {
+	mut data := args.as_map().clone()
+	data['revision'] = json2.Any(h.view.revision)
+	outcome := source_body(h.exchange(name, model.encode(data))!) or {
 		h.stop()
 		return error(owner_unavailable)
 	}
@@ -275,6 +281,12 @@ fn (mut h PanelHub) apply_now() !json2.Any {
 	if !source_uint(seq) || seq.i64() > 2147483647 || !contracts.panel_record(h.live(), previous, seq.int(), h.view.last) {
 		h.stop()
 		return error(owner_unavailable)
+	}
+	if name == 'recheck' {
+		return {
+			'kind': json2.Any('applied')
+			'seq':  seq
+		}
 	}
 	return {
 		'seq': seq

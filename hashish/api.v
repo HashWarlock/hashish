@@ -109,6 +109,18 @@ pub fn open_vroom_plugin_panel(root string, principal string, owner fn () i64,
 	return VroomOwnerPanel(roomplugins.owner_panel(root, principal, owner, base)!)
 }
 
+// Host-side rollout control. Server and worker grants, discovery data
+// and artifact delivery all come from the trusted runtime.
+pub type VroomPluginDeployment = roomplugins.PluginDeployment
+pub type VroomDeploymentNotice = roomplugins.DeploymentNotice
+pub type VroomDeploymentPage = roomplugins.DeploymentPage
+
+pub fn open_vroom_plugin_deployment(root string, product string, principal string, owner fn () i64,
+	mount fn (string) !string, inventory string) !VroomPluginDeployment {
+	return VroomPluginDeployment(roomplugins.plugin_deployment(root, product, principal, owner,
+		mount, inventory)!)
+}
+
 // The authenticated worker host binds lease and identity on the server.
 // A caller can request a named tool but cannot inject a grant or token.
 pub type VroomControlWorker = roomplugins.ControlWorker

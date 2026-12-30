@@ -498,6 +498,46 @@ See [comparison results and limits](quality.md#conversation-context-tools) and t
 
 The [reader and pane checks](quality.md#session-info) compare the pinned debug plugin with native V values and controls. The [inventory](bundled-replay.md) counts distinct source citations separately from behavioral results.
 
+## Apply plugins across running hosts
+
+Use `hashish.open_vroom_plugin_deployment(root, product, principal, owner, mount, inventory)` on the trusted server. Open one base per private product directory. A new base for the same product takes over the journal and invalidates the previous server’s handles. Opening a base for a different product in the same directory fails. Use a new base when the server restarts. Keep it when reloading the control plugin.
+
+The [native integration](../../test/integration/rollout_host/deployment.v) connects the owner panel to a group of two running Vroom workers. If the reviewed binary is missing, the old workers stay in service. The owner can inspect the failure, install the reviewed version and issue a new apply.
+
+### Supply a reviewed inventory
+
+The server supplies the authenticated owner’s principal digest, an absolute product path and a read-only `owner` callback. Return the current positive owner grant generation, or zero to deny. Change the generation whenever the grant changes. The server also supplies a complete inventory as JSON. Only a trusted scanner can declare a folder approved. Never copy approval from the plugin, an agent or an owner request.
+
+| Input | Contents |
+| --- | --- |
+| `plugins` | Up to 256 unique folder entries. Each has exactly the seven fields below. |
+| `problems` | Up to 256 public discovery paths. Remove private location details before display. |
+| `plugin` and `root` | One folder name and its public inventory root identifier. The root identifier is an opaque key. |
+| `base` and `single` | A required built-in or a single-file entry. Single files appear as refused. Only the scanner can identify a built-in. |
+| `approved` | The effective broker and catalog decision for this installation. A denied item has no loadable facets. |
+| `manifest` | The text of the reviewed `plugin.json`. V validates the manifest, name and identity. |
+| `facets` | A map of `server`, `worker` and `web` to approved SHA-256 digests. Use a lowercase `sha256:` prefix followed by 64 lowercase hexadecimal digits. |
+
+The reader resolves document paths only under `builtin/<plugin>` or `plugins/<plugin>` in the product directory. The base hands reviewed digests to the runtime. It does not download, import or execute code from the inventory. Keep reviewed bytes available for workers that join between stages.
+
+### Deliver an update
+
+1. Call `base.inspect(inventory)!` to replace the preview. The result is the current revision. An edit after a rollout starts stays in the next preview.
+2. Call `base.owner_panel()!` and hold a person’s view using the signed-in principal. Watch `plugins` and `failing`. Poll for changes. Use `view.call('apply', '{}')!` for a full apply. For a repaired folder use `view.call('recheck', '{"plugin":"review","root":"catalog"}')!` after a fresh inspection. It must be an approved repair of a previously refused, non-base folder in the same root. Other pending edits and removals wait.
+3. A runtime coordinating its own barriers can instead use `base.begin(revision, '', '')!` followed by `base.step(ticket, stage)!` once for each of `server`, `workers` and `web` in order. All three must finish. A ticket belongs to the current server. A second apply cannot take over an active one.
+4. On a session start, retain the notice returned by `base.start_worker(session)!` and call `notice.publish()!` when the worker is ready. Deliver the notice from `base.stop_worker(session, notice.incarnation)!` on exit. A delayed notice cannot displace a newer worker. Start the page with `base.start_web()!`.
+5. Issue `base.page_reporter('person', principal)!` only to a signed-in owner. Its `failed` method takes the same public failure envelope as the mount reply and returns the number of new issues. Refresh this handle after an apply. It has no catalog or deployment authority.
+
+The synchronous `mount` callback receives one JSON request per changed host. It carries the server `term`, sequence `seq`, grant, host kind, session, incarnation, `load` entries and `remove` names. Each load identifies the plugin folder, manifest name and digest, public root, relative directory and artifact digest. Verify the grant, server term, source approval, dependencies and actual bytes again before activation. Reject an old term at the delivery boundary. Keep the previous copy after a failed replacement only while that copy remains approved. Neither callback may call back into the base.
+
+Return `{"failed":[]}` after success. For an individual setup failure return a public report such as `{"failed":[{"plugin":"review","lines":["Approved binary not installed"]}]}`. Report only failed loads in the request. The base rejects duplicates and unknown names. If a removal cannot be confirmed, a previous copy is no longer permitted or the result is uncertain, stop that runtime operation and return an error. The server must reconcile the running processes before it opens another base.
+
+### Recover a rollout
+
+The base reserves the next sequence in private SQLite storage before dispatch. The live panel keeps the last completed apply visible until all three stages finish. A successor finds a reserved, unconfirmed change marked interrupted. It does not replay the old request. New live health comes from the current hosts. The journal retains the most recent rollout record only.
+
+Back up `.hashstack/plugin-deployment.sqlite` and `.hashstack/plugin-deployment.initialized` together with the product. A missing half or damaged database blocks reopening. Loss of both files removes all local evidence of prior rollouts. Restore a consistent backup before restarting. See [replay steps](plugin-testing.md#replay-plugin-rollouts) and [measured results](quality.md#plugin-rollout-recovery).
+
 ## Give agents plugin controls
 
 The [Checkout example](../../examples/vroom/plugin-sources/main.v) gives a worker permission to list the product catalog. Its switch request is denied, and reopening the product shows the same settings. An agent never receives a person’s owner view.

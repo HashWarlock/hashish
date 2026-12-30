@@ -1601,6 +1601,32 @@ node --disable-warning=ExperimentalWarning scripts/vroom-page-plugins-conformanc
 
 The comparison runs the original callbacks with local fixture services. Chromium loads the pinned Chord host and facets on the Pi side. On the V side the same pinned module supplies a load outcome to the test process. V manages publication, retries, teardown, authorization, rendering and reporting over local Chord. The example uses only compiled V callbacks. These checks cover the [page and report lifecycle](quality.md#page-plugins-and-failure-recovery). Production routing and the full Pi browser shell remain outside this fixture.
 
+## Replay plugin rollouts
+
+Set `PI` to the [pinned checkout](comparisons.md). Install the integration dependencies once. Use the pinned V compiler, Node 24 and GCC. The following commands run the 21 control rollout cases, check the [134-entry map](control-replays.md) and exercise both native releases.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+node --disable-warning=ExperimentalWarning scripts/vroom-deployment-conformance.mjs "$PI" --check
+for suite in deployment_access deployment_bridge deployment_lifecycle deployment_page deployment_recovery deployment_workers control_report
+do
+  .tools/v/v -cc gcc -cflags -pipe "hashish/internal/roomplugins/${suite}_test.v"
+done
+mkdir -p bin
+.tools/v/v -cc gcc -cflags -pipe -o bin/rollout-host test/integration/rollout_host
+.tools/v/v -cc gcc -cflags -pipe -o bin/rollout-v1 test/integration/rollout_fixture
+.tools/v/v -cc gcc -cflags -pipe -d next_plugin -o bin/rollout-v2 test/integration/rollout_fixture
+node --test test/integration/plugin-rollout.mjs
+```
+
+Run all nine linked comparisons to refresh the behavioral evidence for the entire control plugin. The [test map](control-replays.md) associates every direct declaration with one array position. The map checker rejects changed source files, duplicate mappings, unmatched titles and wrong pins. Each linked script runs the corresponding pinned tests with its own adapter. The comparison jobs also need Chromium for the [agent cases](#replay-agent-controls).
+
+The rollout replay preserves Pi’s callbacks and assertions. It replaces the test-server imports and the built-in folder path. Temporary directories hold the pinned manifests, source files and edits. The local adapter uses esbuild for fixture syntax and fixed setup probes for failures and process identity. It never imports a supplied plugin. Built-in facets are tracked by digest. The final case uses the full set of built-in manifests without starting the full Pi application.
+
+The V process owns the [deployment](plugins.md#apply-plugins-across-running-hosts), grant checks, state transitions, last record and owner view. A restart launches a fresh V process on the same product directory. Worker starts use child processes. Three cases pause between stages to admit, replace or retire a worker. The owner adapter reconnects to a fresh V panel after the control server facet changes.
+
+Use `HASHISH_DEPLOYMENT_BENCH=1` with `deployment_lifecycle_test.v` to record the local apply and poll samples. The separate native integration verifies both rooms using compiled workers and checks their process IDs. Production signing, remote routing and a full browser page load are outside these fixtures.
+
 ## Replay agent controls
 
 Set `PI` to the [pinned Pi checkout](comparisons.md) and `CHROMIUM_PATH` to an installed Chromium executable. Run these commands from Hashish with Node 24, GCC and the pinned V toolchain.

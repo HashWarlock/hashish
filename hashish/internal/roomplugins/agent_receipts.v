@@ -2,7 +2,7 @@ module roomplugins
 
 import hashish.internal.contracts
 import hashish.internal.model
-import hashish.internal.storage { local, private_sqlite_path, private_sqlite_writer, write_new }
+import hashish.internal.storage
 import os
 
 // Retain only the identity and request digests, phase and times. Neither
@@ -62,15 +62,15 @@ fn (a AgentAction) transition(expected int, next int) !AgentReceipt {
 	if !a.live() { return error(agent_control_denied) }
 	// An empty or lost ledger must not silently convert retries into new
 	// work. Keep the marker alongside the ledger when restoring a backup.
-	marker := local(a.agent.root, '.hashstack/plugin-agent.initialized')!
-	existing := os.exists(private_sqlite_path(a.agent.root, agent_receipt_file)!)
+	marker := storage.local(a.agent.root, '.hashstack/plugin-agent.initialized')!
+	existing := os.exists(storage.private_sqlite_path(a.agent.root, agent_receipt_file)!)
 	if !existing && os.exists(marker) { return error(agent_control_denied) }
-	mut db := private_sqlite_writer(a.agent.root, agent_receipt_file)!
+	mut db := storage.private_sqlite_writer(a.agent.root, agent_receipt_file)!
 	defer { db.close() }
 	db.exec('PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; BEGIN IMMEDIATE;')!
 	if !agent_receipt_header(db)! {
 		if existing || expected != 0 || os.exists(marker) { return error(agent_control_denied) }
-		write_new(marker, 'Vroom agent receipts v1\n')!
+		storage.write_new(marker, 'Vroom agent receipts v1\n')!
 		db.exec(agent_receipt_schema + '; PRAGMA application_id=1213419655; PRAGMA user_version=1;')!
 	}
 	if !os.is_file(marker) { return error(agent_control_denied) }

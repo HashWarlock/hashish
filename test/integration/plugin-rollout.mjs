@@ -17,6 +17,7 @@ const first=hash(file('v1')),second=hash(file('v2'));
 assert.notEqual(first,second);
 const {timeline}=JSON.parse(readFileSync(new URL('../../hashish/internal/pluginworker/testdata/rollout.json',import.meta.url)));
 async function trial(mode){
+  const sequence=mode==='deployment'?[timeline[0],timeline[1],timeline[4],timeline[5]]:timeline;
   const root=realpathSync(mkdtempSync(join(tmpdir(),'vroom-rollout-')));
   const install=join(root,'install'),scratch=join(root,'scratch');
   mkdirSync(install,{mode:0o700});
@@ -76,7 +77,7 @@ async function trial(mode){
           console.log('Vroom plugin reapply',JSON.stringify({rooms:2,samples:100,warmup:10,
             p50Ns:order[49],p95Ns:order[94],p99Ns:order[98],ns}));
         }else{
-          const step=timeline[index];
+          const step=sequence[index];
           assert.equal(event,step.active);
           assert.equal(rest.length,2);
           assert.ok(rest.every(pid=>/^[1-9]\d*$/.test(pid)));
@@ -92,7 +93,7 @@ async function trial(mode){
           stage=path;
           // A build failure leaves v1 installed. Other failures occur
           // with the approved v2 file in place but v1 still serving.
-          const next=timeline[index+1];
+          const next=sequence[index+1];
           if(next&&next.status!=='build')put(next.version);
         }
       }
@@ -100,7 +101,7 @@ async function trial(mode){
     }
     assert.deepEqual(await end,[0,null],mode+' '+JSON.stringify(events)+' '+errors);
     assert.equal(errors,'');
-    const expected=mode==='apply'?timeline.map(t=>t.active):mode==='timing'?['timing']:
+    const expected=['apply','deployment'].includes(mode)?sequence.map(t=>t.active):mode==='timing'?['timing']:
       mode==='switches'?[...Array(10).fill('swap'),'changed']:['scope','loss'].includes(mode)?[]:['install'];
     assert.deepEqual(events,[...expected,'closed']);
   }finally{
@@ -110,6 +111,7 @@ async function trial(mode){
   }
 }
 test('Two rooms switch approved methods together and keep their processes through failed updates',()=>trial('apply'));
+test('The owner panel keeps both V workers on failure, repairs both and restores the rollout record',()=>trial('deployment'));
 test('Grant loss, competing ownership and a retired plugin require fresh checks',()=>trial('scope'));
 test('An overlapping change cannot replace a running handler or block a peer',()=>trial('overlap'));
 test('Close suppresses an in-flight answer and an unpublished update',async()=>{

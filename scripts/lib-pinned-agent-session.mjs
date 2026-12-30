@@ -113,7 +113,10 @@ export async function runAgentSuite(exe,root,replacing){
     machineOwner:()=>actor,person:(_,p)=>p,ServerCommands,ServerRuntime,WorkerRunners,ControlPlugins:{},
     until:async (ref,predicate)=>eventually(()=>ref.value,predicate),within:s=>s,eventually,
     testServer:async ()=>server,testHarness:async ()=>harness,manifestOf,pluginFile,
-    ids:{pluginPath:x=>x,model:x=>x},appendFile,mkdir,mkdtemp,rm,stat,writeFile,join,tmpdir:()=>root,
+    ids:{pluginPath:x=>x,model:x=>x},appendFile,mkdtemp,rm,stat,writeFile,join,tmpdir:()=>root,
+    // The V publisher requires an owner-only parent, even on runners
+    // whose default directory permissions allow group or public reads.
+    mkdir:(path,options)=>mkdir(path,{mode:0o700,...options}),
     // A disposable copy contains only the pinned control entry the test edits.
     async cp(_,dir){await mkdir(dir);await writeFile(join(dir,'server.ts'),source('plugins/control/server.ts'))},
     ROOT_CONVERSATION_ID:'main',fauxAssistantMessage:x=>x,fauxToolCall:(_,v)=>v,fauxText:x=>x,

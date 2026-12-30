@@ -126,7 +126,7 @@ fn run() ! {
 	rooms := [room_a, room_b]
 	origin := hashish.VroomPluginOrigin{
 		source: 'git:git.example.test/org/release'
-		allow: ['git:git.example.test/org/*']
+		allow:  ['git:git.example.test/org/*']
 	}
 	mut grants := map[string]string{}
 	for room in rooms {
@@ -216,6 +216,7 @@ fn run() ! {
 		return error('Lost address')
 	}
 	match mode {
+		'deployment' { panel_deployment(root, host, one, two)! }
 		'apply' {
 			base := hashish.vroom_server_base()
 			snapshot(host, 1, 'v1', 1)!

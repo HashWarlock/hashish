@@ -13,6 +13,17 @@ fn test_plugin_kit_rechecks_publication_and_disallows_extra_files() ! {
 	args := source_body('{"folder":"~/code/made","name":"ana.made","description":"Made by the agents."}')!
 	files := agent_starter(creation_manifest(args)!, 'ana.made')
 	assert files.len == 14
+	$if linux || macos {
+		// A default mkdir under umask 022 can leave a readable parent.
+		// Keep the fixture below a private root and refuse publication.
+		parent := os.join_path(root, 'shared')
+		os.mkdir(parent, mode: 0o700)!
+		os.chmod(parent, 0o755)!
+		if _ := storage.create_plugin_kit(parent, 'exposed', files, fn () bool { return true }) {
+			assert false
+		}
+		assert os.ls(parent)!.len == 0
+	}
 	mut unsafe_files := files.clone()
 	unsafe_files.delete('view.v')
 	unsafe_files['../view.v'] = 'outside'
