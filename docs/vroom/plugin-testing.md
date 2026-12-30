@@ -1601,6 +1601,23 @@ node --disable-warning=ExperimentalWarning scripts/vroom-page-plugins-conformanc
 
 The comparison runs the original callbacks with local fixture services. Chromium loads the pinned Chord host and facets on the Pi side. On the V side the same pinned module supplies a load outcome to the test process. V manages publication, retries, teardown, authorization, rendering and reporting over local Chord. The example uses only compiled V callbacks. These checks cover the [page and report lifecycle](quality.md#page-plugins-and-failure-recovery). Production routing and the full Pi browser shell remain outside this fixture.
 
+## Replay plugin source changes
+
+Run the [source controller](plugins.md#manage-plugin-sources) with disposable data from the pinned checkout. Use the same Node and V setup as the other [comparisons](comparisons.md).
+
+```sh
+node scripts/vroom-source-control-conformance.mjs "$PI" --check
+node scripts/vroom-control-answers-conformance.mjs "$PI" --check
+.tools/v/v -cc gcc hashish/internal/roomplugins/source_object_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/source_recovery_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/control_answers_test.v
+.tools/v/v -cc gcc run examples/vroom/source-control
+```
+
+The first script runs the Pi callbacks twice. The Pi controller and a compiled V controller use the same scripted base, synthetic identity and clock. The adapter compares actual requests and completed effects. It replaces random preview tickets in the transcript and checks staged copies before mapping them back to the original test objects. The two command callbacks use the Pi command and status adapters on both sides. The second script checks the pinned answer records. The V answer test independently renders those records and compares all lines and failure flags.
+
+Set `HASHISH_SOURCE_BENCH=1` on the recovery test for [timing samples](quality.md#plugin-source-control). The controller tests make no requests to external registries. The test adapter has no production transport or package execution privileges.
+
 ## Coverage against Pi
 
 [Acceptance item 06.12](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open. The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) executes Pi's test code with local stand-ins for the file system, transport, model, plugin loader and worker. The [V suite](../../hashish/testing/fixture_test.v) exercises the corresponding native behavior using real directories, Chord registries and Durable stores. The [interface comparison](../../scripts/vroom-interface-kits-conformance.mjs) runs the three Pi suites on synthetic adapters and records their case results for the [V tests](../../hashish/testing/kits_test.v). The [case wait comparison](../../scripts/vroom-case-waits-conformance.mjs) executes the pinned case hooks and page helpers with synthetic signals and messages. See the [source links](comparisons.md) and [wait measurements](quality.md#case-waits), [frame measurements](quality.md#page-frame-recording) and [plugin timings](quality.md#testing-plugins).

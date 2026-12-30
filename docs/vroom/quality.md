@@ -2,9 +2,32 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Plugin source control
+
+Vroom restored a saved update check after restart. When another writer changed the base revision, the [Checkout example](../../examples/vroom/source-control/main.v) requested disposal of the staged copy and refused publication. The [controller](plugins.md#manage-plugin-sources) and [answer formatter](../../hashish/internal/roomplugins/control_answers.v) cover 42 callbacks from two more pinned Pi control test files.
+
+| Check | Result |
+| --- | --- |
+| [Source actions](../../hashish/internal/roomplugins/testdata/pi-source-control.json) | The same 30 callbacks ran against Pi and V. Both produced 44 calls, 22 stages, 17 submissions, nine discards, six checks and one switch. The comparison checks the contents of the operations, including the selected versions. |
+| [Operator messages](../../hashish/internal/roomplugins/testdata/pi-control-answers.json) | Twelve callbacks produced 30 observations. V matched the displayed lines and failure flags for host changes, restarts, dependency warnings and source listings. |
+| [Recovery](../../hashish/internal/roomplugins/source_recovery_test.v) | A one-hour preview expired once. Revoking or replacing a grant prevented further work. Late copies were discarded. SQLite preserved owner isolation and rejected conflicting writes and a damaged store. |
+| [Queue](../../hashish/internal/roomplugins/source_control.v) | Four checks could run at once. After 300 other callers cancelled, the original caller still received its result. All 256 queued updates were refused when the revision changed before staging. |
+| [Decision contracts](../../hashish/internal/contracts/source_control.v) and [scenarios](../../test/verification/source_control_steps.v) | All 95 conditions passed across 14 rules and 35 scenarios. The combined sequence run includes these conditions. The proofs cover decisions. Tests exercise dispatch, storage and formatting. |
+
+Five suites ran natively on Linux x64. Those same suites passed 20 type checks for Windows x64, Linux ARM64 and macOS x64 and ARM64. The [replay](plugin-testing.md#replay-plugin-source-changes) uses a scripted package service. The two command cases share Pi's command and status adapters. Production package publication, native runs on the other platforms and the full control plugin remain separate checks. See the [bundled inventory](bundled-replay.md) for the scope of 06.13.
+
+### Source check timings
+
+V 0.5.3 and GCC 14.2 on Linux x64 produced [100 paired samples](source-control-measurements.json) after five warmup pairs. Each status read includes JSON encoding. The second operation issues 24 synthetic checks, receives current results, saves the run to private SQLite storage and returns the listing. The measurements include no network or package downloads. These are local observations from a shared runner.
+
+| Operation | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Read status for 24 packages | 2.513 ms | 6.827 ms | 8.126 ms |
+| Check and save 24 packages | 27.986 ms | 42.361 ms | 58.456 ms |
+
 ## Page plugins and failure recovery
 
-The [V page host](plugin-testing.md#mount-a-reviewed-page-plugin) and the two [source comparisons](comparisons.md) cover **32 pinned Pi callbacks** across six files. Two of the six belong to the bundled control plugin. Three of its fourteen test files now have direct citations. This is partial evidence for acceptance checks 06.12 and 06.13.
+The [V page host](plugin-testing.md#mount-a-reviewed-page-plugin) and the two [source comparisons](comparisons.md) cover **32 pinned Pi callbacks** across six files. Two of the six belong to the bundled control plugin. Together with the source checks, five of its fourteen test files have direct citations. This is partial evidence for acceptance checks 06.12 and 06.13.
 
 | Check | Observed behavior |
 | --- | --- |
@@ -567,7 +590,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery, product board, board host, board worker, board page and plugin failure decisions. It passed 15,632 conditions across 2,146 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery, product board, board host, board worker, board page, plugin failure and source control decisions. It passed 15,727 conditions across 2,195 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

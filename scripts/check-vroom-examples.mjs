@@ -12,6 +12,9 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['source-control',['Checkout | Review 2.0.0 is available.',
+    'Restart  | The previous check was restored.',
+    'Update   | The revision changed. Vroom refused the stale update.']],
   ['page-plugins',['Checkout | Release review opened.',
     'Update   | The previous view stayed available. The owner reported one failure.',
     'Recovery | The revised view opened. The failure cleared.',

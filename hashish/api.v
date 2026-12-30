@@ -73,8 +73,25 @@ pub fn new_vroom_ports(scope VroomPortScope, ports []int, check fn (VroomPortSco
 	return VroomPortDirectory(result)
 }
 
+// Bind one trusted source controller to a server, product and owner.
+// Service work and copied artifacts remain private to the authorized base.
+pub type VroomSourceControl = roomplugins.SourceControl
+pub type VroomSourceWork = roomplugins.SourceWork
+
+pub fn open_vroom_source_control(root string, product string, principal string, started i64,
+	owner fn () i64, clock fn () i64) !VroomSourceControl {
+	return VroomSourceControl(roomplugins.source_control(root, product, principal, started,
+		owner, clock)!)
+}
+
 // Format already authorized control data. These functions hold no
 // handles and cannot request, install or invoke the named tools.
+pub type VroomControlAnswer = roomplugins.ControlAnswer
+
+pub fn vroom_control_answer(kind string, text string, restart string, labels map[string]string) !VroomControlAnswer {
+	return VroomControlAnswer(roomplugins.control_answer(kind, text, restart, labels)!)
+}
+
 pub type VroomPageErrorRow = roomplugins.PageErrorRow
 pub type VroomAppliedErrors = roomplugins.AppliedErrors
 

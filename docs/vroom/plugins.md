@@ -498,6 +498,20 @@ See [comparison results and limits](quality.md#conversation-context-tools) and t
 
 The [reader and pane checks](quality.md#session-info) compare the pinned debug plugin with native V values and controls. The [inventory](bundled-replay.md) counts distinct source citations separately from behavioral results.
 
+## Manage plugin sources
+
+A [V example](../../examples/vroom/source-control/main.v) checks a package, reopens a private controller and refuses to replace a newer revision. It uses a synthetic owner and a local test inventory.
+
+Call `hashish.open_vroom_source_control(root, product, principal, started, owner, clock)` from a trusted host. Use a private state directory, the product ID and the authenticated principal digest. Supply the server start time in epoch milliseconds. The synchronous `owner` callback returns the current positive grant generation or zero on revocation. A new grant must have a new generation. The clock returns nondecreasing epoch milliseconds. Neither callback may call back into the controller.
+
+1. Send each complete, authorized inventory to `observe`. During startup use `{"kind":"starting"}`. A ready snapshot contains `sources`, `plugins` and an optional policy override for automatic checks. Supply only public metadata and sanitized diagnostics. Keep credentials in the system keystore.
+2. Route authorized commands through `call`. It accepts `list`, `lookUp`, `cancel`, `install`, `add`, `removeSource`, `update`, `retrySource`, `checkUpdates` and `setAutomatic`. Pass a JSON object and keep the returned task ID private to the caller. Run `tick` when the inventory becomes ready and on the host timer. A server restart can trigger a check. A plugin reload keeps the server start time.
+3. The trusted adapter calls `pull` immediately before dispatch. Give the base each `request`, `stage`, `check`, `submit` or `switch`. Return a JSON object once with `settle` using the work ID and the same controller, or use `failed` for a lost callback. Only the base resolves paths and executes a publication. It must check authorization, source identity, policy and revision atomically when committing. Never retry an uncertain submission blindly.
+4. Handle `discard` locally. The base owns cleanup after it receives a submission. Deliver only the matching `answer` or `invalid` to the caller. On disconnection use `abandon(task)`. On shutdown call `close()`, drain disposal work and route late staging results back for disposal. Expired or replaced lookup tickets cannot be reused.
+5. Read `status()` for the current view. Use `hashish.vroom_control_answer(kind, text, restart, labels)` to format already authorized JSON. Use `list` for a status object, `apply` for an apply record, `change` for a source result or `restart` for a failure history. The answer contains lines and a failure flag.
+
+The controller stores the automatic setting and completed checks in `.hashstack/source-checks.sqlite`, scoped by product and principal. A competing write or a damaged store fails the operation. Reopen against a fresh authorized inventory before continuing. Previews, copied packages and in-flight operations remain outside the store. See [how to replay the checks](plugin-testing.md#replay-plugin-source-changes).
+
 ## Track bundled behavior
 
 The [control comparison](quality.md#page-plugins-and-failure-recovery) adds the 13 tool names and the page error summaries. Use `hashish.vroom_control_tool_names()` for discovery. Format an already authorized selection with `hashish.vroom_page_error_lines(rows, dropped)` or `hashish.vroom_applied_errors_line(rows)`. Empty results produce a short empty-state message for the list and no line for an apply. These [formatters](../../hashish/page_errors_test.v) take public fields only. The caller still needs to enforce access to the data and approval for each operation. The [test host](plugin-testing.md#mount-a-reviewed-page-plugin) exercises owner and reader behavior over local Chord.
