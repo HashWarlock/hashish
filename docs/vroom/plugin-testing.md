@@ -1601,6 +1601,24 @@ node --disable-warning=ExperimentalWarning scripts/vroom-page-plugins-conformanc
 
 The comparison runs the original callbacks with local fixture services. Chromium loads the pinned Chord host and facets on the Pi side. On the V side the same pinned module supplies a load outcome to the test process. V manages publication, retries, teardown, authorization, rendering and reporting over local Chord. The example uses only compiled V callbacks. These checks cover the [page and report lifecycle](quality.md#page-plugins-and-failure-recovery). Production routing and the full Pi browser shell remain outside this fixture.
 
+## Replay plugin publication
+
+From the repository root, set `PI` to the [pinned checkout](comparisons.md). Use the same V, Node and Git setup as the other comparisons. Leave `HASHISH_PUBLICATION_DRIVER` unset to build a fresh test host.
+
+```sh
+node scripts/vroom-source-publication-conformance.mjs "$PI" --check
+.tools/v/v -cc gcc hashish/internal/roomplugins/publication_bridge_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/publication_security_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/publication_create_test.v
+.tools/v/v -cc gcc run examples/vroom/plugin-sources
+```
+
+The five source callbacks use disposable local folders and Git history. The reference adapter runs Pi's controller and publication decisions. The second adapter sends the same commands to a compiled [V catalog](plugins.md#publish-reviewed-plugins). Compare the recorded outcomes, offers, switches and final enabled maps. Both adapters substitute local copies for package acquisition. Neither executes the plugins.
+
+Three creation callbacks provide five replies to replay in V. After Pi runs its own assertions, the recorder replaces the typed and created paths with distinct labels in the portable transcript. Compare each request, returned record, text and failure flag. The fourth callback exercises the V filesystem with synthetic owner paths and no directory approval. It checks three protected destinations and one folder retained after refusal. The V tests also cover conflicting authors, required names and dependencies, revoked grants, invalid manifests, separate product scopes and damaged storage.
+
+For timings set `HASHISH_PUBLICATION_BENCH=1` when running the security suite. To inspect the generated worker, set `HASHISH_STARTER_SAMPLE=1` when running the creation suite. Only compile the starter in a trusted checkout. See [measurements and scope](quality.md#plugin-publication).
+
 ## Replay plugin source changes
 
 Run the [source controller](plugins.md#manage-plugin-sources) with disposable data from the pinned checkout. Use the same Node and V setup as the other [comparisons](comparisons.md).

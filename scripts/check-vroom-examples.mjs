@@ -12,6 +12,9 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['plugin-sources',['Checkout | A dependency was switched off after preview. Installation refused.',
+    'Install  | Review and its dependency were enabled together.',
+    'Restart  | A second owner sees both plugins.']],
   ['source-control',['Checkout | Review 2.0.0 is available.',
     'Restart  | The previous check was restored.',
     'Update   | The revision changed. Vroom refused the stale update.']],

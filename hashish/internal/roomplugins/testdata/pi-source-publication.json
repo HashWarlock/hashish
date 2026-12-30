@@ -1,0 +1,199 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "group": "a preview and the switches",
+      "title": "offers a requirement that is switched off, and turns it on with the install",
+      "calls": [
+        {
+          "name": "plugin-install",
+          "kind": "installed",
+          "plugins": [
+            "z.base"
+          ],
+          "outcome": "installed",
+          "switched": null,
+          "failed": false
+        },
+        {
+          "name": "switch",
+          "kind": "delivered"
+        },
+        {
+          "name": "lookUp",
+          "kind": "ready",
+          "offered": [
+            "z.base"
+          ],
+          "plugins": [
+            "a.consumer"
+          ],
+          "requires": [
+            [
+              "z.base",
+              "off"
+            ]
+          ]
+        },
+        {
+          "name": "install",
+          "kind": "installed",
+          "plugins": [
+            "a.consumer"
+          ],
+          "outcome": "installed",
+          "switched": "delivered"
+        }
+      ],
+      "enabled": {
+        "z.base": true,
+        "a.consumer": true
+      }
+    },
+    {
+      "group": "a preview and the switches",
+      "title": "refuses the install of a preview whose requirement was switched since",
+      "calls": [
+        {
+          "name": "plugin-install",
+          "kind": "installed",
+          "plugins": [
+            "z.base"
+          ],
+          "outcome": "installed",
+          "switched": null,
+          "failed": false
+        },
+        {
+          "name": "lookUp",
+          "kind": "ready",
+          "offered": [],
+          "plugins": [
+            "a.consumer"
+          ],
+          "requires": [
+            [
+              "z.base",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "switch",
+          "kind": "delivered"
+        },
+        {
+          "name": "install",
+          "kind": "refused"
+        }
+      ],
+      "enabled": {
+        "z.base": false
+      }
+    },
+    {
+      "group": "a preview and the plugins found",
+      "title": "refuses the preview of a plugin named as one installed, before any ticket",
+      "calls": [
+        {
+          "name": "plugin-install",
+          "kind": "installed",
+          "plugins": [
+            "z.base"
+          ],
+          "outcome": "installed",
+          "switched": null,
+          "failed": false
+        },
+        {
+          "name": "lookUp",
+          "kind": "refused"
+        }
+      ],
+      "enabled": {
+        "z.base": true
+      }
+    },
+    {
+      "group": "pi-roam plugin remove",
+      "title": "takes a source by the folder that added it, relative to the command's working folder",
+      "calls": [
+        {
+          "name": "plugin-install",
+          "kind": "installed",
+          "plugins": [
+            "z.base"
+          ],
+          "outcome": "installed",
+          "switched": null,
+          "failed": false
+        },
+        {
+          "name": "plugin-remove",
+          "kind": "changed",
+          "outcomes": [
+            "removed"
+          ],
+          "failed": false
+        }
+      ],
+      "enabled": {}
+    },
+    {
+      "group": "Update all",
+      "title": "judges its updates as one batch: one giving up a name another takes in the same batch",
+      "calls": [
+        {
+          "name": "plugin-install",
+          "kind": "installed",
+          "plugins": [
+            "z.base"
+          ],
+          "outcome": "installed",
+          "switched": null,
+          "failed": false
+        },
+        {
+          "name": "plugin-install",
+          "kind": "installed",
+          "plugins": [
+            "probe.alpha"
+          ],
+          "outcome": "installed",
+          "switched": null,
+          "failed": false
+        },
+        {
+          "name": "plugin-install",
+          "kind": "installed",
+          "plugins": [
+            "probe.beta"
+          ],
+          "outcome": "installed",
+          "switched": null,
+          "failed": false
+        },
+        {
+          "name": "checkUpdates",
+          "updates": [
+            "available",
+            "available"
+          ]
+        },
+        {
+          "name": "update",
+          "kind": "changed",
+          "outcomes": [
+            "updated",
+            "updated"
+          ]
+        }
+      ],
+      "enabled": {
+        "z.base": true,
+        "probe.alpha": true,
+        "probe.gamma": true
+      }
+    }
+  ]
+}

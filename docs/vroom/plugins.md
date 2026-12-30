@@ -498,6 +498,21 @@ See [comparison results and limits](quality.md#conversation-context-tools) and t
 
 The [reader and pane checks](quality.md#session-info) compare the pinned debug plugin with native V values and controls. The [inventory](bundled-replay.md) counts distinct source citations separately from behavioral results.
 
+## Publish reviewed plugins
+
+The [Checkout example](../../examples/vroom/plugin-sources/main.v) installs a plugin and enables its approved dependency in a single transaction. A second product owner reopens the catalog and sees the result.
+
+Open `hashish.open_vroom_source_host(root, product, principal, started, owner, clock, review)` for an authorized owner. Use an existing absolute private directory, product ID, authenticated principal digest and the same grant and time callbacks as the [source controller](#manage-plugin-sources). Close the host on sign-out. All three callbacks run synchronously and must never reenter the host.
+
+The host calls `review(request, target)` with a normalized source and an optional exact artifact as canonical JSON. Return `hashish.VroomSourceReview` from an independent approval record. Use a directory relative to the private root and the approved `sha256:` digest of the exact `plugin.json` bytes. Leave `artifact` empty for directories. For a locally prepared Git or npm copy, supply the approved artifact JSON. Set `required` for a mandatory plugin. Restrict the resolver to the product and principal. Do not accept digests, approval fields or executable code from the command. Keep credentials in the system keystore and supply only public manifest metadata.
+
+- Send `plugin-look-up` with `{"source":"./review"}` to `call`. With the returned ticket, use `plugin-install` and `{"kind":"ticket","ticket":"…","turnOn":["team.base"]}`. Only offered dependencies can be selected. Changed dependencies or source bytes can invalidate the preview.
+- Use `plugin-sources`, `plugin-check-updates`, `plugin-update`, `plugin-retry`, `plugin-cancel` and `plugin-remove` for source operations. Use `switch` with `{"plugins":["team.review"],"on":false}` to change an optional plugin. Mandatory plugins and their required dependencies must stay enabled.
+- Read `status()` after a change. A lost response can mean the transaction already committed. Reopen with a fresh grant and inspect the product before attempting another action.
+- To create a V starter, pass trusted workspace and protected paths to `create_plugin(workspace, protected, text)`. The workspace must be inside the private root or equal to it. Pass absolute protected paths for every additional owner and source root, including inactive ones. A request such as `{"name":"team.polls","folder":"~/polls","description":"Review a poll"}` resolves `~/` against that workspace. Creation requires a private existing parent and a new destination. Vroom writes `plugin.json` and `server.v` and tries installation once. Review the files if installation is refused or its reply is lost. An interrupted filesystem operation can leave private staging data for inspection.
+
+The product inventory in `.hashstack/source-publications.sqlite` is shared across authorized owners. Check results in `.hashstack/source-checks.sqlite` remain personal. The publication host accepts one manifest per approved directory. It records catalog changes only. Fetching remote sources, reviewing executable bytes, loading workers and coordinating a service rollout are separate host operations. See the [replay and failure checks](plugin-testing.md#replay-plugin-publication).
+
 ## Manage plugin sources
 
 A [V example](../../examples/vroom/source-control/main.v) checks a package, reopens a private controller and refuses to replace a newer revision. It uses a synthetic owner and a local test inventory.

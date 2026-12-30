@@ -84,6 +84,20 @@ pub fn open_vroom_source_control(root string, product string, principal string, 
 		owner, clock)!)
 }
 
+// Publish reviewed manifests in a product-scoped, private catalog. The
+// reviewer supplies a directory relative to root and a previously approved
+// manifest digest. It must never execute code supplied by a package.
+pub type VroomSourceHost = roomplugins.SourceHost
+pub type VroomSourceReview = roomplugins.SourceReview
+
+pub fn open_vroom_source_host(root string, product string, principal string, started i64,
+	owner fn () i64, clock fn () i64, review fn (string, string) !VroomSourceReview) !VroomSourceHost {
+	host := roomplugins.source_host(root, product, principal, started, owner, clock, fn [review] (request string, target string) !roomplugins.SourceReview {
+		return roomplugins.SourceReview(review(request, target)!)
+	})!
+	return VroomSourceHost(host)
+}
+
 // Format already authorized control data. These functions hold no
 // handles and cannot request, install or invoke the named tools.
 pub type VroomControlAnswer = roomplugins.ControlAnswer

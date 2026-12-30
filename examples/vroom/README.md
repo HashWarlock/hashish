@@ -150,6 +150,10 @@ Run `.tools/v/v -cc gcc run examples/vroom/byte-methods` for the [binary method 
 
 Run `.tools/v/v -cc gcc run examples/vroom/plugin-testing` from the repository root. The [Billing example](plugin-testing/main.v) records a tool result in Durable, restarts the worker and checks the answer with a scripted model. See [Testing plugins](../../docs/vroom/plugin-testing.md) for the test API and cleanup rules.
 
+## Install a reviewed plugin
+
+Run `.tools/v/v -cc gcc run examples/vroom/plugin-sources`. The [Checkout example](plugin-sources/main.v) rejects a stale preview, enables a dependency with a fresh install and reopens the product as a second owner. It uses local test data and removes its private directory on exit. See the [publication guide](../../docs/vroom/plugins.md#publish-reviewed-plugins).
+
 ## Refuse a stale package update
 
 Run `.tools/v/v -cc gcc run examples/vroom/source-control`. The [source control example](source-control/main.v) restores an update check after a restart. A concurrent change makes the staged package obsolete. Vroom requests cleanup and refuses the update. The [controller guide](../../docs/vroom/plugins.md#manage-plugin-sources) describes the trusted host callbacks.

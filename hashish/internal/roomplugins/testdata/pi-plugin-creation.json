@@ -1,0 +1,311 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "group": "makeAndInstall",
+      "title": "installs the made folder as dir:<its path> once; applied is no failure",
+      "calls": [
+        {
+          "name": "acme.polls",
+          "restart": "pi-roam restart",
+          "lost": "",
+          "attempts": 1,
+          "folder": "<made-folder>",
+          "files": [
+            "plugin.json"
+          ],
+          "request": {
+            "source": "dir:<made-folder>",
+            "turnOn": []
+          },
+          "reply": {
+            "kind": "installed",
+            "source": "dir:<made-folder>",
+            "label": "<typed-folder>",
+            "outcome": {
+              "kind": "installed",
+              "artifact": {
+                "kind": "dir",
+                "path": "<made-folder>"
+              }
+            },
+            "plugins": [
+              "acme.polls"
+            ],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "switched": null,
+            "restartNeeded": false
+          },
+          "expected": {
+            "kind": "made",
+            "folder": "<made-folder>",
+            "files": [
+              "plugin.json"
+            ],
+            "install": {
+              "kind": "installed",
+              "source": "dir:<made-folder>",
+              "label": "<typed-folder>",
+              "outcome": {
+                "kind": "installed",
+                "artifact": {
+                  "kind": "dir",
+                  "path": "<made-folder>"
+                }
+              },
+              "plugins": [
+                "acme.polls"
+              ],
+              "rollout": {
+                "kind": "applied",
+                "record": null
+              },
+              "switched": null,
+              "restartNeeded": false
+            },
+            "lines": [
+              "installed <typed-folder> "
+            ],
+            "failed": false
+          }
+        }
+      ],
+      "roots": []
+    },
+    {
+      "group": "makeAndInstall",
+      "title": "an owed rollout, a pending outcome and a refusal are failures, the made folder kept in each",
+      "calls": [
+        {
+          "name": "acme.polls",
+          "restart": "pi-roam restart",
+          "lost": "",
+          "attempts": 1,
+          "folder": "<made-folder>",
+          "files": [
+            "plugin.json"
+          ],
+          "request": {
+            "source": "dir:<made-folder>",
+            "turnOn": []
+          },
+          "reply": {
+            "kind": "installed",
+            "source": "dir:<made-folder>",
+            "label": "<typed-folder>",
+            "outcome": {
+              "kind": "installed",
+              "artifact": {
+                "kind": "dir",
+                "path": "<made-folder>"
+              }
+            },
+            "plugins": [
+              "acme.polls"
+            ],
+            "rollout": {
+              "kind": "owed",
+              "record": null,
+              "why": "a host failed"
+            },
+            "switched": null,
+            "restartNeeded": false
+          },
+          "expected": {
+            "kind": "made",
+            "folder": "<made-folder>",
+            "files": [
+              "plugin.json"
+            ],
+            "install": {
+              "kind": "installed",
+              "source": "dir:<made-folder>",
+              "label": "<typed-folder>",
+              "outcome": {
+                "kind": "installed",
+                "artifact": {
+                  "kind": "dir",
+                  "path": "<made-folder>"
+                }
+              },
+              "plugins": [
+                "acme.polls"
+              ],
+              "rollout": {
+                "kind": "owed",
+                "record": null,
+                "why": "a host failed"
+              },
+              "switched": null,
+              "restartNeeded": false
+            },
+            "lines": [
+              "installed <typed-folder> ",
+              "not rolled out yet: a host failed"
+            ],
+            "failed": true
+          }
+        },
+        {
+          "name": "acme.polls",
+          "restart": "pi-roam restart",
+          "lost": "",
+          "attempts": 1,
+          "folder": "<made-folder>",
+          "files": [
+            "plugin.json"
+          ],
+          "request": {
+            "source": "dir:<made-folder>",
+            "turnOn": []
+          },
+          "reply": {
+            "kind": "installed",
+            "source": "dir:<made-folder>",
+            "label": "<typed-folder>",
+            "outcome": {
+              "kind": "pending",
+              "why": "the link didn't flip"
+            },
+            "plugins": [
+              "acme.polls"
+            ],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "switched": null,
+            "restartNeeded": false
+          },
+          "expected": {
+            "kind": "made",
+            "folder": "<made-folder>",
+            "files": [
+              "plugin.json"
+            ],
+            "install": {
+              "kind": "installed",
+              "source": "dir:<made-folder>",
+              "label": "<typed-folder>",
+              "outcome": {
+                "kind": "pending",
+                "why": "the link didn't flip"
+              },
+              "plugins": [
+                "acme.polls"
+              ],
+              "rollout": {
+                "kind": "applied",
+                "record": null
+              },
+              "switched": null,
+              "restartNeeded": false
+            },
+            "lines": [
+              "pending <typed-folder>: the link didn't flip"
+            ],
+            "failed": true
+          }
+        },
+        {
+          "name": "acme.polls",
+          "restart": "pi-roam restart",
+          "lost": "",
+          "attempts": 1,
+          "folder": "<made-folder>",
+          "files": [
+            "plugin.json"
+          ],
+          "request": {
+            "source": "dir:<made-folder>",
+            "turnOn": []
+          },
+          "reply": {
+            "kind": "refused",
+            "why": "the device policy refuses an owner's folder source"
+          },
+          "expected": {
+            "kind": "made",
+            "folder": "<made-folder>",
+            "files": [
+              "plugin.json"
+            ],
+            "install": {
+              "kind": "refused",
+              "why": "the device policy refuses an owner's folder source"
+            },
+            "lines": [
+              "refused: the device policy refuses an owner's folder source"
+            ],
+            "failed": true
+          }
+        }
+      ],
+      "roots": []
+    },
+    {
+      "group": "makeAndInstall",
+      "title": "an install whose answer was lost is not_known, a failure naming the made folder; the make isn't tried again",
+      "calls": [
+        {
+          "name": "acme.polls",
+          "restart": "pi-roam restart",
+          "lost": "the sources object was released",
+          "attempts": 1,
+          "folder": "<made-folder>",
+          "files": [
+            "plugin.json"
+          ],
+          "request": {
+            "source": "dir:<made-folder>",
+            "turnOn": []
+          },
+          "reply": null,
+          "expected": {
+            "kind": "made",
+            "folder": "<made-folder>",
+            "files": [
+              "plugin.json"
+            ],
+            "install": {
+              "kind": "not_known",
+              "why": "the sources object was released"
+            },
+            "lines": [
+              "the folder was made: <made-folder>; whether it was installed is not known (the sources object was released): the plugin sources say"
+            ],
+            "failed": true
+          }
+        }
+      ],
+      "roots": []
+    },
+    {
+      "group": "plugin-new under ownFolder: false",
+      "title": "refuses a target in each owner root and the sources root though inactive, and keeps a made folder its install refuses",
+      "calls": [],
+      "roots": [
+        {
+          "outcome": "protected"
+        },
+        {
+          "outcome": "protected"
+        },
+        {
+          "outcome": "protected"
+        },
+        {
+          "outcome": "refused",
+          "failed": true,
+          "files": [
+            "plugin.json",
+            "server.v"
+          ]
+        }
+      ]
+    }
+  ]
+}
