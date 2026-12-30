@@ -80,6 +80,7 @@ fn (d &PeopleDirectory) question_snapshot() !PeopleView {
 		machine:      str_field(machine.as_map(), 'person')
 		last:         d.settings.directory_last
 		declarations: d.settings.declarations
+		make_catalog: d.available_makers()
 		before:       chord.Snapshot{ id: directory_object, revision: head.revision, docs: cache }
 		docs:         cache.clone()
 	}
@@ -90,9 +91,14 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 	d := t.service.directory or { return error(unavailable) }
 	mut host := d.host
 	host.enter()!
-	defer { host.work.done() }
 	d.gate.lock()
-	defer { d.gate.unlock() }
+	mut released := false
+	defer {
+		if !released {
+			d.gate.unlock()
+			host.work.done()
+		}
+	}
 	if d.registry.closed || !host.live() || !host.tree.intact() || thing_cancelled(ctx) {
 		return error(unavailable)
 	}
@@ -111,6 +117,7 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 		return error('unavailable/restoreInProgress')
 	}
 	if server && method == 'beginRestore' {
+		settings.restore_epoch++
 		settings.request_restore = rand.uuid_v4()
 		// Retain each claim until its callback returns, but invalidate
 		// the right to acknowledge across a completed restore.
@@ -142,7 +149,7 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 		if args.len != 0 || !v.question_member(row, actor.id) { return error('forbidden/notGiven') }
 		rank := v.question_rank(actor.id, str_field(row, 'workspace'))!
 		return encode({
-			'respond':  json2.Any(may_reply(row, rank, actor.id in question_members(row)))
+			'respond':  json2.Any(v.may_reply(row, rank, actor.id in question_members(row)))
 			'withdraw': question_asker(row, actor.id)
 		})
 	}
@@ -157,6 +164,22 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 	}
 	if method in ['page', 'actionablePage', 'revision'] {
 		return encode(v.question_inbox(actor.id, method, args)!)
+	}
+	if method in ['answer', 'decline'] {
+		row := v.row('request/' + target) or { return error('forbidden/notGiven') }
+		if str_field(row, 'type') == make_request_type {
+			if method == 'answer' {
+				turn := d.plan_make(actor, mut v, row, args)!
+				d.remember_make(mut v, turn, ctx)!
+				d.gate.unlock()
+				host.work.done()
+				released = true
+				return t.perform_make(turn, ctx)!
+			}
+			op := d.make_intent(actor, row, '')!
+			d.make_boundary(op, v, v.now, ctx)!
+			v.make_intent = op
+		}
 	}
 	result := if method == 'raise' {
 		v.raise_question(actor, target, args)!

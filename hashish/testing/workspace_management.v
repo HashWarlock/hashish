@@ -96,6 +96,9 @@ pub fn (t TestThings) board_kinds(installed bool, ctx context.Context) ! {
 	mut settings := d.settings
 	if settings.boards_absent != installed { return }
 	settings.boards_absent = !installed
+	if 'test.board' in settings.make_catalog.kinds || 'test.guard' in settings.make_catalog.kinds {
+		settings.make_catalog = MakeCatalog{ ...settings.make_catalog, generation: settings.make_catalog.generation + 1 }
+	}
 	settings.generation++
 }
 

@@ -44,6 +44,8 @@ fn (v &PeopleView) question_view(stored map[string]json2.Any, person string) !ma
 	members := question_members(row)
 	description := if !available {
 		name
+	} else if name == make_request_type {
+		'Make ' + str_field(field(row, 'input').as_map(), 'kind')
 	} else if name == elevation_type {
 		'Admin for an agent'
 	} else if name == question_type {
@@ -53,7 +55,7 @@ fn (v &PeopleView) question_view(stored map[string]json2.Any, person string) !ma
 	}
 	open := !question_closed(row) && people_time(field(row, 'expiresAt'))! > v.now
 	rank := v.question_rank(person, at)!
-	respond := may_reply(row, rank, person in members)
+	respond := v.may_reply(row, rank, person in members)
 	asker := question_asker(row, person)
 	input := field(row, 'input')
 	replies := field(row, 'replies').as_map()
@@ -86,6 +88,7 @@ fn (v &PeopleView) question_view(stored map[string]json2.Any, person string) !ma
 		'youAnswered': person in replies
 		'youDeclined': str_field(own, 'kind') == 'decline'
 	}
+	if name == make_request_type { page['atLeast'] = 'viewer' }
 	if name == elevation_type {
 		page['atLeast'] = 'admin'
 		page['input'] = v.elevation_input_for(input, person)!

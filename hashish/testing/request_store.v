@@ -36,6 +36,7 @@ fn (mut v PeopleView) record_question(actor Actor, workspace string, args map[st
 	source := thing_key(by, false) or { return error('invalid/requestSource') }
 	name := str_field(args, 'type')
 	if name in [elevation_type, obsolete_role_type] { return error('forbidden/notGiven') }
+	if name == make_request_type && !worker { return error('invalid/requestTypeUnavailable') }
 	named := 'to' in args
 	if args.keys().any(it !in ['type', 'input', 'why', 'to', 'key', 'lasts']
 		&& (!trusted || it !in ['workspace', 'by'])) || !request_text(field(args, 'why'), 0, 4000)
@@ -83,8 +84,12 @@ fn (mut v PeopleView) record_question(actor Actor, workspace string, args map[st
 			}
 		}
 	}
-	input := field(args, 'input')
-	if name == question_type {
+	mut input := field(args, 'input')
+	mut target := map[string]json2.Any{}
+	if name == make_request_type {
+		input = v.make_catalog.target(input)!
+		target = input.as_map().clone()
+	} else if name == question_type {
 		question_input(shape, input) or {
 			if worker { return error('invalid/requestInputInvalid') }
 			return err
@@ -102,7 +107,7 @@ fn (mut v PeopleView) record_question(actor Actor, workspace string, args map[st
 			ids << id.str()
 		}
 	}
-	members := v.question_audience(at, named, ids)!
+	members := v.target_audience(at, named, ids, false, target)!
 	if str_field(rule, 'kind') == 'quorum' && people_time(field(rule, 'needs'))! > members.len {
 		return error('invalid/requestQuorum')
 	}
@@ -132,7 +137,7 @@ fn (mut v PeopleView) record_question(actor Actor, workspace string, args map[st
 		row['dispatch'] = map[string]json2.Any{}
 	}
 	v.docs['request/' + id] = json2.Any(row)
-	v.request_intent = RequestIntent{actor, action, at, id, expires, named, members}
+	v.request_intent = RequestIntent{actor, action, at, id, expires, named, members, target}
 	return question_receipt(row)
 }
 
@@ -224,12 +229,16 @@ fn (mut v PeopleView) respond_question(actor Actor, id string, method string, ar
 	person := actor.id
 	withdraw := method == 'withdraw'
 	action := if withdraw { 4 } else { 3 }
-	if !contracts.request_authority(action, actor.kind == 'person', false, v.question_rank(person, at)!,
+	making := str_field(row, 'type') == make_request_type
+	if making && (method != 'decline' || v.make_intent == none) {
+		return error('forbidden/notGiven')
+	}
+	if !making && !contracts.request_authority(action, actor.kind == 'person', false, v.question_rank(person, at)!,
 		person in question_members(row), question_asker(row, person)) {
 		return error('forbidden/notGiven')
 	}
 	elevation := str_field(row, 'type') == elevation_type
-	if elevation && !may_reply(row, v.question_rank(person, at)!, person in question_members(row)) {
+	if elevation && !v.may_reply(row, v.question_rank(person, at)!, person in question_members(row)) {
 		return error('forbidden/notGiven')
 	}
 	if withdraw && args.len != 0 { return error('invalid/requestArgs') }
@@ -268,8 +277,8 @@ fn (mut v PeopleView) respond_question(actor Actor, id string, method string, ar
 		row['outcome'] = v.settle_question(row, false)!
 	}
 	v.docs[key] = json2.Any(row)
-	if !elevation {
-		v.request_intent = RequestIntent{actor, action, at, id, expires, false, []string{}}
+	if !elevation && !making {
+		v.request_intent = RequestIntent{actor, action, at, id, expires, false, []string{}, map[string]json2.Any{}}
 	}
 	return field(row, 'outcome')
 }

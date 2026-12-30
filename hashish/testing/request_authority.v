@@ -6,13 +6,14 @@ import hashish.internal.roomroles
 import json2
 
 struct RequestIntent {
-	actor   Actor
-	action  int
-	at      string
-	id      string
-	expires i64
-	named   bool
-	members []string
+	actor       Actor
+	action      int
+	at          string
+	id          string
+	expires     i64
+	named       bool
+	members     []string
+	make_target map[string]json2.Any
 }
 
 fn (v &PeopleView) question_rank(person string, at string) !int {
@@ -21,7 +22,7 @@ fn (v &PeopleView) question_rank(person string, at string) !int {
 	return roomroles.ranks.index(roomroles.decide(p.own, p.groups, v.walk(at)!, p.grants)!.role)
 }
 
-fn (v &PeopleView) question_recipient(person string, path []roomroles.Step, named bool, elevation bool) !int {
+fn (v &PeopleView) question_recipient(person string, path []roomroles.Step, named bool, elevation bool, target map[string]json2.Any) !int {
 	if 'person/' + person !in v.docs { return 0 }
 	p := v.roles_for(person)!
 	level := roomroles.decide(p.own, p.groups, path, p.grants)!.role
@@ -47,15 +48,22 @@ fn (v &PeopleView) question_recipient(person string, path []roomroles.Step, name
 		}
 		ordinary = roomroles.ranks.index(roomroles.decide(p.own, p.groups, path, rows)!.role)
 	}
+	if target.len > 0 {
+		if !v.make_catalog.permits(target, rank) { return 0 }
+		if owner && ((named && !has_row) || (!named && !v.make_catalog.permits(target, ordinary))) {
+			return 2
+		}
+		return 1
+	}
 	if elevation { return contracts.elevation_recipient(rank, owner, ordinary) }
 	return contracts.request_recipient(rank, owner, named, has_row, ordinary)
 }
 
-fn (v &PeopleView) question_audience(at string, named bool, ids []string) ![]string {
-	return v.request_audience(at, named, ids, false)!
+fn (v &PeopleView) request_audience(at string, named bool, ids []string, elevation bool) ![]string {
+	return v.target_audience(at, named, ids, elevation, map[string]json2.Any{})!
 }
 
-fn (v &PeopleView) request_audience(at string, named bool, ids []string, elevation bool) ![]string {
+fn (v &PeopleView) target_audience(at string, named bool, ids []string, elevation bool, target map[string]json2.Any) ![]string {
 	path := v.walk(at)!
 	mut candidates := map[string]bool{}
 	if named {
@@ -68,7 +76,7 @@ fn (v &PeopleView) request_audience(at string, named bool, ids []string, elevati
 	mut ordinary := []string{}
 	mut fallback := []string{}
 	for id, _ in candidates {
-		match v.question_recipient(id, path, named, elevation)! {
+		match v.question_recipient(id, path, named, elevation, target)! {
 			1 { ordinary << id }
 			2 { fallback << id }
 			else {
@@ -102,7 +110,7 @@ fn (d &PeopleDirectory) question_boundary(q RequestIntent, v &PeopleView, opened
 	mut asker := false
 	mut same := true
 	if q.action <= 2 {
-		same = v.question_audience(q.at, q.named, q.members)! == q.members
+		same = v.target_audience(q.at, q.named, q.members, false, q.make_target)! == q.members
 	} else {
 		row := v.row('request/' + q.id)!
 		open = field(row, 'outcome') == json2.Any(json2.null)

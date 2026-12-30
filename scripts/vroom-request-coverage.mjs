@@ -11,7 +11,7 @@ export function checkRequestCoverage({revision,git,ls,mode}){
   const table=[];
   const outstanding=[];
   const upstream='https://github.com/earendil-works/pi/blob/'+revision+'/'+dir;
-  const targets=['request_rules','requests','request_inbox','session_requests','request_elevation'];
+  const targets=['request_rules','requests','request_inbox','session_requests','request_elevation','request_thing'];
   for(const fixture of targets){
     const path='../hashish/testing/testdata/'+fixture+'.json';
     const trace=JSON.parse(readFileSync(new URL(path,import.meta.url)));
@@ -75,18 +75,13 @@ export function checkRequestCoverage({revision,git,ls,mode}){
   }
   assert.equal(suites.size,0,'fixture without a matching suite');
   assert.equal(covered+outstanding.length,total);
-  assert.deepEqual([...new Set(outstanding.map(x=>x.suite))],['request-thing']);
+  assert.deepEqual(outstanding,[],'every pinned request callback needs a replay');
   const lines=[
     '# Things request coverage','',
-    '**'+covered+' of '+total+' callbacks** have a pinned fixture and a V replay. '+outstanding.length+' callbacks remain open. These counts track the Things request tests only. See [quality checks](quality.md#elevation-requests) for run results and the limits of the test host.','',
+    '**'+covered+' of '+total+' callbacks** have a pinned fixture and a V replay. These counts track the Things request tests only. See [quality checks](quality.md#make-requests) for run results and the limits of the test host.','',
     'The [inventory](../../scripts/vroom-request-coverage.mjs) checks file names, callback titles, loop variants, trace revisions and source locations where recorded. Run the comparisons and V tests separately to verify behavior.','',
     '| Pi test file | Callbacks | In replay | Evidence |','| --- | ---: | ---: | --- |',...table,
   ];
-  for(const suite of new Set(outstanding.map(x=>x.suite))){
-    const cases=outstanding.filter(x=>x.suite===suite);
-    lines.push('','## '+(suite==='request-thing'?'Make requests':'Elevation requests')+' ('+cases.length+')','');
-    for(const item of cases)lines.push('- [Line '+item.line+']('+item.url+') '+item.title);
-  }
   lines.push('','## Reproduce','','```sh','node scripts/vroom-inventory.mjs ../pi --check');
   for(const f of targets)lines.push('node --disable-warning=ExperimentalWarning scripts/vroom-'+f.replaceAll('_','-')+'-conformance.mjs ../pi --check');
   for(const f of targets)lines.push('v -cc gcc -cflags -pipe hashish/testing/'+f+'_test.v');

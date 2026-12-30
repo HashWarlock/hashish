@@ -20,7 +20,7 @@ fn (v &PeopleView) made_task(key string) !MadeTask {
 	at := str_field(row, 'workspace')
 	attempts := people_time(field(row, 'attempts'))!
 	if key != 'made/' + id || !directory_id(id) || !label(at) || attempts > 2147483647 || row.len != 3
-		|| v.row_kind(id) != 'test.seeded' || !v.live_place(v.item_home(id)) {
+		|| (v.row_kind(id) != 'test.seeded' && 'makeRequest' !in v.row('thing/' + id)!) || !v.live_place(v.item_home(id)) {
 		return error(unavailable)
 	}
 	return MadeTask{id, at, int(attempts)}

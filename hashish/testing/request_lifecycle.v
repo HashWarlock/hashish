@@ -89,6 +89,7 @@ fn (mut v PeopleView) validate_question(key string, row map[string]json2.Any) ! 
 	if row.len != 15 + int('version' in row) + int('tally' in row) + int('observers' in row) +
 		int('conversation' in row) + int('transcript' in row) + int('attempts' in row) + int('copies' in row) + int('origin' in row) + int('dispatch' in row) || key != 'request/' + id || !directory_id(id) || !v.known(at)
 		|| name.len > 256 || !name.contains('.') || form_version(row) < 1 || frozen_tally(row) == 0
+		|| (name == make_request_type) != (shape == 'make')
 		|| (name == question_type) != (shape == 'question') || (name == elevation_type) != (shape == 'elevation')
 		|| (name == elevation_type) != ('attempts' in row || 'copies' in row)
 		|| !request_text(field(row, 'key'), 0, 512) || !request_text(field(row, 'why'), 0, 4000)
@@ -98,6 +99,7 @@ fn (mut v PeopleView) validate_question(key string, row map[string]json2.Any) ! 
 		|| (!question_closed(row) && (!v.live_place(at) || (source.starts_with('person/') && source !in v.docs))) {
 		return error(unavailable)
 	}
+	if name == make_request_type { validate_make_request(row)! }
 	if name == elevation_type { validate_ask(row)! }
 	if shape != 'declared' { question_input(shape, field(row, 'input'))! }
 	if 'origin' in row || 'dispatch' in row { validate_dispatch(row)! }

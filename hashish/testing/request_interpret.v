@@ -19,7 +19,7 @@ fn (v &PeopleView) interpret_request(row map[string]json2.Any) !map[string]json2
 
 fn (v &PeopleView) interpret_at(row map[string]json2.Any, mut reads InboxMeter) !map[string]json2.Any {
 	name := str_field(row, 'type')
-	if name in [question_type, elevation_type] { return row }
+	if name in [question_type, elevation_type, make_request_type] { return row }
 	decl := v.accepted_form(name)!
 	version := form_version(row)
 	mut current := row.clone()

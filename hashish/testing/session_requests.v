@@ -61,7 +61,7 @@ pub fn (r HeldSessionRequests) call(method string, raw string, ctx context.Conte
 		if expires <= v.now { return error('invalid/requestExpired') }
 		row['outcome'] = v.close_question(id, 'withdrawn')
 		v.docs[key] = json2.Any(row)
-		v.request_intent = RequestIntent{r.worker, 4, str_field(row, 'workspace'), id, expires, false, []string{}}
+		v.request_intent = RequestIntent{r.worker, 4, str_field(row, 'workspace'), id, expires, false, []string{}, map[string]json2.Any{}}
 		v.validate()!
 		d.publish(v, ctx)!
 	}
@@ -109,7 +109,7 @@ fn (mut v PeopleView) worker_raise(worker Actor, args map[string]json2.Any) !jso
 		return error('forbidden/notGiven')
 	}
 	if name == obsolete_role_type { return error('invalid/args: ask for an elevation') }
-	proposal := if name in [question_type, elevation_type] {
+	proposal := if name in [question_type, elevation_type, make_request_type] {
 		RequestForm{ worker_raise: true }
 	} else {
 		v.accepted_form(name)!.form

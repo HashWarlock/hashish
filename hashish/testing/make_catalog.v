@@ -1,0 +1,174 @@
+module testing
+
+import context
+import hashish.internal.contracts
+import hashish.internal.durable
+import hashish.internal.model { field, str_field }
+import hashish.internal.roomplugins
+import hashish.internal.roomroles
+import json2
+
+pub const make_request_type = 'pi.things.thing'
+
+// Trusted test-host registrations. Only the preparation hook sees input.
+// A failed or interrupted made notification is retryable by item id.
+pub struct MakePreparation {
+pub:
+	thing     string
+	request   string
+	workspace string
+	kind      string
+	name      string
+	person    string
+	input     string
+}
+
+pub struct MakeKind {
+pub:
+	name            string
+	at_least        string = 'editor'
+	input_schema    string = request_empty_schema
+	implements_name string
+	version         int = 1
+	fingerprint     string
+	making          ?fn (MakePreparation, context.Context) !
+	deleted         ?fn (string, context.Context) !
+	made            ?fn (MadeTask, context.Context) !
+}
+
+pub struct MakeInterface {
+pub:
+	name     string
+	versions map[int]string
+}
+
+struct MakeEntry {
+	kind    MakeKind
+	full    durable.RequestSchema
+	partial durable.RequestSchema
+	minimum int
+}
+
+struct MakeCatalog {
+	generation u64
+	kinds      map[string]MakeEntry
+	faces      map[string]map[int]string
+}
+
+fn make_kind_name(name string) bool {
+	if !name.contains('.') { return false }
+	full := roomplugins.plugin_member(name.all_before_last('.'), name.all_after_last('.')) or { return false }
+	return full == name
+}
+
+// Install a complete snapshot. Replacing a hook during preparation
+// invalidates that preparation, even when its visible name is unchanged.
+pub fn (t TestThings) bind_make_kinds(kinds []MakeKind, interfaces []MakeInterface, ctx context.Context) ! {
+	d := t.service.directory or { return error(unavailable) }
+	if kinds.len > 512 || interfaces.len > 512 { return error('invalid/makeCatalog') }
+	mut faces := map[string]map[int]string{}
+	mut entries := map[string]MakeEntry{}
+	for face in interfaces {
+		if !make_kind_name(face.name) || face.name in faces || face.versions.len > 256 {
+			return error('invalid/makeCatalog')
+		}
+		for number, identity in face.versions {
+			if number < 1 || identity == '' { return error('invalid/makeCatalog') }
+		}
+		faces[face.name] = face.versions.clone()
+	}
+	for k in kinds {
+		rank := roomroles.ranks.index(k.at_least)
+		if !make_kind_name(k.name) || k.name in entries || rank < 1 || rank > 4
+			|| (k.implements_name != '' && (!make_kind_name(k.implements_name) || k.version < 1 || k.fingerprint == '')) {
+			return error('invalid/makeCatalog')
+		}
+		mut schema := thing_args(k.input_schema)!
+		if str_field(schema, 'type') != 'object' { return error('invalid/makeCatalog') }
+		full := durable.request_schema(json2.Any(schema))!
+		schema.delete('required')
+		partial := durable.request_schema(json2.Any(schema))!
+		entries[k.name] = MakeEntry{k, full, partial, rank}
+	}
+	d.gate.lock()
+	defer { d.gate.unlock() }
+	if !d.delivery_live(ctx) { return error(unavailable) }
+	mut settings := d.settings
+	settings.make_catalog = MakeCatalog{settings.make_catalog.generation + 1, entries, faces}
+	settings.generation++
+}
+
+// The board fixture can be uninstalled without removing existing items.
+// Keep the original registrations for restoration and cleanup.
+fn (d &PeopleDirectory) available_makers() MakeCatalog {
+	catalog := d.settings.make_catalog
+	if !d.settings.boards_absent || ('test.board' !in catalog.kinds && 'test.guard' !in catalog.kinds) {
+		return catalog
+	}
+	mut kinds := catalog.kinds.clone()
+	kinds.delete('test.board')
+	kinds.delete('test.guard')
+	return MakeCatalog{ ...catalog, kinds: kinds }
+}
+
+fn make_category(input map[string]json2.Any) int {
+	return ['', 'kind', 'interface'].index(str_field(input, 'category'))
+}
+
+fn (catalog MakeCatalog) accepts(target map[string]json2.Any, name string) bool {
+	category := make_category(target)
+	wanted := str_field(target, 'kind')
+	entry := catalog.kinds[name] or { return false }
+	k := entry.kind
+	mut compatible := false
+	if history := catalog.faces[wanted] {
+		compatible = contracts.make_request_interface(wanted == k.implements_name, k.version in history,
+			history[k.version] == k.fingerprint)
+	}
+	return contracts.make_request_match(category, true, wanted == name, wanted in catalog.faces, compatible)
+}
+
+fn (catalog MakeCatalog) permits(target map[string]json2.Any, rank int) bool {
+	for name, item in catalog.kinds {
+		if rank >= item.minimum && catalog.accepts(target, name) { return true }
+	}
+	return false
+}
+
+fn (catalog MakeCatalog) target(input json2.Any) !json2.Any {
+	if input !is map[string]json2.Any { return error('invalid/requestInputInvalid') }
+	mut args := input.as_map().clone()
+	name := str_field(args, 'kind')
+	if !make_kind_name(name) || args.len != 1 + int('prefill' in args) {
+		return error('invalid/requestInputInvalid')
+	}
+	category := contracts.make_request_category(name in catalog.kinds, name in catalog.faces)
+	if category == 0 { return error('invalid/makeTarget') }
+	if suggest := args['prefill'] {
+		values := suggest.as_map()
+		shape := valid_make_prefill(suggest)
+		mut valid := false
+		if entry := catalog.kinds[name] {
+			if 'input' in values {
+				entry.partial.validate('input', field(values, 'input')) or { return error('invalid/makePrefill') }
+				valid = true
+			}
+		}
+		if !contracts.make_request_suggestion(category, shape, 'input' in values, valid) {
+			return error('invalid/makePrefill')
+		}
+	}
+	args['category'] = ['', 'kind', 'interface'][category]
+	return json2.Any(args)
+}
+
+fn valid_make_prefill(raw json2.Any) bool {
+	if raw !is map[string]json2.Any { return false }
+	values := raw.as_map()
+	return values.keys().all(it in ['name', 'input']) && ('name' !in values || directory_name(str_field(values, 'name')))
+		&& ('input' !in values || field(values, 'input') is map[string]json2.Any)
+}
+
+fn (catalog MakeCatalog) may_answer(row map[string]json2.Any, rank int, member bool) bool {
+	return contracts.make_request_respond(member, catalog.permits(field(row, 'input').as_map(), rank))
+}

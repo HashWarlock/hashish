@@ -37,15 +37,20 @@ fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
 	maker := thing_key(field(row, 'by'), false)!
 	people_time(field(row, 'madeAt'))!
 	if 'view' in row { validate_item_view(field(row, 'view'))! }
+	requested := 'makeRequest' in row
+	if requested && (!directory_id(str_field(row, 'makeRequest')) || !maker.starts_with('person/')
+		|| !make_kind_name(str_field(row, 'kind'))) {
+		return error(unavailable)
+	}
 	guard := str_field(row, 'kind') == 'test.guard'
 	if guard != ('placeAtLeast' in row) || (guard && str_field(row, 'placeAtLeast') != 'admin') {
 		return error(unavailable)
 	}
-	if row.len != 6 + int('view' in row) + int(guard) || !directory_id(id) || key != 'thing/' + id || id in v.config.workspaces
+	if row.len != 6 + int('view' in row) + int(guard) + int(requested) || !directory_id(id) || key != 'thing/' + id || id in v.config.workspaces
 		|| id == v.config.pi || 'group/' + id in v.docs || 'person/' + id in v.docs || 'invite/' + id in v.docs
 		|| !v.known(str_field(row, 'workspace')) || !directory_name(str_field(row, 'name'))
-		|| str_field(row, 'kind') !in ['test.board', 'test.noted', 'test.one-waiting', 'test.guard',
-			'test.renamer', 'test.defaults', 'test.seeded', 'test.login', 'test.guide']
+		|| (!requested && str_field(row, 'kind') !in ['test.board', 'test.noted', 'test.one-waiting',
+			'test.guard', 'test.renamer', 'test.defaults', 'test.seeded', 'test.login', 'test.guide'])
 		|| (!maker.starts_with('plugin/') && !maker.starts_with('thing/') && !maker.starts_with('person/') && !maker.starts_with('agent/')) {
 		return error(unavailable)
 	}

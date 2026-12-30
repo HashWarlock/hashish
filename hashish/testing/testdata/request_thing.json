@@ -1,0 +1,2152 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "start": 1735689600000,
+  "cases": [
+    {
+      "title": "checks suggestions before storing them and accepts only a name for an interface",
+      "line": 204,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\",\"prefill\":{\"input\":{\"unknown\":true}}},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"1\"}}",
+          "answer": "\"invalid/makePrefill\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\",\"prefill\":{\"input\":{\"secret\":5}}},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"2\"}}",
+          "answer": "\"invalid/makePrefill\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.resource\",\"prefill\":{\"input\":{}}},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"3\"}}",
+          "answer": "\"invalid/makePrefill\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"requests\"}",
+          "answer": "[]",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.resource\",\"prefill\":{\"name\":\"Lab\"}},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"4\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.resource\",\"category\":\"interface\",\"prefill\":{\"name\":\"Lab\"}},\"description\":\"Make test.request-thing.resource\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "reads the original version's Make targets and choices unchanged",
+      "line": 216,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "inputAt",
+          "args": "{\"value\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"version\":1}",
+          "answer": "{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "answerAt",
+          "args": "{\"value\":{\"kind\":\"test.request-thing.basic\",\"name\":\"Lab\"},\"version\":1}",
+          "answer": "{\"kind\":\"test.request-thing.basic\",\"name\":\"Lab\"}",
+          "minted": 1,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "is not available through the public generic raise",
+      "line": 223,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "raiseAsServer",
+          "args": "{\"type\":\"pi.things.thing\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"test\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"invalid/requestTypeUnavailable\"",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseAsPerson",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.thing\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"test\"}}",
+          "answer": "\"invalid/requestTypeUnavailable\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"requests\"}",
+          "answer": "[]",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "binds a concrete request to the exact kind and workspace, using the respondent as maker",
+      "line": 236,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.advanced\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "\"invalid/makeChoice\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "prepare",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"thing\":\"00000000-0000-7000-8000-000000000006\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"}}]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "effect",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "\"made\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"things\"}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.request-thing.basic\"}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "placeOf",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"thing\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.request-thing.basic\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "thing",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "{\"name\":\"New resource\",\"madeBy\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "rolesAt",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "[{\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"admin\"}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":1,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"thing\":\"00000000-0000-7000-8000-000000000006\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"}}]},\"delivery\":\"pending\",\"available\":true,\"youAnswered\":true,\"youDeclined\":false,\"yourAnswer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"}}]}",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "freezes people with Make for an interface and rejects an unrelated or currently forbidden choice",
+      "line": 275,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000008"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"viewer\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.missing\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"1\"}}",
+          "answer": "\"invalid/makeTarget\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.resource\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"2\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.resource\",\"category\":\"interface\"},\"description\":\"Make test.request-thing.resource\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Bo\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "\"forbidden/notGiven\"",
+          "minted": 6,
+          "refused": true
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"kind\":\"test.board\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "\"invalid/makeChoice\"",
+          "minted": 6,
+          "refused": true
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.advanced\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "\"forbidden/needsEditor\"",
+          "minted": 6,
+          "refused": true
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.resource\",\"category\":\"interface\"},\"description\":\"Make test.request-thing.resource\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"things\"}",
+          "answer": "[]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "prepare",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "\"00000000-0000-7000-8000-000000000008\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"thing\":\"00000000-0000-7000-8000-000000000008\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"}}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "effect",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "\"made\"",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "revokes the response tick when a frozen recipient can no longer Make the requested kind",
+      "line": 291,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"viewer\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "false",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "does not reinterpret an exact kind as an interface after a reload",
+      "line": 304,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "reload",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "false",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"2\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"requests\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000005\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"00000000-0000-7000-8000-000000000003\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"}},{\"request\":\"00000000-0000-7000-8000-000000000006\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"00000000-0000-7000-8000-000000000003\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"interface\"}}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.alternate\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"thing\":\"00000000-0000-7000-8000-000000000007\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.alternate\",\"name\":\"New resource\"}}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "false",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "rechecks Make for the chosen kind at commit, even if the person can still make another implementation",
+      "line": 339,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.resource\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "prepare",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.advanced\",\"name\":\"New resource\",\"input\":{\"secret\":\"permission changes\"}}}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.resource\",\"category\":\"interface\"},\"description\":\"Make test.request-thing.resource\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.advanced\",\"name\":\"New resource\",\"input\":{\"secret\":\"permission changes\"}}}}",
+          "answer": "\"forbidden/mayNotMake\"",
+          "minted": 6,
+          "refused": true
+        },
+        {
+          "method": "effect",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "\"retired\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"things\"}",
+          "answer": "[]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.resource\",\"category\":\"interface\"},\"description\":\"Make test.request-thing.resource\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "prepare",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"thing\":\"00000000-0000-7000-8000-000000000007\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"}}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "effect",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "\"made\"",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "bad Make input, a failing hook and a failed final write leave no thing or response",
+      "line": 365,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{}}}}",
+          "answer": "\"invalid/makeInput\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "prepare",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"fail in making\"}}}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"fail in making\"}}}}",
+          "answer": "\"makingFailed\"",
+          "minted": 6,
+          "refused": true
+        },
+        {
+          "method": "effect",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "\"retired\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "prepare",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"Fail after staging\",\"input\":{\"secret\":\"valid\"}}}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"Fail after staging\",\"input\":{\"secret\":\"valid\"}}}}",
+          "answer": "\"writeFailed\"",
+          "minted": 7,
+          "refused": true
+        },
+        {
+          "method": "effect",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "\"retired\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"things\"}",
+          "answer": "[]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "prepare",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "\"00000000-0000-7000-8000-000000000008\"",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"thing\":\"00000000-0000-7000-8000-000000000008\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"}}]}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "effect",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "\"made\"",
+          "minted": 8,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "commits one thing and one response across two prepared competitors and replay after reopening",
+      "line": 404,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Bo\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "prepare",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"Ada secret\"}}}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "prepare",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000005\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"Bo secret\"}}}}",
+          "answer": "\"00000000-0000-7000-8000-000000000008\"",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"things\"}",
+          "answer": "[]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":2,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"Ada secret\"}}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"thing\":\"00000000-0000-7000-8000-000000000007\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"}}]}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "effect",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "\"made\"",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000005\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"Bo secret\"}}}}",
+          "answer": "\"invalid/requestSettled\"",
+          "minted": 8,
+          "refused": true
+        },
+        {
+          "method": "effect",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "\"retired\"",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"things\"}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.request-thing.basic\"}]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":2,\"answered\":1,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":{\"request\":\"00000000-0000-7000-8000-000000000006\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"thing\":\"00000000-0000-7000-8000-000000000007\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"}}]},\"delivery\":\"pending\",\"available\":true,\"youAnswered\":true,\"youDeclined\":false,\"yourAnswer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"}}]}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "reopen",
+          "args": "{}",
+          "answer": "null",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"Replay\",\"input\":{\"secret\":\"replay\"}}}}",
+          "answer": "\"invalid/requestSettled\"",
+          "minted": 8,
+          "refused": true
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"things\"}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.request-thing.basic\"}]",
+          "minted": 8,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "decline settles without making anything and a late answer cannot make a thing",
+      "line": 459,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "decline",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"declined\",\"by\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "\"invalid/requestSettled\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"things\"}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "a Make decline rechecks expiry at commit",
+      "line": 470,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "decline",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{},\"commitAt\":1736294400000}",
+          "answer": "\"invalid/requestExpired\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "expiry before commit leaves no thing and retires the preparation",
+      "line": 493,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "prepare",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"Past deadline\",\"input\":{\"secret\":\"past deadline\"}}}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"Past deadline\",\"input\":{\"secret\":\"past deadline\"}}},\"commitAt\":1736294400000}",
+          "answer": "\"invalid/requestExpired\"",
+          "minted": 6,
+          "refused": true
+        },
+        {
+          "method": "effect",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "\"retired\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"2\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"status\":\"open\"}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "expire",
+          "args": "{}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\"},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1736294400000,\"kind\":\"expired\",\"answers\":[]},\"delivery\":\"pending\",\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"things\"}",
+          "answer": "[]",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "retries the worker invocation and projects only status and dates",
+      "line": 528,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Lab\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Asking session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-thing\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\",\"prefill\":{\"name\":\"Proposal\"}},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"101\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"101\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\",\"prefill\":{\"name\":\"Proposal\"}},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "prepare",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\",\"input\":{\"secret\":\"not a request reply\"}}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"thing\":\"00000000-0000-7000-8000-000000000006\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"}}]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "effect",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "\"made\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{\"kind\":\"test.request-thing.basic\"},\"why\":\"Set up the lab\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"invocation\":\"101\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"resolved\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Lab\",\"asker\":\"Agent\",\"why\":\"Set up the lab\",\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\",\"prefill\":{\"name\":\"Proposal\"}},\"description\":\"Make test.request-thing.basic\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"viewer\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":1,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"thing\":\"00000000-0000-7000-8000-000000000006\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"}}]},\"delivery\":\"pending\",\"available\":true,\"youAnswered\":true,\"youDeclined\":false,\"yourAnswer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ada\",\"at\":1735689600000,\"answer\":{\"kind\":\"test.request-thing.basic\",\"name\":\"New resource\"}}]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"worker\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "\"forbidden/notGiven\"",
+          "minted": 6,
+          "refused": true
+        },
+        {
+          "method": "readWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"request\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.thing\",\"status\":\"resolved\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"closedAt\":1735689600000}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"requests\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000005\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"00000000-0000-7000-8000-000000000003\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\",\"prefill\":{\"name\":\"Proposal\"}}}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"requests\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000005\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"00000000-0000-7000-8000-000000000003\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_make\"},\"input\":{\"kind\":\"test.request-thing.basic\",\"category\":\"kind\",\"prefill\":{\"name\":\"Proposal\"}}}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"request-conversations\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000005\",\"conversation\":\"2\",\"toolCall\":\"call_make\",\"card\":\"pending\",\"delivery\":\"pending\"}]",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    }
+  ]
+}

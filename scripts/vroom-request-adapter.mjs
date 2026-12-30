@@ -2,6 +2,7 @@
 // and inbox projection. The scheduler, column indexes, schema primitives
 // and synthetic identities below substitute only for the Pi test host.
 import assert from 'node:assert/strict';
+import {makeForms} from './vroom-make-adapter.mjs';
 import {compile,part} from './vroom-people-conformance.mjs';
 import {api as pi,file,forbidden,invalid} from './vroom-workspace-rules.mjs';
 import {rules} from './vroom-request-rules-conformance.mjs';
@@ -47,7 +48,8 @@ export const AskElevation=compile(part(file('request-builtins'),'export const As
 },'AskElevation');
 export const AskRole={name:'pi.things.role',workerRaise:true};
 const stub=(name,from)=>part(file(name),from,'\n}\n')+'\n}';
-export const {RequestStore,mayAnswer}=compile([
+export const {ThingRequestForm,ThingRequestAnswer,ThingRequest}=makeForms(plugin);
+export const {RequestStore,mayAnswer,requestHeadOf}=compile([
   stub('tree','function lineOf('),stub('tree','export function isLive('),
   part(file('request-elevation'),'export function elevationAskPath'),
   stub('elevations','export function elevationRefusal('),
@@ -58,15 +60,15 @@ export const {RequestStore,mayAnswer}=compile([
 ].join('\n'),{...common,...tables,RUNGS,Question,roleAt:pi.roleAt,AskRole,AskElevation,
   ELEVATION_KEY:'admin',ElevationAnswer,ElevationInput,ElevationWhy,shareCheck:pi.shareCheck,
   MISSING:{kind:'missing'},CUT:{kind:'cut'},NO_PARENT:'',liveRefusal:(c,at)=>{if(c.workspaces.get({workspace:at})?.archivedAt!==0)throw invalid('args','inactive session');},
-  ThingRequestForm:{name:'make'},NO_PERSON:'',NO_TIME:0,NO_WORKSPACE:'',sessionOf:id,
+  ThingRequestForm,ThingRequestAnswer,ThingRequest,NO_PERSON:'',NO_TIME:0,NO_WORKSPACE:'',sessionOf:id,
   epochNow:()=>active.now(),epochPlus:(a,b)=>a+b,uuidv7:()=>active.uuid(),
   query,eq,and:(...tests)=>row=>tests.every(test=>test(row)),lt:(k,v)=>row=>row[k]<v,
   inArray:(k,set)=>row=>set.includes(row[k]),gt:(k,v)=>row=>row[k]>v,isNull:k=>row=>row[k]==null,not:f=>row=>!f(row),
   QuestionAnswer:schemas.obj({text:schemas.str()}),checkValue:(schema,v)=>schema(v),reportError:e=>{throw e;},
-},'{RequestStore,mayAnswer}');
+},'{RequestStore,mayAnswer,requestHeadOf}');
 
 let active;
-export function reference(f,now,observeRows=(_,rows)=>rows,deliveries={},grants={}) {
+export function reference(f,now,observeRows=(_,rows)=>rows,deliveries={},grants={},makeKinds={}) {
   const forms=new Map([[Question.name,{value:Question}]]);
   const data=new Map(['forms',...Object.values(tables)].map(name=>[name,new Map()]));
   const list=table=>[...data.get(table).values()];
@@ -96,7 +98,7 @@ export function reference(f,now,observeRows=(_,rows)=>rows,deliveries={},grants=
     answer:(at,_,party)=>({ticks:roleAt(who(party),at).role==='admin'?['share']:[]})});
   let raising=false,change=0;
   active={now,uuid:()=>raising?f.mint():'change-'+(++change)};
-  const requests=new RequestStore({table:id},'forms',()=>reads,()=>forms,deliveries,grants,{});
+  const requests=new RequestStore({table:id},'forms',()=>reads,()=>forms,deliveries,grants,makeKinds);
   async function raise(args){
     raising=true;
     try{return await requests.raise(tx,args);}finally{raising=false;}
@@ -116,7 +118,7 @@ export function reference(f,now,observeRows=(_,rows)=>rows,deliveries={},grants=
   };
   const allowed=(request,person)=>{
     const r=tx.get('requests',{request}),m=tx.get('request-addressees',{request,person});
-    return {respond:!!m?.eligible&&mayAnswer(reads,r,person),withdraw:!!r&&r.by.kind==='person'&&r.by.person===person};
+    return {respond:!!m?.eligible&&requests.mayRespond(requestHeadOf(r),person),withdraw:!!r&&r.by.kind==='person'&&r.by.person===person};
   };
   const outcome=request=>{const r=tx.get('requests',{request});return r?(r.outcome??{kind:'open'}):{kind:'gone'};};
   async function expire(){

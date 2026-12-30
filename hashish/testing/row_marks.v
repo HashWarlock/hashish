@@ -16,6 +16,8 @@ mut:
 	request_sending map[string]bool
 	request_running bool
 	ask_head        int
+	make_catalog    MakeCatalog
+	restore_epoch   u64
 	request_wake    chan bool = chan bool{cap: 1}
 	inbox_index     map[string][]InboxMembership
 	inbox_head      int

@@ -15,6 +15,7 @@ const directory_rungs = ['viewer', 'participant', 'editor', 'admin']
 // Rows never change in place. A failed operation discards the whole
 // proposed revision, including changes a provider made to several groups.
 struct PeopleView {
+	make_catalog    MakeCatalog
 	boards_absent   bool
 	extra_absent    bool
 	session_absent  bool
@@ -33,6 +34,7 @@ mut:
 	workspace_intent ?WorkspaceIntent
 	request_intent   ?RequestIntent
 	elevation_intent ?ElevationIntent
+	make_intent      ?MakeIntent
 	declarations     map[string]RequestDeclaration
 	deadline         i64
 	machine          string
@@ -118,7 +120,7 @@ fn (mut v PeopleView) bootstrap() ! {
 
 fn (d &PeopleDirectory) load(opening bool) !PeopleView {
 	snapshot := chord.read(d.host.tree.dirs.state, record_scope, directory_object)!
-	mut view := PeopleView{ config: d.config, before: snapshot, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), declarations: d.settings.declarations.clone(), sources: d.registry.entries.clone() }
+	mut view := PeopleView{ config: d.config, before: snapshot, make_catalog: d.available_makers(), boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), declarations: d.settings.declarations.clone(), sources: d.registry.entries.clone() }
 	if snapshot.revision == 0 {
 		if !opening || snapshot.docs.len != 0 { return error(unavailable) }
 		view.bootstrap()!
@@ -242,6 +244,8 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_row_setting(key, row)!
 		} else if key == 'archiveClock' {
 			if row.len != 1 || v.archive_watermark()! <= 0 { return error(unavailable) }
+		} else if key.starts_with(make_pending_prefix) {
+			v.validate_preparation(key, row)!
 		} else if key.starts_with('made/') {
 			v.made_task(key)!
 		} else if key.starts_with('seed/') {
@@ -302,6 +306,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	workspace_intent := view.workspace_intent
 	request_intent := view.request_intent
 	elevation_intent := view.elevation_intent
+	make_intent := view.make_intent
 	snapshot := view.before
 	deadline := view.deadline
 	opened := view.now
@@ -313,15 +318,19 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 		json2.Any(remove.map(json2.Any(it)))]))
 	next_end := view.nearest_end()!
 	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
-		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, workspace_intent, request_intent, elevation_intent] () ! {
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, workspace_intent, request_intent, elevation_intent, make_intent] () ! {
 			// Re-evaluate the pre-write roles at the actual commit time.
 			// A deletion may legitimately remove the manager's own grant.
 			if op := elevation_intent {
 				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs }
 				d.elevation_boundary(op, turn, opened)!
 			}
+			if op := make_intent {
+				turn := PeopleView{ config: config, make_catalog: d.available_makers(), now: config.clock()!, before: snapshot, docs: snapshot.docs }
+				d.make_boundary(op, turn, opened, ctx)!
+			}
 			if op := request_intent {
-				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs }
+				turn := PeopleView{ config: config, make_catalog: d.available_makers(), now: config.clock()!, before: snapshot, docs: snapshot.docs }
 				d.question_boundary(op, turn, opened)!
 			}
 			if operation := workspace_intent {

@@ -57,6 +57,18 @@ fn request_text(value json2.Any, min int, max int) bool {
 fn question_input(shape string, input json2.Any) ! {
 	if input !is map[string]json2.Any { return error('invalid/requestInput') }
 	row := input.as_map()
+	if shape == 'make' {
+		if !make_kind_name(str_field(row, 'kind')) || row.len != 2 + int('prefill' in row)
+			|| make_category(row) !in [1, 2] {
+			return error('invalid/requestInput')
+		}
+		if suggested := row['prefill'] {
+			if !valid_make_prefill(suggested) || (make_category(row) == 2 && 'input' in suggested.as_map()) {
+				return error('invalid/requestInput')
+			}
+		}
+		return
+	}
 	if shape == 'elevation' {
 		if row.len == 0 { return }
 		history := field(row, 'renewal').as_map()
@@ -92,6 +104,11 @@ fn question_answer(row map[string]json2.Any, answer json2.Any) ! {
 	if answer !is map[string]json2.Any { return error('invalid/requestAnswer') }
 	value := answer.as_map()
 	match str_field(row, 'shape') {
+		'make' {
+			if value.len != 2 || !make_kind_name(str_field(value, 'kind')) || !directory_name(str_field(value, 'name')) {
+				return error('invalid/requestAnswer')
+			}
+		}
 		'elevation' {
 			if value.len != 2 || !label(str_field(value, 'workspace')) {
 				return error('invalid/requestAnswer')
@@ -120,6 +137,11 @@ fn question_answer(row map[string]json2.Any, answer json2.Any) ! {
 }
 
 fn (v &PeopleView) question_form(name string) !(string, map[string]json2.Any, RequestForm) {
+	if name == make_request_type {
+		return 'make', {
+			'kind': json2.Any('first')
+		}, RequestForm{ worker_raise: true, raised_by: 'agents' }
+	}
 	if name == question_type {
 		return 'question', {
 			'kind': json2.Any('first')
