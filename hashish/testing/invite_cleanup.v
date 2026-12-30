@@ -54,7 +54,14 @@ fn (mut v PeopleView) settle_sources(retired map[string]bool) ! {
 fn (mut v PeopleView) revoke_link(args map[string]json2.Any, actor Actor) !json2.Any {
 	at := str_field(args, 'workspace')
 	id := str_field(args, 'invite')
-	if args.len != 3 || field(args, 'removePeople') !is bool || !directory_id(id) {
+	// Compare under the same lock as the write. A later join can change
+	// who would lose access, even after the final confirmation read.
+	guarded := 'revision' in args
+	seen := if guarded { people_time(field(args, 'revision'))! } else { i64(0) }
+	if !contracts.target_revoke_write(guarded, actor.kind == 'person', seen, v.before.revision) {
+		return error(unavailable)
+	}
+	if args.len != 3 + int(guarded) || field(args, 'removePeople') !is bool || !directory_id(id) {
 		return error(unavailable)
 	}
 	// Parse once. V 0.5.3 can lose a narrowed json2.Any boolean in a

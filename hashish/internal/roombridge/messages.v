@@ -198,7 +198,11 @@ fn restorable(key string) bool {
 fn same_base(metrics json2.Any, origin string) bool {
 	if metrics !is map[string]json2.Any { return false }
 	if 'linkBase' !in metrics { return true }
-	link := str_field(metrics, 'linkBase')
+	return valid_link_base(str_field(metrics, 'linkBase'), origin)
+}
+
+pub fn valid_link_base(link string, origin string) bool {
+	if !valid_origin(origin) || link.len > 2048 { return false }
 	if link == origin { return true }
 	if !link.starts_with(origin + '/') || link.contains('?') { return false }
 	path := link[origin.len..]

@@ -34,6 +34,49 @@ fn test_public_product_page_host() ! {
 	})!
 	assert value.str() == 'orders fulfillment'
 	links := host.links(frame)!
+	commands := VroomPageLinks(links).target_commands('https://orders.test', fn (s VroomPageSubject) VroomPageCommandGrant {
+		assert s.target.workspace == 'fulfillment' && s.product == 'fulfillment'
+		return VroomPageCommandGrant{
+			visible:      true
+			share:        true
+			generation:   1
+			expires_ms:   time.now().unix_milli() + 60000
+			public_state: 'ready'
+			public_base:  'https://public.test/store'
+		}
+	})!
+	assert commands.menu()!.invite && commands.share(true)!.history == ['traverse', 'push']
+	commands.copy(fn (address string) ! {
+		assert address == 'https://public.test/store/at/w/fulfillment?from=delivery.orders'
+	})!
+	commands.invite('admin', fn (invite VroomPageInvite) !string {
+		assert !invite.unlimited && invite.expires_ms == 86400000
+		return '/_pi-roam/invite#demo'
+	}, fn (address string) ! {
+		assert address.starts_with('https://orders.test/_pi-roam/invite#')
+	})!
+	list := commands.invitations('', fn (_ VroomPageSubject, id string) !VroomPageInviteSnapshot {
+		return VroomPageInviteSnapshot{
+			revision: 7
+			now:      10
+			loaded:   id == 'a'
+			rows:     [VroomPageInviteRow{ id: 'a', role: 'editor', expires: 20 }]
+		}
+	})!
+	assert list.list()!.open.len == 1
+	question := VroomPageRevokeQuestion(list.ask('a')!)
+	question.confirm(true, fn (q VroomPageRevoke) ! {
+		assert q.revision == 7 && !q.remove_people
+	})!
+	group := VroomPageGroupSheet(commands.group_sheet()!)
+	outcome := group.make('Analysts', '', fn (_ VroomPageSubject, name string) !string {
+		assert name == 'Analysts'
+		return 'analysts'
+	}, fn (_ VroomPageSubject, id string, role string) ! {
+		assert id == 'analysts' && role == 'participant'
+	})!
+	assert outcome.kind == 'open' && outcome.move.kind == 'replace'
+	println('PASS public target commands, copy, timed invitation, revoke confirmation and group creation')
 	item := VroomPageTarget{ kind: 'thing', workspace: 'fulfillment', id: 'order-42' }
 	detail := VroomPageDestination{ kind: 'piece', piece: ['summary'] }
 	assert links.href(item, detail)! == '/at/w/fulfillment/t/order-42/-/summary?app=delivery.orders'

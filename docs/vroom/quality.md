@@ -3824,3 +3824,42 @@ proof_dir=$(mktemp -d)
 cp hashish/internal/contracts/page_links.v hashish/internal/contracts/host_bridge.v test/verification/page_link_steps.v "$proof_dir/"
 .tools/v/v verify --resource-limit 2000000 "$proof_dir/"*.v
 ```
+
+## Target commands and invitation sheets
+
+[Hosted commands](plugin-testing.md#share-a-target-from-a-page) keep an ordinary link available during an invitation request. They withhold it while the public base is unresolved. One-day invitations allow a single use for Admin and unlimited uses for Viewer, Participant and Editor.
+
+The [comparison](../../scripts/vroom-target-commands-conformance.mjs) runs **17 original Pi callbacks** in isolated Chromium, covering ten target commands, four invitation row tests and three group creation tests. Three consecutive checks reproduced the same fixture. The React host supplies the menu shell, dialog primitives, service answers, clipboard and history. The component code, messages, role order, link rules, address formatting and test bodies come from the pinned source.
+
+| Check | Local result |
+| --- | --- |
+| [Native command comparison](../../hashish/internal/roomregistry/page_commands_test.v) | 60 menus, eight role offers, 16 invitation lists, three group outcomes and 12 Settings links matched. Additional tests covered replay, expiry during copy, failed writes and permission withdrawal. |
+| [Signed workspace](../../hashish/testing/invite_links_test.v) | The existing 43 Pi tests matched 419 steps and 286 final records. An additional V scenario checked simultaneous redemption and revocation, independent sessions, directory reload, fresh consent and sign-in withdrawal. |
+| [Public API](../../hashish/page_host_test.v) | An authorized product page copied its public address, issued a synthetic single-use Admin offer, confirmed a revocation and created a group. |
+| [Formal checks](../../test/verification/page_command_steps.v) | 97 proof obligations across 13 decision functions and 11 scenarios. None unknown, disproved or skipped. The proofs cover decisions including a changed revision during confirmation. Storage and clipboard effects use executable tests. |
+| Dashboard | 113 tests passed across 23 suites. None failed or skipped. |
+| Platforms | Native Linux x64 execution and static command checks for Linux ARM64, Windows x64 and ARM64, macOS x64 and ARM64. |
+
+These checks exercise the public V interface and the signed fixture with synthetic users. Full plugin composition, deployed services, native runs on other operating systems and physical phone accessibility still need independent evidence.
+
+### Command timings
+
+Linux x64, V 0.5.3 and GCC. Each of four runs discards ten warm-ups, then measures 100 pairs in order. The first operation reads one authenticated menu. The second reads and orders 50 invitation rows, including 26 closed rows. Both use a local in-memory grant reader and a synthetic snapshot. Network, durable storage, key store and browser rendering time are excluded. Percentiles use nearest rank.
+
+| Operation | Samples | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| Command menu | 400 | 0.0213 ms | 0.0626 ms | 1.4536 ms |
+| 50 invitation rows | 400 | 0.0820 ms | 0.9665 ms | 4.5900 ms |
+
+Run with the integration lockfile installed, `CHROMIUM_PATH` available and the Pi checkout at the [pinned commit](upstream.json). The optional timing output gives integer nanoseconds for the menu and list in that order.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-target-commands-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomregistry/page_commands_test.v
+.tools/v/v -cc gcc hashish/testing/invite_links_test.v
+.tools/v/v -cc gcc hashish/page_host_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/page_commands.v test/verification/page_command_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_COMMAND_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/page_commands_test.v
+```

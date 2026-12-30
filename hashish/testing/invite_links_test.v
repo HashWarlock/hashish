@@ -3,6 +3,7 @@ module testing
 import context
 import sync
 import hashish.internal.chord
+import hashish.internal.roomregistry
 import hashish.internal.model { encode, field, render, sha, str_field }
 import json2
 import os
@@ -577,4 +578,108 @@ fn test_link_timings() ! {
 	}
 	println('51 people | check us ' + checks.str())
 	println('51 people | cycle us ' + cycles.str())
+}
+
+@[heap]
+struct PageTestClipboard {
+mut:
+	written []string
+}
+
+// Drive actual subject-bound clipboard callbacks against the signed
+// directory, including a new redemption after the last UI read.
+fn test_signed_page_invitations_and_revision_fence() ! {
+	mut clock := &InviteClock{}
+	h := link_server(mut clock)!
+	defer { h.close() or {} }
+	ctx := context.background()
+	t := h.things_store(ctx)!
+	owner := link_identity(h, t.owner(ctx)!.person)!
+	w := h.hold_workspace(owner, 'family', ctx)!
+	a := w.page_invites(ctx)!
+	s := a.subject('')
+	r := roomregistry.open(s.principal, s.product, s.room, .page_apps, fn (_ roomregistry.Check) roomregistry.Grant {
+		return roomregistry.Grant{true, true, true, 1, time.now().unix_milli() + 60000}
+	})!
+	defer { r.close() or {} }
+	r.register(roomregistry.Owner{ plugin: 'lab' }, [roomregistry.Item{ key: 'lab.app', reference: 'local' }])!
+	host := r.page_host(fn (_ roomregistry.PageTarget) roomregistry.PageRead {
+		return roomregistry.PageRead{ state: 'ready', version: 1, rows: [roomregistry.PageRow{ workspace: 'family', app: 'lab.app' }] }
+	})!
+	defer { host.close() or {} }
+	frame := host.page('/w/family?app=lab.app', '', false)!
+	ceiling := roomregistry.PageCommandGrant{ visible: true, share: true, generation: 1, expires_ms: time.now().unix_milli() + 60000, public_state: 'ready' }
+	cmd := host.links(frame)!.commands('https://pi.test', fn [a, ceiling] (sub roomregistry.PageSubject) roomregistry.PageCommandGrant {
+		return a.authorize(sub, ceiling)
+	})!
+	invites := cmd.invitations('', a.read)!
+	assert invites.list()!.open.len == 0
+	mut clip := &PageTestClipboard{}
+	write := fn [mut clip] (value string) ! { clip.written << value }
+	cmd.invite('participant', a.issue, write)!
+	first := invites.list()!
+	assert first.open.len == 1 && first.open[0].role == 'participant'
+	row := first.open[0]
+	assert row.expires == clock.now + 86400000 && row.uses == 0
+	assert row.creator == 'Ann'
+	id := row.id
+	invites.copy(id, a.fetch, write)!
+	assert clip.written.len == 2 && clip.written[0] == clip.written[1] && clip.written[0].starts_with('https://pi.test' + invite_path)
+	fragment := clip.written[0].all_after('#')
+	assert !encode(json2.Any(link_state(h)!.docs)).contains(fragment.all_after('.'))
+	other := h.hold_workspace(link_identity(h, t.owner(ctx)!.person)!, 'family', ctx)!.page_invites(ctx)!
+	if _ := other.fetch(s, id) {
+		assert false
+	}
+	if _ := a.fetch(a.subject('wrong'), id) {
+		assert false
+	}
+	// Simulate a join between user confirmation and acquisition of the
+	// write lock. Exercise the write fence even without the adapter's check.
+	before := invites.ask(id)!
+	mut denied := false
+	before.confirm(true, fn [t, w, ctx, fragment] (q roomregistry.PageRevoke) ! {
+		assert !q.remove_people
+		linked := link_request(t, 'redeemInvite', {
+			'link': json2.Any(fragment)
+			'name': 'Kim'
+		})!
+		assert str_field(linked, 'kind') == 'made'
+		t.people_as(w.actor, 'revokeInvite', encode({
+			'workspace':    json2.Any(w.at)
+			'invite':       q.id
+			'removePeople': q.remove_people
+			'revision':     q.revision
+		}), ctx)!
+	}) or { denied = true }
+	assert denied
+	people := invites.detail(id)!.people
+	assert people.len == 1 && people[0].name == 'Kim' && people[0].goes
+	reader := link_identity(h, people[0].id)!
+	k := h.hold_workspace(reader, 'family', ctx)!.page_invites(ctx)!
+	restricted := k.authorize(k.subject(''), ceiling)
+	assert restricted.visible && !restricted.share
+	assert !k.authorize(s, ceiling).visible
+	assert !a.authorize(s, roomregistry.PageCommandGrant{ ...ceiling, share: false }).share
+	if _ := k.read(k.subject(''), id) {
+		assert false
+	}
+	if _ := k.issue(roomregistry.PageInvite{ subject: k.subject(''), role: 'viewer', expires_ms: 86400000 }) {
+		assert false
+	}
+	h.reload_people(ctx)!
+	assert invites.ask(id)!.consequences(true)!.leave == ['Kim']
+	invites.ask(id)!.confirm(true, a.revoke)!
+	assert invites.list()!.open.len == 0
+	assert h.authenticate(reader) == none
+	assert !k.authorize(k.subject(''), ceiling).visible
+	if _ := a.fetch(s, id) {
+		assert false
+	}
+	cmd.invite('admin', a.issue, write)!
+	once := invites.list()!.open[0]
+	assert once.role == 'admin' && once.uses == 1
+	invites.ask(once.id)!.confirm(false, a.revoke)!
+	assert invites.list()!.open.len == 0
+	println('PASS signed workspace issue, copy, actor isolation, concurrent join, fresh consent, reload, retirement and Admin limit')
 }

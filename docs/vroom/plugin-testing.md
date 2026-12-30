@@ -1963,3 +1963,15 @@ For an embedded browser document the [DOM adapter](../../cmd/vroom_apps/loader.j
 On a cached page hide, call `bridge.hide()!` and suspend delivery. On restore, send the greeting from `bridge.restore()!`, pass each new host message to `receive` and forward any `outbound` appearance reply. Call `frame` on each paint tick. Rebind after readiness. The last accepted sequence survives a hide. A repeated hello refreshes capabilities and invalidates old handlers even if its values are stale. `new_vroom_signal_page` is for pages that consume no layout metrics and share no link base. `stop` sends the final goodbye once.
 
 See [frame test results and limits](quality.md#framed-links-and-visit-recovery).
+
+## Share a target from a page
+
+The [public V example](../../hashish/page_host_test.v) binds commands to the displayed frame. The host supplies an HTTPS origin, a live grant reader, and the effects that may reach the native clipboard or workspace service. Use one binding per mounted target. Close it on unmount or sign-out and change the generation when the grant is replaced. A new frame needs a new binding.
+
+- Call `commands.menu()!` again when the public address or permission changes. Copy link waits for a ready public base. An empty ready base means the document origin. A connected parent supplies the prefix for a framed link.
+- Share opens for a workspace other than the root, or for a thing. A reader without Share gets a read-only sheet. Binding the sheet gives no permission to issue a link. Copy invite link offers Viewer, Participant, Editor and Admin to authorized users. All expire after one day. Admin links are single use.
+- A pending invite leaves regular copy available. Send a returned invitation address directly to the clipboard. Keep it out of command logs, notifications and history. A failure to copy can follow successful creation. Look up the existing row before retrying.
+- Use `invitations(group, read)!` to select a list and refresh at `next_expiry`. Read the selected people and the visible rows at one revision. Show the removal preview only after they load. Revoke requires a fresh question if the revision changes. Compare the confirmed revision again under the service write lock.
+- Group creation and role assignment are two writes. Only retry creation before a group exists. If assignment fails, offer the returned link to the group. Back while assignment is pending suppresses the final navigation.
+
+The [signed test adapter](../../hashish/testing/page_invites.v) intersects the page's permission with current directory access on every read. The [integration test](../../hashish/testing/invite_links_test.v) uses an isolated host, synthetic sessions and a fake vault. The fixture adds no public sharing endpoint to the private product map.

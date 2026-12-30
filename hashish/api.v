@@ -328,6 +328,72 @@ pub type VroomPageMove = roomregistry.PageMove
 pub type VroomPageOptions = roomregistry.PageOptions
 pub type VroomPageClick = roomregistry.PageClick
 
+pub type VroomPageSubject = roomregistry.PageSubject
+pub type VroomPageCommandGrant = roomregistry.PageCommandGrant
+pub type VroomPageMenu = roomregistry.PageMenu
+pub type VroomPageShare = roomregistry.PageShare
+pub type VroomPageInvite = roomregistry.PageInvite
+pub type VroomPageCommands = roomregistry.PageCommands
+pub type VroomPageInviteRow = roomregistry.PageInviteRow
+pub type VroomPageLinkPerson = roomregistry.PageLinkPerson
+pub type VroomPageInviteSnapshot = roomregistry.PageInviteSnapshot
+pub type VroomPageInviteList = roomregistry.PageInviteList
+pub type VroomPageInviteDetail = roomregistry.PageInviteDetail
+pub type VroomPageRevoke = roomregistry.PageRevoke
+pub type VroomPageConsequences = roomregistry.PageConsequences
+pub type VroomPageInvitations = roomregistry.PageInvitations
+pub type VroomPageRevokeQuestion = roomregistry.PageRevokeQuestion
+pub type VroomPageGroupOutcome = roomregistry.PageGroupOutcome
+pub type VroomPageGroupSheet = roomregistry.PageGroupSheet
+pub type VroomPageSettingsLink = roomregistry.PageSettingsLink
+
+// Supply a live permission reader and native effects from the host. The
+// target and principal always come from the bound document.
+pub fn (links VroomPageLinks) target_commands(origin string,
+	read fn (VroomPageSubject) VroomPageCommandGrant) !VroomPageCommands {
+	return VroomPageCommands(roomregistry.PageLinks(links).commands(origin,
+		fn [read] (s roomregistry.PageSubject) roomregistry.PageCommandGrant {
+			return roomregistry.PageCommandGrant(read(VroomPageSubject(s)))
+		})!)
+}
+
+pub fn (cmd VroomPageCommands) invite(role string, issue fn (VroomPageInvite) !string, write fn (string) !) ! {
+	roomregistry.PageCommands(cmd).invite(role, fn [issue] (offer roomregistry.PageInvite) !string {
+		return issue(VroomPageInvite(offer))
+	}, write)!
+}
+
+pub fn (cmd VroomPageCommands) invitations(group string,
+	read fn (VroomPageSubject, string) !VroomPageInviteSnapshot) !VroomPageInvitations {
+	return VroomPageInvitations(roomregistry.PageCommands(cmd).invitations(group,
+		fn [read] (s roomregistry.PageSubject, id string) !roomregistry.PageInviteSnapshot {
+			return roomregistry.PageInviteSnapshot(read(VroomPageSubject(s), id)!)
+		})!)
+}
+
+pub fn (links VroomPageInvitations) copy(id string, fetch fn (VroomPageSubject, string) !string,
+	write fn (string) !) ! {
+	roomregistry.PageInvitations(links).copy(id, fn [fetch] (s roomregistry.PageSubject, row string) !string {
+		return fetch(VroomPageSubject(s), row)
+	}, write)!
+}
+
+pub fn (q VroomPageRevokeQuestion) confirm(remove bool, commit fn (VroomPageRevoke) !) ! {
+	roomregistry.PageRevokeQuestion(q).confirm(remove, fn [commit] (change roomregistry.PageRevoke) ! {
+		commit(VroomPageRevoke(change))!
+	})!
+}
+
+pub fn (sheet VroomPageGroupSheet) make(name string, role string, create fn (VroomPageSubject, string) !string,
+	assign fn (VroomPageSubject, string, string) !) !VroomPageGroupOutcome {
+	return VroomPageGroupOutcome(roomregistry.PageGroupSheet(sheet).make(name, role,
+		fn [create] (s roomregistry.PageSubject, label string) !string {
+			return create(VroomPageSubject(s), label)
+		}, fn [assign] (s roomregistry.PageSubject, id string, chosen string) ! {
+			assign(VroomPageSubject(s), id, chosen)!
+		})!)
+}
+
 // A page address is data only. Use a separate host for every document
 // and embedded tab. The lookup must check this reader at the target.
 pub fn vroom_page_link(address string) VroomPageLink {
