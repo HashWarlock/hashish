@@ -62,4 +62,24 @@ fn main() {
 	list := second.status()!
 	assert list.contains('"team.base":true') && list.contains('"team.review":true')
 	println('Restart  | A second owner sees both plugins.')
+	panel := second.owner_panel()!
+	defer { panel.close() }
+	person := 'sha256:' + sha256.hexhash('owner-b')
+	if _ := panel.hold('worker', person) { panic('The panel admitted a worker') }
+	holder := panel.hold('person', person)!
+	holder.watch('plugins', true)!
+	snapshot := holder.poll()!
+	assert snapshot.contains('team.review')
+	blocked := holder.call('plugin-switch', '{"plugins":["team.base"],"on":false}')!
+	assert blocked.contains('is needed by team.review')
+	println('Access   | Worker denied. Review still needs Base.')
+	saved := holder.call('switch', '{"plugins":["team.base","team.review"],"on":false}')!
+	assert saved.contains('"kind":"owed"')
+	holder.release()
+	second.close()
+	reopened := open_product(root, 'owner-a')!
+	defer { reopened.close() }
+	settings := reopened.status()!
+	assert settings.contains('"team.base":false') && settings.contains('"team.review":false')
+	println('Catalog  | Both switches saved. Runtime confirmation pending.')
 }

@@ -1601,6 +1601,27 @@ node --disable-warning=ExperimentalWarning scripts/vroom-page-plugins-conformanc
 
 The comparison runs the original callbacks with local fixture services. Chromium loads the pinned Chord host and facets on the Pi side. On the V side the same pinned module supplies a load outcome to the test process. V manages publication, retries, teardown, authorization, rendering and reporting over local Chord. The example uses only compiled V callbacks. These checks cover the [page and report lifecycle](quality.md#page-plugins-and-failure-recovery). Production routing and the full Pi browser shell remain outside this fixture.
 
+## Replay owner controls
+
+With `PI` pointing at the [pinned checkout](comparisons.md), run these commands from Hashish. Leave `HASHISH_OWNER_DRIVER` unset to compile a fresh bridge.
+
+```sh
+node scripts/vroom-owner-panel-conformance.mjs "$PI" --check
+node scripts/vroom-control-cards-conformance.mjs "$PI" --check
+.tools/v/v -cc gcc hashish/internal/roomplugins/owner_bridge_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/owner_lifecycle_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/owner_catalog_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/owner_documents_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/control_cards_test.v
+.tools/v/v -cc gcc run examples/vroom/plugin-sources
+```
+
+The owner script executes all ten original `plugins-object` callbacks against the compiled V panel. It uses Pi's observable values, test runtime, temporary documents and assertions. A local world supplies principals and a transport. The supervisor records a requested restart without stopping a process. The next nine callbacks write and edit real temporary plugin folders. V scans their manifests, names, server file digests and switch state. The test adapter recognizes the fixture's literal command and registry declarations. It never executes a furnished plugin. The [catalog adapter](plugins.md#manage-plugins-as-an-owner) separately tests durable changes across owners.
+
+The cards script removes the four JSX item renderers and runs the pinned description callbacks. It records two original cases plus a matrix covering every installed control tool. V compares complete display labels, grouping flags and summaries. Browser rendering and actual agent authorization require their own tests.
+
+For [timings](quality.md#owner-plugin-controls), set `HASHISH_PANEL_BENCH=1` when running `owner_lifecycle_test.v`. That test uses 201 synthetic folders in memory.
+
 ## Replay plugin publication
 
 From the repository root, set `PI` to the [pinned checkout](comparisons.md). Use the same V, Node and Git setup as the other comparisons. Leave `HASHISH_PUBLICATION_DRIVER` unset to build a fresh test host.

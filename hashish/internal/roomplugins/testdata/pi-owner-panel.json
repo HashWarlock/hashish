@@ -1,0 +1,469 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "owners": [
+    {
+      "group": "pi.control.plugins",
+      "title": "is the owner's: every other person, an agent and the server are refused",
+      "operations": [],
+      "effects": [
+        "recordBases"
+      ],
+      "windows": [],
+      "statuses": [
+        "none"
+      ],
+      "denials": [
+        "forbidden",
+        "forbidden",
+        "forbidden"
+      ]
+    },
+    {
+      "group": "pi.control.plugins",
+      "title": "follows each base value live, starts the bases' recording, and detaches everything at its release",
+      "operations": [],
+      "effects": [
+        "recordBases"
+      ],
+      "windows": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "statuses": [
+        "none",
+        "restart",
+        "failed",
+        "policy"
+      ],
+      "denials": []
+    },
+    {
+      "group": "pi.control.plugins",
+      "title": "windows the plugin folders: more grows the window, and a later holder gets the grown one",
+      "operations": [],
+      "effects": [
+        "recordBases"
+      ],
+      "windows": [
+        200,
+        201,
+        201
+      ],
+      "statuses": [
+        "none",
+        "none"
+      ],
+      "denials": []
+    },
+    {
+      "group": "pi.control.plugins",
+      "title": "reads one listed plugin's details, texts and topics; an unknown row and an unlisted topic refused",
+      "operations": [
+        "details",
+        "file",
+        "file",
+        "topics",
+        "topics",
+        "details",
+        "file",
+        "file",
+        "topics"
+      ],
+      "effects": [
+        "recordBases"
+      ],
+      "windows": [],
+      "statuses": [
+        "none"
+      ],
+      "denials": [
+        "invalid",
+        "invalid",
+        "invalid",
+        "invalid"
+      ]
+    },
+    {
+      "group": "pi.control.plugins",
+      "title": "applies through the base's one apply path and answers the record's number, which arrives as lastApply",
+      "operations": [
+        "apply"
+      ],
+      "effects": [
+        "recordBases",
+        "apply"
+      ],
+      "windows": [],
+      "statuses": [
+        "none"
+      ],
+      "denials": []
+    },
+    {
+      "group": "pi.control.plugins",
+      "title": "says the server is not supervised and refuses a restart there, which would only stop it",
+      "operations": [],
+      "effects": [
+        "recordBases"
+      ],
+      "windows": [],
+      "statuses": [
+        "none"
+      ],
+      "denials": [
+        "unavailable"
+      ]
+    },
+    {
+      "group": "pi.control.plugins",
+      "title": "restarts a supervised server once its answer is out",
+      "operations": [
+        "reply"
+      ],
+      "effects": [
+        "recordBases",
+        "startCheck",
+        "restart"
+      ],
+      "windows": [],
+      "statuses": [
+        "none"
+      ],
+      "denials": []
+    },
+    {
+      "group": "pi.control.plugins",
+      "title": "refuses a restart onto a checkout the server would not start on, saying each problem; it keeps running",
+      "operations": [],
+      "effects": [
+        "recordBases",
+        "startCheck"
+      ],
+      "windows": [],
+      "statuses": [
+        "none"
+      ],
+      "denials": [
+        "unavailable"
+      ]
+    },
+    {
+      "group": "pi.control.plugins",
+      "title": "refuses a restart while the start would refuse the device policy's file, saying each problem; it keeps running",
+      "operations": [],
+      "effects": [
+        "recordBases",
+        "startCheck"
+      ],
+      "windows": [],
+      "statuses": [
+        "none"
+      ],
+      "denials": [
+        "unavailable"
+      ]
+    },
+    {
+      "group": "pi.control.plugins",
+      "title": "refuses a topic the plugin doesn't list before reading anything, also one longer than a file name",
+      "operations": [
+        "file"
+      ],
+      "effects": [
+        "recordBases"
+      ],
+      "windows": [],
+      "statuses": [
+        "none"
+      ],
+      "denials": [
+        "invalid"
+      ]
+    }
+  ],
+  "switches": [
+    {
+      "group": "the owner's switch",
+      "title": "turns a plugin off: delivered, and its code leaves the server",
+      "operations": [
+        "switch"
+      ],
+      "effects": [],
+      "windows": [],
+      "statuses": [
+        "none",
+        "none"
+      ],
+      "denials": [],
+      "switches": [
+        {
+          "plugins": [
+            "acme.polls"
+          ],
+          "on": false,
+          "kind": "delivered",
+          "states": [
+            {
+              "plugin": "acme.polls",
+              "state": "off"
+            }
+          ],
+          "commands": [
+            "files-ping",
+            "folders-ping",
+            "lonely-ping",
+            "notes-ping",
+            "ports-ping",
+            "search-ping"
+          ],
+          "errors": 0
+        }
+      ],
+      "commands": []
+    },
+    {
+      "group": "the owner's switch",
+      "title": "counts what an Apply would take: an edited plugin's change, none once applied",
+      "operations": [
+        "apply"
+      ],
+      "effects": [],
+      "windows": [],
+      "statuses": [
+        "none",
+        "changed",
+        "changed",
+        "none"
+      ],
+      "denials": [],
+      "switches": [],
+      "commands": []
+    },
+    {
+      "group": "the owner's switch",
+      "title": "answers a switched plugin whose folder is refused now with that state, a manifest unread too",
+      "operations": [
+        "apply",
+        "switch",
+        "switch"
+      ],
+      "effects": [],
+      "windows": [],
+      "statuses": [
+        "changed",
+        "changed"
+      ],
+      "denials": [],
+      "switches": [
+        {
+          "plugins": [
+            "acme.maker"
+          ],
+          "on": true,
+          "kind": "delivered",
+          "states": [
+            {
+              "plugin": "acme.maker",
+              "state": "refused"
+            }
+          ],
+          "commands": [],
+          "errors": 0
+        },
+        {
+          "plugins": [
+            "acme.blank"
+          ],
+          "on": true,
+          "kind": "delivered",
+          "states": [
+            {
+              "plugin": "acme.blank",
+              "state": "refused"
+            }
+          ],
+          "commands": [],
+          "errors": 0
+        }
+      ],
+      "commands": []
+    },
+    {
+      "group": "the owner's switch",
+      "title": "refuses a name no plugin has, nothing written",
+      "operations": [
+        "switch"
+      ],
+      "effects": [],
+      "windows": [],
+      "statuses": [
+        "none"
+      ],
+      "denials": [],
+      "switches": [
+        {
+          "plugins": [
+            "acme.gone"
+          ],
+          "on": false,
+          "kind": "refused",
+          "states": [],
+          "commands": [
+            "files-ping",
+            "folders-ping",
+            "lonely-ping",
+            "notes-ping",
+            "ports-ping",
+            "search-ping"
+          ],
+          "errors": 0
+        }
+      ],
+      "commands": []
+    },
+    {
+      "group": "what a plugin needs",
+      "title": "counts a requirement no plugin has as needed: the list, the details and the page's count agree",
+      "operations": [
+        "plugin-list",
+        "details"
+      ],
+      "effects": [],
+      "windows": [
+        9
+      ],
+      "statuses": [
+        "none",
+        "none",
+        "none"
+      ],
+      "denials": [],
+      "switches": [],
+      "commands": []
+    },
+    {
+      "group": "the server's reports",
+      "title": "says nothing of a plugin turned off whose registry another plugin contributes to",
+      "operations": [
+        "switch"
+      ],
+      "effects": [],
+      "windows": [],
+      "statuses": [
+        "none"
+      ],
+      "denials": [],
+      "switches": [
+        {
+          "plugins": [
+            "acme.board"
+          ],
+          "on": false,
+          "kind": "delivered",
+          "states": [
+            {
+              "plugin": "acme.board",
+              "state": "off"
+            }
+          ],
+          "commands": [
+            "files-ping",
+            "folders-ping",
+            "lonely-ping",
+            "notes-ping",
+            "ports-ping",
+            "search-ping"
+          ],
+          "errors": 0
+        }
+      ],
+      "commands": []
+    },
+    {
+      "group": "pi-roam plugin's commands",
+      "title": "refuses a plugin others need, saying what to add to the same command; --only switches it alone",
+      "operations": [
+        "plugin-switch",
+        "plugin-switch"
+      ],
+      "effects": [],
+      "windows": [],
+      "statuses": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "denials": [],
+      "switches": [],
+      "commands": [
+        {
+          "ok": false,
+          "lines": [
+            "acme.files is needed by acme.notes: name them too (add acme.notes to the command), or switch acme.files alone (add --only to the command)"
+          ]
+        },
+        {
+          "ok": true,
+          "lines": [
+            "acme.files  off"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "pi-roam plugin's commands",
+      "title": "refuses arguments that are no switch at the socket's boundary",
+      "operations": [
+        "plugin-switch"
+      ],
+      "effects": [],
+      "windows": [],
+      "statuses": [
+        "none",
+        "none"
+      ],
+      "denials": [],
+      "switches": [],
+      "commands": [
+        {
+          "ok": false,
+          "lines": [
+            "pi-roam: not a switch: expected plugin names and an on or off value"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "pi-roam plugin's commands",
+      "title": "lists each plugin with its switch, its state, what it requires and what of that is off",
+      "operations": [
+        "plugin-switch",
+        "plugin-list"
+      ],
+      "effects": [],
+      "windows": [],
+      "statuses": [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "denials": [],
+      "switches": [],
+      "commands": [
+        {
+          "ok": true,
+          "lines": [
+            "acme.folders  off"
+          ]
+        }
+      ]
+    }
+  ]
+}

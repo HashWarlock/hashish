@@ -98,6 +98,17 @@ pub fn open_vroom_source_host(root string, product string, principal string, sta
 	return VroomSourceHost(host)
 }
 
+// A trusted host creates one panel per product, principal and monotonic
+// owner grant. Keep the adapter, authenticated subject and restart receipts
+// on the server. Bind only individual holder methods to the transport.
+pub type VroomOwnerPanel = roomplugins.OwnerPanel
+pub type VroomOwnerView = roomplugins.OwnerView
+
+pub fn open_vroom_plugin_panel(root string, principal string, owner fn () i64,
+	base fn (string, string, i64) !string) !VroomOwnerPanel {
+	return VroomOwnerPanel(roomplugins.owner_panel(root, principal, owner, base)!)
+}
+
 // Format already authorized control data. These functions hold no
 // handles and cannot request, install or invoke the named tools.
 pub type VroomControlAnswer = roomplugins.ControlAnswer
@@ -111,6 +122,11 @@ pub type VroomAppliedErrors = roomplugins.AppliedErrors
 
 pub fn vroom_control_tool_names() []string {
 	return roomplugins.control_tool_names()
+}
+
+// Return localization keys and parameters for an authorized tool transcript.
+pub fn vroom_control_card(tool string, status string, args string, count int, place string) !string {
+	return roomplugins.control_card(tool, status, args, count, place)!
 }
 
 pub fn vroom_page_error_lines(rows []VroomPageErrorRow, dropped int) []string {

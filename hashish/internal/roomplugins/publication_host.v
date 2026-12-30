@@ -9,11 +9,12 @@ import sync
 
 @[heap]
 struct PublicationHost {
-	root    string
-	scope   string
-	control SourceControl
-	review  SourceReviewer @[required]
-	gate    &sync.Mutex = sync.new_mutex()
+	root      string
+	scope     string
+	principal string
+	control   SourceControl
+	review    SourceReviewer @[required]
+	gate      &sync.Mutex = sync.new_mutex()
 mut:
 	state  PublicationSnapshot
 	closed bool
@@ -34,10 +35,11 @@ pub fn source_host(root string, product string, principal string, started i64, o
 	}
 	control := source_control(root, product, principal, started, owner, clock)!
 	mut s := &PublicationHost{
-		root:    root
-		scope:   model.sha('vroom-publication/' + product)
-		control: control
-		review:  review
+		root:      root
+		principal: principal
+		scope:     model.sha('vroom-publication/' + product)
+		control:   control
+		review:    review
 	}
 	s.refresh() or {
 		control.close()

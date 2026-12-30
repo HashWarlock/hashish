@@ -14,7 +14,9 @@ assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
   ['plugin-sources',['Checkout | A dependency was switched off after preview. Installation refused.',
     'Install  | Review and its dependency were enabled together.',
-    'Restart  | A second owner sees both plugins.']],
+    'Restart  | A second owner sees both plugins.',
+    'Access   | Worker denied. Review still needs Base.',
+    'Catalog  | Both switches saved. Runtime confirmation pending.']],
   ['source-control',['Checkout | Review 2.0.0 is available.',
     'Restart  | The previous check was restored.',
     'Update   | The revision changed. Vroom refused the stale update.']],

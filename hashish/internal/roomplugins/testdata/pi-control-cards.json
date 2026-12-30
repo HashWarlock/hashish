@@ -1,0 +1,2139 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "group": "the switch card",
+      "title": "names one plugin or counts them, on or off, running or done; a failure or cut arguments say so",
+      "items": [
+        {
+          "tool": "pi__control__plugins__switch",
+          "status": "running",
+          "args": {
+            "kind": "object",
+            "value": {
+              "plugins": [
+                "pi.ssh"
+              ],
+              "on": false
+            }
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardTurningOff",
+              "params": [
+                "pi.ssh"
+              ]
+            },
+            "object": "pi.ssh",
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardSwitches",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        },
+        {
+          "tool": "pi__control__plugins__switch",
+          "status": "done",
+          "args": {
+            "kind": "object",
+            "value": {
+              "plugins": [
+                "pi.ssh"
+              ],
+              "on": false
+            }
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardTurnedOff",
+              "params": [
+                "pi.ssh"
+              ]
+            },
+            "object": "pi.ssh",
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardSwitches",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        },
+        {
+          "tool": "pi__control__plugins__switch",
+          "status": "running",
+          "args": {
+            "kind": "object",
+            "value": {
+              "plugins": [
+                "a.one",
+                "a.two",
+                "a.three"
+              ],
+              "on": true
+            }
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardTurningOnMany",
+              "params": [
+                3
+              ]
+            },
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardSwitches",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        },
+        {
+          "tool": "pi__control__plugins__switch",
+          "status": "done",
+          "args": {
+            "kind": "object",
+            "value": {
+              "plugins": [
+                "a.one",
+                "a.two",
+                "a.three"
+              ],
+              "on": true
+            }
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardTurnedOnMany",
+              "params": [
+                3
+              ]
+            },
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardSwitches",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        },
+        {
+          "tool": "pi__control__plugins__switch",
+          "status": "error",
+          "args": {
+            "kind": "object",
+            "value": {
+              "plugins": [
+                "pi.ssh"
+              ],
+              "on": false
+            }
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardSwitchFailed",
+              "params": []
+            },
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardSwitches",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        },
+        {
+          "tool": "pi__control__plugins__switch",
+          "status": "done",
+          "args": {
+            "kind": "cut",
+            "text": "{\"plugins\":[\"pi.ssh\","
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardSwitched",
+              "params": []
+            },
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardSwitches",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "group": "the plugin source cards",
+      "title": "name the source the call gives, running and done; a failure, or no source (Update all), say it plainly",
+      "items": [
+        {
+          "tool": "pi__control__plugins__install",
+          "status": "running",
+          "args": {
+            "kind": "object",
+            "value": {
+              "source": "npm:@acme/polls"
+            }
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardInstallingSource",
+              "params": [
+                "npm:@acme/polls"
+              ]
+            },
+            "object": "npm:@acme/polls",
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardInstalls",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        },
+        {
+          "tool": "pi__control__plugins__install",
+          "status": "done",
+          "args": {
+            "kind": "object",
+            "value": {
+              "source": "npm:@acme/polls"
+            }
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardInstalledSource",
+              "params": [
+                "npm:@acme/polls"
+              ]
+            },
+            "object": "npm:@acme/polls",
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardInstalls",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        },
+        {
+          "tool": "pi__control__plugins__remove",
+          "status": "done",
+          "args": {
+            "kind": "object",
+            "value": {
+              "source": "npm:@acme/polls"
+            }
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardRemovedSource",
+              "params": [
+                "npm:@acme/polls"
+              ]
+            },
+            "object": "npm:@acme/polls",
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardRemovals",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        },
+        {
+          "tool": "pi__control__plugins__update",
+          "status": "running",
+          "args": {
+            "kind": "object",
+            "value": {
+              "source": "npm:@acme/polls"
+            }
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardUpdatingSource",
+              "params": [
+                "npm:@acme/polls"
+              ]
+            },
+            "object": "npm:@acme/polls",
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardUpdates",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        },
+        {
+          "tool": "pi__control__plugins__retry",
+          "status": "done",
+          "args": {
+            "kind": "object",
+            "value": {
+              "source": "npm:@acme/polls"
+            }
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardRetriedSource",
+              "params": [
+                "npm:@acme/polls"
+              ]
+            },
+            "object": "npm:@acme/polls",
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardRetries",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        },
+        {
+          "tool": "pi__control__plugins__install",
+          "status": "error",
+          "args": {
+            "kind": "object",
+            "value": {
+              "source": "npm:@acme/polls"
+            }
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardInstallFailed",
+              "params": []
+            },
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardInstalls",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        },
+        {
+          "tool": "pi__control__plugins__update",
+          "status": "done",
+          "args": {
+            "kind": "object",
+            "value": {}
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardUpdated",
+              "params": []
+            },
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardUpdates",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        },
+        {
+          "tool": "pi__control__plugins__remove",
+          "status": "done",
+          "args": {
+            "kind": "cut",
+            "text": "{\"source\":\"npm:"
+          },
+          "expected": {
+            "kind": "tool",
+            "verb": {
+              "key": "cardRemoved",
+              "params": []
+            },
+            "standalone": true,
+            "summary": {
+              "message": {
+                "key": "cardRemovals",
+                "params": [
+                  3,
+                  "later"
+                ]
+              },
+              "count": 3
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "matrix": [
+    {
+      "tool": "pi__control__plugins__apply",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardApplying",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardApplies",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__apply",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardApplied",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardApplies",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__apply",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardApplyFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardApplies",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__apply",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardApplyFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardApplies",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__apply",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardApplyFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardApplies",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__config",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardConfigReading",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardConfigReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__config",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardConfigRead",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardConfigReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__config",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardConfigFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardConfigReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__config",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardConfigFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardConfigReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__config",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardConfigFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardConfigReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__errors",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardErrorsReading",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardErrorsReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__errors",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardErrorsRead",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardErrorsReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__errors",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardErrorsFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardErrorsReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__errors",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardErrorsFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardErrorsReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__errors",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardErrorsFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardErrorsReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__restart",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRestarting",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRestarts",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__restart",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRestarted",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRestarts",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__restart",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRestartFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRestarts",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__restart",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRestartFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRestarts",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__restart",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRestartFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRestarts",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__list",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardListing",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardLists",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__list",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardListed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardLists",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__list",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardListFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardLists",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__list",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardListFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardLists",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__list",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardListFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardLists",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__switch",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardSwitching",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardSwitches",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__switch",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardSwitched",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardSwitches",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__switch",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardSwitchFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardSwitches",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__switch",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardSwitchFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardSwitches",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__switch",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardSwitchFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardSwitches",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__sources",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardSourcesReading",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardSourcesReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__sources",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardSourcesRead",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardSourcesReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__sources",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardSourcesFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardSourcesReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__sources",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardSourcesFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardSourcesReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__sources",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardSourcesFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardSourcesReads",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__install",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardInstalling",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardInstalls",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__install",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardInstalled",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardInstalls",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__install",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardInstallFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardInstalls",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__install",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardInstallFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardInstalls",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__install",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardInstallFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardInstalls",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__remove",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRemoving",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRemovals",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__remove",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRemoved",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRemovals",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__remove",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRemoveFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRemovals",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__remove",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRemoveFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRemovals",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__remove",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRemoveFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRemovals",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__update",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardUpdating",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardUpdates",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__update",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardUpdated",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardUpdates",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__update",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardUpdateFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardUpdates",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__update",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardUpdateFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardUpdates",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__update",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardUpdateFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardUpdates",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__retry",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRetrying",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRetries",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__retry",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRetried",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRetries",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__retry",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRetryFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRetries",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__retry",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRetryFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRetries",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__retry",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardRetryFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardRetries",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__check_updates",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardChecking",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardChecks",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__check_updates",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardChecked",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardChecks",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__check_updates",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardCheckFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardChecks",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__check_updates",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardCheckFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardChecks",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__check_updates",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardCheckFailed",
+          "params": []
+        },
+        "standalone": false,
+        "summary": {
+          "message": {
+            "key": "cardChecks",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__new",
+      "status": "running",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardMaking",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardMakes",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__new",
+      "status": "done",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardMade",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardMakes",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__new",
+      "status": "error",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardMakeFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardMakes",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__new",
+      "status": "cancelled",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardMakeFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardMakes",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    },
+    {
+      "tool": "pi__control__plugins__new",
+      "status": "interrupted",
+      "args": {
+        "kind": "object",
+        "value": {}
+      },
+      "expected": {
+        "kind": "tool",
+        "verb": {
+          "key": "cardMakeFailed",
+          "params": []
+        },
+        "standalone": true,
+        "summary": {
+          "message": {
+            "key": "cardMakes",
+            "params": [
+              3,
+              "later"
+            ]
+          },
+          "count": 3
+        }
+      }
+    }
+  ]
+}

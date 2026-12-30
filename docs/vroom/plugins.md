@@ -498,6 +498,37 @@ See [comparison results and limits](quality.md#conversation-context-tools) and t
 
 The [reader and pane checks](quality.md#session-info) compare the pinned debug plugin with native V values and controls. The [inventory](bundled-replay.md) counts distinct source citations separately from behavioral results.
 
+## Manage plugins as an owner
+
+The [Checkout example](../../examples/vroom/plugin-sources/main.v) opens `host.owner_panel()` on a reviewed product catalog. A worker cannot hold the panel. Turning off Base would affect Review, so the panel asks the owner to include Review. Selecting both saves the new settings in one transaction. Another owner sees both after reopening the product.
+
+The catalog adapter records switch intent. It returns `owed` until a runtime can confirm delivery. It supplies no process supervisor, file grants or executable plugin commands. For a running host, open `hashish.open_vroom_plugin_panel(root, principal, owner, base)` with a trusted documentation root, the authenticated owner's principal digest, a current grant callback and a [runtime adapter](#provide-a-live-plugin-base). Create a separate panel for each product and authenticated owner. Use a new grant generation on reauthorization. A grant change invalidates every old holder.
+
+1. Bind `panel.hold(kind, principal)` to the authenticated caller. The panel accepts only a person with the bound owner's digest. Keep this binding on the server. Call `release()` on disconnect and `panel.close()` at sign-out.
+2. Use `watch(name, true)` for `plugins`, `problems`, `failing` or `pageErrors`. Watchers share the live view. `panel.interests()` gives the base subscription counts and excludes the independent source service. Set the watch to `false` to detach it. The last release resets the shared window and drops cached state.
+3. `poll()` returns complete values for changed members. An unchanged poll returns `{}`. Lists start at 200 plugin folders. Use `more()` to extend the shared window. The status and the pending change count cover all discovered folders. Reacquire after a lost delivery.
+4. Send `call("plugin-list", "{}")` or `call("changes", "{}")` to inspect the current selection. `details`, `file` and `topics` use the exact `plugin` and `root` from a listed row. Only the host may set its relative `location`. Omit that field to withhold access to files. Supported files are `readme`, `changelog` and a listed `topic`. Topics are sorted and returned 500 at a time. Set `after` to `null` or the previous page's final topic.
+5. Use `switch` for structured outcomes, or `plugin-switch` for command output. A request such as `{"plugins":["team.base","team.review"],"on":false}` acts on the group. For an optional dependency suggestion, `"others":"leave"` selects only the named plugins. It cannot override locks or mandatory dependencies. Inspect `bindings()` for the current command names and missing registry diagnostics. Dispatch still requires approval through the capability broker.
+6. Use `apply` with `{}` to apply changes. The reply sequence must match the new `lastApply`. After an uncertain mutation reopen the panel and inspect the record before making another change. Never automatically replay the request.
+7. A supervised restart has two steps. The transport calls `prepare_restart()` and retains its ticket privately. Send `{}` to the owner, then call `finish_restart(ticket, sent)` on the same holder. Set `sent` to false if the reply was lost. A failed preflight, revoked grant, released holder or reused receipt prevents the restart.
+
+Use `hashish.vroom_control_card(tool, status, args, count, place)` for transcript descriptions. Supply an authorized projection of the arguments, the installed tool name, a positive count and `first` or `later`. It returns message keys, parameters, a grouping flag and a summary. The formatter omits private paths and malformed sources. It cannot run the tool.
+
+### Provide a live plugin base
+
+The callback receives an operation, JSON object and issuing grant. It runs synchronously under the panel lock. Never call the same panel from a callback. Keep filesystem paths, credentials, service controls and identity resolution behind the trusted adapter. The [V bridge](../../hashish/internal/roomplugins/owner_bridge_test.v) demonstrates the exchange with test data.
+
+| Operation | Adapter responsibility |
+| --- | --- |
+| `recordBases` | Start observing the baseline on first hold. Return `{}`. |
+| `snapshot` | Return a consistent, authorized JSON object with a nondecreasing integer `revision`, `supervised` and `discovery.plugins`. Include marks, failures, applied identities, switch projection, policy, page errors, owed changes and the last apply record when available. Each row needs an opaque plugin and root, a verdict, a manifest or null and the effective switch. Only supply a prior claim for a uniquely identified refused folder. |
+| `switch` | Recheck grant, expected revision and policy at commit. Apply the entire selection atomically. Return a refusal or an outcome with `switched` and `record`. The next snapshot must show the committed selection. |
+| `apply` | Recheck grant and revision. Return `{"seq":1}` with the actual new sequence, visible immediately in `lastApply`. |
+| `startCheck` | Return `{"kind":"ready"}` or a `policy` or `unbuilt` result with public `problems`. |
+| `restart` | Recheck authority and current start safety at execution. Request one supervised restart. No command or executable comes from the caller. |
+
+Snapshots are bounded to 1 MiB and 1,024 folders. The active holder limit is 256. The [test guide](plugin-testing.md#replay-owner-controls) describes the boundaries of the pinned reproduction.
+
 ## Publish reviewed plugins
 
 The [Checkout example](../../examples/vroom/plugin-sources/main.v) installs a plugin and enables its approved dependency in a single transaction. A second product owner reopens the catalog and sees the result.
