@@ -31,6 +31,7 @@ mut:
 	intent           ?GroupIntent
 	link_intent      ?LinkIntent
 	party_intent     ?PartyIntent
+	private_parent   ?PrivateParent
 	workspace_intent ?WorkspaceIntent
 	request_intent   ?RequestIntent
 	elevation_intent ?ElevationIntent
@@ -242,6 +243,10 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_detached(key, row)!
 		} else if key == 'home' || key.all_before('/') in ['opening', 'mark', 'form', 'facts'] {
 			v.validate_row_setting(key, row)!
+		} else if key.starts_with(place_receipt_prefix) {
+			validate_place_receipt(key, row)!
+		} else if key == make_limits_key {
+			validate_make_limits(row)!
 		} else if key == 'archiveClock' {
 			if row.len != 1 || v.archive_watermark()! <= 0 { return error(unavailable) }
 		} else if key.starts_with(make_pending_prefix) {
@@ -303,6 +308,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	intent := view.intent
 	link_intent := view.link_intent
 	party_intent := view.party_intent
+	private_parent := view.private_parent
 	workspace_intent := view.workspace_intent
 	request_intent := view.request_intent
 	elevation_intent := view.elevation_intent
@@ -318,7 +324,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 		json2.Any(remove.map(json2.Any(it)))]))
 	next_end := view.nearest_end()!
 	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
-		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, workspace_intent, request_intent, elevation_intent, make_intent] () ! {
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, private_parent, workspace_intent, request_intent, elevation_intent, make_intent] () ! {
 			// Re-evaluate the pre-write roles at the actual commit time.
 			// A deletion may legitimately remove the manager's own grant.
 			if op := elevation_intent {
@@ -332,6 +338,11 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 			if op := request_intent {
 				turn := PeopleView{ config: config, make_catalog: d.available_makers(), now: config.clock()!, before: snapshot, docs: snapshot.docs }
 				d.question_boundary(op, turn, opened)!
+			}
+			if parent := private_parent {
+				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs }
+				if turn.now < opened { return error(unavailable) }
+				turn.confirm_private(parent)!
 			}
 			if operation := workspace_intent {
 				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }

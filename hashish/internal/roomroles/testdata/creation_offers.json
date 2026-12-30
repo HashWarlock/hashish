@@ -1,0 +1,2177 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "catalogs": [
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.login",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.tools",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.note",
+          "audience": 1,
+          "people": 2,
+          "agents": 2,
+          "agent_tick": false,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.ssh",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.defaults",
+          "audience": 1,
+          "people": 3,
+          "agents": 4,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": true
+        },
+        {
+          "name": "pi.things.pi",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.space",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.leaf",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.session",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": true,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [],
+      "result": [
+        "pi.things.pi//",
+        "test.board//",
+        "test.defaults//",
+        "test.leaf//",
+        "test.login//",
+        "test.note//",
+        "test.session//",
+        "test.space//",
+        "test.ssh//",
+        "test.tools//"
+      ],
+      "overrides": [
+        "test.defaults"
+      ]
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.login",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.tools",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.note",
+          "audience": 1,
+          "people": 2,
+          "agents": 2,
+          "agent_tick": false,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.ssh",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.defaults",
+          "audience": 1,
+          "people": 3,
+          "agents": 4,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": true
+        },
+        {
+          "name": "test.preset",
+          "audience": 1,
+          "people": 3,
+          "agents": 4,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": true,
+          "single": true
+        },
+        {
+          "name": "pi.things.pi",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.space",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.leaf",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.session",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": true,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [],
+      "result": [
+        "pi.things.pi//",
+        "test.board//",
+        "test.defaults//",
+        "test.leaf//",
+        "test.login//",
+        "test.note//",
+        "test.preset//",
+        "test.session//",
+        "test.space//",
+        "test.ssh//",
+        "test.tools//"
+      ],
+      "overrides": [
+        "test.defaults",
+        "test.preset"
+      ]
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.login",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.tools",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.note",
+          "audience": 1,
+          "people": 2,
+          "agents": 2,
+          "agent_tick": false,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.ssh",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.defaults",
+          "audience": 1,
+          "people": 3,
+          "agents": 4,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": true
+        },
+        {
+          "name": "pi.things.pi",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.space",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.leaf",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.session",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": true,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [
+        {
+          "name": "test.note",
+          "gate": "admin",
+          "locked": ""
+        }
+      ],
+      "result": [
+        "pi.things.pi//",
+        "test.board//",
+        "test.defaults//",
+        "test.leaf//",
+        "test.login//",
+        "test.note/policyLocked/admin",
+        "test.session//",
+        "test.space//",
+        "test.ssh//",
+        "test.tools//"
+      ],
+      "overrides": [
+        "test.defaults"
+      ]
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.login",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.tools",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.note",
+          "audience": 1,
+          "people": 2,
+          "agents": 2,
+          "agent_tick": false,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.ssh",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.defaults",
+          "audience": 1,
+          "people": 3,
+          "agents": 4,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": true
+        },
+        {
+          "name": "pi.things.pi",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.space",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.leaf",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.session",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": true,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [
+        {
+          "name": "test.note",
+          "gate": "",
+          "locked": "admin"
+        }
+      ],
+      "result": [
+        "pi.things.pi//",
+        "test.board//",
+        "test.defaults//",
+        "test.leaf//",
+        "test.login//",
+        "test.note/policyLocked/admin",
+        "test.session//",
+        "test.space//",
+        "test.ssh//",
+        "test.tools//"
+      ],
+      "overrides": [
+        "test.defaults"
+      ]
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.login",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.tools",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.note",
+          "audience": 1,
+          "people": 2,
+          "agents": 2,
+          "agent_tick": false,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.ssh",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.defaults",
+          "audience": 1,
+          "people": 3,
+          "agents": 4,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": true
+        },
+        {
+          "name": "pi.things.pi",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.space",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.leaf",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.session",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": true,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.area",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [],
+      "result": [
+        "pi.things.pi//",
+        "test.area//",
+        "test.board//",
+        "test.defaults//",
+        "test.leaf//",
+        "test.login//",
+        "test.note//",
+        "test.session//",
+        "test.space//",
+        "test.ssh//",
+        "test.tools//"
+      ],
+      "overrides": [
+        "test.defaults"
+      ]
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.preset",
+          "audience": 1,
+          "people": 3,
+          "agents": 4,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": true,
+          "single": true
+        },
+        {
+          "name": "pi.things.pi",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.space",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.leaf",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.session",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": true,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [],
+      "result": [
+        "pi.things.pi//",
+        "test.leaf//",
+        "test.preset//",
+        "test.session//",
+        "test.space//"
+      ],
+      "overrides": [
+        "test.preset"
+      ]
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.login",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.tools",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.note",
+          "audience": 1,
+          "people": 2,
+          "agents": 2,
+          "agent_tick": false,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.ssh",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.defaults",
+          "audience": 1,
+          "people": 3,
+          "agents": 4,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": true
+        },
+        {
+          "name": "pi.things.pi",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.space",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.leaf",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.session",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": true,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [],
+      "result": [
+        "pi.things.pi//",
+        "test.board//",
+        "test.defaults//",
+        "test.leaf//",
+        "test.login//",
+        "test.note//",
+        "test.session//",
+        "test.space//",
+        "test.ssh//",
+        "test.tools//"
+      ],
+      "overrides": [
+        "test.defaults"
+      ]
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.login",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.tools",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.note",
+          "audience": 1,
+          "people": 2,
+          "agents": 2,
+          "agent_tick": false,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.ssh",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.defaults",
+          "audience": 1,
+          "people": 3,
+          "agents": 4,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": true
+        },
+        {
+          "name": "pi.things.pi",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.space",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.leaf",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.session",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": true,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.area",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [],
+      "result": [
+        "pi.things.pi//",
+        "test.area//",
+        "test.board//",
+        "test.defaults//",
+        "test.leaf//",
+        "test.login//",
+        "test.note//",
+        "test.session//",
+        "test.space//",
+        "test.ssh//",
+        "test.tools//"
+      ],
+      "overrides": [
+        "test.defaults"
+      ]
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.login",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.tools",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.ssh",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.defaults",
+          "audience": 1,
+          "people": 3,
+          "agents": 4,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": true
+        },
+        {
+          "name": "pi.things.pi",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.space",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.leaf",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.session",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": true,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [],
+      "result": [
+        "pi.things.pi//",
+        "test.board//",
+        "test.defaults//",
+        "test.leaf//",
+        "test.login//",
+        "test.session//",
+        "test.space//",
+        "test.ssh//",
+        "test.tools//"
+      ],
+      "overrides": [
+        "test.defaults"
+      ]
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.login",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.tools",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.note",
+          "audience": 1,
+          "people": 2,
+          "agents": 2,
+          "agent_tick": false,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.ssh",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.defaults",
+          "audience": 1,
+          "people": 3,
+          "agents": 4,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": true,
+          "single": true
+        },
+        {
+          "name": "pi.things.pi",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.space",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.leaf",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.session",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": true,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [],
+      "result": [
+        "pi.things.pi//",
+        "test.board//",
+        "test.defaults//",
+        "test.leaf//",
+        "test.login//",
+        "test.note//",
+        "test.session//",
+        "test.space//",
+        "test.ssh//",
+        "test.tools//"
+      ],
+      "overrides": [
+        "test.defaults"
+      ]
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.login",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.tools",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.note",
+          "audience": 1,
+          "people": 2,
+          "agents": 2,
+          "agent_tick": false,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.ssh",
+          "audience": 2,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.defaults",
+          "audience": 1,
+          "people": 3,
+          "agents": 4,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "pi.things.pi",
+          "audience": 0,
+          "people": 0,
+          "agents": 0,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.space",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.leaf",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": false,
+          "below": false,
+          "single": false
+        },
+        {
+          "name": "test.session",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": true,
+          "leaf": true,
+          "session": true,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [],
+      "result": [
+        "pi.things.pi//",
+        "test.board//",
+        "test.defaults//",
+        "test.leaf//",
+        "test.login//",
+        "test.note//",
+        "test.session//",
+        "test.space//",
+        "test.ssh//",
+        "test.tools//"
+      ],
+      "overrides": []
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [],
+      "result": [
+        "test.board//"
+      ],
+      "overrides": []
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [
+        {
+          "name": "test.board",
+          "gate": "",
+          "locked": "admin"
+        }
+      ],
+      "result": [
+        "test.board/policyLocked/admin"
+      ],
+      "overrides": []
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [
+        {
+          "name": "test.board",
+          "gate": "",
+          "locked": "organization"
+        }
+      ],
+      "result": [
+        "test.board/policyLocked/organization"
+      ],
+      "overrides": []
+    },
+    {
+      "kinds": [
+        {
+          "name": "test.board",
+          "audience": 1,
+          "people": 3,
+          "agents": 3,
+          "agent_tick": true,
+          "workspace": false,
+          "leaf": false,
+          "session": false,
+          "below": false,
+          "single": false
+        }
+      ],
+      "policies": [
+        {
+          "name": "test.board",
+          "gate": "",
+          "locked": "pi"
+        }
+      ],
+      "result": [
+        "test.board/policyLocked/pi"
+      ],
+      "overrides": []
+    }
+  ],
+  "cases": [
+    {
+      "title": "follows the caller's rung against each kind's make, for people",
+      "line": 88,
+      "steps": [
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.space",
+          "rank": 0,
+          "worker": false,
+          "left": [],
+          "expected": "[]"
+        },
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.space",
+          "rank": 1,
+          "worker": false,
+          "left": [],
+          "expected": "[]"
+        },
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.space",
+          "rank": 2,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.note\"]"
+        },
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.space",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.leaf\",\"test.login\",\"test.note\",\"test.session\",\"test.space\",\"test.ssh\"]"
+        },
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.space",
+          "rank": 4,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.leaf\",\"test.login\",\"test.note\",\"test.session\",\"test.space\",\"test.ssh\"]"
+        },
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.space",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.leaf\",\"test.login\",\"test.note\",\"test.session\",\"test.space\",\"test.ssh\"]"
+        }
+      ]
+    },
+    {
+      "title": "for agents: their own rung per kind, only kinds for all that give agents a tick",
+      "line": 106,
+      "steps": [
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.space",
+          "rank": 3,
+          "worker": true,
+          "left": [],
+          "expected": "[\"test.board\",\"test.leaf\",\"test.session\",\"test.space\"]"
+        },
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.space",
+          "rank": 4,
+          "worker": true,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.leaf\",\"test.session\",\"test.space\"]"
+        }
+      ]
+    },
+    {
+      "title": "offers no workspace kind in a leaf, nor in a workspace whose kind no plugin registers",
+      "line": 119,
+      "steps": [
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.leaf",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.login\",\"test.note\",\"test.ssh\"]"
+        },
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.gone",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.login\",\"test.note\",\"test.ssh\"]"
+        }
+      ]
+    },
+    {
+      "title": "offers a kind that only shapes workspaces made below only where workspaces are held",
+      "line": 126,
+      "steps": [
+        {
+          "op": "offers",
+          "index": 1,
+          "name": "test.space",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.leaf\",\"test.login\",\"test.note\",\"test.preset\",\"test.session\",\"test.space\",\"test.ssh\"]"
+        },
+        {
+          "op": "offers",
+          "index": 1,
+          "name": "test.space",
+          "rank": 4,
+          "worker": true,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.leaf\",\"test.preset\",\"test.session\",\"test.space\"]"
+        },
+        {
+          "op": "offers",
+          "index": 1,
+          "name": "test.session",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.login\",\"test.note\",\"test.ssh\"]"
+        },
+        {
+          "op": "offers",
+          "index": 1,
+          "name": "test.session",
+          "rank": 4,
+          "worker": true,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\"]"
+        },
+        {
+          "op": "offers",
+          "index": 1,
+          "name": "test.leaf",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.login\",\"test.note\",\"test.ssh\"]"
+        },
+        {
+          "op": "offers",
+          "index": 1,
+          "name": "test.leaf",
+          "rank": 4,
+          "worker": true,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\"]"
+        },
+        {
+          "op": "offers",
+          "index": 1,
+          "name": "test.gone",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.login\",\"test.note\",\"test.ssh\"]"
+        },
+        {
+          "op": "offers",
+          "index": 1,
+          "name": "test.gone",
+          "rank": 4,
+          "worker": true,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\"]"
+        }
+      ]
+    },
+    {
+      "title": "offers an override kind only where none of it lives",
+      "line": 142,
+      "steps": [
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.space",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.leaf\",\"test.login\",\"test.note\",\"test.session\",\"test.space\",\"test.ssh\"]"
+        },
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.space",
+          "rank": 3,
+          "worker": false,
+          "left": [
+            "test.defaults"
+          ],
+          "expected": "[\"test.board\",\"test.leaf\",\"test.login\",\"test.note\",\"test.session\",\"test.space\",\"test.ssh\"]"
+        }
+      ]
+    },
+    {
+      "title": "offers no kind a lock fixes, requested or in force: its catalog entry is refused by the lock's layer",
+      "line": 147,
+      "steps": [
+        {
+          "op": "offers",
+          "index": 2,
+          "name": "test.space",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.leaf\",\"test.login\",\"test.session\",\"test.space\",\"test.ssh\"]"
+        },
+        {
+          "op": "catalog",
+          "index": 0,
+          "other": 2,
+          "expected": "false"
+        },
+        {
+          "op": "offers",
+          "index": 3,
+          "name": "test.space",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.leaf\",\"test.login\",\"test.session\",\"test.space\",\"test.ssh\"]"
+        },
+        {
+          "op": "catalog",
+          "index": 0,
+          "other": 3,
+          "expected": "false"
+        }
+      ]
+    },
+    {
+      "title": "offers a workspace kind registered later once the catalog has it",
+      "line": 161,
+      "steps": [
+        {
+          "op": "offers",
+          "index": 4,
+          "name": "test.space",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.area\",\"test.board\",\"test.defaults\",\"test.leaf\",\"test.login\",\"test.note\",\"test.session\",\"test.space\",\"test.ssh\"]"
+        },
+        {
+          "op": "offers",
+          "index": 0,
+          "name": "test.space",
+          "rank": 3,
+          "worker": false,
+          "left": [],
+          "expected": "[\"test.board\",\"test.defaults\",\"test.leaf\",\"test.login\",\"test.note\",\"test.session\",\"test.space\",\"test.ssh\"]"
+        }
+      ]
+    },
+    {
+      "title": "is the per-kind rule a make's commit checks: rung, party kind, agents' ticks, held workspaces",
+      "line": 169,
+      "steps": [
+        {
+          "op": "permission",
+          "index": 0,
+          "name": "test.board",
+          "rank": 3,
+          "worker": false,
+          "children": true,
+          "expected": "true"
+        },
+        {
+          "op": "permission",
+          "index": 0,
+          "name": "test.board",
+          "rank": 2,
+          "worker": false,
+          "children": true,
+          "expected": "false"
+        },
+        {
+          "op": "permission",
+          "index": 0,
+          "name": "test.login",
+          "rank": 4,
+          "worker": true,
+          "children": true,
+          "expected": "false"
+        },
+        {
+          "op": "permission",
+          "index": 0,
+          "name": "test.note",
+          "rank": 4,
+          "worker": true,
+          "children": true,
+          "expected": "false"
+        },
+        {
+          "op": "permission",
+          "index": 0,
+          "name": "test.defaults",
+          "rank": 3,
+          "worker": true,
+          "children": true,
+          "expected": "false"
+        },
+        {
+          "op": "permission",
+          "index": 0,
+          "name": "test.defaults",
+          "rank": 4,
+          "worker": true,
+          "children": true,
+          "expected": "true"
+        },
+        {
+          "op": "permission",
+          "index": 0,
+          "name": "test.space",
+          "rank": 3,
+          "worker": false,
+          "children": false,
+          "expected": "false"
+        },
+        {
+          "op": "permission",
+          "index": 0,
+          "name": "test.tools",
+          "rank": 4,
+          "worker": false,
+          "children": true,
+          "expected": "false"
+        },
+        {
+          "op": "permission",
+          "index": 0,
+          "name": "test.board",
+          "rank": 0,
+          "worker": false,
+          "children": true,
+          "expected": "false"
+        },
+        {
+          "op": "permission",
+          "index": 5,
+          "name": "test.preset",
+          "rank": 3,
+          "worker": false,
+          "children": true,
+          "expected": "true"
+        },
+        {
+          "op": "permission",
+          "index": 5,
+          "name": "test.preset",
+          "rank": 4,
+          "worker": false,
+          "children": false,
+          "expected": "false"
+        }
+      ]
+    },
+    {
+      "title": "mayMake reads a kind's name in `makes`",
+      "line": 191,
+      "steps": [
+        {
+          "op": "in",
+          "name": "test.board",
+          "left": [
+            "test.board"
+          ],
+          "expected": "true"
+        },
+        {
+          "op": "in",
+          "name": "test.login",
+          "left": [
+            "test.board"
+          ],
+          "expected": "false"
+        }
+      ]
+    },
+    {
+      "title": "compares catalogs field by field and offers by value",
+      "line": 196,
+      "steps": [
+        {
+          "op": "catalog",
+          "index": 0,
+          "other": 6,
+          "expected": "true"
+        },
+        {
+          "op": "catalog",
+          "index": 0,
+          "other": 7,
+          "expected": "false"
+        },
+        {
+          "op": "catalog",
+          "index": 0,
+          "other": 8,
+          "expected": "false"
+        },
+        {
+          "op": "catalog",
+          "index": 0,
+          "other": 9,
+          "expected": "false"
+        },
+        {
+          "op": "catalog",
+          "index": 0,
+          "other": 10,
+          "expected": "false"
+        },
+        {
+          "op": "names",
+          "left": [
+            "test.board"
+          ],
+          "right": [
+            "test.board"
+          ],
+          "expected": "true"
+        },
+        {
+          "op": "names",
+          "left": [
+            "test.board"
+          ],
+          "right": [
+            "test.login"
+          ],
+          "expected": "false"
+        },
+        {
+          "op": "names",
+          "left": [],
+          "right": [
+            "test.board"
+          ],
+          "expected": "false"
+        }
+      ]
+    }
+  ],
+  "layers": [
+    "/",
+    "policyInvalid/pi",
+    "policyNoMake/organization",
+    "policyInvalid/pi",
+    "policyNotListed/organization",
+    "policyInvalid/pi",
+    "policyNoMake/organization",
+    "policyInvalid/pi",
+    "policyLocked/admin",
+    "policyInvalid/pi",
+    "policyNoMake/organization",
+    "policyInvalid/pi",
+    "policyNotListed/organization",
+    "policyInvalid/pi",
+    "policyNoMake/organization",
+    "policyInvalid/pi",
+    "policyLocked/pi",
+    "policyInvalid/pi",
+    "policyNoMake/organization",
+    "policyInvalid/pi",
+    "policyNotListed/organization",
+    "policyInvalid/pi",
+    "policyNoMake/organization",
+    "policyInvalid/pi",
+    "policyLocked/admin",
+    "policyInvalid/pi",
+    "policyNoMake/organization",
+    "policyInvalid/pi",
+    "policyNotListed/organization",
+    "policyInvalid/pi",
+    "policyNoMake/organization",
+    "policyInvalid/pi"
+  ],
+  "diff": [
+    {
+      "left": 11,
+      "right": 12,
+      "names": [
+        "test.board"
+      ]
+    },
+    {
+      "left": 12,
+      "right": 12,
+      "names": []
+    },
+    {
+      "left": 11,
+      "right": 13,
+      "names": [
+        "test.board"
+      ]
+    },
+    {
+      "left": 12,
+      "right": 13,
+      "names": [
+        "test.board"
+      ]
+    },
+    {
+      "left": 13,
+      "right": 13,
+      "names": []
+    },
+    {
+      "left": 11,
+      "right": 14,
+      "names": [
+        "test.board"
+      ]
+    },
+    {
+      "left": 12,
+      "right": 14,
+      "names": [
+        "test.board"
+      ]
+    },
+    {
+      "left": 13,
+      "right": 14,
+      "names": [
+        "test.board"
+      ]
+    },
+    {
+      "left": 14,
+      "right": 14,
+      "names": []
+    }
+  ]
+}

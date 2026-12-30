@@ -111,7 +111,7 @@ fn (v &PeopleView) show_request_tally(row map[string]json2.Any, person string, a
 
 fn (v &PeopleView) may_reply(row map[string]json2.Any, rank int, member bool) bool {
 	if str_field(row, 'type') == make_request_type {
-		return v.make_catalog.may_answer(row, rank, member)
+		return v.may_answer(row, rank, member)
 	}
 	if str_field(row, 'type') == elevation_type { return contracts.elevation_respond(member, rank) }
 	return contracts.request_authority(3, true, false, rank, member, false)

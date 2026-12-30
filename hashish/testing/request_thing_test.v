@@ -744,3 +744,32 @@ fn test_make_guard_and_atomic_catalog() ! {
 	}
 	println('PASS rejected four invalid catalog updates, revoked Make on uninstall and preserved guarded placement')
 }
+
+fn test_restrict_make_between_prepare_and_commit() ! {
+	ctx := context.background()
+	mut clock := &MakingClock{}
+	h := making_host(mut clock)!
+	defer { h.close() or {} }
+	t := h.things_store(ctx)!
+	f := making_fixture(h, t, ctx)!
+	mut w := MakingWorld{ clock: clock, h: h, t: t }
+	w.install(false, ctx)!
+	first := f.worker.call('raise', f.ask(1), ctx)!
+	id := str_field(thing_args(first)!, 'request')
+	held := h.hold_request(f.header, id, ctx)!
+	old := thing_json(w.prepare(held, making_choice)!)!.str()
+	assert t.bind_make_policy([MakeRestriction{ kind: make_basic, locked: 'admin' }], ctx)! == [make_basic]
+	failure := w.finish(held.actor.id, making_choice) or { err.msg() }
+	assert failure == 'forbidden/notGiven'
+	assert w.effects.len == 1
+	retired := <-w.effects
+	assert retired.thing == old && retired.outcome == 'retired'
+	assert 'thing/' + old !in making_state(h)!.docs && t.pending_make_cleanup(ctx)!.len == 0
+	assert t.request_outcome(id, ctx)! == '{"kind":"open"}'
+	assert !field(thing_args(held.call('rights', '{}', ctx)!)!, 'respond').bool()
+	assert t.bind_make_policy([], ctx)! == [make_basic]
+	new_id := thing_json(w.prepare(held, making_choice)!)!.str()
+	answer := thing_args(w.finish(held.actor.id, making_choice)!)!
+	assert new_id != old && str_field(field(answer, 'result').as_map(), 'thing') == new_id
+	println('PASS policy revocation at commit retires the preparation and permits a fresh answer after reinstatement')
+}

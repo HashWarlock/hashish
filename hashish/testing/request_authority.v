@@ -49,8 +49,8 @@ fn (v &PeopleView) question_recipient(person string, path []roomroles.Step, name
 		ordinary = roomroles.ranks.index(roomroles.decide(p.own, p.groups, path, rows)!.role)
 	}
 	if target.len > 0 {
-		if !v.make_catalog.permits(target, rank) { return 0 }
-		if owner && ((named && !has_row) || (!named && !v.make_catalog.permits(target, ordinary))) {
+		if !v.make_permits(target, rank) { return 0 }
+		if owner && ((named && !has_row) || (!named && !v.make_permits(target, ordinary))) {
 			return 2
 		}
 		return 1

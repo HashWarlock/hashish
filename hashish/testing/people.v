@@ -9,14 +9,15 @@ import sync
 // paths or grants to a live product. The root is included automatically.
 pub struct PeopleConfig {
 pub:
+	places        bool // Install the test Places workspace kind for agent tools.
 	request_forms map[string]RequestForm
-	user       string
-	publishers map[string]string // Trusted test fixture, kind to plugin ID.
-	pi         string = 'pi'
-	workspaces []string
-	parents    map[string]string
-	invite_key ?fn () ![]u8 // Optional host vault key loader. Returns a fresh 32-byte buffer.
-	now        ?fn () i64   // Synthetic UTC milliseconds, for expiry tests only.
+	user          string
+	publishers    map[string]string // Trusted test fixture, kind to plugin ID.
+	pi            string = 'pi'
+	workspaces    []string
+	parents       map[string]string
+	invite_key    ?fn () ![]u8 // Optional host vault key loader. Returns a fresh 32-byte buffer.
+	now           ?fn () i64   // Synthetic UTC milliseconds, for expiry tests only.
 }
 
 pub struct PagePerson {

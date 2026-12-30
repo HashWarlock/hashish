@@ -1,0 +1,798 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "note": "You get no role of your own on what you make: your role at its place decides what you may do with it.",
+  "cases": [
+    {
+      "file": "test/things/held-make.test.ts",
+      "line": 62,
+      "title": "makes as the holder where their `makes` offers the kind, and is refused `forbidden` where it offers nothing",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"viewer\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeThrough",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.board\",\"name\":\"Plan\",\"input\":{}}",
+          "answer": "\"forbidden\"",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeThrough",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.board\",\"name\":\"Plan\",\"input\":{}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "plugins/harness/test/agent-make.test.ts",
+      "line": 91,
+      "title": "makes in the session and at another place with a role, no row of the agents' on it, its id the kind's",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Project\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"S1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"\",\"kind\":\"test.board\",\"name\":\"Mine\",\"input\":{}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "makeAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.board\",\"name\":\"There\",\"input\":{}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "agentRows",
+          "args": "{\"at\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "plugins/harness/test/agent-make.test.ts",
+      "line": 105,
+      "title": "refuses a place with no role alike: none there, one it can't see, one it only passes through",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Project\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"S1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Other\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "makeAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"nowhere\",\"kind\":\"test.board\",\"name\":\"x\",\"input\":{}}",
+          "answer": "\"nowhere is no place you have a role in (pi__things__workspace__workspaces lists them; pi__things__workspace__ask_elevation asks for Admin for your session or a place above it)\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "makeAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"kind\":\"test.board\",\"name\":\"x\",\"input\":{}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004 is no place you have a role in (pi__things__workspace__workspaces lists them; pi__things__workspace__ask_elevation asks for Admin for your session or a place above it)\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "makeAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.board\",\"name\":\"x\",\"input\":{}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002 is no place you have a role in (pi__things__workspace__workspaces lists them; pi__things__workspace__ask_elevation asks for Admin for your session or a place above it)\"",
+          "minted": 4,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "file": "plugins/harness/test/agent-make.test.ts",
+      "line": 124,
+      "title": "refuses a kind it may not make by the kind's make: the agents' rung, people only, its plugin only",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"S1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Viewed\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"viewer\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"\",\"kind\":\"test.defaults\",\"name\":\"d\",\"input\":{}}",
+          "answer": "\"you may not make test__defaults in 00000000-0000-7000-8000-000000000002: making it needs Admin there (agents; pi__things__workspace__ask_elevation asks for Admin for your session or a place above it); if one lives there already, change that one (find it with pi__things__workspace__things; api(\\\"test__defaults\\\") lists its tools)\"",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "makeAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"\",\"kind\":\"test.login\",\"name\":\"l\",\"input\":{}}",
+          "answer": "\"you may not make test__login in 00000000-0000-7000-8000-000000000002: people only: ask a person\"",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "makeAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"\",\"kind\":\"test.tools\",\"name\":\"t\",\"input\":{}}",
+          "answer": "\"you may not make test__tools in 00000000-0000-7000-8000-000000000002: only its plugin makes it\"",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "makeWorkspaceAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.area\",\"name\":\"a\",\"input\":{}}",
+          "answer": "\"you may not make test__area in 00000000-0000-7000-8000-000000000003: making it needs Editor there (agents; pi__things__workspace__ask_elevation asks for Admin for your session or a place above it)\"",
+          "minted": 3,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "file": "plugins/harness/test/agent-make.test.ts",
+      "line": 145,
+      "title": "refuses a workspace below a place whose kind no plugin registers now, whatever the agents' role there",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"S1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"pi\",\"name\":\"Gone\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "reload",
+          "args": "{\"session\":false}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspaceAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.area\",\"name\":\"a\",\"input\":{}}",
+          "answer": "\"you may not make test__area in 00000000-0000-7000-8000-000000000003: 00000000-0000-7000-8000-000000000003's kind test__session is not installed: it holds no workspaces\"",
+          "minted": 3,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "file": "plugins/harness/test/agent-make.test.ts",
+      "line": 170,
+      "title": "makes a workspace below a place with a role, as the agents",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Project\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"S1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspaceAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Area\",\"input\":{}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "workspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[\"00000000-0000-7000-8000-000000000002\",\"Area\",false]",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "plugins/harness/test/agent-make.test.ts",
+      "line": 182,
+      "title": "leaves the agents nothing on what they made once their role at its place goes; the session stays Private",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Project\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"S1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "workspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "[\"00000000-0000-7000-8000-000000000002\",\"S1\",true]",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.board\",\"name\":\"Made\",\"input\":{}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspaceAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Area\",\"input\":{}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "unsetRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "agentRows",
+          "args": "{\"at\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "agentRows",
+          "args": "{\"at\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "canOpen",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"thing\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "false",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "workspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "[\"00000000-0000-7000-8000-000000000002\",\"S1\",true]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "plugins/harness/test/agent-make.test.ts",
+      "line": 201,
+      "title": "makes a Private workspace only with Admin at its parent: an Editor's refused, an Admin's made",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Project\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"S1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspaceAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Hidden\",\"input\":{\"private\":true}}",
+          "answer": "\"you may not make test__area in 00000000-0000-7000-8000-000000000002: making it Private needs Admin there (agents; pi__things__workspace__ask_elevation asks for Admin for your session or a place above it)\"",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspaceAsAgents",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Hidden\",\"input\":{\"private\":true}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "workspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[\"00000000-0000-7000-8000-000000000002\",\"Hidden\",true]",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "plugins/harness/test/agent-make.test.ts",
+      "line": 223,
+      "title": "opens the one in effect at a place, one the session can't too; skips a hidden one; none if quiet",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"S1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Off\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Quiet\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.defaults\",\"workspace\":\"pi\",\"name\":\"Pi's\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.defaults\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"P's\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setDefaults",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"showsThings\":false}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setSwitch",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"item\":{\"kind\":\"thing\",\"thing\":\"00000000-0000-7000-8000-000000000006\"},\"shown\":true}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setDefaults",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"showsThings\":false}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "inEffectAt",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"\",\"kind\":\"test.defaults\"}",
+          "answer": "\"Pi's\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "inEffectAt",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"kind\":\"test.defaults\"}",
+          "answer": "\"Pi's\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "inEffectAt",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"kind\":\"test.defaults\"}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "inEffectAt",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"nowhere\",\"kind\":\"test.defaults\"}",
+          "answer": "\"nowhere is no place you have a role in (pi__things__workspace__workspaces lists them; pi__things__workspace__ask_elevation asks for Admin for your session or a place above it)\"",
+          "minted": 7,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "file": "test/things/make-workspace-tool.test.ts",
+      "line": 68,
+      "title": "makes a workspace below a place with a role; refuses one without and the session itself",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"pi\",\"name\":\"Session\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"},\"kind\":\"pi.test-places.place\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"name\":\"None\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"},\"kind\":\"pi.test-places.place\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "place",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Docs\"}",
+          "answer": "{\"workspace\":\"00000000-0000-7000-8000-000000000005\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "workspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "[\"00000000-0000-7000-8000-000000000003\",\"Docs\",false]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "agentRows",
+          "args": "{\"at\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "place",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"x\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000004 is no place you have a role in (pi__things__workspace__workspaces lists them; pi__things__workspace__ask_elevation asks for Admin for your session or a place above it)\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "place",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"x\"}",
+          "answer": "\"you may not make pi__test_places__place in 00000000-0000-7000-8000-000000000002: 00000000-0000-7000-8000-000000000002 is a session, which holds no workspaces\"",
+          "minted": 5,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "file": "test/things/make-workspace-tool.test.ts",
+      "line": 108,
+      "title": "makes a Private workspace when asked (Admin there), in its make's commit; one not asked is shared",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"pi\",\"name\":\"Session\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"name\":\"Team2\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"},\"kind\":\"pi.test-places.place\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"admin\",\"source\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "place",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Secret\",\"private\":true}",
+          "answer": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "workspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[\"00000000-0000-7000-8000-000000000003\",\"Secret\",true]",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "place",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Open\"}",
+          "answer": "{\"workspace\":\"00000000-0000-7000-8000-000000000005\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "workspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "[\"00000000-0000-7000-8000-000000000003\",\"Open\",false]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    }
+  ]
+}

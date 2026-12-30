@@ -48,7 +48,7 @@ fn (mut v PeopleView) validate_workspace(key string, row map[string]json2.Any) !
 	if row.len != 6 || key != 'workspace/' + id || id == v.config.pi || !v.known(id)
 		|| !v.known(str_field(row, 'parent')) || !directory_name(str_field(row, 'name'))
 		|| str_field(row, 'kind') !in ['test.area', 'test.session', 'test.chat', 'test.leaf',
-			'test.extra']
+			'test.extra', 'pi.test-places.place']
 		|| (id !in v.config.workspaces && !directory_id(id)) || 'thing/' + id in v.docs
 		|| 'person/' + id in v.docs || 'group/' + id in v.docs || 'invite/' + id in v.docs {
 		return error(unavailable)
@@ -58,24 +58,51 @@ fn (mut v PeopleView) validate_workspace(key string, row map[string]json2.Any) !
 	if directory_id(id) && id > v.last { v.last = id }
 }
 
+struct PrivateParent {
+	workspace string
+	session   string
+}
+
+// A trusted server can make on behalf of a session. It still cannot
+// create a private child that the session cannot reach.
+fn (v &PeopleView) confirm_private(parent PrivateParent) ! {
+	if !v.live_place(parent.session) || parent.session == v.config.pi {
+		return error(unavailable)
+	}
+	party := v.project_party('agent/' + parent.session)!
+	decision := roomroles.decide(party.own, party.groups, v.walk(parent.workspace)!, party.grants)!
+	if !contracts.creation_private(true, true, roomroles.ranks.index(decision.role)) {
+		return error('forbidden/makePrivateNeedsAdmin')
+	}
+}
+
 fn (mut v PeopleView) make_workspace(args map[string]json2.Any) !json2.Any {
 	at := str_field(args, 'workspace')
 	kind := str_field(args, 'kind')
 	input := field(args, 'input')
 	if args.len != 5 || !v.live_place(at) || !v.holds_children(v.row_kind(at))
 		|| (v.extra_absent && kind == 'test.extra') || (v.session_absent && kind == 'test.session')
-		|| kind !in ['test.area', 'test.session', 'test.chat', 'test.leaf', 'test.extra']
+		|| (kind == 'pi.test-places.place' && !v.config.places)
+		|| kind !in ['test.area', 'test.session', 'test.chat', 'test.leaf', 'test.extra',
+			'pi.test-places.place']
 		|| !directory_name(str_field(args, 'name')) || input !is map[string]json2.Any
 		|| v.workspace_ids().len >= 128 {
 		return error(unavailable)
 	}
 	options := input.as_map()
-	if options.len != 0 && (options.len != 1 || kind !in ['test.session', 'test.area'] || (kind == 'test.area' && field(options, 'private') !is bool) || (kind == 'test.session' && field(options, 'shared') !is bool)) {
+	if options.len != 0 && (options.len != 1 || kind !in ['test.session', 'test.area',
+		'pi.test-places.place'] || (kind != 'test.session' && field(options, 'private') !is bool) || (kind == 'test.session' && field(options, 'shared') !is bool)) {
 		return error(unavailable)
 	}
 	by := field(args, 'by')
 	maker := thing_key(by, false)!
 	if maker.starts_with('system/') { return error(unavailable) }
+	closed := field(options, 'private') == json2.Any(true) || (kind == 'test.session' && field(options, 'shared') == json2.Any(false))
+	if closed && maker.starts_with('agent/') {
+		parent := PrivateParent{at, maker.all_after('/')}
+		v.confirm_private(parent)!
+		v.private_parent = parent
+	}
 	id := v.new_id()!
 	if v.known(id) { return error(unavailable) }
 	v.docs['workspace/' + id] = json2.Any({
@@ -93,7 +120,7 @@ fn (mut v PeopleView) make_workspace(args map[string]json2.Any) !json2.Any {
 		})
 		v.system_grant(id, 'agent/' + id, agent, 'editor', 'own-agents')
 	}
-	if field(options, 'private') == json2.Any(true) || (kind == 'test.session' && field(options, 'shared') == json2.Any(false)) {
+	if closed {
 		v.set_private({
 			'workspace': json2.Any(id)
 			'private':   true

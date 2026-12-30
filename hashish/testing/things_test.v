@@ -61,12 +61,12 @@ mut:
 
 fn (mut log ThingRecorder) plugin() Plugin {
 	return Plugin{
-		name: 'pi.things'
+		name:   'pi.things'
 		things: fn [mut log] (runtime Runtime) !ThingService {
 			assert runtime.kind == 'server' && os.is_dir(runtime.dirs.data)
 			log.opens++
 			return ThingService{
-				close: fn [mut log] () ! {
+				close:  fn [mut log] () ! {
 					log.released++
 					if log.fault == 'cleanup' { return error('link was lost') }
 				}
@@ -105,7 +105,7 @@ fn (mut log ThingRecorder) plugin() Plugin {
 						else { return '{"items":[{"n":3}]}' }
 					}
 				}
-				share: fn [mut log] (a Actor, req ThingRequest, ctx context.Context) !string {
+				share:  fn [mut log] (a Actor, req ThingRequest, ctx context.Context) !string {
 					assert a.kind == 'person' && a.sign_in != '' && !thing_cancelled(ctx)
 					if !log.allowed || a.id != 'owner' {
 						log.denied++
@@ -137,7 +137,9 @@ fn test_pi_things_facade_commands_and_every_collection() ! {
 	host := test_server(Options{ plugins: [log.plugin()] })!
 	defer { host.close() or {} }
 	ctx := context.background()
-	if _ := host.things_store(ctx) { assert false }
+	if _ := host.things_store(ctx) {
+		assert false
+	}
 	assert log.released == source.releases && log.released == 1
 	log.fault = ''
 	first := spawn get_workspace(host)
@@ -158,7 +160,9 @@ fn test_pi_things_facade_commands_and_every_collection() ! {
 		log.requests.clear()
 		rows := t.read(query.name, query.keys, ctx)!
 		assert rows.len == query.ns.len
-		for i, n in query.ns { assert rows[i] == '{"n":' + n.str() + '}' }
+		for i, n in query.ns {
+			assert rows[i] == '{"n":' + n.str() + '}'
+		}
 		assert log.requests.len == query.steps.len
 		for i, step in query.steps {
 			actual := log.requests[i]
@@ -170,9 +174,15 @@ fn test_pi_things_facade_commands_and_every_collection() ! {
 	assert total == 50 && log.opens == 2
 	host.stop()!
 	assert log.released == 2
-	if _ := t.read('persons', '{}', ctx) { assert false }
-	if _ := t.call('make', '{}', ctx) { assert false }
-	if _ := host.things_store(ctx) { assert false }
+	if _ := t.read('persons', '{}', ctx) {
+		assert false
+	}
+	if _ := t.call('make', '{}', ctx) {
+		assert false
+	}
+	if _ := host.things_store(ctx) {
+		assert false
+	}
 	host.close()!
 	assert log.released == 2
 	if os.getenv('HASHISH_TEST_THINGS_BENCH') != '1' {
@@ -184,20 +194,24 @@ fn test_share_order_and_original_role_choices() ! {
 	source := thing_reference()!
 	assert source.orders.len == 6 && source.choices.len == 5
 	for sample in source.orders {
-		assert order_share(sample.rows,sample.here)!.map(it.party_key) == sample.answer
+		assert order_share(sample.rows, sample.here)!.map(it.party_key) == sample.answer
 	}
 	row := source.orders[0].rows[0]
-	if _ := order_share([row,row],[]) { assert false }
-	if _ := order_share([ShareParty{...row,role:'root'}],[]) { assert false }
+	if _ := order_share([row, row], []) {
+		assert false
+	}
+	if _ := order_share([ShareParty{ ...row, role: 'root' }], []) {
+		assert false
+	}
 	mut log := &ThingRecorder{}
-	host := test_server(Options{plugins:[log.plugin()]})!
+	host := test_server(Options{ plugins: [log.plugin()] })!
 	defer { host.close() or {} }
 	ctx := context.background()
 	t := host.things_store(ctx)!
-	key := 'Bearer ' + host.token('person','owner')!
+	key := 'Bearer ' + host.token('person', 'owner')!
 	for choice in source.choices {
-		shown := ShareRow{choice.party,choice.extras}
-		t.share(key,shown,choice.choice,ctx)!
+		shown := ShareRow{choice.party, choice.extras}
+		t.share(key, shown, choice.choice, ctx)!
 		written := log.writes.last()
 		assert written.method == choice.method
 		assert render(thing_json(written.args)!, .canonical) == render(thing_json(choice.args)!, .canonical)
@@ -238,15 +252,22 @@ fn test_thing_share_choices_identity_denial_revocation_and_recovery() ! {
 	row := ShareRow{ party: '{"kind":"person","person":"pat"}' }
 	edit := ShareChoice{ kind: 'extra', role: 'audit' }
 	for header in [view, worker, '', key + ' '] {
-		if _ := t.share(header, row, edit, ctx) { assert false }
+		if _ := t.share(header, row, edit, ctx) {
+			assert false
+		}
 	}
 	log.allowed = false
-	if _ := t.share(key, row, edit, ctx) { assert false }
+	if _ := t.share(key, row, edit, ctx) {
+		assert false
+	}
 	assert log.denied == 2 && log.writes.len == 30
 	log.allowed = true
-	for choice in [ShareChoice{ kind: 'rung', role: 'owner' }, ShareChoice{ kind: 'inherit', role: 'admin' },
-		ShareChoice{ kind: 'extra' }, ShareChoice{ kind: 'grant' }] {
-		if _ := t.share(key, row, choice, ctx) { assert false }
+	for choice in [ShareChoice{ kind: 'rung', role: 'owner' },
+		ShareChoice{ kind: 'inherit', role: 'admin' }, ShareChoice{ kind: 'extra' },
+		ShareChoice{ kind: 'grant' }] {
+		if _ := t.share(key, row, choice, ctx) {
+			assert false
+		}
 	}
 	if _ := t.share(key, ShareRow{ party: '{"kind":"group","group":"g","actor":"owner"}' }, edit, ctx) {
 		assert false
@@ -255,9 +276,13 @@ fn test_thing_share_choices_identity_denial_revocation_and_recovery() ! {
 	next := host.restart()!
 	defer { next.close() or {} }
 	assert log.released == 1
-	if _ := t.share(key, row, edit, ctx) { assert false }
+	if _ := t.share(key, row, edit, ctx) {
+		assert false
+	}
 	two := next.things_store(ctx)!
-	if _ := two.share(key, row, edit, ctx) { assert false }
+	if _ := two.share(key, row, edit, ctx) {
+		assert false
+	}
 	assert log.writes.len == 30
 	fresh := 'Bearer ' + next.token('person', 'owner')!
 	two.share(fresh, row, edit, ctx)!
@@ -277,43 +302,75 @@ fn test_things_fail_closed_and_recover() ! {
 		assert false
 	}
 	no_store := test_server(Options{})!
-	if _ := no_store.things_store(ctx) { assert false }
+	if _ := no_store.things_store(ctx) {
+		assert false
+	}
 	no_store.close()!
 	host := test_server(Options{ plugins: [log.plugin()] })!
 	defer { host.close() or {} }
-	if _ := host.things_store(ctx) { assert false }
+	if _ := host.things_store(ctx) {
+		assert false
+	}
 	assert log.released == 1
 	log.fault = ''
 	t := host.things_store(ctx)!
 	for method in ['pi', 'madePending', 'release', 'setRoleExtra', 'things.one', ''] {
-		if _ := t.call(method, '{}', ctx) { assert false }
+		if _ := t.call(method, '{}', ctx) {
+			assert false
+		}
 	}
 	for args in ['{"kind":"unknown"}', '{"kind":"agent","person":"x"}', '{"kind":"group","group":1}',
 		'{"kind":"person","person":"pat","person":"anne"}'] {
-		if _ := t.read('rolesOf', '{"party":' + args + '}', ctx) { assert false }
+		if _ := t.read('rolesOf', '{"party":' + args + '}', ctx) {
+			assert false
+		}
 	}
-	if _ := t.read('madeBy', '{"by":{"kind":"plugin","plugin":"a/b"},"kind":"x"}', ctx) { assert false }
-	if _ := t.read('persons', '{"partyKey":"admin"}', ctx) { assert false }
-	if _ := t.read('missing', '{}', ctx) { assert false }
-	if _ := t.call('make', '{"id":1,"id":2}', ctx) { assert false }
+	if _ := t.read('madeBy', '{"by":{"kind":"plugin","plugin":"a/b"},"kind":"x"}', ctx) {
+		assert false
+	}
+	if _ := t.read('persons', '{"partyKey":"admin"}', ctx) {
+		assert false
+	}
+	if _ := t.read('missing', '{}', ctx) {
+		assert false
+	}
+	if _ := t.call('make', '{"id":1,"id":2}', ctx) {
+		assert false
+	}
 	mut bg := context.background()
 	done, cancel := context.with_cancel_cause(mut bg)
 	cancel(error('closing test'))
-	if _ := t.read('persons', '{}', done) { assert false }
-	if _ := t.call('make', '{}', done) { assert false }
+	if _ := t.read('persons', '{}', done) {
+		assert false
+	}
+	if _ := t.call('make', '{}', done) {
+		assert false
+	}
 	assert log.requests.len == 0
 	log.fault = 'many'
-	if _ := t.read('thing', '{"thing":"t"}', ctx) { assert false }
+	if _ := t.read('thing', '{"thing":"t"}', ctx) {
+		assert false
+	}
 	for fault in ['cycle', 'wrong', 'dupe', 'limit', 'cursor', 'refuse', 'pages', 'bytes'] {
 		log.fault = fault
 		log.requests.clear()
-		if _ := t.read('persons', '{}', ctx) { assert false, fault }
-		assert log.requests.len == if fault == 'pages' { 128 } else if fault == 'bytes' { 5 } else { 2 }
+		if _ := t.read('persons', '{}', ctx) {
+			assert false, fault
+		}
+		assert log.requests.len == if fault == 'pages' {
+			128
+		} else if fault == 'bytes' {
+			5
+		} else {
+			2
+		}
 		log.fault = ''
 		assert t.read('persons', '{}', ctx)!.len == 3
 	}
 	log.fault = 'cleanup'
-	if _ := host.close() { assert false }
+	if _ := host.close() {
+		assert false
+	}
 	assert !os.exists(host.runtime.dirs.root) && log.released == 2
 }
 
@@ -332,7 +389,9 @@ fn test_thing_read_times() ! {
 		assert rows.len == 3
 		if i >= 2 { samples << ns }
 	}
-	println(json2.encode({ 'read': samples }))
+	println(json2.encode({
+		'read': samples
+	}))
 }
 
 fn test_places_through_durable_worker_recovery() ! {
@@ -348,7 +407,7 @@ fn test_places_through_durable_worker_recovery() ! {
 		'{"workspace":"test-place-1","name":"Review","private":true}'] {
 		args := thing_json(data)!
 		parent := source[i].parent
-		p.set_role(parent, if i == 0 { 'admin' } else { 'editor' })!
+		p.set_role(parent, if i == 1 { 'editor' } else { 'admin' })!
 		h.respond([call_answer('make', args)!, 'Created'])!
 		assert h.ask('Create a test workspace')! == 'Created'
 		assert p.created()[i] == source[i]
@@ -366,26 +425,45 @@ fn test_places_through_durable_worker_recovery() ! {
 fn test_place_authority_inputs_and_duplicate_receipts() ! {
 	p := test_places('billing')!
 	for text in [
-		'{"workspace":"billing","name":""}', '{"workspace":"","name":"Review"}',
+		'{"workspace":"billing","name":""}',
+		'{"workspace":"","name":"Review"}',
 		'{"workspace":"billing","name":"Review","private":1}',
 		'{"workspace":"billing","name":"Review","role":"admin"}',
-		'{"workspace":"billing","name":"' + 'z'.repeat(201) + '"}', 'null',
+		'{"workspace":"billing","name":"' + 'z'.repeat(201) + '"}',
+		'null',
 	] {
 		assert !place_accept(thing_json(text)!)
 	}
 	args := thing_json('{"workspace":"billing","name":"Review","private":true}')!
 	for role in ['none', 'viewer', 'participant'] {
 		p.set_role('billing', role)!
-		if _ := p.make('attempt', args) { assert false }
+		if _ := p.make('attempt', args) {
+			assert false
+		}
 	}
 	assert p.created().len == 0
 	p.set_role('billing', 'editor')!
+	if _ := p.make('attempt', args) {
+		assert false, 'Editor made a private place'
+	}
+	assert p.created().len == 0
+	p.set_role('billing', 'admin')!
 	one := p.make('attempt', args)!
 	assert p.make('attempt', args)! == one
-	if _ := p.make('attempt', thing_json('{"workspace":"billing","name":"Review"}')!) { assert false }
-	if _ := p.make('new', thing_json('{"workspace":"other","name":"Review"}')!) { assert false }
+	if _ := p.make('attempt', thing_json('{"workspace":"billing","name":"Review"}')!) {
+		assert false
+	}
+	if _ := p.make('new', thing_json('{"workspace":"other","name":"Review"}')!) {
+		assert false
+	}
+	p.set_role('billing', 'editor')!
+	if _ := p.make('attempt', args) {
+		assert false, 'Revoked Admin replayed a private creation'
+	}
 	p.set_role('billing', 'none')!
-	if _ := p.make('attempt', args) { assert false }
+	if _ := p.make('attempt', args) {
+		assert false
+	}
 	assert p.created().len == 1 && p.created()[0].is_private
 }
 
@@ -394,10 +472,10 @@ fn test_things_cancellation_mid_read_keeps_rows_private() ! {
 	ctx, cancel := context.with_cancel_cause(mut bg)
 	mut log := &ThingRecorder{}
 	p := Plugin{
-		name: 'pi.things'
+		name:   'pi.things'
 		things: fn [cancel, mut log] (_ Runtime) !ThingService {
 			return ThingService{
-				close: fn [mut log] () ! { log.released++ }
+				close:  fn [mut log] () ! { log.released++ }
 				invoke: fn [cancel, mut log] (q ThingRequest, _ context.Context) !string {
 					if q.method == 'pi' { return '"billing"' }
 					log.requests << q
@@ -411,7 +489,9 @@ fn test_things_cancellation_mid_read_keeps_rows_private() ! {
 	h := test_plugin(p, Facet{})!
 	defer { h.close() or {} }
 	t := h.things_store(ctx)!
-	if _ := t.read('persons', '{}', ctx) { assert false }
+	if _ := t.read('persons', '{}', ctx) {
+		assert false
+	}
 	assert log.requests.len == 2 && thing_cancelled(ctx)
 	assert t.read('persons', '{}', bg)!.len == 2
 	h.close()!

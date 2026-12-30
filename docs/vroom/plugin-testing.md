@@ -750,6 +750,26 @@ if 'test.board' in menu.read(ctx)!.kinds {
 
 See [comparison scope and timings](quality.md#workspace-archive-and-creation), [archive tests](../../hashish/testing/workspace_archive_test.v) and [creation tests](../../hashish/testing/workspace_creation_test.v).
 
+### Create through a signed session
+
+Use `PeopleConfig{user: 'Ann', places: true}` for the Chord-backed Place fixture. The test host issues a worker credential for an existing `test.session`. The agent can name the parent but cannot choose a different maker. In the example, `session` has Editor or Admin at `project`.
+
+```v
+worker_header := 'Bearer ' + host.token('worker', session)!
+here := host.hold_workspace(worker_header, session, ctx)!
+board := here.make_as_agents(project, 'test.board', 'Roadmap', '{}', ctx)!
+defaults := here.in_effect_at(project, 'test.defaults', ctx)!
+places := here.places_plugin(ctx)!
+```
+
+- Pass an empty workspace ID for the session’s own items. To make a child workspace, provide the parent ID. An agent receives no maker grant. Private children require Admin at the parent, including when a trusted server creates one for a session. A person can use `team_view.make_through('test.board', 'Roadmap', '{}', ctx)!` with a signed handle.
+- `in_effect_at` returns a visible item’s ID and name, or empty fields when none applies. It checks inherited visibility and confirms authority again before releasing the result. An unknown target and an inaccessible target have the same refusal.
+- Add `places` with `test_model_provider()` to the worker test server and select `pi.test-places`. The worker’s `make` tool stores the receipt and new workspace in one Chord revision. Rebind the signed session after a host restart. A repeated call must still have access, the same parent, arguments and privacy. A removed child leaves a receipt that prevents recreation. The fixture permits up to 128 workspaces and 512 receipts.
+- To change interactive creation policy, call `store.bind_make_policy([testing.MakeRestriction{kind: 'test.board', locked: 'organization'}], ctx)!`. This trusted call replaces the whole set, up to 512 item kinds. Use `[]` to clear it. Invalid declarations, blocked creation, listed-only kinds and active locks take precedence in that order. A lock in progress wins over an existing lock. Each field takes `admin`, `organization` or `pi`. The host retains only the effective refusal and its layer. The returned list identifies changed kinds.
+- The policy affects signed creation, menus and Make answers, including in-flight answers. The trusted setup interface is separate. The fixture accepts compiled restrictions. Live policy files, plugin loading and real credentials need separate integration checks.
+
+See the [creation inventory](creation-coverage.md), [test host](../../hashish/testing/agent_creation_test.v) and [results](quality.md#creation-policies-and-agent-tools).
+
 ## Watch workspace children
 
 Creating a workspace handle leaves the child list detached. Attach while a page is open. A notification carries no row data. Read `children(ctx)!` for the current authorized result. Signals coalesce, so use the latest snapshot.
@@ -1145,13 +1165,13 @@ The [reference replay](../../hashish/testing/thing_jobs_test.v) uses an explicit
 
 ## Make a test workspace
 
-Use `places := testing.test_places('billing')!` for one synthetic agent session. Add `places.plugin()` and `testing.test_model_provider()` to the test server and select `pi.test-places` in the harness. Give the agent a role with `places.set_role('billing', 'editor')!`. The worker’s `make` tool accepts a parent ID, a name of 1 to 200 characters and an optional privacy flag.
+Use `places := testing.test_places('billing')!` for one synthetic agent session. Add `places.plugin()` and `testing.test_model_provider()` to the test server and select `pi.test-places` in the harness. For the private example, grant Admin with `places.set_role('billing', 'admin')!`. The worker’s `make` tool accepts a parent ID, a name of 1 to 200 characters and an optional privacy flag.
 
 ```json
 {"workspace":"billing","name":"Release review","private":true}
 ```
 
-The response contains just the workspace ID. Inspect `places.created()` in the test to check the parent, name and privacy setting. Only editors and admins can create a child. Give the agent an explicit role on a child before creating a workspace under it. A repeated receipt with the same arguments reuses the ID while access holds. A changed request or withdrawn grant fails. The [test directory](../../hashish/testing/places_fixture.v) holds up to 512 workspaces in memory and survives a worker restart within the same test. It is separate from the product catalog and real user grants.
+The response contains just the workspace ID. Inspect `places.created()` in the test to check the parent, name and privacy setting. Editor or Admin can create a shared child. A private child requires Admin on the parent. Give the agent an explicit role on a child before creating a workspace under it. A repeated receipt with the same arguments reuses the ID while access holds. A changed request or withdrawn grant fails. The [test directory](../../hashish/testing/places_fixture.v) holds up to 512 workspaces in memory and survives a worker restart within the same test. It is separate from the product catalog and real user grants.
 
 ## Follow agent settings and grants
 

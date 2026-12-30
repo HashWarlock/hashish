@@ -43,7 +43,14 @@ fn parse_workspace_intent(actor Actor, at string, method string, args map[string
 			return error(unavailable)
 		}
 	}
-	return WorkspaceIntent{actor, at, method, item, str_field(args, 'from'), party, field(args, 'archived') == json2.Any(true), str_field(args, 'kind')}
+	kind := str_field(args, 'kind')
+	mut closed := false
+	if method == 'makeWorkspace' {
+		options := field(args, 'input').as_map()
+		closed = field(options, 'private') == json2.Any(true)
+			|| (kind == 'test.session' && field(options, 'shared') == json2.Any(false))
+	}
+	return WorkspaceIntent{actor, at, method, item, str_field(args, 'from'), party, closed, field(args, 'archived') == json2.Any(true), kind}
 }
 
 fn (mut v PeopleView) edit_workspace(q WorkspaceIntent, args map[string]json2.Any) !json2.Any {

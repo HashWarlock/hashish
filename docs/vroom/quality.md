@@ -2,6 +2,28 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Creation policies and agent tools
+
+The [creation inventory](creation-coverage.md) tracks 109 core callbacks in eight files and eight callbacks from the Harness plugin. The two new comparisons matched **21 callbacks in 139 steps**. The remaining 96 core callbacks cover keyed identity, device policy, creation rules, writes and pending jobs.
+
+- [Offers](../../scripts/vroom-creation-offers-conformance.mjs) matched all ten original callbacks in 47 steps across 15 catalogs. [V](../../hashish/internal/roomroles/creation_test.v) also matched 32 policy combinations and nine catalog changes. Among 51,200 synthetic choices, 1,020 were allowed. All 50,180 refusals matched the first applicable reason. These counts describe the input grid.
+- [Agent creation](../../scripts/vroom-agent-creation-conformance.mjs) matched eight Harness callbacks, one held creation and two Place tool callbacks in 92 steps with 13 expected refusals. The [V tests](../../hashish/testing/agent_creation_test.v) check signed identities, inherited visibility and private workspaces. A person receives a maker grant. Agents use the role at their workspace.
+- The [test host](plugin-testing.md#create-through-a-signed-session) refreshes held menus on policy changes. A restriction added during Make preparation prevented commit and retired the preparation. Removing the restriction allowed a fresh answer. A temporary Admin grant that expired at the Chord write prevented private creation.
+- The Place tool ran through a Durable worker. A separate host interruption after commit returned the original workspace on replay without another revision. Changed arguments and a demoted agent were refused. Pi ran pinned functions over memory tables, test identities, fixture registries, simulated visibility and literal tool arguments. V used synthetic credentials and Chord on disk. This comparison excludes live models, device policy loading and production plugin hosts.
+- Five [decisions](../../hashish/internal/contracts/creation_rules.v) and nine [sequences](../../test/verification/creation_rules_steps.v) passed 140 proof conditions. Native I/O, scheduling and authentication remain outside these proofs.
+
+On Linux x64 the full 51,200-decision batch took **1,878 µs median**, **3,187 µs p95** and **4,759 µs maximum**. [Raw samples](creation-measurements.json) record 30 measured batches after five warm-up runs with nearest-rank percentiles. Each batch decodes inputs and compares the results. Storage, hooks and transport are excluded. Other jobs ran on the host. V 0.5.3 `396bde5` and GCC 14.2 ran natively. V type-checked both the catalog and agent replays for Windows x64, Linux ARM64 and both macOS architectures.
+
+```sh
+node scripts/vroom-inventory.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-creation-offers-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-agent-creation-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/internal/roomroles/creation_test.v
+v -cc gcc -cflags -pipe hashish/testing/agent_creation_test.v
+v -cc gcc -cflags -pipe hashish/testing/request_thing_test.v
+bash scripts/verify.sh --sequences
+```
+
 ## Make requests
 
 The [request inventory](request-coverage.md) now covers **119 of 119 callbacks** in all eleven Things request files. The [Pi comparison](../../scripts/vroom-request-thing-conformance.mjs) and [V replay](../../hashish/testing/request_thing_test.v) matched all 14 [Make callbacks](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-thing.test.ts) in 279 steps. These include 20 expected refusals and 11 preparations with their outcomes.
@@ -233,7 +255,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation and Make decisions. It passed 13,605 conditions across 1,818 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make and agent authorization decisions. It passed 13,745 conditions across 1,832 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

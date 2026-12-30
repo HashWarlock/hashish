@@ -3,23 +3,54 @@ module testing
 import context
 import hashish.internal.contracts
 import hashish.internal.model { str_field }
+import hashish.internal.roomroles
 import sync
 
-const make_options = ['test.area', 'test.board', 'test.defaults', 'test.extra', 'test.guide',
-	'test.leaf', 'test.login', 'test.seeded', 'test.session']
+const make_options = ['pi.test-places.place', 'test.area', 'test.board', 'test.defaults', 'test.extra',
+	'test.guide', 'test.leaf', 'test.login', 'test.seeded', 'test.session']
 
-struct CatalogInput {
-	boards   bool
-	session  bool
-	extra    bool
-	children bool
+fn workspace_maker(name string) bool {
+	return name in ['pi.test-places.place', 'test.area', 'test.extra', 'test.leaf', 'test.session',
+		'test.chat']
+}
+
+fn fixture_maker(name string) roomroles.CreationKind {
+	workspace := workspace_maker(name)
+	return roomroles.CreationKind{
+		name:       name
+		audience:   if name !in make_options {
+			0
+		} else if name == 'test.login' {
+			2
+		} else {
+			1
+		}
+		people:     3
+		agents:     if name in ['test.defaults', 'test.guide'] { 4 } else { 3 }
+		agent_tick: true
+		workspace:  workspace
+		leaf:       name in ['test.session', 'test.leaf', 'test.chat']
+		session:    name == 'test.session'
+		single:     name == 'test.defaults'
+	}
 }
 
 struct CreationInput {
 	rank          int
 	worker        bool
-	catalog       CatalogInput
+	here          string
+	catalog       roomroles.CreationCatalog
 	local_default bool
+}
+
+fn (v &PeopleView) maker_installed(name string) bool {
+	return match name {
+		'test.extra' { !v.extra_absent }
+		'test.session' { !v.session_absent }
+		'test.board' { !v.boards_absent }
+		'pi.test-places.place' { v.config.places }
+		else { name in make_options }
+	}
 }
 
 fn (v &PeopleView) creation_input(at string, r WorkspaceReader) CreationInput {
@@ -31,25 +62,38 @@ fn (v &PeopleView) creation_input(at string, r WorkspaceReader) CreationInput {
 			break
 		}
 	}
-	return CreationInput{r.rank, r.worker, CatalogInput{!v.boards_absent, !v.session_absent, !v.extra_absent, v.holds_children(v.row_kind(at))}, occupied}
+	mut kinds := []roomroles.CreationKind{}
+	mut limits := map[string]roomroles.CreationLimit{}
+	for name in make_options {
+		if !v.maker_installed(name) { continue }
+		kinds << fixture_maker(name)
+		limit := v.make_limit(name)
+		if limit.code != 0 { limits[name] = limit }
+	}
+	// The fixture names are unique and sorted. A missing parent kind
+	// cannot safely be treated as a container.
+	catalog := roomroles.CreationCatalog{kinds, limits}
+	return CreationInput{r.rank, r.worker, v.row_kind(at), catalog, occupied}
 }
 
 fn (b CreationInput) permits(name string, workspace bool) bool {
-	kind := match name {
-		'test.board', 'test.seeded', 'test.login' { 1 }
-		'test.area', 'test.extra', 'test.leaf', 'test.session' { 2 }
-		'test.defaults', 'test.guide' { 3 }
-		else { 0 }
+	if workspace != workspace_maker(name) { return false }
+	for item in b.catalog.kinds {
+		if item.name != name { continue }
+		holds := b.catalog.holds(b.here)
+		single := item.single && b.local_default
+		// Preserve the fixture's minimum, including separate worker ranks.
+		family := if workspace {
+			2
+		} else if item.agents == 4 {
+			3
+		} else {
+			1
+		}
+		return contracts.creation_offered(b.rank, b.worker, family, true, holds, single)
+			&& item.refusal(b.catalog.limits[name], b.rank, b.worker, holds, single) == 0
 	}
-	if (kind == 2) != workspace { return false }
-	installed := match name {
-		'test.extra' { b.catalog.extra }
-		'test.session' { b.catalog.session }
-		'test.board' { b.catalog.boards }
-		'test.login' { !b.worker }
-		else { true }
-	}
-	return contracts.creation_offered(b.rank, b.worker, kind, installed, b.catalog.children, name == 'test.defaults' && b.local_default)
+	return false
 }
 
 pub struct CreationOptions {
@@ -86,14 +130,12 @@ pub fn (m CreationMenu) read(ctx context.Context) !CreationOptions {
 	defer { memo.lock.unlock() }
 	v, r, _, _ := m.held.read_workspace(ctx)!
 	b := v.creation_input(m.held.at, r)
-	same := memo.basis.catalog == b.catalog
+	changes := memo.basis.catalog.changes(b.catalog)
+	same := !changes.reload && changes.names.len == 0 && memo.basis.here == b.here
 	if contracts.creation_refresh(memo.value.computations > 0, memo.basis.rank == b.rank, same, memo.basis.local_default == b.local_default) {
-		mut kinds := []string{}
-		for name in make_options {
-			if b.permits(name, name in ['test.area', 'test.extra', 'test.leaf', 'test.session']) {
-				kinds << name
-			}
-		}
+		kinds := b.catalog.offers(b.here, b.rank, b.worker, {
+			'test.defaults': b.local_default
+		})
 		updates := memo.value.catalog_updates + int(!same && memo.value.computations > 0)
 		memo.value = CreationOptions{kinds, memo.value.computations + 1, updates}
 		memo.basis = b

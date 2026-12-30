@@ -41,8 +41,10 @@ fn (d &PeopleDirectory) make_boundary(op MakeIntent, v &PeopleView, opened i64, 
 	same := catalog.generation == op.generation
 	matches := making && catalog.accepts(target, op.chosen)
 	mut allowed := false
-	if entry := catalog.kinds[op.chosen] { allowed = rank >= entry.minimum }
-	any_choice := catalog.permits(target, rank)
+	if entry := catalog.kinds[op.chosen] {
+		allowed = rank >= entry.minimum && v.make_limit(op.chosen).code == 0
+	}
+	any_choice := v.make_permits(target, rank)
 	if !contracts.make_request_write(member, any_choice, !question_closed(row), v.now, op.expires, making,
 		matches, allowed, same, thing_cancelled(ctx)) {
 		if !member || !any_choice { return error('forbidden/notGiven') }
@@ -60,7 +62,7 @@ fn (d &PeopleDirectory) plan_make(actor Actor, mut v PeopleView, row map[string]
 	person := actor.id
 	rank := v.question_rank(person, str_field(row, 'workspace'))!
 	catalog := v.make_catalog
-	if !catalog.may_answer(row, rank, person in question_members(row)) {
+	if !v.may_answer(row, rank, person in question_members(row)) {
 		return error('forbidden/notGiven')
 	}
 	if question_closed(row) { return error('invalid/requestSettled') }
@@ -73,6 +75,7 @@ fn (d &PeopleDirectory) plan_make(actor Actor, mut v PeopleView, row map[string]
 	}
 	if !catalog.accepts(field(row, 'input').as_map(), choice) { return error('invalid/makeChoice') }
 	entry := catalog.kinds[choice] or { return error('invalid/makeChoice') }
+	if v.make_limit(choice).code != 0 { return error('forbidden/mayNotMake') }
 	if rank < entry.minimum { return error('forbidden/needs' + entry.kind.at_least.capitalize()) }
 	entry.full.validate('input', field(answer, 'input')) or { return error('invalid/makeInput') }
 	intent := d.make_intent(actor, row, choice)!

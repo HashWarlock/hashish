@@ -128,9 +128,12 @@ fn (catalog MakeCatalog) accepts(target map[string]json2.Any, name string) bool 
 	return contracts.make_request_match(category, true, wanted == name, wanted in catalog.faces, compatible)
 }
 
-fn (catalog MakeCatalog) permits(target map[string]json2.Any, rank int) bool {
+fn (v &PeopleView) make_permits(target map[string]json2.Any, rank int) bool {
+	catalog := v.make_catalog
 	for name, item in catalog.kinds {
-		if rank >= item.minimum && catalog.accepts(target, name) { return true }
+		if rank >= item.minimum && v.make_limit(name).code == 0 && catalog.accepts(target, name) {
+			return true
+		}
 	}
 	return false
 }
@@ -169,6 +172,6 @@ fn valid_make_prefill(raw json2.Any) bool {
 		&& ('input' !in values || field(values, 'input') is map[string]json2.Any)
 }
 
-fn (catalog MakeCatalog) may_answer(row map[string]json2.Any, rank int, member bool) bool {
-	return contracts.make_request_respond(member, catalog.permits(field(row, 'input').as_map(), rank))
+fn (v &PeopleView) may_answer(row map[string]json2.Any, rank int, member bool) bool {
+	return contracts.make_request_respond(member, v.make_permits(field(row, 'input').as_map(), rank))
 }

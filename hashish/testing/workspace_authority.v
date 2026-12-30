@@ -14,6 +14,7 @@ struct WorkspaceIntent {
 	item    string
 	from    string
 	party   string
+	closed  bool
 	archive bool
 	kind    string
 }
@@ -108,6 +109,9 @@ fn (v &PeopleView) authorize_workspace(q WorkspaceIntent) ! {
 	if !r.right(workspace_operation(q.method)) { return error('forbidden/notGiven') }
 	match q.method {
 		'makeThing', 'makeWorkspace' {
+			if q.method == 'makeWorkspace' && !contracts.creation_private(r.worker, q.closed, r.rank) {
+				return error('forbidden/makePrivateNeedsAdmin')
+			}
 			if !v.creation_input(q.at, r).permits(q.kind, q.method == 'makeWorkspace') {
 				return error('forbidden/notGiven')
 			}
@@ -137,6 +141,10 @@ fn (d &PeopleDirectory) workspace_boundary(intent WorkspaceIntent, before &Peopl
 // The signed editor does not take a caller, timestamp, grant source or
 // workspace-of-action from its JSON input.
 pub fn (w HeldWorkspace) edit(method string, raw string, ctx context.Context) !string {
+	return w.edit_with_receipt(method, raw, '', ctx)!
+}
+
+fn (w HeldWorkspace) edit_with_receipt(method string, raw string, receipt string, ctx context.Context) !string {
 	args := thing_args(raw)!
 	t := w.host.things_store(ctx)!
 	d := t.service.directory or { return error(unavailable) }
@@ -161,8 +169,11 @@ pub fn (w HeldWorkspace) edit(method string, raw string, ctx context.Context) !s
 		}
 	}
 	d.workspace_boundary(intent, v, v.now)!
+	pending := v.place_receipt(intent, receipt, args)!
+	if pending.id != '' { return encode(pending.id) }
 	v.workspace_intent = intent
 	result := v.edit_workspace(intent, args)!
+	v.remember_place(pending, result)!
 	v.validate()!
 	d.publish(v, ctx)!
 	return encode(result)

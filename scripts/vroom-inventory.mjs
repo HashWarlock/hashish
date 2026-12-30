@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { checkCreationCoverage } from './vroom-creation-coverage.mjs';
 import { checkRequestCoverage } from './vroom-request-coverage.mjs';
 import { strict as assert } from 'node:assert';
 
@@ -31,6 +32,7 @@ for (const path of ['apps/roam','packages/durable','packages/chord']) {
 const file = new URL('../docs/vroom/upstream.json', import.meta.url);
 checkPluginIndex();
 checkRequestCoverage({revision,git,ls,mode:process.argv[3]});
+checkCreationCoverage({revision,git,ls,mode:process.argv[3]});
 const output = JSON.stringify(inventory, null, 2) + '\n';
 if (process.argv[3] === '--write') writeFileSync(file, output);
 else {
