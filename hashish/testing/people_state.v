@@ -32,6 +32,7 @@ mut:
 	party_intent     ?PartyIntent
 	workspace_intent ?WorkspaceIntent
 	request_intent   ?RequestIntent
+	declarations     map[string]RequestDeclaration
 	deadline         i64
 	machine          string
 	last             string
@@ -116,7 +117,7 @@ fn (mut v PeopleView) bootstrap() ! {
 
 fn (d &PeopleDirectory) load(opening bool) !PeopleView {
 	snapshot := chord.read(d.host.tree.dirs.state, record_scope, directory_object)!
-	mut view := PeopleView{ config: d.config, before: snapshot, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), sources: d.registry.entries.clone() }
+	mut view := PeopleView{ config: d.config, before: snapshot, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), declarations: d.settings.declarations.clone(), sources: d.registry.entries.clone() }
 	if snapshot.revision == 0 {
 		if !opening || snapshot.docs.len != 0 { return error(unavailable) }
 		view.bootstrap()!
@@ -257,6 +258,8 @@ fn (mut v PeopleView) validate() ! {
 			}
 		} else if key.starts_with('workspace/') {
 			v.validate_workspace(key, row)!
+		} else if key.starts_with(request_form_prefix) {
+			validate_form_record(key, row)!
 		} else if key.starts_with('request/') {
 			v.validate_question(key, row)!
 		} else if key.starts_with('archive/') || key.starts_with('removed/') {

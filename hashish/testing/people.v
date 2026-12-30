@@ -245,6 +245,8 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 		})
 	}
 	answer := if request.method == 'pi' {
+		view.record_declarations(d.config.request_forms)!
+		view.validate()!
 		json2.Any(d.config.pi)
 	} else if request.method in ['setOpensWith', 'setDefaultApp', 'offerDefaultApp'] {
 		view.write_opening(request.method, actor, args)!
@@ -297,6 +299,7 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 		}
 		settings.cache = view.docs.clone()
 		settings.directory_last = view.last
+		settings.declarations = view.declarations.clone()
 		d.expire_due(ctx, true)!
 	}
 	return encode(answer)

@@ -23,7 +23,10 @@ fn (mut v PeopleView) retire_recipients() ! {
 		members := question_members(row)
 		kept := members.filter(it !in v.retired)
 		asker_gone := str_field(field(row, 'by').as_map(), 'person') in v.retired
-		if kept.len == members.len && !asker_gone { continue }
+		observers := observers_of(row)
+		surviving := observers.filter(it !in v.retired)
+		if kept.len == members.len && !asker_gone && observers.len == surviving.len { continue }
+		if 'observers' in row { row['observers'] = strings_any(surviving) }
 		mut replies := field(row, 'replies').as_map().clone()
 		for id in v.retired { replies.delete(id) }
 		row['replies'] = replies
@@ -80,16 +83,29 @@ fn (mut v PeopleView) validate_question(key string, row map[string]json2.Any) ! 
 	raised := people_time(field(row, 'raisedAt'))!
 	expires := people_time(field(row, 'expiresAt'))!
 	removed := people_time(field(row, 'removed'))!
-	if row.len != 15 || key != 'request/' + id || !directory_id(id) || !v.known(at)
-		|| !label(name) || (name == question_type) != (shape == 'question')
+	if row.len != 15 + int('version' in row) + int('tally' in row) + int('observers' in row) +
+		int('conversation' in row) + int('transcript' in row) || key != 'request/' + id || !directory_id(id) || !v.known(at)
+		|| name.len > 256 || !name.contains('.') || form_version(row) < 1 || frozen_tally(row) == 0
+		|| (name == question_type) != (shape == 'question')
 		|| !request_text(field(row, 'key'), 0, 512) || !request_text(field(row, 'why'), 0, 4000)
 		|| field(row, 'members') !is []json2.Any || field(row, 'replies') !is map[string]json2.Any
-		|| 'outcome' !in row || source.all_before('/') !in ['plugin', 'person']
-		|| raised <= 0 || expires <= raised || expires - raised > question_duration || removed > 4096
+		|| 'outcome' !in row || source.all_before('/') !in ['plugin', 'person', 'agent']
+		|| raised <= 0 || expires <= raised || expires - raised > i64(7776000000) || removed > 4096
 		|| (!question_closed(row) && (!v.live_place(at) || (source.starts_with('person/') && source !in v.docs))) {
 		return error(unavailable)
 	}
-	question_input(shape, field(row, 'input'))!
+	if shape != 'declared' { question_input(shape, field(row, 'input'))! }
+	if source.starts_with('agent/') {
+		link := field(row, 'conversation').as_map()
+		session := source.all_after('/')
+		if !directory_id(session) || str_field(link, 'session') != session || str_field(link, 'key') == ''
+			|| link.keys().any(it !in ['session', 'key', 'entry', 'toolCall', 'ancestors'])
+			|| !directory_id(str_field(row, 'transcript')) {
+			return error(unavailable)
+		}
+	} else if 'conversation' in row || 'transcript' in row {
+		return error(unavailable)
+	}
 	rule := field(row, 'rule').as_map()
 	if str_field(rule, 'kind') == 'custom' {
 		if rule.len != 1 { return error(unavailable) }
@@ -98,7 +114,16 @@ fn (mut v PeopleView) validate_question(key string, row map[string]json2.Any) ! 
 	}
 	if shape == 'question' && str_field(rule, 'kind') != 'first' { return error(unavailable) }
 	members := question_members(row)
-	if members.len + removed < 1 || members.len + removed > 4096 { return error(unavailable) }
+	observers := observers_of(row)
+	if 'observers' in row && field(row, 'observers') !is []json2.Any { return error(unavailable) }
+	for i, person in observers {
+		if 'person/' + person !in v.docs || person in members || (i > 0 && observers[i - 1] >= person) {
+			return error(unavailable)
+		}
+	}
+	if members.len + removed + observers.len < 1 || members.len + removed > 4096 {
+		return error(unavailable)
+	}
 	for i, person in members {
 		if 'person/' + person !in v.docs || (i > 0 && members[i - 1] >= person) {
 			return error(unavailable)
@@ -109,8 +134,10 @@ fn (mut v PeopleView) validate_question(key string, row map[string]json2.Any) ! 
 		stamp := people_time(field(reply, 'at'))!
 		if person !in members || stamp < raised || stamp >= expires { return error(unavailable) }
 		if str_field(reply, 'kind') == 'answer' {
-			if reply.len != 3 { return error(unavailable) }
-			question_answer(row, field(reply, 'answer'))!
+			if reply.len != 3 + int('version' in reply) || form_version(reply) < 1 || 'answer' !in reply {
+				return error(unavailable)
+			}
+			if shape != 'declared' { question_answer(row, field(reply, 'answer'))! }
 		} else if str_field(reply, 'kind') != 'decline' || reply.len != 2 + int('why' in reply)
 			|| ('why' in reply && !request_text(field(reply, 'why'), 0, 4000)) {
 			return error(unavailable)
@@ -133,7 +160,7 @@ fn (mut v PeopleView) validate_question(key string, row map[string]json2.Any) ! 
 					reply := field(row, 'replies').as_map()[str_field(answer, 'person')] or { return error(unavailable) }
 					if answer.len != 4 || !directory_name(str_field(answer, 'name'))
 						|| field(answer, 'at') != field(reply.as_map(), 'at')
-						|| field(answer, 'answer') != field(reply.as_map(), 'answer') {
+						|| (shape != 'declared' && field(answer, 'answer') != field(reply.as_map(), 'answer')) {
 						return error(unavailable)
 					}
 				}

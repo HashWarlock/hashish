@@ -75,12 +75,13 @@ fn (d &PeopleDirectory) question_snapshot() !PeopleView {
 	machine := cache['machine'] or { return error(unavailable) }
 	if machine != field(head.docs, 'machine') { return error(unavailable) }
 	return PeopleView{
-		config:  d.config
-		now:     d.config.clock()!
-		machine: str_field(machine.as_map(), 'person')
-		last:    d.settings.directory_last
-		before:  chord.Snapshot{ id: directory_object, revision: head.revision, docs: cache }
-		docs:    cache.clone()
+		config:       d.config
+		now:          d.config.clock()!
+		machine:      str_field(machine.as_map(), 'person')
+		last:         d.settings.directory_last
+		declarations: d.settings.declarations
+		before:       chord.Snapshot{ id: directory_object, revision: head.revision, docs: cache }
+		docs:         cache.clone()
 	}
 }
 
@@ -113,7 +114,10 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 		return settings.request_restore
 	}
 	mut v := d.question_snapshot()!
-	if !server && 'person/' + actor.id !in v.docs { return error('forbidden/notGiven') }
+	if !server && 'person/' + actor.id !in v.docs && method !in ['page', 'actionablePage', 'count',
+		'revision'] {
+		return error('forbidden/notGiven')
+	}
 	if server && method == 'outcome' {
 		row := v.row('request/' + target) or { return '{"kind":"gone"}' }
 		if !question_closed(row) { return '{"kind":"open"}' }
@@ -129,7 +133,7 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 	}
 	if method == 'rights' {
 		row := v.row('request/' + target) or { return error('forbidden/notGiven') }
-		if args.len != 0 || !question_member(row, actor.id) { return error('forbidden/notGiven') }
+		if args.len != 0 || !v.question_member(row, actor.id) { return error('forbidden/notGiven') }
 		rank := v.question_rank(actor.id, str_field(row, 'workspace'))!
 		return encode({
 			'respond':  json2.Any(contracts.request_authority(3, true, false, rank, actor.id in question_members(row), false))
@@ -141,7 +145,11 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 		row := v.row('request/' + target) or { return error('forbidden/notGiven') }
 		return encode(v.question_view(row, actor.id)!)
 	}
-	if method in ['page', 'count', 'actionablePage', 'revision'] {
+	if method == 'count' {
+		if args.len != 0 { return error('invalid/requestArgs') }
+		return d.count_inbox(v, actor.id)!.str()
+	}
+	if method in ['page', 'actionablePage', 'revision'] {
 		return encode(v.question_inbox(actor.id, method, args)!)
 	}
 	result := if method == 'raise' {

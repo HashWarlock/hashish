@@ -943,10 +943,34 @@ These fixture tokens are synthetic and local to one server instance. A restart r
 - `request_inbox` accepts `count`, `revision`, `page` and `actionablePage`. Pages are newest first. Pass `{"closed":false,"limit":10}` to `page`. Supply the returned `next` as `after`. Actionable pages omit `closed`. Compare revision values for changes in that person's visible rows.
 - `HeldRequest.call` accepts `rights`, `read`, `answer`, `decline` or `withdraw`. Only the asker can withdraw. A saved handle rechecks the current authorization. A later promotion cannot add a member to an earlier request.
 - `raise_as_server` is a separate trusted test API. It takes a workspace and a person or plugin source. Keys are scoped by workspace, type and source. A retry reads the original outcome even after closure.
-- Set `PeopleConfig.request_forms` to register version-one acknowledgements or boolean ballots. A host-supplied custom decision receives a JSON tally and may return an empty string to wait. It must be deterministic and cannot reenter the directory. Expiry gives it one final turn. The current test host supports public tallies among members. Version changes, restricted tallies, worker delivery, elevation and Make requests still need their own implementations.
+- Set `PeopleConfig.request_forms` to register declarations by qualified name at startup. For live changes, see [Versioned request forms](#versioned-request-forms). A host-supplied custom decision receives a JSON tally and may return an empty string to wait. It must be deterministic and cannot reenter the directory. Expiry gives it one final turn.
 - `resolve_request(rule, tally)!` applies the [four built-in rules](../../hashish/testing/request_rules.v) without opening a server. A pending decision is JSON `null`. A resolved majority can carry `{"value":null}` when nobody can win. A winning null vote also carries a count.
 
 The [pinned comparison and measurements](quality.md#signed-requests-and-recovery) describe the fixture boundaries and reproducible checks.
+
+### Versioned request forms
+
+A trusted V plugin can publish a set of short names through [`serve_request_types`](../../hashish/testing/request_registry.v). A complete call replaces that plugin's active set. Removing a type keeps its last accepted version in Chord. The return value lists names rejected as incompatible. A malformed proposal rejects the entire call.
+
+```v
+poll := testing.RequestForm{
+	shape:         .declared
+	input_schema:  '{"type":"object","properties":{"question":{"type":"string"}},"required":["question"],"additionalProperties":false}'
+	answer_schema: '{"type":"object","properties":{"vote":{"type":"boolean"}},"required":["vote"],"additionalProperties":false}'
+	rule:          '{"kind":"majority","field":"vote"}'
+	tally:         'when-closed'
+}
+refused := store.serve_request_types('release.review', {'poll': poll}, ctx)!
+assert refused.len == 0
+active := store.registered_request('release.review.poll', ctx)!
+assert active.input_at('{"question":"Ship?"}', 1)! == '{"question":"Ship?"}'
+```
+
+Use `define_request` for a standalone declaration. The [schema compiler](../../hashish/internal/durable/request_schema.v) accepts the durable document vocabulary and ordered string literal unions. It rejects unsupported keywords. The request fixtures use the Participant threshold and static rule tags. A custom rule on a declared form needs a result schema. The original acknowledgement and boolean ballot shortcuts still work.
+
+For an upgrade, increase `version` and supply `RequestMigration`. Its input and answer callbacks receive JSON and the version of that value. Its majority field callback maps a stored field to the current vote field. The [executable example](../../hashish/testing/request_inbox_test.v) shows old and new responses settling one vote. Callbacks run inside a directory operation and must be pure. The registry persists the accepted fingerprint and a local digest, never the callbacks. Each new host needs a compatible declaration before it can interpret a stored request.
+
+`always`, `after-answer` and `when-closed` control when eligible people see individual responses. The policy stays with the request across upgrades. An ordinary voter sees their own answer even while the full tally is hidden. A person who asked can see the tally. An observer who did not ask receives only the public outcome. The [inbox comparison](quality.md#request-forms-and-inbox) covers link revocation, schema incompatibility and the saved result of a closed request.
 
 ## Test workspace invitations
 

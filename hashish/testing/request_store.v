@@ -38,9 +38,9 @@ fn (mut v PeopleView) raise_question(actor Actor, workspace string, args map[str
 	if !contracts.request_authority(action, actor.kind == 'person', trusted, rank, false, false) {
 		return error('forbidden/notGiven')
 	}
-	shape, rule := v.question_form(name)!
-	lasts := people_time(args['lasts'] or { json2.Any(question_duration) })!
-	if lasts < 1 || lasts > question_duration || v.now > 9007199254740991 - lasts {
+	shape, rule, form := v.question_form(name)!
+	lasts := people_time(args['lasts'] or { json2.Any(form.lasts) })!
+	if lasts < 1 || lasts > form.lasts || v.now > 9007199254740991 - lasts {
 		return error('invalid/requestLifetime')
 	}
 	key := str_field(args, 'key')
@@ -55,7 +55,11 @@ fn (mut v PeopleView) raise_question(actor Actor, workspace string, args map[str
 		}
 	}
 	input := field(args, 'input')
-	question_input(shape, input)!
+	if name == question_type {
+		question_input(shape, input)!
+	} else {
+		v.accepted_form(name)!.validate_value('input', input)!
+	}
 	mut ids := []string{}
 	if named {
 		for id in field(args, 'to').as_array() {
@@ -74,6 +78,8 @@ fn (mut v PeopleView) raise_question(actor Actor, workspace string, args map[str
 		'workspace': at
 		'type':      name
 		'shape':     shape
+		'version':   form.version
+		'tally':     form.tally
 		'rule':      json2.Any(rule)
 		'by':        by
 		'key':       key
@@ -111,13 +117,15 @@ fn (v &PeopleView) question_answers(row map[string]json2.Any) []json2.Any {
 	return answers
 }
 
-fn (v &PeopleView) settle_question(row map[string]json2.Any, expired bool) !json2.Any {
+fn (v &PeopleView) settle_question(stored map[string]json2.Any, expired bool) !json2.Any {
+	row := v.interpret_request(stored)!
 	mut responses := []json2.Any{}
 	replies := field(row, 'replies').as_map()
 	for person in question_members(row) {
 		response := replies[person] or { continue }
 		mut entry := response.as_map().clone()
 		entry.delete('at')
+		entry.delete('version')
 		entry['person'] = person
 		responses << json2.Any(entry)
 	}
@@ -126,10 +134,9 @@ fn (v &PeopleView) settle_question(row map[string]json2.Any, expired bool) !json
 	rule := field(row, 'rule').as_map()
 	mut decision := json2.Any(json2.null)
 	if str_field(rule, 'kind') == 'custom' {
-		if v.question_available(row) {
-			form := v.config.request_forms[str_field(row, 'type')] or { return error(unavailable) }
-			resolver := form.decide or { return error(unavailable) }
-			raw := resolver(encode({
+		if !question_closed(row) {
+			decl := v.accepted_form(str_field(row, 'type'))!
+			raw := decl.decide_custom(encode({
 				'addressees': json2.Any(people)
 				'responses':  responses
 				'expired':    expired
@@ -192,15 +199,24 @@ fn (mut v PeopleView) respond_question(actor Actor, id string, method string, ar
 	if withdraw {
 		row['outcome'] = v.close_question(id, 'withdrawn')
 	} else {
-		if !v.question_available(row) { return error('invalid/requestTypeUnavailable') }
+		name := str_field(row, 'type')
+		v.interpret_request(row)!
+		mut version := 1
 		if method == 'answer' && args.len == 1 {
-			question_answer(row, field(args, 'answer'))!
+			if name == question_type {
+				question_answer(row, field(args, 'answer'))!
+			} else {
+				decl := v.accepted_form(name)!
+				decl.validate_value('answer', field(args, 'answer'))!
+				version = decl.form.version
+			}
 		} else if method != 'decline' || args.len != int('why' in args)
 			|| ('why' in args && !request_text(field(args, 'why'), 0, 4000)) {
 			return error('invalid/requestArgs')
 		}
 		mut reply := args.clone()
 		reply['kind'] = method
+		if method == 'answer' { reply['version'] = version }
 		reply['at'] = v.now
 		mut replies := field(row, 'replies').as_map().clone()
 		replies[person] = json2.Any(reply)

@@ -7,18 +7,28 @@ import json2
 pub const question_type = 'pi.things.question'
 const question_duration = i64(604800000)
 
-// Additional version-one declarations are installed by trusted fixture
+// Additional declarations are installed by trusted fixture
 // code. Acknowledgements take {question} and answer {}, polls take {}
 // and answer {vote: bool}. The built-in Question always owns its name.
 pub enum RequestShape {
 	acknowledgement
 	ballot
+	declared
 }
 
 pub struct RequestForm {
 pub:
-	shape RequestShape
-	rule  string = '{"kind":"first"}'
+	version       int    = 1
+	lasts         i64    = question_duration
+	tally         string = 'always'
+	title         string
+	input_schema  string
+	answer_schema string
+	result_schema string
+	migrate       ?RequestMigration
+	describe      ?fn (string) !string
+	shape         RequestShape
+	rule          string = '{"kind":"first"}'
 	// A pure resolver, given the serialized tally. Return an empty
 	// string to keep waiting. The fixture must never call back into
 	// the directory under its own writer lock.
@@ -28,13 +38,8 @@ pub:
 fn valid_request_forms(forms map[string]RequestForm) ! {
 	if forms.len > 128 { return error(unavailable) }
 	for name, form in forms {
-		if !label(name) || name.starts_with('pi.things.') { return error(unavailable) }
-		rule := thing_args(form.rule)!
-		if form.decide != none {
-			if rule.len != 1 || str_field(rule, 'kind') != 'custom' { return error(unavailable) }
-		} else {
-			request_resolution(rule, [], 0, [])!
-		}
+		if !name.contains('.') || name.starts_with('pi.things.') { return error(unavailable) }
+		define_request(name.all_before_last('.'), name.all_after_last('.'), form)!
 	}
 }
 
@@ -96,17 +101,17 @@ fn question_answer(row map[string]json2.Any, answer json2.Any) ! {
 	}
 }
 
-fn (v &PeopleView) question_form(name string) !(string, map[string]json2.Any) {
+fn (v &PeopleView) question_form(name string) !(string, map[string]json2.Any, RequestForm) {
 	if name == question_type {
 		return 'question', {
 			'kind': json2.Any('first')
-		}
+		}, RequestForm{}
 	}
-	form := v.config.request_forms[name] or { return error('invalid/requestTypeUnavailable') }
-	return form.shape.str(), thing_args(form.rule)!
+	decl := v.accepted_form(name)!
+	return decl.form.shape.str(), thing_args(decl.form.rule)!, decl.form
 }
 
 fn (v &PeopleView) question_available(row map[string]json2.Any) bool {
-	shape, rule := v.question_form(str_field(row, 'type')) or { return false }
-	return shape == str_field(row, 'shape') && json2.Any(rule) == field(row, 'rule')
+	v.interpret_request(row) or { return false }
+	return true
 }

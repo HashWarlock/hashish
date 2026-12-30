@@ -39,6 +39,7 @@ export const Question=compile(part(file('request-question'),'export const Questi
 const {RequestStore,mayAnswer}=compile([
   part(file('rungs'),'export function reaches(rung:'),
   part(file('contract'),'export function sourceKey','/** The beginning of a thing'),
+  part(file('request-contract'),'export function publicRequestOutcome','const RequestViewFields'),
   part(file('request-store'),'export class RequestStore'),
 ].join('\n'),{...common,...tables,RUNGS,Question,roleAt:pi.roleAt,AskRole:{name:'role'},AskElevation:{name:'elevation'},
   ThingRequestForm:{name:'make'},NO_PERSON:'',NO_TIME:0,NO_WORKSPACE:'',sessionOf:id,
@@ -49,7 +50,7 @@ const {RequestStore,mayAnswer}=compile([
 },'{RequestStore,mayAnswer}');
 
 let active;
-export function reference(f,now) {
+export function reference(f,now,observeRows=(_,rows)=>rows) {
   const forms=new Map([[Question.name,{value:Question}]]);
   const data=new Map(['forms',...Object.values(tables)].map(name=>[name,new Map()]));
   const list=table=>[...data.get(table).values()];
@@ -57,7 +58,7 @@ export function reference(f,now) {
   const tx={
     get:(t,q)=>data.get(t).get(key(t,q)),
     put:(t,r)=>data.get(t).set(key(t,r),r),
-    rows:(t,q)=>list(t).filter(q.matches).sort(q.compare),
+    rows:(t,q)=>observeRows(t,list(t).filter(q.matches).sort(q.compare)),
     delete:(t,r)=>data.get(t).delete(key(t,r)),
     update(t,q,change){const r=tx.get(t,q);assert.ok(r);tx.put(t,{...r,...change});},
     check:fn=>fn(),

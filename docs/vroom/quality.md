@@ -2,6 +2,41 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Request forms and inbox
+
+The [pinned comparison](../../scripts/vroom-request-inbox-conformance.mjs) and [V replay](../../hashish/testing/request_inbox_test.v) cover all 17 callbacks in three more Things request files. Together with [the earlier five files](#signed-requests-and-recovery) this brings the total to 56 original callbacks across eight of the eleven request files. The remaining 63 callbacks cover [session delivery](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-session.test.ts) (16 including two bridge failure variants), [elevation](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-elevation.test.ts) (33) and [Make](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-thing.test.ts) (14).
+
+| Pi suite | Callbacks | Steps | Expected refusals | Incompatible installations |
+|---|---:|---:|---:|---:|
+| Type declarations | 5 | 27 | 9 | 0 |
+| Server registration | 3 | 8 | 0 | 2 |
+| Inbox | 9 | 176 | 3 | 2 |
+| **Total** | **17** | **211** | **12** | **4** |
+
+The [reference adapter](../../scripts/vroom-request-definitions.mjs) runs Pi's schema builders, Chord normal forms and fingerprints, type definitions and registry update loop at the pinned revision. The inbox comparison runs the original request store and transcript projection. It substitutes in-memory tables, fixture identities, primitive value checks, a clock, a transcript permission lookup and revision signals. The V replay uses the signed Things test host with Chord on disk. It translates Pi's single-digit seed keys into ordered UUIDv7s, compares full returned views and checks whether revision tokens change. For the transcript case a protected board item in the session represents the transcript. This exercises per-item access separately from production session delivery.
+
+- First registration writes an accepted form. Reinstalling the same version and schema does not advance the Chord revision. A schema change at that version or a downgrade disables the binding. A rejected migration saw zero values in both the reference and V.
+- A read can translate an input, a majority field and individual votes without rewriting the decision. A closed custom result survives resolver removal. An unresolved request with a missing resolver leaves the actionable list. The native reload test settles an old Yes and a new Approve together.
+- Ordinary voters retain their own reply under a sealed tally. An observer receives only the public outcome. Losing transcript read hides the session name and link. Demotion in the asking workspace separately removes response rights.
+- The page cursor skips unreadable, answered, ineligible and expired rows. A first pass builds an in-memory membership index per Chord revision. The measured count path looks up the caller's open memberships and checks saved replies when an older form needs migration. It does not run the custom resolver.
+
+The [six decisions](../../hashish/internal/contracts/request_privacy.v) and [five sequences](../../test/verification/request_privacy_steps.v) passed **47 proof conditions**. They cover version order, migration admission, frozen rules, tally visibility, deadlines and transcript access. These checks model decisions. Native tests cover callbacks, indexing, serialization, credential checks and storage.
+
+### Inbox count measurements
+
+On Linux x64, two participants received one majority ballot. One person answered. The other checked their actionable count before and after registration of version two. Each version had five warm-ups and 30 measured calls. The [raw results](inbox-measurements.json) use nearest-rank microseconds. Other verification jobs shared the machine. Logical row counts exclude index construction, revision reads and physical I/O.
+
+| Stored reply | Logical rows | p50 µs | p95 µs | Maximum µs |
+|---|---:|---:|---:|---:|
+| Current | 1 | 2,274 | 5,018 | 5,907 |
+| Requires migration | 2 | 2,293 | 6,931 | 7,070 |
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-request-inbox-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/request_inbox_test.v
+bash scripts/verify.sh --sequences
+```
+
 ## Signed requests and recovery
 
 The [V test host](plugin-testing.md#test-delegated-requests) matched **39 original callbacks across five Things files**. The [rules comparison](../../scripts/vroom-request-rules-conformance.mjs) includes four callbacks, 11 examples and 56,172 additional decisions. Each voter can be silent, decline or submit one of six typed values. The grid varies the number of voters from zero to four and the removal count from zero to two. V compares the ordered output checksum with Pi. A removed voter still counts toward a majority. A decline counts toward everyone and does not count toward quorum.
@@ -18,7 +53,7 @@ The [request comparison](../../scripts/vroom-requests-conformance.mjs) checks th
 
 The [reference adapter](../../scripts/vroom-request-adapter.mjs) executes the pinned RequestStore, Question validation, declaration interpreter and role walk. It substitutes test tables, schema primitives, a clock, identities, change signals and serialized host calls. V compares generated IDs by order, reads and writes via Chord, and restarts the test host at the two recorded deadlines. A comparison caught an ancestor name displayed to someone with only a navigation path. Every label in the corrected breadcrumb now requires a role there.
 
-The [native tests](../../hashish/testing/requests_test.v) add concurrent retries and answers, expiry between admission and publication, an outside role change, a corrupted electorate, cursor paging, replacement votes and crash recovery. Only one answer committed. The next host kept the decision and rejected previous sessions. Validation runs again on a changed Chord revision. A cached read reuses validated rows only when the revision and machine identity still match. The request restore gate exercises the write pause in isolation. Production restore, private tallies, version migration, live transport subscriptions, elevation, Make and worker delivery remain separate work.
+The [native tests](../../hashish/testing/requests_test.v) add concurrent retries and answers, expiry between admission and publication, an outside role change, a corrupted electorate, cursor paging, replacement votes and crash recovery. Only one answer committed. The next host kept the decision and rejected previous sessions. Validation runs again on a changed Chord revision. A cached read reuses validated rows only when the revision and machine identity still match. The request restore gate exercises the write pause in isolation. The [inbox replay](#request-forms-and-inbox) adds private tallies and migration. Production restore, live transport subscriptions, elevation, Make and worker delivery remain separate work.
 
 The [contracts](../../hashish/internal/contracts/request_rules.v) and [sequences](../../test/verification/request_rule_steps.v) passed 225 conditions across eight functions. They cover vote thresholds, audience classification, authority, concurrent settlement guards and commit deadlines. JSON decoding, storage, host functions, timing and scheduling rely on executable tests. The combined run below includes these conditions.
 
@@ -118,7 +153,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation and request decisions. It passed 13,328 conditions across 1,753 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request and inbox decisions. It passed 13,375 conditions across 1,764 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

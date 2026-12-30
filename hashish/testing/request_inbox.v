@@ -5,8 +5,12 @@ import hashish.internal.model { digest, field, sorted_keys, str_field }
 import hashish.internal.roomroles
 import json2
 
-fn question_member(row map[string]json2.Any, person string) bool {
-	return question_asker(row, person) || person in question_members(row)
+fn (v &PeopleView) question_member(row map[string]json2.Any, person string) bool {
+	if question_asker(row, person) || person in question_members(row) { return true }
+	if person !in observers_of(row) { return false }
+	if str_field(field(row, 'outcome').as_map(), 'kind') == 'closed' { return true }
+	level := v.question_rank(person, str_field(row, 'workspace')) or { return false }
+	return level > 0
 }
 
 fn (v &PeopleView) question_place(person string, at string) !string {
@@ -25,15 +29,27 @@ fn (v &PeopleView) question_place(person string, at string) !string {
 	return lines.reverse().join(' › ')
 }
 
-// All supported declarations expose the tally to members. An asker
-// outside the audience has a read-only membership plus withdrawal.
-fn (v &PeopleView) question_view(row map[string]json2.Any, person string) !map[string]json2.Any {
-	if !question_member(row, person) { return error('forbidden/notGiven') }
+// Decide membership and disclosure before returning a projection. The
+// frozen tally never changes with the installed version. Unreadable
+// forms keep their original input and lose their response affordance.
+fn (v &PeopleView) question_view(stored map[string]json2.Any, person string) !map[string]json2.Any {
+	if !v.question_member(stored, person) { return error('forbidden/notGiven') }
+	mut available := true
+	row := v.interpret_request(stored) or {
+		available = false
+		stored.clone()
+	}
 	by := field(row, 'by').as_map()
 	name := str_field(row, 'type')
 	at := str_field(row, 'workspace')
 	members := question_members(row)
-	available := v.question_available(row)
+	description := if !available {
+		name
+	} else if name == question_type {
+		str_field(field(row, 'input').as_map(), 'question')
+	} else {
+		str_field(row, 'description')
+	}
 	open := !question_closed(row) && people_time(field(row, 'expiresAt'))! > v.now
 	rank := v.question_rank(person, at)!
 	respond := contracts.request_authority(3, true, false, rank, person in members, false)
@@ -54,11 +70,7 @@ fn (v &PeopleView) question_view(row map[string]json2.Any, person string) !map[s
 		}
 		'why':         field(row, 'why')
 		'input':       input
-		'description': if name == question_type {
-			str_field(input.as_map(), 'question')
-		} else {
-			name
-		}
+		'description': description
 		'rule':        field(row, 'rule')
 		'atLeast':     'participant'
 		'raisedAt':    field(row, 'raisedAt')
@@ -72,9 +84,23 @@ fn (v &PeopleView) question_view(row map[string]json2.Any, person string) !map[s
 		'available':   available
 		'youAnswered': person in replies
 		'youDeclined': str_field(own, 'kind') == 'decline'
-		'answers':     v.question_answers(row)
+	}
+	if visible_tally(row, person, person in replies) {
+		page['answers'] = v.question_answers(row)
+	} else {
+		page['outcome'] = redacted_outcome(field(row, 'outcome'))
 	}
 	if name == question_type { page['waiting'] = 'Waiting for an answer' }
+	if active := v.declarations[name] {
+		if active.form.title != '' && available { page['title'] = active.form.title }
+	}
+	if str_field(by, 'kind') == 'agent' {
+		page['asker'] = 'Agent'
+		if v.inbox_transcript(row, person)! {
+			page['asker'] = v.workspace_name(str_field(by, 'session')) + "'s agent"
+			page['conversation'] = field(row, 'conversation')
+		}
+	}
 	if 'answer' in own { page['yourAnswer'] = field(own, 'answer') }
 	return page
 }
@@ -92,7 +118,7 @@ fn (v &PeopleView) question_inbox(person string, method string, args map[string]
 			return error('invalid/requestArgs')
 		}
 		limit = int(size)
-	} else if method !in ['count', 'revision'] || args.len != 0 {
+	} else if method != 'revision' || args.len != 0 {
 		return error('invalid/requestArgs')
 	}
 	mut rows := []json2.Any{}
@@ -102,11 +128,11 @@ fn (v &PeopleView) question_inbox(person string, method string, args map[string]
 		row := v.row(key)!
 		id := str_field(row, 'request')
 		if (after != '' && id >= after) || (method != 'revision' && question_closed(row) != closed)
-			|| !question_member(row, person) {
+			|| !v.question_member(row, person) {
 			continue
 		}
 		page := v.question_view(row, person)!
-		if method in ['count', 'actionablePage'] && (field(page, 'canAnswer') != json2.Any(true)
+		if method == 'actionablePage' && (field(page, 'canAnswer') != json2.Any(true)
 			|| field(page, 'youAnswered') == json2.Any(true)) {
 			continue
 		}
@@ -119,7 +145,6 @@ fn (v &PeopleView) question_inbox(person string, method string, args map[string]
 		rows << json2.Any(page)
 		last = id
 	}
-	if method == 'count' { return json2.Any(rows.len) }
 	if method == 'revision' { return json2.Any(digest(json2.Any(rows))) }
 	return json2.Any({
 		'rows': json2.Any(rows)
