@@ -74,6 +74,38 @@ Start with `relay.poll(handle, 0)!`, then use the returned `through` position. T
 
 ## Verification scope
 
-The [reference comparison](plugin-testing.md#test-product-boards) executes Pi's original test bodies against local adapters. The [measurements](quality.md#product-boards) distinguish native runs, type checks and formal decision proofs. The board API, local relay and agent image renderer are available to a native host. The organization map does not yet mount this as a collaborative browser editor. Remote relay, production workspace admission, worker tool and mention dispatch, session sends, viewer presence, persistent page slots and platform accessibility remain separate integration work.
+The [reference comparison](plugin-testing.md#test-product-boards) executes Pi's original test bodies against local adapters. The [measurements](quality.md#product-boards) distinguish native runs, type checks and formal decision proofs. The board API, local relay and agent image renderer are available to a native host. The organization map does not yet mount this as a collaborative browser editor. Production workspace admission, remote relay, worker tool and mention dispatch, complete session entry persistence, persistent page slots and platform accessibility remain separate integration work.
 
 The [Pi notice](PI-LICENSE) applies to the port. The [stroke font](../../hashish/internal/roomboard/font.v) credits Dr. A. V. Hershey of the U. S. National Bureau of Standards and James Hurt of Cognition, Inc. for the font and its data format.
+
+## Host a shared board
+
+Run the [billing example](../../examples/vroom/board-host/main.v) with `.tools/v/v -cc gcc run examples/vroom/board-host`. It uses temporary data and a local model callback.
+
+Create one `vroom_board_host(root, scope, resolve, clock)!` per board and serialize its operations on one event loop. Only the trusted host supplies a scope and workspace. Keep the board UUID and home room fixed even when a linked workspace opens the board. Derive each principal and agent session from authenticated context. Use a monotonic millisecond clock.
+
+The synchronous resolver returns `VroomBoardAuthority` for that exact scope and workspace. Check product membership, room and reference visibility, board kind, current effective role, and, separately, permission to send to the session. Return an empty value on failure. Increase the positive generation whenever the authority changes, including revocation followed by a new grant. Keep both callbacks free of side effects.
+
+| Effective role | Board operations |
+| --- | --- |
+| No access, invisible, wrong kind or server caller | None |
+| Viewer | Read, watch changes, point, report a viewport, prepare a selection subject to session checks |
+| Participant | Also draw, edit, erase, restore and sketch |
+| Editor | Also create in the home workspace |
+| Admin | Also clear and retire for people. Agents retain editor rights. Retirement is restricted to the home workspace. |
+
+Call `host.hold(actor, workspace, create)!`, then use `members()` to inspect grants. Release every hold and close the host when done. One host accepts up to 1,024 simultaneous holds and 256 distinct workspaces. A hold shares the board's committed rows with other authorized holds. `items()` reads metadata to detect retirement and independent writers. A gap in the revision sequence forces a fresh scan. The counters in `stats()` distinguish full loads from commits applied to the cache. The last release clears the cache.
+
+### Track viewers
+
+`look(tab, input)` accepts a viewport with `x`, `y`, `w` and `h` and a cursor with `x` and `y` or JSON null. The host binds the tab to a caller. `here()` publishes the first view immediately, coalesces movements over 100 milliseconds and drains due changes on a read. `leave(tab)` and release remove views immediately. A reconnect may recover a cursor for the same workspace, actor and grant generation. Motion and pointer history stay local. `reload()` drops transient state and keeps holds. A remote transport must supply its own event scheduling and disconnect cleanup.
+
+### Edit text
+
+`text_open(id)` returns a view of one text item. Read `snapshot()` for its words and next sequence. Apply `splice(sequence, start, remove, insert)` using Unicode scalar indices in that snapshot. Disjoint changes can merge. On conflict, read the current snapshot before proposing a new edit. A restored item has a new lineage. A closed or revoked editor must open a new view. This implementation does not exchange Pi's collaborative mutation protocol or remote text cursors.
+
+### Send a region
+
+A person can call `prepare({requestId, region, note})` on the home board. The note is optional. Use `ready()` inside the destination's admission transaction to get the escaped input and typed `pi.canvas.send` entry. Confirm the board is still visible, lives in the same session and still grants Send after any wait.
+
+The private V adapter `vroom_board_send(selection, turns)!` verifies the destination store, product and session. It rechecks the selection under the turn lock and queues the escaped text with a board-specific pseudonymous sender. It returns the queue key. Reusing the same key and content after restart returns the original admission. A different payload for that key fails. A different board or sender gets an independent key. The private queue limits the encoded text, including the sender, to 1,024 bytes. It retains the model input only. Full typed transcript entries require a separate session integration.

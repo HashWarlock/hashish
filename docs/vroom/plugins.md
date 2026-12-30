@@ -23,7 +23,7 @@ Use [the V host example](../../hashish/source_views_test.v) with content the cal
 
 ## Inspect a board and its widget messages
 
-Use the [native board API](board.md) for the saved product diagram, local motion relay and agent image. The [Linux replay](quality.md#product-boards) covers 37 pinned callbacks in nine canvas test files. The remaining canvas work includes production host integration, the interactive page, viewer presence, worker calls, session sends and message presentation.
+Use the [native board API](board.md) for the saved product diagram, local motion relay and agent image. The [Linux replay](quality.md#board-host-and-presence) covers 71 pinned callbacks in twelve canvas test files. The [local host](board.md#host-a-shared-board) adds current roles, incremental reads, viewer presence, shared text and a guarded selection for a private V turn session. The four remaining canvas files cover worker tools, full session delivery and the interactive browser page.
 
 Call `vroom_board_fit` with the visible region and viewport size. Keep the returned camera per viewer and board. Use `point`, `pan` and `zoom_at` for gestures. Zoom stays between 10% and 800%. Use `vroom_board_bounds`, `meets` and `touches` only on authorized items. Shape angles are radians about the center. Line and pencil paths are pairs of box-relative coordinates. See the [native example](../../hashish/board_test.v) and [selection tests](../../hashish/internal/dashboard/board_view_test.v).
 

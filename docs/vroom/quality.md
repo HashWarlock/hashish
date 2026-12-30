@@ -2,6 +2,31 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Board host and presence
+
+The [local host](board.md#host-a-shared-board) adds **34 original Pi callbacks in three canvas files**. The [earlier board checks](#product-boards) ran again. This brings the total to **71 callbacks in twelve files**. The [kind adapter](plugin-testing.md#replay-the-board-host) runs Pi Things and Chord with local setup. V comparisons use selected observations from a fresh Pi instance. Executing a Pi callback alone does not establish V equivalence.
+
+| Check | Result |
+| --- | --- |
+| [Role and item replay](../../hashish/internal/roomboard/host_test.v) | Ten role projections and four pages matched. Both holders saw the changed position. Pi recorded zero additional list queries. V read the revision and updated the validated cache without another item scan. A caller changing a returned row or author left the other view intact. |
+| Presence and messages | Seven viewer lists matched, including two users with the same tab name and a reconnect. V checked 99 and 100 milliseconds, workspace isolation, grant changes and reload. All 69 keys matched across two default values and a replacement catalog. |
+| [Shared text](../../hashish/internal/roomboard/text_test.v) | Three text snapshots matched. V additionally checked Unicode offsets, independent changes, overlapping edits, duplicate sequences, undo, redo, restart and invalidation of a handle on erase and restore. |
+| Session handoff | Two typed inputs captured at Pi SessionControl matched with and without a note. The [V example](../../examples/vroom/board-host/main.v) submitted one review, reopened the private turn queue and retried. The model callback received one copy. Lost permissions and oversized submissions were refused. |
+| [Contracts](../../hashish/internal/contracts/board_host.v) and [sequences](../../test/verification/board_host_steps.v) | 238 conditions proved across eight decisions and fourteen scenarios. No skipped, unknown, disproved or cached results. These conditions are included in the combined run. SQLite, the cache, renderer and live session host use runtime tests. |
+
+Seven V suites and the example ran on Linux x64. The same seven suites passed 28 type checks across Windows x64, Linux ARM64, macOS x64 and macOS ARM64. Native execution on those four targets requires separate evidence. The remaining canvas test files cover the worker, the full session path, page controls and browser views. The V host uses a local event loop and a private text queue. The Pi shared text protocol, complete transcript entry persistence and remote viewer delivery remain open.
+
+### Board host timings
+
+The [raw samples](board-host-measurements.json) cover 100 rectangles and two holds. Each iteration edits one position, reads both full views and separately lists a viewer. All 110 edits, including ten warm-ups, used one initial item scan. The cache invalidates just the changed projections on contiguous commits. V copies the validated maps and arrays before handing them to each reader.
+
+| Operation, 100 samples | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Edit and read both views | 25.836 ms | 66.861 ms | 99.017 ms |
+| List one viewer | 0.473 ms | 5.688 ms | 6.678 ms |
+
+The earlier run decoded unchanged rows on every read and took 83.982 ms at the median for the edit and both reads. Both samples came from the same shared Linux x64 host during compilation and proof runs. Load varied. The samples establish local observations only.
+
 ## Product boards
 
 The [native board API](board.md) includes editable SQLite boards, per-handle undo, an in-process motion relay and a V renderer for agent views. The [replay](plugin-testing.md#test-product-boards) executes **37 Pi callbacks in nine canvas files**. The adapters provide identities, clocks and board setup. The board editor page, remote delivery and complete worker integration remain open.
@@ -478,7 +503,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery and product board decisions. It passed 14,942 conditions across 2,027 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery, product board and board host decisions. It passed 15,180 conditions across 2,049 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

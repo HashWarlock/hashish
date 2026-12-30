@@ -36,6 +36,7 @@ mut:
 	open    bool = true
 	busy    bool
 	history History
+	feed    ?&Feed
 }
 
 @[noinit]

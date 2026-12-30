@@ -214,3 +214,7 @@ See [host integration](../../docs/vroom/plugins.md#conversation-context-tools) f
 ## Share a product board between local clients
 
 Run `.tools/v/v -cc gcc run examples/vroom/board`. The [example](board/main.v) saves a gateway, closes the editor, reopens the board for a viewer, rejects an erase, relays a cursor, undoes a move and renders a PNG in memory. It uses temporary storage and synthetic identities. See [product boards](../../docs/vroom/board.md) for persistent storage and grants.
+
+## Host a shared board and send a review
+
+Run `.tools/v/v -cc gcc run examples/vroom/board-host`. The [example](board-host/main.v) shares a billing board, edits its title, sends a review through a local durable turn queue, reopens the queue, retries the same request and revokes viewer access. It uses a temporary directory and synthetic identities. See [host permissions and limits](../../docs/vroom/board.md#host-a-shared-board).

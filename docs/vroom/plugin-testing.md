@@ -1585,10 +1585,11 @@ The [upstream adapter](../../scripts/vroom-session-info-conformance.mjs) runs Pi
 Run the following checks against the pinned Pi checkout and a V build with SQLite. The generators use temporary data. Only synthetic items and identities enter the replay.
 
 ```sh
-for suite in store drawing picture; do
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+for suite in store drawing picture host; do
   node --disable-warning=ExperimentalWarning "scripts/vroom-board-${suite}-conformance.mjs" ../pi --check
 done
-for suite in store drawing motion picture; do
+for suite in store drawing motion picture host text; do
   .tools/v/v -cc gcc "hashish/internal/roomboard/${suite}_test.v"
 done
 HASHISH_BOARD_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomboard/collaboration_test.v
@@ -1602,3 +1603,16 @@ The [drawing runner](../../scripts/vroom-board-drawing-conformance.mjs) runs the
 The [picture runner](../../scripts/vroom-board-picture-conformance.mjs) uses the pinned Pi rasterizer, font, geometry and PNG writer. The [V tests](../../hashish/internal/roomboard/picture_test.v) compare raw RGB digests, omission counts and the original PNG example after inflation. Set `HASHISH_BOARD_PNG` to a disposable output path to save the mixed-board PNG.
 
 The [collaboration suite](../../hashish/internal/roomboard/collaboration_test.v) uses independent handles, a changing grant and a SQLite trigger that aborts the second insert. It checks the saved revision after reopening, then verifies undo and redo. See [product boards](board.md) for the API and integration limits.
+
+## Replay the board host
+
+The [board runner](../../scripts/vroom-board-host-conformance.mjs) loads the pinned canvas server and test callbacks through the [kind adapter](../../scripts/lib-pinned-kind.mjs). It verifies Git objects at the recorded revision and checks four installed dependency versions and their lockfile integrity values against Pi. It uses Pi's Things test host, Chord, Node SQLite, telemetry, text folds and viewer presence. It registers test hooks locally, narrows unrelated barrel exports and disables HTTP, admin configuration and worker startup. The session marker covers the original server denials. For two additional successful sends, a local receiver captures the exact input passed by Pi's `sent` function to SessionControl. This fixture does not boot a model worker.
+
+The [host suite](../../hashish/internal/roomboard/host_test.v) compares the captured values, including all 69 default and translated labels. It tests a linked workspace, same-tab viewers, delayed movement, grant rotation, release, reload and a writer that bypasses the cache. The [text suite](../../hashish/internal/roomboard/text_test.v) checks the two selection envelopes, stale access while sending, overlapping edits, Unicode offsets, undo, redo and identity changes on erase or replacement.
+
+```sh
+HASHISH_BOARD_HOST_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomboard/text_test.v
+.tools/v/v -cc gcc run examples/vroom/board-host
+```
+
+The [example](../../examples/vroom/board-host/main.v) opens a private durable queue and retries a selection across a restart. It uses synthetic principals and a local model callback. Track the remaining full worker, session and page scenarios separately from these comparisons.

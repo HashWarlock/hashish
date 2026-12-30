@@ -531,6 +531,36 @@ pub fn open_vroom_board(root string, scope VroomBoardScope, create bool,
 		})!)
 }
 
+pub const vroom_board_kind = roomboard.kind_name
+
+pub type VroomBoardHost = roomboard.Host
+pub type VroomBoardHold = roomboard.Hold
+pub type VroomBoardAuthority = roomboard.Authority
+pub type VroomBoardListing = roomboard.Listing
+pub type VroomBoardText = roomboard.TextView
+pub type VroomBoardTextSnapshot = roomboard.TextSnapshot
+pub type VroomBoardSelection = roomboard.Selection
+pub type VroomBoardMessages = roomboard.Messages
+pub type VroomBoardHostStats = roomboard.HostStats
+
+pub fn vroom_board_host(root string, address VroomBoardScope, resolve fn (VroomBoardScope, string) VroomBoardAuthority, clock fn () i64) !VroomBoardHost {
+	return VroomBoardHost(roomboard.host(root, roomboard.Scope(address), fn [resolve] (s roomboard.Scope, w string) roomboard.Authority {
+		return roomboard.Authority(resolve(VroomBoardScope(s), w))
+	}, clock)!)
+}
+
+pub fn vroom_board_messages(translations map[string]string) !VroomBoardMessages {
+	return VroomBoardMessages(roomboard.messages(translations)!)
+}
+
+// Place an authorized selection in its home Vroom's private turn queue.
+// Reuse the scoped review admission path, including its under-lock guard.
+pub fn vroom_board_send(selection VroomBoardSelection, turns VroomTurns) !string {
+	return selection.dispatch(fn [turns] (root string, product string, room string, key string, text string, current fn () bool) ! {
+		turns.submit_review(root, product, room, key, text, current)!
+	})!
+}
+
 pub type VroomBoardRelay = roomboard.Relay
 pub type VroomBoardUpdate = roomboard.Update
 pub type VroomBoardGlyph = roomboard.Glyph

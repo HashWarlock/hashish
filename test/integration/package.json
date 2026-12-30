@@ -3,7 +3,9 @@
   "private": true,
   "description": "Local browser checks for the embedded Vroom workspace and sample dashboard",
   "devDependencies": {
+    "@codemirror/state": "6.7.6",
     "@silvia-odwyer/photon": "0.3.3",
+    "articulated": "1.4.0",
     "esbuild": "0.28.2",
     "playwright": "1.62.1",
     "react": "19.3.0",

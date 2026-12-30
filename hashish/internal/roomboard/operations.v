@@ -77,6 +77,7 @@ fn (b Board) write(op int, requests []Request, expected i64, generation i64, his
 	defer { db.close() }
 	meta := b.meta(db, op == 7)!
 	if contracts.board_revision(meta.revision, expected, false) < 0 { return error(conflict) }
+	db.exec(text_schema)!
 	mut z := meta.next_z
 	mut seen := map[string]bool{}
 	mut answers := []string{}
@@ -84,9 +85,11 @@ fn (b Board) write(op int, requests []Request, expected i64, generation i64, his
 	mut applied := []int{}
 	author := b.scope.author()
 	mut modified := false
+	mut writes := []Row{}
+	mut removed := []string{}
 	if op == 5 || op == 7 {
 		modified = (op == 7 && !meta.retired) || db.query('SELECT 1 FROM items LIMIT 1', [])!.len > 0 || db.query('SELECT 1 FROM erased LIMIT 1', [])!.len > 0
-		db.exec('DELETE FROM items; DELETE FROM erased;')!
+		db.exec('DELETE FROM items; DELETE FROM erased; DELETE FROM board_text;')!
 	}
 	for i, req in requests {
 		id := req.id
@@ -110,6 +113,7 @@ fn (b Board) write(op int, requests []Request, expected i64, generation i64, his
 				z = contracts.board_next_z(z, 1)
 				if z < 0 { return error(unavailable) }
 				row.save(db, false)!
+				writes << row
 				parts << Part{id, row.z, row.data, ''}
 			}
 			2 {
@@ -118,16 +122,20 @@ fn (b Board) write(op int, requests []Request, expected i64, generation i64, his
 				one(db, 'UPDATE items SET data=?,chars=? WHERE item=?', [row.data, row.chars.str(),
 					id])!
 				parts << changed_part(row, previous, req.data)
+				writes << row
 			}
 			3 {
 				current.content()!
 				one(db, 'DELETE FROM items WHERE item=?', [id])!
 				current.save(db, true)!
+				if current.chars > 0 { text_retire(db, id)! }
+				removed << id
 				parts << Part{id, current.z, current.data, ''}
 			}
 			4 {
 				saved.expose()!
 				saved.save(db, false)!
+				writes << saved
 				one(db, 'DELETE FROM erased WHERE item=?', [id])!
 				parts << Part{id, saved.z, saved.data, ''}
 			}
@@ -147,12 +155,22 @@ fn (b Board) write(op int, requests []Request, expected i64, generation i64, his
 	}
 	b.finish(op, generation)!
 	db.commit()!
+	if modified {
+		mut owner := b.state
+		if mut live := owner.feed {
+			live.apply(meta.revision, revision, op, writes, removed)
+		}
+	}
 	return Outcome{Receipt{revision, answers, modified}, parts, applied}
 }
 
 // Changes and item bodies use the Pi canvas data shapes. A caller cannot
 // supply an identity, request a different board or set a stacking ordinal.
 pub fn (b Board) edit(action string, values []json2.Any, expected i64) !Receipt {
+	return b.edit_at(action, values, expected, 0)!
+}
+
+fn (b Board) edit_at(action string, values []json2.Any, expected i64, epoch i64) !Receipt {
 	op := match action {
 		'add' { 1 }
 		'change' { 2 }
@@ -167,6 +185,7 @@ pub fn (b Board) edit(action string, values []json2.Any, expected i64) !Receipt 
 	}
 	generation := b.enter(op)!
 	defer { b.leave() }
+	if epoch != 0 && epoch != generation { return error(unavailable) }
 	mut requests := []Request{}
 	for value in values { requests << request(op, value)! }
 	outcome := b.write(op, requests, expected, generation, Gesture{}, false) or { return public_error(err) }
