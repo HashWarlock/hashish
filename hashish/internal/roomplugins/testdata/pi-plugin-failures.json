@@ -1,0 +1,3923 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "records": [
+    {
+      "group": "each running host's failures",
+      "title": "are the base hosts' latest complete reports",
+      "steps": [
+        {
+          "op": "server",
+          "items": [
+            {
+              "plugin": "a",
+              "lines": [
+                "a: broken"
+              ]
+            },
+            {
+              "plugin": "b",
+              "lines": [
+                "b: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [
+              "a",
+              "b"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "start",
+          "items": [
+            {
+              "plugin": "c",
+              "lines": [
+                "c.tsx:1:1: x"
+              ]
+            }
+          ],
+          "served": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "a",
+              "b",
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "start",
+          "items": [],
+          "served": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "a",
+              "b",
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "server",
+          "items": [
+            {
+              "plugin": "b",
+              "lines": [
+                "b: broken"
+              ]
+            },
+            {
+              "plugin": "d",
+              "lines": [
+                "d: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "b",
+              "d",
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "apply",
+          "items": [],
+          "published": {
+            "added": [],
+            "changed": [],
+            "removed": []
+          },
+          "news": [],
+          "after": {
+            "revision": 4,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [],
+                "stamp": 4
+              }
+            ],
+            "failing": [
+              "b",
+              "d"
+            ],
+            "loads": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "each running host's failures",
+      "title": "are each worker incarnation's latest report: its start, a reload, a skip with nothing failing; gone at its exit",
+      "steps": [
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 1,
+          "items": [
+            {
+              "plugin": "a",
+              "lines": [
+                "a: broken"
+              ]
+            },
+            {
+              "plugin": "b",
+              "lines": [
+                "b: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "s2",
+          "generation": 2,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "s2",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 2
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "reloaded",
+          "session": "s1",
+          "generation": 1,
+          "items": [
+            {
+              "plugin": "b",
+              "lines": [
+                "b: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              },
+              {
+                "host": {
+                  "session": "s2",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 2
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "reloaded",
+          "session": "s2",
+          "generation": 2,
+          "items": [
+            {
+              "plugin": "e",
+              "lines": [
+                "e: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 4,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              },
+              {
+                "host": {
+                  "session": "s2",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "e",
+                    "lines": [
+                      "e: broken"
+                    ]
+                  }
+                ],
+                "stamp": 4
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "runs",
+          "session": "s2",
+          "generation": 2,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 5,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              },
+              {
+                "host": {
+                  "session": "s2",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 5
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "exited",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 6,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s2",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 5
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "each running host's failures",
+      "title": "drop a report of a lower worker number than the session's current one",
+      "steps": [
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 2,
+          "items": [
+            {
+              "plugin": "fresh",
+              "lines": [
+                "fresh: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "fresh",
+                    "lines": [
+                      "fresh: broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "runs",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "fresh",
+                    "lines": [
+                      "fresh: broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "reloaded",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "fresh",
+                    "lines": [
+                      "fresh: broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "exited",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "fresh",
+                    "lines": [
+                      "fresh: broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "runs",
+          "session": "s9",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "fresh",
+                    "lines": [
+                      "fresh: broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "each running host's failures",
+      "title": "keep the base's server and a session named server apart",
+      "steps": [
+        {
+          "op": "server",
+          "items": [
+            {
+              "plugin": "base-broken",
+              "lines": [
+                "base-broken: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "base-broken",
+                    "lines": [
+                      "base-broken: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [
+              "base-broken"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "server",
+          "generation": 1,
+          "items": [
+            {
+              "plugin": "worker-broken",
+              "lines": [
+                "worker-broken: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "base-broken",
+                    "lines": [
+                      "base-broken: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "server",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "worker-broken",
+                    "lines": [
+                      "worker-broken: broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "base-broken"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "runs",
+          "session": "server",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "base-broken",
+                    "lines": [
+                      "base-broken: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "server",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "base-broken"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "web",
+          "generation": 2,
+          "items": [
+            {
+              "plugin": "w",
+              "lines": [
+                "w: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 4,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "base-broken",
+                    "lines": [
+                      "base-broken: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "server",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 3
+              },
+              {
+                "host": {
+                  "session": "web",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "w",
+                    "lines": [
+                      "w: broken"
+                    ]
+                  }
+                ],
+                "stamp": 4
+              }
+            ],
+            "failing": [
+              "base-broken"
+            ],
+            "loads": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "each running host's failures",
+      "title": "keep an unchanged entry as the same object: a skip after nothing failing publishes nothing",
+      "steps": [
+        {
+          "op": "server",
+          "items": [
+            {
+              "plugin": "a",
+              "lines": [
+                "a: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [
+              "a"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "a"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "runs",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "a"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "reloaded",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "a"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "s2",
+          "generation": 2,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 2
+              },
+              {
+                "host": {
+                  "session": "s2",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "a"
+            ],
+            "loads": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "each running host's failures",
+      "title": "publish nothing for a report with the same failures, plugin by plugin and line by line",
+      "steps": [
+        {
+          "op": "server",
+          "items": [
+            {
+              "plugin": "a",
+              "lines": [
+                "a: broken"
+              ]
+            },
+            {
+              "plugin": "b",
+              "lines": [
+                "b: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [
+              "a",
+              "b"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "start",
+          "items": [
+            {
+              "plugin": "c",
+              "lines": [
+                "c.tsx:1:1: x"
+              ]
+            }
+          ],
+          "served": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "a",
+              "b",
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 1,
+          "items": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "a",
+              "b",
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "server",
+          "items": [
+            {
+              "plugin": "a",
+              "lines": [
+                "a: broken"
+              ]
+            },
+            {
+              "plugin": "b",
+              "lines": [
+                "b: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "a",
+              "b",
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "apply",
+          "items": [
+            {
+              "plugin": "c",
+              "lines": [
+                "c.tsx:1:1: x"
+              ]
+            }
+          ],
+          "published": {
+            "added": [],
+            "changed": [],
+            "removed": []
+          },
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "a",
+              "b",
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "reloaded",
+          "session": "s1",
+          "generation": 1,
+          "items": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "a",
+              "b",
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "apply",
+          "items": [
+            {
+              "plugin": "c",
+              "lines": [
+                "c.tsx:1:2: x"
+              ]
+            }
+          ],
+          "published": {
+            "added": [],
+            "changed": [],
+            "removed": []
+          },
+          "news": [],
+          "after": {
+            "revision": 4,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:2: x"
+                    ]
+                  }
+                ],
+                "stamp": 4
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "a",
+              "b",
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "apply",
+          "items": [
+            {
+              "plugin": "c",
+              "lines": [
+                "c.tsx:1:2: x",
+                "c.tsx:2:1: y"
+              ]
+            }
+          ],
+          "published": {
+            "added": [],
+            "changed": [],
+            "removed": []
+          },
+          "news": [],
+          "after": {
+            "revision": 5,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:2: x",
+                      "c.tsx:2:1: y"
+                    ]
+                  }
+                ],
+                "stamp": 5
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "a",
+              "b",
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "apply",
+          "items": [
+            {
+              "plugin": "e",
+              "lines": [
+                "c.tsx:1:2: x",
+                "c.tsx:2:1: y"
+              ]
+            }
+          ],
+          "published": {
+            "added": [],
+            "changed": [],
+            "removed": []
+          },
+          "news": [],
+          "after": {
+            "revision": 6,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "e",
+                    "lines": [
+                      "c.tsx:1:2: x",
+                      "c.tsx:2:1: y"
+                    ]
+                  }
+                ],
+                "stamp": 6
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "a",
+              "b",
+              "e"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "server",
+          "items": [
+            {
+              "plugin": "b",
+              "lines": [
+                "b: broken"
+              ]
+            },
+            {
+              "plugin": "a",
+              "lines": [
+                "a: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 7,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  },
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  }
+                ],
+                "stamp": 7
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "e",
+                    "lines": [
+                      "c.tsx:1:2: x",
+                      "c.tsx:2:1: y"
+                    ]
+                  }
+                ],
+                "stamp": 6
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "b",
+              "a",
+              "e"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "server",
+          "items": [
+            {
+              "plugin": "b",
+              "lines": [
+                "b: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 8,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "server"
+                },
+                "failed": [
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 8
+              },
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "e",
+                    "lines": [
+                      "c.tsx:1:2: x",
+                      "c.tsx:2:1: y"
+                    ]
+                  }
+                ],
+                "stamp": 6
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "b",
+              "e"
+            ],
+            "loads": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "the page's load failures",
+      "title": "follow the page's build failures in its entry, each answered once as new, again only with other lines",
+      "steps": [
+        {
+          "op": "start",
+          "items": [
+            {
+              "plugin": "c",
+              "lines": [
+                "c.tsx:1:1: x"
+              ]
+            }
+          ],
+          "served": [
+            "d"
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "page",
+          "items": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d broken"
+              ]
+            }
+          ],
+          "news": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d broken"
+              ]
+            }
+          ],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  },
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "c",
+              "d"
+            ],
+            "loads": [
+              {
+                "plugin": "d",
+                "lines": [
+                  "d broken"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "op": "page",
+          "items": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  },
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "c",
+              "d"
+            ],
+            "loads": [
+              {
+                "plugin": "d",
+                "lines": [
+                  "d broken"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "op": "page",
+          "items": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d broken otherwise"
+              ]
+            }
+          ],
+          "news": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d broken otherwise"
+              ]
+            }
+          ],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  },
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d broken otherwise"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "c",
+              "d"
+            ],
+            "loads": [
+              {
+                "plugin": "d",
+                "lines": [
+                  "d broken otherwise"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "the page's load failures",
+      "title": "keep and log the failure of a script still served while its plugin's build fails, shown again once a build stands",
+      "steps": [
+        {
+          "op": "start",
+          "items": [],
+          "served": [
+            "c"
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "apply",
+          "items": [
+            {
+              "plugin": "c",
+              "lines": [
+                "c.tsx:1:1: x"
+              ]
+            }
+          ],
+          "published": {
+            "added": [],
+            "changed": [],
+            "removed": []
+          },
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "page",
+          "items": [
+            {
+              "plugin": "c",
+              "lines": [
+                "c loads badly"
+              ]
+            }
+          ],
+          "news": [
+            {
+              "plugin": "c",
+              "lines": [
+                "c loads badly"
+              ]
+            }
+          ],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "apply",
+          "items": [],
+          "published": {
+            "added": [],
+            "changed": [],
+            "removed": []
+          },
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c loads badly"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "c"
+            ],
+            "loads": [
+              {
+                "plugin": "c",
+                "lines": [
+                  "c loads badly"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "the page's load failures",
+      "title": "stay until an apply's page step publishes another script of their plugin, then go",
+      "steps": [
+        {
+          "op": "start",
+          "items": [],
+          "served": [
+            "d",
+            "e",
+            "f"
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "page",
+          "items": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d broken"
+              ]
+            },
+            {
+              "plugin": "e",
+              "lines": [
+                "e broken"
+              ]
+            },
+            {
+              "plugin": "f",
+              "lines": [
+                "f broken"
+              ]
+            }
+          ],
+          "news": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d broken"
+              ]
+            },
+            {
+              "plugin": "e",
+              "lines": [
+                "e broken"
+              ]
+            },
+            {
+              "plugin": "f",
+              "lines": [
+                "f broken"
+              ]
+            }
+          ],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d broken"
+                    ]
+                  },
+                  {
+                    "plugin": "e",
+                    "lines": [
+                      "e broken"
+                    ]
+                  },
+                  {
+                    "plugin": "f",
+                    "lines": [
+                      "f broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "d",
+              "e",
+              "f"
+            ],
+            "loads": [
+              {
+                "plugin": "d",
+                "lines": [
+                  "d broken"
+                ]
+              },
+              {
+                "plugin": "e",
+                "lines": [
+                  "e broken"
+                ]
+              },
+              {
+                "plugin": "f",
+                "lines": [
+                  "f broken"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "op": "apply",
+          "items": [],
+          "published": {
+            "added": [],
+            "changed": [
+              "e"
+            ],
+            "removed": [
+              "f"
+            ]
+          },
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "d"
+            ],
+            "loads": [
+              {
+                "plugin": "d",
+                "lines": [
+                  "d broken"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "the page's load failures",
+      "title": "are kept only for plugins the pages are served: the first set's built ones, then the steps' added, less their removed",
+      "steps": [
+        {
+          "op": "start",
+          "items": [
+            {
+              "plugin": "c",
+              "lines": [
+                "c.tsx:1:1: x"
+              ]
+            }
+          ],
+          "served": [
+            "d"
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "page",
+          "items": [
+            {
+              "plugin": "c",
+              "lines": [
+                "late"
+              ]
+            },
+            {
+              "plugin": "x",
+              "lines": [
+                "never served"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [
+              "c"
+            ],
+            "loads": []
+          }
+        },
+        {
+          "op": "apply",
+          "items": [],
+          "published": {
+            "added": [
+              "e"
+            ],
+            "changed": [],
+            "removed": [
+              "d"
+            ]
+          },
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [],
+                "stamp": 2
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "page",
+          "items": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d broken"
+              ]
+            },
+            {
+              "plugin": "e",
+              "lines": [
+                "e broken"
+              ]
+            }
+          ],
+          "news": [
+            {
+              "plugin": "e",
+              "lines": [
+                "e broken"
+              ]
+            }
+          ],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "e",
+                    "lines": [
+                      "e broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [
+              "e"
+            ],
+            "loads": [
+              {
+                "plugin": "e",
+                "lines": [
+                  "e broken"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "the page's load failures",
+      "title": "take a page step with no first set before it as the first publication: it serves what it added",
+      "steps": [
+        {
+          "op": "apply",
+          "items": [],
+          "published": {
+            "added": [
+              "d"
+            ],
+            "changed": [],
+            "removed": []
+          },
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "page",
+          "items": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d broken"
+              ]
+            },
+            {
+              "plugin": "x",
+              "lines": [
+                "never served"
+              ]
+            }
+          ],
+          "news": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d broken"
+              ]
+            }
+          ],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "d"
+            ],
+            "loads": [
+              {
+                "plugin": "d",
+                "lines": [
+                  "d broken"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "the page's load failures",
+      "title": "show before the page's first set, which then adds its build failures and drops those of plugins it doesn't serve",
+      "steps": [
+        {
+          "op": "page",
+          "items": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d broken"
+              ]
+            },
+            {
+              "plugin": "x",
+              "lines": [
+                "x broken"
+              ]
+            }
+          ],
+          "news": [
+            {
+              "plugin": "d",
+              "lines": [
+                "d broken"
+              ]
+            },
+            {
+              "plugin": "x",
+              "lines": [
+                "x broken"
+              ]
+            }
+          ],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d broken"
+                    ]
+                  },
+                  {
+                    "plugin": "x",
+                    "lines": [
+                      "x broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [
+              "d",
+              "x"
+            ],
+            "loads": [
+              {
+                "plugin": "d",
+                "lines": [
+                  "d broken"
+                ]
+              },
+              {
+                "plugin": "x",
+                "lines": [
+                  "x broken"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "op": "start",
+          "items": [
+            {
+              "plugin": "c",
+              "lines": [
+                "c.tsx:1:1: x"
+              ]
+            }
+          ],
+          "served": [
+            "d"
+          ],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "",
+                  "kind": "web"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c.tsx:1:1: x"
+                    ]
+                  },
+                  {
+                    "plugin": "d",
+                    "lines": [
+                      "d broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [
+              "c",
+              "d"
+            ],
+            "loads": [
+              {
+                "plugin": "d",
+                "lines": [
+                  "d broken"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "reports of a session's workers out of order",
+      "title": "keep the newer worker's entry when the older one's ready, reload and exit arrive after its ready",
+      "steps": [
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 2,
+          "items": [
+            {
+              "plugin": "refused by 2",
+              "lines": [
+                "refused by 2: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "refused by 2",
+                    "lines": [
+                      "refused by 2: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 1,
+          "items": [
+            {
+              "plugin": "refused by 1",
+              "lines": [
+                "refused by 1: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "refused by 2",
+                    "lines": [
+                      "refused by 2: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "reloaded",
+          "session": "s1",
+          "generation": 1,
+          "items": [
+            {
+              "plugin": "refused by 1",
+              "lines": [
+                "refused by 1: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "refused by 2",
+                    "lines": [
+                      "refused by 2: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "exited",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "refused by 2",
+                    "lines": [
+                      "refused by 2: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "reports of a session's workers out of order",
+      "title": "leave nothing behind when the older worker's reports arrive after the newer one exited",
+      "steps": [
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 2,
+          "items": [
+            {
+              "plugin": "refused by 2",
+              "lines": [
+                "refused by 2: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "refused by 2",
+                    "lines": [
+                      "refused by 2: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "exited",
+          "session": "s1",
+          "generation": 2,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 1,
+          "items": [
+            {
+              "plugin": "refused by 1",
+              "lines": [
+                "refused by 1: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "refused by 1",
+                    "lines": [
+                      "refused by 1: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "reloaded",
+          "session": "s1",
+          "generation": 1,
+          "items": [
+            {
+              "plugin": "refused by 1",
+              "lines": [
+                "refused by 1: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "refused by 1",
+                    "lines": [
+                      "refused by 1: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "exited",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 4,
+            "hosts": [],
+            "failing": [],
+            "loads": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "reports of a session's workers out of order",
+      "title": "publish nothing for a next worker with its predecessor's list before the predecessor's exit, and keep its number",
+      "steps": [
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 2,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "exited",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "exited",
+          "session": "s1",
+          "generation": 2,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [],
+            "failing": [],
+            "loads": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "reports of a session's workers out of order",
+      "title": "publish a next worker's entry that moves or whose list changed",
+      "steps": [
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "s2",
+          "generation": 2,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 1
+              },
+              {
+                "host": {
+                  "session": "s2",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 2
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 3,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s2",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 2
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 3
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 4,
+          "items": [
+            {
+              "plugin": "x",
+              "lines": [
+                "x: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 4,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s2",
+                  "kind": "session"
+                },
+                "failed": [],
+                "stamp": 2
+              },
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "x",
+                    "lines": [
+                      "x: broken"
+                    ]
+                  }
+                ],
+                "stamp": 4
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "reports of a session's workers out of order",
+      "title": "drop the older worker's reports while the newer one runs, and apply the newer one's",
+      "steps": [
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 1,
+          "items": [
+            {
+              "plugin": "a",
+              "lines": [
+                "a: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 1,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "a",
+                    "lines": [
+                      "a: broken"
+                    ]
+                  }
+                ],
+                "stamp": 1
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "ready",
+          "session": "s1",
+          "generation": 2,
+          "items": [
+            {
+              "plugin": "b",
+              "lines": [
+                "b: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "runs",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 2,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "b",
+                    "lines": [
+                      "b: broken"
+                    ]
+                  }
+                ],
+                "stamp": 2
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "reloaded",
+          "session": "s1",
+          "generation": 2,
+          "items": [
+            {
+              "plugin": "c",
+              "lines": [
+                "c: broken"
+              ]
+            }
+          ],
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "exited",
+          "session": "s1",
+          "generation": 1,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 3,
+            "hosts": [
+              {
+                "host": {
+                  "session": "s1",
+                  "kind": "session"
+                },
+                "failed": [
+                  {
+                    "plugin": "c",
+                    "lines": [
+                      "c: broken"
+                    ]
+                  }
+                ],
+                "stamp": 3
+              }
+            ],
+            "failing": [],
+            "loads": []
+          }
+        },
+        {
+          "op": "exited",
+          "session": "s1",
+          "generation": 2,
+          "items": [],
+          "news": [],
+          "after": {
+            "revision": 4,
+            "hosts": [],
+            "failing": [],
+            "loads": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "a worker's skip",
+      "title": "happens only when it runs every plugin of the set at its digest from its directory: never while a build of the set failed",
+      "steps": []
+    }
+  ],
+  "runs": [
+    {
+      "running": {
+        "p": {
+          "digest": "1",
+          "dir": "/plugins/p"
+        },
+        "q": {
+          "digest": "1",
+          "dir": "/plugins/q"
+        }
+      },
+      "scripts": [
+        {
+          "name": "p",
+          "dir": "/plugins/p",
+          "digest": "1",
+          "failed_id": 0
+        },
+        {
+          "name": "q",
+          "dir": "/plugins/q",
+          "digest": "1",
+          "failed_id": 0
+        }
+      ],
+      "result": true
+    },
+    {
+      "running": {
+        "p": {
+          "digest": "1",
+          "dir": "/plugins/p"
+        },
+        "q": {
+          "digest": "1",
+          "dir": "/plugins/q"
+        }
+      },
+      "scripts": [
+        {
+          "name": "p",
+          "dir": "/plugins/p",
+          "digest": "1",
+          "failed_id": 0
+        },
+        {
+          "name": "q",
+          "dir": "/plugins/q",
+          "digest": "",
+          "failed_id": 1
+        }
+      ],
+      "result": false
+    },
+    {
+      "running": {
+        "p": {
+          "digest": "1",
+          "dir": "/plugins/p"
+        }
+      },
+      "scripts": [
+        {
+          "name": "p",
+          "dir": "/plugins/p",
+          "digest": "1",
+          "failed_id": 0
+        },
+        {
+          "name": "q",
+          "dir": "/plugins/q",
+          "digest": "",
+          "failed_id": 1
+        }
+      ],
+      "result": false
+    },
+    {
+      "running": {
+        "p": {
+          "digest": "1",
+          "dir": "/plugins/p"
+        },
+        "q": {
+          "digest": "1",
+          "dir": "/other/q"
+        }
+      },
+      "scripts": [
+        {
+          "name": "p",
+          "dir": "/plugins/p",
+          "digest": "1",
+          "failed_id": 0
+        },
+        {
+          "name": "q",
+          "dir": "/plugins/q",
+          "digest": "1",
+          "failed_id": 0
+        }
+      ],
+      "result": false
+    }
+  ],
+  "lines": [
+    {
+      "message": "plugin \"coding\": its web facet failed to build:\nrail.tsx:41:12: Expected \";\"",
+      "code": "",
+      "unprintable": "",
+      "result": [
+        "plugin \"coding\": its web facet failed to build:",
+        "rail.tsx:41:12: Expected \";\""
+      ]
+    },
+    {
+      "message": "gone",
+      "code": "unavailable",
+      "unprintable": "",
+      "result": [
+        "unavailable: gone"
+      ]
+    },
+    {
+      "message": "broken",
+      "code": "",
+      "unprintable": "",
+      "result": [
+        "broken"
+      ]
+    },
+    {
+      "message": "a: setup threw",
+      "code": "",
+      "unprintable": "",
+      "result": [
+        "a: setup threw"
+      ]
+    },
+    {
+      "message": "",
+      "code": "",
+      "unprintable": "object",
+      "result": [
+        "[an unprintable object]"
+      ]
+    },
+    {
+      "message": "",
+      "code": "",
+      "unprintable": "object",
+      "result": [
+        "[an unprintable object]"
+      ]
+    },
+    {
+      "message": "",
+      "code": "",
+      "unprintable": "object",
+      "result": [
+        "[an unprintable object]"
+      ]
+    },
+    {
+      "message": "",
+      "code": "",
+      "unprintable": "object",
+      "result": [
+        "[an unprintable object]"
+      ]
+    },
+    {
+      "message": "",
+      "code": "",
+      "unprintable": "object",
+      "result": [
+        "[an unprintable object]"
+      ]
+    },
+    {
+      "message": "",
+      "code": "",
+      "unprintable": "object",
+      "result": [
+        "[an unprintable object]"
+      ]
+    },
+    {
+      "message": "",
+      "code": "",
+      "unprintable": "object",
+      "result": [
+        "[an unprintable object]"
+      ]
+    },
+    {
+      "message": "",
+      "code": "",
+      "unprintable": "object",
+      "result": [
+        "[an unprintable object]"
+      ]
+    },
+    {
+      "message": "",
+      "code": "",
+      "unprintable": "object",
+      "result": [
+        "[an unprintable object]"
+      ]
+    },
+    {
+      "message": "b: broken",
+      "code": "",
+      "unprintable": "",
+      "result": [
+        "b: broken"
+      ]
+    }
+  ],
+  "printed": [
+    {
+      "group": "failure lines",
+      "title": "are an error's message a line each: a failed build's located errors as Chord wrote them"
+    },
+    {
+      "group": "failure lines",
+      "title": "are a Chord error by its code and message"
+    },
+    {
+      "group": "failure lines",
+      "title": "are anything else as text, and a report's failed plugins each with their lines"
+    },
+    {
+      "group": "failure lines",
+      "title": "name a thrown value that can't be shown by its type, never throwing: one per plugin, the others kept"
+    }
+  ],
+  "inventory": [
+    "pi__control__plugins__apply",
+    "pi__control__plugins__config",
+    "pi__control__plugins__errors",
+    "pi__control__plugins__restart",
+    "pi__control__plugins__list",
+    "pi__control__plugins__switch",
+    "pi__control__plugins__sources",
+    "pi__control__plugins__install",
+    "pi__control__plugins__remove",
+    "pi__control__plugins__update",
+    "pi__control__plugins__retry",
+    "pi__control__plugins__check_updates",
+    "pi__control__plugins__new"
+  ],
+  "catalog": [
+    {
+      "group": "the control plugin's tools",
+      "title": "are apply, restart, config, errors, the six plugin source tools and new, under pi__control__plugins"
+    }
+  ],
+  "controlCases": [
+    {
+      "group": "the errors tool's lines",
+      "title": "give each error a head line and its stack, the dropped counted; none says so"
+    },
+    {
+      "group": "an apply's line",
+      "title": "names the plugins it touched with page errors and the errors tool; none without"
+    }
+  ],
+  "controls": [
+    {
+      "op": "errors",
+      "dropped": 2,
+      "errors": [
+        {
+          "plugin": "acme.x",
+          "kind": "render",
+          "message": "TypeError: Cannot read properties of undefined (reading 'toFixed')\nmore",
+          "where": "web.tsx:41:22",
+          "component": "TitleBarView",
+          "stack": [
+            "at TitleBarView (x/web.tsx:41:22)",
+            "at h (/_chord/web/base.1.js:1:2)"
+          ],
+          "count": 3,
+          "pages": 1,
+          "first": 1797595440000,
+          "last": 1797595451000,
+          "by": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "name": "Ann",
+          "owner": true,
+          "actor": "person"
+        }
+      ],
+      "result": [
+        "acme.x: TitleBarView threw (render) TypeError: Cannot read properties of undefined (reading 'toFixed') at web.tsx:41:22, ×3 in 1 page (Ann, owner), last 12:04:11Z",
+        "    at TitleBarView (x/web.tsx:41:22)",
+        "    at h (/_chord/web/base.1.js:1:2)",
+        "2 more dropped by the pages' and the server's bounds"
+      ]
+    },
+    {
+      "op": "errors",
+      "dropped": 0,
+      "errors": [],
+      "result": [
+        "No page errors."
+      ]
+    },
+    {
+      "op": "errors",
+      "dropped": 0,
+      "errors": [
+        {
+          "plugin": "",
+          "kind": "render",
+          "message": "TypeError: Cannot read properties of undefined (reading 'toFixed')\nmore",
+          "where": "",
+          "component": "",
+          "stack": [
+            "at TitleBarView (x/web.tsx:41:22)",
+            "at h (/_chord/web/base.1.js:1:2)"
+          ],
+          "count": 3,
+          "pages": 2,
+          "first": 1797595440000,
+          "last": 1797595451000,
+          "by": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "name": "Leo",
+          "owner": false,
+          "actor": "person"
+        }
+      ],
+      "result": [
+        "the page: (render) TypeError: Cannot read properties of undefined (reading 'toFixed'), ×3 in 2 pages (Leo), last 12:04:11Z",
+        "    at TitleBarView (x/web.tsx:41:22)",
+        "    at h (/_chord/web/base.1.js:1:2)"
+      ]
+    },
+    {
+      "op": "apply",
+      "applied": [
+        {
+          "plugin": "acme.x (x)",
+          "errors": 3
+        }
+      ],
+      "result": [
+        "page errors: acme.x (x) 3 (pi__control__plugins__errors)"
+      ]
+    },
+    {
+      "op": "apply",
+      "applied": [],
+      "result": []
+    }
+  ]
+}

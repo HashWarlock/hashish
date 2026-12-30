@@ -2,6 +2,29 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Page plugins and failure recovery
+
+The [V page host](plugin-testing.md#mount-a-reviewed-page-plugin) and the two [source comparisons](comparisons.md) cover **32 pinned Pi callbacks** across six files. Two of the six belong to the bundled control plugin. Three of its fourteen test files now have direct citations. This is partial evidence for acceptance checks 06.12 and 06.13.
+
+| Check | Observed behavior |
+| --- | --- |
+| [Host reports](../../hashish/internal/roomplugins/testdata/pi-plugin-failures.json) | Eighteen callbacks generated 79 host states and four worker decisions. V matched the order and identity of updated hosts, suppressed load failures during a failed build and ignored obsolete worker updates. |
+| [Diagnostics](../../hashish/internal/roomplugins/plugin_failures_test.v) | Seven callbacks covered 14 normalized exceptions, 13 control tool names and five display results. Foreign exception extraction stays at the adapter. |
+| [Page lifecycle](../../hashish/testing/testdata/pi-page-plugins.json) | Four server and three browser cases matched across 31 states and four mounts or reloads. The comparison covers owner admission, deduplication, startup retry, repairs and removal. The driver uses an isolated server, local service adapters and Chromium. |
+| [Authorization](../../hashish/testing/page_plugins_test.v) and [cleanup](../../hashish/testing/page_mount_test.v) | V refused forged identity fields, obsolete owner handles and a client from a different host. A reader could view approved output without reporting. Closing a page in a callback, replacing the catalog during a render, signing out or shutting down the host discarded the stale view and released the component once. |
+| [Decision proofs](../../hashish/internal/contracts/plugin_failures.v) and [scenarios](../../test/verification/plugin_failure_steps.v) | 147 conditions proved across nine decisions and 29 scenarios. No unknown, disproved, skipped or cached results. Contracts cover owner admission, script selection, retries, report retention, generations and bounds. They exclude JavaScript, native bindings, lock scheduling and transport. |
+
+The Linux x64 run includes six V suites and the [checkout example](../../examples/vroom/page-plugins/main.v). Five suites covering the host, mounting, publication, failure handling and plugin status also passed 20 V type checks targeting Windows x64, Linux ARM64 and both macOS architectures. Native execution on those targets remains separate.
+
+### Page component timings
+
+The [benchmark](../../hashish/internal/roomplugins/page_surface_test.v) mounts 24 approved components and refreshes them once before collecting [100 sample pairs](page-plugin-measurements.json). Each pair refreshes the current view, then publishes one replacement and refreshes the whole view again. Both intervals include V text encoding. The timer excludes digest preparation, transport, the browser and compilation. Measurements used a shared Linux x64 runner with V 0.5.3 and GCC 14.2. Percentiles use nearest rank.
+
+| Operation | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Retain and refresh 24 | 0.050 ms | 0.225 ms | 0.448 ms |
+| Publish one replacement and refresh 24 | 0.124 ms | 0.434 ms | 0.558 ms |
+
 ## Board page
 
 All **100 callbacks in 16 pinned Pi canvas test files** ran locally. The [page comparison](plugin-testing.md#replay-the-board-page) adds ten control callbacks and three Chromium cases to the previous 87. This covers the bundled tests with local Pi services and a [V board controller](board.md#mount-a-board-page). Production map routing, live remote sessions, durable camera slots and physical screen reader checks remain open.
@@ -544,7 +567,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery, product board, board host, board worker and board page decisions. It passed 15,485 conditions across 2,108 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery, product board, board host, board worker, board page and plugin failure decisions. It passed 15,632 conditions across 2,146 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

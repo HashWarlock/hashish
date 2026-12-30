@@ -73,6 +73,23 @@ pub fn new_vroom_ports(scope VroomPortScope, ports []int, check fn (VroomPortSco
 	return VroomPortDirectory(result)
 }
 
+// Format already authorized control data. These functions hold no
+// handles and cannot request, install or invoke the named tools.
+pub type VroomPageErrorRow = roomplugins.PageErrorRow
+pub type VroomAppliedErrors = roomplugins.AppliedErrors
+
+pub fn vroom_control_tool_names() []string {
+	return roomplugins.control_tool_names()
+}
+
+pub fn vroom_page_error_lines(rows []VroomPageErrorRow, dropped int) []string {
+	return roomplugins.page_error_lines(rows.map(roomplugins.PageErrorRow(it)), dropped)
+}
+
+pub fn vroom_applied_errors_line(rows []VroomAppliedErrors) ?string {
+	return roomplugins.applied_errors_line(rows.map(roomplugins.AppliedErrors(it)))
+}
+
 // Resolve metadata for a host-approved source. This does not install packages.
 pub type VroomRemoteScope = roomplugins.RemoteScope
 pub type VroomRemoteGrant = roomplugins.RemoteGrant

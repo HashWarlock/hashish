@@ -12,6 +12,10 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['page-plugins',['Checkout | Release review opened.',
+    'Update   | The previous view stayed available. The owner reported one failure.',
+    'Recovery | The revised view opened. The failure cleared.',
+    'Access   | The view closed after revocation.']],
   ['board-view',['Checkout board opened.','Added a release note. The second viewer sees it.',
     'Undo removed the note. A repeated command was refused.']],
   ['board-worker',['Checkout board saved. Two items with a PNG preview.',

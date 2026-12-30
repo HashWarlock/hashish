@@ -1,0 +1,182 @@
+module testing
+
+// A page attaches to a specific private server and one live sign-in.
+// The host resolves reviewed V components by digest. A name on its
+// own never selects an implementation.
+import hashish.internal.roomplugins
+import hashish.internal.model
+import json2
+import sync
+
+pub struct ComponentContent {
+pub:
+	title string
+	lines []string
+}
+
+pub struct WebComponent {
+pub:
+	view  fn () !ComponentContent @[required]
+	close fn ()                   @[required]
+}
+
+pub struct WebSetup {
+pub:
+	component ?WebComponent
+	failed    []string
+}
+
+pub type WebAccess = fn (Actor, WebScript) i64
+pub type WebLoader = fn (Actor, WebScript) WebSetup
+
+pub struct WebFrame {
+pub:
+	markup   string
+	attempts []string
+	failed   []PluginIssue
+	reported bool
+}
+
+@[heap]
+struct RootLease {
+	gate &sync.Mutex = sync.new_mutex()
+mut:
+	page   roomplugins.PageRoot
+	closed bool
+	busy   bool
+}
+
+@[noinit]
+pub struct MountedWeb {
+	plugins TestPagePlugins
+	lease   &RootLease
+	user    Actor
+	client  LocalClient
+}
+
+fn mounted_user(client LocalClient, user Actor) bool {
+	h := client.state.host
+	known := h.authenticate('Bearer ' + client.state.token) or { return false }
+	return known == user && h.instance.tree.intact()
+}
+
+pub fn (t TestPagePlugins) mount(client LocalClient, allow WebAccess, load WebLoader) !MountedWeb {
+	instance := t.hub.host.instance
+	if client.state.host.instance != instance { return error(unavailable) }
+	user := client.principal()!
+	if user.kind != 'person' || user.sign_in == '' || !mounted_user(client, user) {
+		return error(unavailable)
+	}
+	root := roomplugins.page_root(fn [user, client, allow] (script roomplugins.PageScript) i64 {
+		if !mounted_user(client, user) { return 0 }
+		return allow(user, WebScript(script))
+	}, fn [user, load] (script roomplugins.PageScript) roomplugins.ComponentLoad {
+		item := load(user, WebScript(script))
+		if component := item.component {
+			return roomplugins.ComponentLoad{
+				component: roomplugins.PageComponent{
+					view:  fn [component] () !roomplugins.ComponentView {
+						value := component.view()!
+						return roomplugins.ComponentView{value.title, value.lines}
+					}
+					close: component.close
+				}
+				failed:    item.failed
+			}
+		}
+		return roomplugins.ComponentLoad{ failed: item.failed }
+	})
+	lease := &RootLease{ page: root }
+	page := MountedWeb{t, lease, user, client}
+	t.hub.host.on_close(fn [page] () ! { page.close() })!
+	return page
+}
+
+fn (mut lease RootLease) enter() ! {
+	lease.gate.lock()
+	defer { lease.gate.unlock() }
+	if lease.closed || lease.busy { return error(unavailable) }
+	lease.busy = true
+}
+
+fn (lease &RootLease) current() bool {
+	lease.gate.lock()
+	defer { lease.gate.unlock() }
+	return !lease.closed
+}
+
+fn (mut lease RootLease) finish() {
+	lease.gate.lock()
+	lease.busy = false
+	release_now := lease.closed
+	lease.gate.unlock()
+	if release_now { lease.page.close() }
+}
+
+// Closing during a callback withholds its result and disposes the
+// components when the callback finishes. Do not invoke callbacks under
+// a mutex, including component close hooks.
+pub fn (page MountedWeb) close() {
+	mut lease := page.lease
+	lease.gate.lock()
+	release_now := !lease.closed && !lease.busy
+	lease.closed = true
+	lease.gate.unlock()
+	if release_now { lease.page.close() }
+}
+
+fn (page MountedWeb) report(failed []roomplugins.FailedPlugin) ! {
+	binding := page.client.page_reporter()!
+	defer { binding.release() or {} }
+	for row in failed {
+		item := model.parse_json(json2.encode(row))!
+		binding.call(0, {
+			'failed': json2.Any([item])
+		})!
+	}
+}
+
+fn (page MountedWeb) live(edition i64) bool {
+	hub := page.plugins.hub
+	hub.gate.lock()
+	defer { hub.gate.unlock() }
+	return hub.active && hub.edition == edition && page.lease.current() && mounted_user(page.client, page.user)
+}
+
+// Compare the catalog generation again after the callback and report.
+// Do not send an obsolete result to the DOM, even after an ABA edit.
+pub fn (page MountedWeb) refresh() !WebFrame {
+	mut instance := page.client.state.host.instance
+	instance.enter()!
+	defer { instance.work.done() }
+	mut lease := page.lease
+	lease.enter()!
+	defer { lease.finish() }
+	if !mounted_user(page.client, page.user) {
+		page.close()
+		return error(unavailable)
+	}
+	edition, set := page.plugins.catalog()!
+	frame := lease.page.refresh(set)!
+	if !page.live(edition) {
+		page.close()
+		return error(unavailable)
+	}
+	instance.gate.lock()
+	tokens := instance.issued.keys()
+	instance.gate.unlock()
+	if !public_text(frame.markup, tokens) || frame.failed.any(!public_text(it.plugin, tokens) || !public_text(it.lines.join('\n'), tokens)) {
+		page.close()
+		return error(unavailable)
+	}
+	mut reported := false
+	if frame.failed.len > 0 {
+		reported = true
+		page.report(frame.failed) or { reported = false }
+	}
+	if !lease.page.authorized() || !page.live(edition) {
+		page.close()
+		return error(unavailable)
+	}
+	return WebFrame{frame.markup, frame.attempts, frame.failed.map(PluginIssue(it)), reported}
+}

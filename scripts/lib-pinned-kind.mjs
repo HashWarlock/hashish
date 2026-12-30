@@ -37,6 +37,7 @@ for(const path of paths){
 }
 assert.equal(offset,content.length);
 function blob(path){assert.ok(files.has(path),path);return files.get(path)}
+export {blob as kindSource};
 const lock=JSON.parse(blob('package-lock.json'));
 const installed=JSON.parse(readFileSync(new URL('package-lock.json',base)));
 for(const name of ['articulated','sparse-array-rled','@codemirror/state','@marijn/find-cluster-break']){

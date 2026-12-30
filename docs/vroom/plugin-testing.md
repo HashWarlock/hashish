@@ -1566,6 +1566,41 @@ node scripts/vroom-session-info-conformance.mjs ../pi --check
 
 The [upstream adapter](../../scripts/vroom-session-info-conformance.mjs) runs Pi's React callbacks with stand-ins. The native fixture renders its own HTML, including the selected entry, entirely in V. See [results and limits](quality.md#session-info).
 
+## Mount a reviewed page plugin
+
+Run the [checkout example](../../examples/vroom/page-plugins/main.v) with a local listener. It uses synthetic data and approved V callbacks. The page never chooses a file, compiler command or remote module.
+
+```sh
+.tools/v/v -cc gcc run examples/vroom/page-plugins
+```
+
+```text
+Checkout | Release review opened.
+Update   | The previous view stayed available. The owner reported one failure.
+Recovery | The revised view opened. The failure cleared.
+Access   | The view closed after revocation.
+```
+
+1. Start `testing.test_server`. Create a [report service](../../hashish/testing/page_plugins.v) with `host.page_plugins(owner)!` and register `pages.objects()` in the listener. The owner function receives the authenticated actor. Return a positive generation for an owner and zero otherwise. Change that number whenever membership changes, even after restoring access. Keep the callback read-only. It can run under the report lock.
+2. Send the **whole** desired list to `pages.apply_web(builds, approved)!`. A successful build has a logical name and SHA-256 digest. A build failure has public diagnostic lines and an empty digest. The previous artifact stays only when the host approves that exact version again. Omit a name to remove it. The service checks for a concurrent publication before committing.
+3. Create a [page](../../hashish/testing/page_mount.v) with `pages.mount(client, access, load)!` and defer `page.close()`. Use one root per sign-in and view. Give `access` the current product and registry policy. Return zero to withhold the component, or a positive generation specific to that grant. Resolve the exact script in a trusted registry inside `load`. Return a component with a plain-text view and a cleanup callback, or a public failure. Keep unrelated errors and secrets out of all display data.
+4. Call `page.refresh()!` after each update. The returned frame contains escaped markup, load attempts, failures and whether reports were delivered. A failed replacement may retain a still-authorized previous component. A new grant requires a fresh instance. The test checks sign-in, grant and catalog state before returning the frame. Clear the displayed content on error. A closed root needs a new mount.
+
+Reporting and rendering use separate permissions. An authorized reader can see a component without getting owner diagnostics. The `page_reporter()!` and `follow_plugins()!` handles are limited to current owners. Release each handle after use. The observer sends a revision only. The trusted host inspects details with `pages.failures()!`. A worker named `web` has a separate entry from the page. Restarting the server drops the previous diagnostic history and invalidates its handles.
+
+### Reproduce the page checks
+
+Use a local Pi checkout containing the [pinned revision](comparisons.md), the project compiler and the browser dependencies in `test/integration`. Set `CHROMIUM_PATH` to a local Chromium executable when using a system browser.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-plugin-failures-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-page-plugins-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/testing/page_plugins_test.v
+.tools/v/v -cc gcc hashish/testing/page_mount_test.v
+```
+
+The comparison runs the original callbacks with local fixture services. Chromium loads the pinned Chord host and facets on the Pi side. On the V side the same pinned module supplies a load outcome to the test process. V manages publication, retries, teardown, authorization, rendering and reporting over local Chord. The example uses only compiled V callbacks. These checks cover the [page and report lifecycle](quality.md#page-plugins-and-failure-recovery). Production routing and the full Pi browser shell remain outside this fixture.
+
 ## Coverage against Pi
 
 [Acceptance item 06.12](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open. The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) executes Pi's test code with local stand-ins for the file system, transport, model, plugin loader and worker. The [V suite](../../hashish/testing/fixture_test.v) exercises the corresponding native behavior using real directories, Chord registries and Durable stores. The [interface comparison](../../scripts/vroom-interface-kits-conformance.mjs) runs the three Pi suites on synthetic adapters and records their case results for the [V tests](../../hashish/testing/kits_test.v). The [case wait comparison](../../scripts/vroom-case-waits-conformance.mjs) executes the pinned case hooks and page helpers with synthetic signals and messages. See the [source links](comparisons.md) and [wait measurements](quality.md#case-waits), [frame measurements](quality.md#page-frame-recording) and [plugin timings](quality.md#testing-plugins).
@@ -1578,7 +1613,7 @@ The [upstream adapter](../../scripts/vroom-session-info-conformance.mjs) runs Pi
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [temporary session grants and moves](#test-temporary-session-access), [defaults and marks](#test-workspace-defaults-and-personal-marks), [versioned facts](#test-versioned-row-facts), [caller identity and history](#inspect-things-callers), [group actions and roster sync](#manage-a-group-as-a-signed-in-person), [group watches and worker authority](#watch-access-changes), [signed requests and ballots](#test-delegated-requests), [workspace invitations](#test-workspace-invitations), [Share lists, previews and owner checks](#watch-access-and-preview-a-change), [item permissions and recovery](#test-board-access-and-recovery), [test workspace creation](#make-a-test-workspace), [creation permissions](#check-creation-permissions), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | The host also covers [versioned request forms](#versioned-request-forms), private tallies, [session requests](#test-worker-session-requests), [elevation requests](#test-elevation-requests) and [Make requests](#test-make-requests). Remaining Things operations include other custom creation hooks, additional jobs and live workspace pages. Item invitations and worker actions have test-host coverage. |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |
 | Waits | [Named waits, probe retry, cancellation and ordered reports](#wait-for-a-worker-or-page), [native V hooks, automatic caller locations, lazy labels and cleanup](#use-v-test-hooks-and-caller-locations) | Native results across platforms. The compiler omits receiver frames and only supplies basenames. Use explicit locations for those frames. |
-| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), page diagnostics, warnings and crash handling | Broader DOM support, production component roots, live page updates and visual comparisons |
+| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), [component lifetime and owner reports](#mount-a-reviewed-page-plugin), page diagnostics, warnings and crash handling | Broader DOM support, production component roots, live page updates and visual comparisons |
 
 ## Test product boards
 
