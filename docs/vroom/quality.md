@@ -3622,7 +3622,7 @@ HASHISH_APPLY_TIMINGS=1 node --test --test-reporter=spec test/integration/oauth.
 
 The [public V API](../../hashish/transcript_text_test.v) formats caller-supplied text and parses navigation segments. Offsets count UTF-16 code units. Scope each frame reducer and row cache to one authorized conversation. Give each immutable host object a distinct positive ID. Zero means absent. On a positive ticket from `publish`, schedule one `frame(ticket)` and notify the returned subscription IDs in order. `settle()` publishes pending changes immediately and retires the ticket. Discard this state when the conversation or grant changes. Keep authorization at the source. A successful route parse grants no access.
 
-Only the scroll controller is wired into the canvas here. Text and live updates are native host APIs. The browser test supplies a synthetic transcript. The tab-record API takes caller-supplied storage and the controller opens no persistent store. Full plugin composition, navigation across frames and device testing remain open.
+The [reader and plugin checks](#reader-and-plugin-checks) below extend the canvas with quotes and coalesced live updates. The browser test supplies a synthetic transcript. The tab-record API takes caller-supplied storage and the controller opens no persistent store. Full plugin composition, navigation across frames and device testing remain open.
 
 ### Transcript verification and timing
 
@@ -3649,3 +3649,40 @@ node test/integration/pane-viewport.test.mjs
 .tools/v/v -cc gcc -cflags -pipe hashish/internal/roomtranscript/live_test.v
 .tools/v/v -cc gcc -cflags -pipe hashish/transcript_text_test.v
 ```
+
+## Reader and plugin checks
+
+The canvas requests a quote view only for a complete room read. After authorization, the server verifies the product and room against the returned snapshot. It inspects up to 256 KiB of candidate text, newest first, with a 4,096-byte limit per message and a budget of 2,048 blocks. The client displays the added text with DOM text nodes. The original entries remain intact for search, references and exports. A partial read, an ordinary API call or a message outside these limits keeps its original representation.
+
+The [reader](../../cmd/vroom_reader/choices.v) uses V compiled to WebAssembly. An upward scroll as small as two pixels pauses automatic following. The browser settles pending updates before measuring that position. The [frame tests](../../test/integration/pane-reader.test.mjs) cover 10,000 updates, callbacks from retired rooms, a room replacement during a draw and all 128 combinations of preview inputs.
+
+The [native plugin registry](../../hashish/internal/roomregistry/parts.v) supports `.session_parts` and `.composer_parts`. Each item carries a key, a reference to a trusted native implementation and a control descriptor. Chord orders the contributions. Duplicate names are reported first. Suggestions with matching characters may coexist if position and space limits agree. A side panel opened only through a command stays out of the menu. An invocation requires the exact winning entry and a current grant before and after the host call. Check effects again at the host commit boundary.
+
+The [public example](../../hashish/transcript_parts_test.v) opens a product-scoped panel, calls the selected implementation and reads a typed route. A malformed route requests replacement with the starting path, including inner segments. An invalid start fails closed. An empty replacement is distinct from keeping the current address.
+
+| Local Linux check | Result |
+| --- | --- |
+| Pinned reader gestures | Six callbacks and 2,023 ordered observations matched. Chrome restore, positions and scrollers also passed 35 callbacks. |
+| Pinned session, composer, coding and host routes | 13 callback bodies ran. One exercises TypeScript types only. The runtime comparison covers eight compositions, five routes and three segment comparisons. The generator strips types. A separate V compile probe rejected both a mismatched formatter and an opener value of the wrong type. |
+| Native V | Registry, controls, public API, server and quote projection suites passed. The existing registry replay matched 245 snapshots and 21 preference snapshots. |
+| Browser and layout | 109 tests across 22 pane suites and 16 focused Chromium canvas scenarios passed. Chromium 156, Firefox 153 and WebKit 26.5 each passed desktop and 390-pixel touch layouts against a synthetic V server, including wrong-room and wrong-product refusals. |
+| Formal verification | 192 conditions proved across 23 functions with zero skipped, unknown or disproved. Includes the 19 existing live frame conditions. The scope is the reader, frame and plugin decisions plus their sequences. Browser events, callbacks and native adapters are exercised separately. |
+| Generated assets | Reader WebAssembly measured 4,118 bytes against an 8,192-byte limit. The clean rebuild matched. |
+
+A Node 24.22.3 scheduler benchmark submitted 10,000 updates and delivered the latest value for each key in one synthetic frame. After ten warmups, 50 samples measured median and p95 of 0.527 and 5.944 ms for one key and 0.811 and 4.338 ms for 100 keys. These timings exclude DOM layout, painting, model inference and transport.
+
+Run from the repository root with the same pinned checkout and browser prerequisites as the preceding section.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-reader-gesture-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-transcript-parts-conformance.mjs ../pi --check
+node test/integration/pane-reader.test.mjs
+node test/integration/viewport.mjs
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomregistry/parts_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/transcript_parts_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/canvas/transcript_test.v
+.tools/v/v -cc gcc -cflags -pipe -o bin/room-reader test/integration/room_reader
+node test/integration/transcript-reader.mjs
+```
+
+The registry supplies native composition and dispatch. Rendering every contributed panel, browser history across composed pages, remote deployment, other host adapters and the full plugin action and recovery matrix remain open. Phone-sized browser checks leave physical iPhone VoiceOver and Android TalkBack runs outstanding.

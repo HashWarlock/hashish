@@ -64,6 +64,7 @@ fn test_only_embedded_assets_are_served() {
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/prompt.js').to_string())
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/composer.js').to_string())
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/viewport.js').to_string())
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/reader.js').to_string())
 			assert reply.body.contains('class ReviewDrafts extends Map')
 			assert reply.body.contains('class LifecycleFiles')
 		}

@@ -46,6 +46,8 @@ pub enum Kind {
 	preference_views
 	preference_sections
 	profile_rows
+	session_parts
+	composer_parts
 }
 
 pub struct Owner {
@@ -65,6 +67,7 @@ pub:
 	count      i64
 	keys       []string
 	order      int
+	control    Control
 }
 
 pub struct Check {
@@ -217,7 +220,7 @@ fn (mut c Core) publish(owner Owner, requested i64, items []Item) !Registration 
 			c.withdraw(name, old.id)!
 		}
 	}
-	lease := c.begin(Check{ ...c.scope, action: 'register', owner: owner, items: copy_items(items) })!
+	lease := c.begin(Check{ ...c.scope, action: 'register', owner: owner, items: prepared_items(kind, items) })!
 	next := c.serial + 1
 	if !contracts.facet_publish(kind in [.server_runtime, .worker_runtime], c.allowed(lease), current,
 		requested, next, items.len) {

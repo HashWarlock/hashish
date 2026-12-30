@@ -15,7 +15,7 @@ try {
   await page.route('**/*',r => r.abort());
   await page.setContent('<main><button class="room-end">End</button></main>');
   await page.addStyleTag({content:read('app.css')});
-  await page.addScriptTag({content:read('tiling.js') + '\n' + read('viewport.js') + '\n' + controller});
+  await page.addScriptTag({content:read('tiling.js') + '\n' + read('viewport.js') + '\n' + read('reader.js') + '\n' + controller});
   const result = await page.evaluate(async () => {
     const tick = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     function log() {
@@ -52,6 +52,18 @@ try {
     next.firstChild.lastChild.style.height = '1000px';
     await tick();
     const following = next.scrollTop === next.scrollHeight - next.clientHeight;
+    const touch = [];
+    const child = next.firstChild.firstChild;
+    child.dispatchEvent(new Event('touchstart',{bubbles:true}));
+    touch.push(room.gesture.pressed);
+    window.dispatchEvent(new PointerEvent('pointercancel',{pointerType:'touch'}));
+    touch.push(room.gesture.pressed);
+    child.remove();
+    child.dispatchEvent(new Event('touchend'));
+    touch.push(room.gesture.pressed);
+    next.dispatchEvent(new Event('touchstart'));
+    next.dispatchEvent(new PointerEvent('contextmenu',{pointerType:'touch'}));
+    touch.push(room.gesture.pressed);
     room.stop();
 
     const inputs = [];
@@ -77,15 +89,15 @@ try {
     const fractional = VroomViewport.restore(quiet,() => ({position:[quiet.scrollTop + 0.75,0],final:true}),
       () => { finishes++ }).kind;
     return {initial,anchor,restored,offset:saved.offset,moved,released,momentum,replaced,following,
-      inputs,finishes,late:quiet.scrollTop,fractional};
+      touch,inputs,finishes,late:quiet.scrollTop,fractional};
   });
   assert.deepEqual(errors,[]);
   assert.deepEqual(result,{
     initial:105,anchor:'none',restored:305,offset:15,moved:80,released:true,momentum:true,
-    replaced:true,following:true,inputs:Array.from({length:5},() => [true,1]),
+    replaced:true,following:true,touch:[true,true,false,false],inputs:Array.from({length:5},() => [true,1]),
     finishes:1,late:620,fractional:'reached',
   });
-  console.log('PASS Chromium reading anchor, delayed layout, momentum, replacement, follow, yield, quiet and fractional pixels');
+  console.log('PASS Chromium reading anchor, delayed layout, momentum, replacement, follow, yield, quiet, fractional pixels and touch release');
 } finally {
   await browser.close();
 }

@@ -296,6 +296,7 @@ pub fn stage_vroom_folder_installs(root string, scope VroomInstallScope,
 pub type VroomRegistryKind = roomregistry.Kind
 pub type VroomRegistryOwner = roomregistry.Owner
 pub type VroomRegistryItem = roomregistry.Item
+pub type VroomControl = roomregistry.Control
 pub type VroomRegistryCheck = roomregistry.Check
 pub type VroomRegistryGrant = roomregistry.Grant
 pub type VroomRegistryEntry = roomregistry.Entry
@@ -307,6 +308,52 @@ pub type VroomShortcutRecording = roomregistry.ShortcutRecording
 pub type VroomKeyChange = roomregistry.KeyChange
 pub type VroomKeyRules = roomregistry.KeyRules
 pub type VroomBindings = roomregistry.Bindings
+
+// One value type ties the panel parser to its formatter. A successful
+// parse retains inner segments. A malformed piece replaces history once.
+pub struct VroomSideValue[T] {
+pub:
+	value T
+	inner []string
+}
+
+pub struct VroomSideShape[T] {
+pub:
+	parse  fn ([]string) ?VroomSideValue[T] @[required]
+	format fn (T) []string @[required]
+}
+
+pub struct VroomSidePiece[T] {
+pub:
+	value       T
+	inner       []string
+	replace     bool
+	replacement []string
+}
+
+pub fn (shape VroomSideShape[T]) piece_of(value T, inner []string) []string {
+	mut path := shape.format(value).clone()
+	path << inner
+	return path
+}
+
+pub fn (shape VroomSideShape[T]) read(piece []string) !VroomSidePiece[T] {
+	result := roomregistry.hosted_piece[VroomSideValue[T]](piece, shape.parse,
+		fn [shape] [T](item VroomSideValue[T]) []string {
+			return shape.piece_of(item.value, item.inner)
+		})!
+	return VroomSidePiece[T]{
+		value: result.value.value
+		inner: result.value.inner
+		replace: result.replace
+		replacement: result.replacement
+	}
+}
+
+// A panel with no route has no segments. True requests replacement by [].
+pub fn vroom_bare_side_replace(piece []string) bool {
+	return roomregistry.bare_piece(piece)
+}
 
 pub fn vroom_shortcut_label(raw string, apple bool) !string {
 	return roomregistry.shortcut_label(raw, apple)
@@ -365,6 +412,14 @@ pub fn (t VroomRegistration) remove() ! {
 
 pub fn (r VroomPluginRegistry) read() !VroomRegistryView {
 	return r.host.read()!
+}
+
+// A selected native implementation is bound to the exact live entry,
+// including its owner, position, metadata and registration ticket.
+pub fn (r VroomPluginRegistry) control(entry VroomRegistryEntry, run fn (VroomRegistryEntry) !json2.Any) !json2.Any {
+	return r.host.control(roomregistry.Entry(entry), fn [run] (row roomregistry.Entry) !json2.Any {
+		return run(VroomRegistryEntry(row))
+	})
 }
 
 pub fn (r VroomPluginRegistry) command(key string, run fn (VroomRegistryEntry) !json2.Any) !json2.Any {

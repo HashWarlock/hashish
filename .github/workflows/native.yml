@@ -1004,6 +1004,7 @@ jobs:
           CHROMIUM_PATH="$chrome" node test/integration/browser-sessions.mjs bin/browser-sessions --world
           .tools/v/v -cc gcc -o bin/room-reader test/integration/room_reader
           CHROMIUM_PATH="$chrome" node test/integration/room-reader.mjs
+          CHROMIUM_PATH="$chrome" node test/integration/transcript-reader.mjs
           CHROMIUM_PATH="$chrome" npm test --prefix test/integration
           echo "CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
           echo "HASHISH_VROOM_BROWSER=1" >> "$GITHUB_ENV"

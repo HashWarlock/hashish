@@ -22,6 +22,7 @@ pub mut:
 	conflicts  []Conflict
 	busy       i64
 	connection string
+	parts      PartLayout
 }
 
 // A fresh value for every read. A caller may change its copy without
@@ -79,6 +80,7 @@ fn compose(kind Kind, rows []Entry) !View {
 				if group.len > 1 { view.conflicts << Conflict{key, group.map(it.owner.plugin)} }
 			}
 		}
+		.session_parts, .composer_parts { view.controls(kind, rows) }
 		.components { view.components(local_records(rows)) }
 		.request_types { view.keyed(kind, local_records(rows)) }
 		.worker_refusals, .server_commands, .commands, .thing_pages, .workspace_pages,

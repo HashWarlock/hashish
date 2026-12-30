@@ -2115,7 +2115,34 @@ async function openSavedVersion(room,source,doc,permitted,attached) {
   }
 }
 
+// Display data is bound to the returned entry objects only. Keep the
+// transcript, search input, exported records and references unchanged.
+const quoteBlocks = new WeakMap();
+function transcriptSnapshot(response) {
+  if (response?.view !== 'transcript-1') return response;
+  const {snapshot,messages} = response;
+  if (!Array.isArray(snapshot?.entries) || !Array.isArray(messages)) throw Error('Invalid transcript view.');
+  for (const {index,blocks} of messages) {
+    const entry = Number.isSafeInteger(index) && snapshot.entries[index];
+    if (!entry || entry.document || !['message','generate','reset'].includes(entry.action) ||
+        !Array.isArray(blocks) || !blocks.length ||
+        !blocks.every(b => typeof b?.quote === 'boolean' && typeof b.text === 'string')) continue;
+    quoteBlocks.set(entry,blocks);
+  }
+  return snapshot;
+}
+
 function documentComments(room,entry) {
+  const blocks = quoteBlocks.get(entry);
+  if (blocks) {
+    const fragment = document.createDocumentFragment();
+    for (const block of blocks) {
+      const part = node(block.quote ? 'blockquote' : 'p','body',block.text);
+      if (block.quote) part.dataset.transcriptQuoted = '';
+      fragment.append(part);
+    }
+    return fragment;
+  }
   const doc = entry.document;
   if (entry.action !== 'message' || !validFilePath(doc?.path) || !Number.isSafeInteger(doc.revision) ||
       !Array.isArray(doc.comments) || !doc.comments.length || doc.comments.length > 50 ||
@@ -3127,21 +3154,21 @@ class RoomWorkerView {
 // One listener set for the mounted transcript. The DOM supplies positions
 // and input events. V decides whether the reader or the live end owns it.
 class TranscriptScroll {
+  get moving() { return this.gesture?.active ?? false }
+
   stop() {
     this.restoring?.stop();
     this.events?.abort();
     this.resize?.disconnect();
-    clearTimeout(this.timer);
-    cancelAnimationFrame(this.frame);
-    this.log = this.button = this.events = this.resize = null;
-    this.moving = this.pressed = false;
+    this.gesture?.dispose();
+    this.log = this.button = this.events = this.resize = this.gesture = null;
   }
 
   change(event) {
     const log = this.log;
     const state = globalThis.VroomPanes.transcript_scroll(event,this.follow,
       log.scrollHeight,log.clientHeight,log.scrollTop,this.last,false,
-      this.moving || this.pressed,this.programmatic,this.pinnedFrom);
+      this.moving,this.programmatic,this.pinnedFrom);
     if (!event) {
       this.last = log.scrollTop;
       this.programmatic = NaN;
@@ -3157,31 +3184,11 @@ class TranscriptScroll {
   }
 
   pin() {
-    if (!this.follow || this.moving || this.pressed || !this.log?.isConnected) return;
+    if (!this.follow || this.moving || !this.log?.isConnected) return;
     const end = this.log.scrollHeight - this.log.clientHeight;
     if (this.log.scrollTop === end) return;
     this.pinnedFrom = this.log.scrollTop;
     this.write(end);
-  }
-
-  // Wheel, key and touch momentum continue beyond the input event.
-  // Wait for two quiet frames before applying a pending follow.
-  move() {
-    this.moving = true;
-    clearTimeout(this.timer);
-    cancelAnimationFrame(this.frame);
-    this.timer = setTimeout(() => {
-      this.frame = requestAnimationFrame(() => {
-        this.frame = requestAnimationFrame(() => {
-          if (this.log.scrollTop !== this.last) {
-            this.change(0);
-            return this.move();
-          }
-          this.moving = false;
-          this.pin();
-        });
-      });
-    },150);
   }
 
   capture() {
@@ -3190,7 +3197,7 @@ class TranscriptScroll {
     // A refresh can race the browser's next scroll event.
     if (log.scrollTop !== this.last) this.change(0);
     const position = {top:log.scrollTop,first:Number(log.dataset.first),end:Number(log.dataset.end),
-      total:Number(log.dataset.total),follow:this.follow,moving:this.moving || this.pressed};
+      total:Number(log.dataset.total),follow:this.follow,moving:this.moving};
     if (position.follow && !position.moving) return position;
     const top = log.getBoundingClientRect().top;
     for (const row of log.querySelectorAll('[data-scroll-row]')) {
@@ -3213,7 +3220,12 @@ class TranscriptScroll {
     this.button.hidden = this.follow;
     this.pinnedFrom = this.programmatic = NaN;
     this.last = log.scrollTop;
-    if (position?.moving) this.move();
+    this.gesture = new globalThis.VroomReader.ScrollGesture(() => this.pin(),() => {
+      if (log.scrollTop === this.last) return false;
+      this.change(0);
+      return true;
+    });
+    if (position?.moving) this.gesture.wheel();
     const viewport = globalThis.VroomViewport;
     const mode = viewport.redraw(!!position,this.follow,this.moving);
     if (mode) {
@@ -3231,25 +3243,39 @@ class TranscriptScroll {
     } else this.write(log.scrollHeight);
     this.events = new AbortController();
     const on = (target,type,fn) => target.addEventListener(type,fn,{passive:true,signal:this.events.signal});
+    const gesture = this.gesture;
     on(log,'scroll',() => {
       this.change(0);
-      if (this.moving || this.pressed) this.move();
+      gesture.scrolled();
     });
     on(log,'wheel',e => {
-      this.move();
+      gesture.wheel();
       if (e.deltaY < 0) this.change(1);
     });
-    on(log,'keydown',() => this.move());
-    let y;
-    on(log,'touchstart',e => { this.pressed = true; y = e.touches?.[0]?.clientY });
-    on(log,'touchmove',e => { if (e.touches?.[0]?.clientY > y + 4) this.change(1) });
-    on(log,'pointerdown',e => { if (e.pointerType !== 'touch') this.pressed = true });
+    on(log,'keydown',() => gesture.wheel());
+    let y, touched;
     const lift = e => {
-      if (!this.pressed || e.pointerType === 'touch') return;
-      this.pressed = false;
+      if (!gesture.pressed || (e.type.startsWith('pointer') && e.pointerType === 'touch')) return;
+      touched?.abort();
+      gesture.lift();
       this.change(2);
       this.pin();
     };
+    on(log,'touchstart',e => {
+      gesture.press();
+      y = e.touches?.[0]?.clientY;
+      // Touch events keep their original target even if a redraw drops
+      // that child from the list before the user's finger lifts.
+      touched?.abort();
+      if (e.target !== log) {
+        touched = new AbortController();
+        const signal = AbortSignal.any([this.events.signal,touched.signal]);
+        for (const type of ['touchend','touchcancel']) e.target.addEventListener(type,lift,{passive:true,signal});
+      }
+    });
+    on(log,'touchmove',e => { if (e.touches?.[0]?.clientY > y + 4) this.change(1) });
+    on(log,'pointerdown',e => { if (e.pointerType !== 'touch') gesture.press() });
+    on(log,'contextmenu',lift);
     for (const type of ['pointerup','pointercancel','touchend','touchcancel','blur']) on(window,type,lift);
     this.resize = new ResizeObserver(() => this.pin());
     this.resize.observe(log);
@@ -3410,6 +3436,7 @@ class Vrooms {
   }
 
   clear() {
+    this.liveRows?.clear();
     this.reader.clear();
     this.follow?.stop();
     this.scroll.stop();
@@ -3435,7 +3462,7 @@ class Vrooms {
       const {sessionStatus,answerRevision,readRevision,failureCode} = summary;
       return {...this.current,sessionStatus,answerRevision,readRevision,failureCode};
     }
-    const room = await request('vroom.read',{id},p.id);
+    const room = transcriptSnapshot(await request('vroom.read',{id},p.id,undefined,true));
     if (room.product !== p.id || room.id !== id || room.revision < summary.revision) {
       throw Error('Could not confirm the current Vroom revision.');
     }
@@ -4478,10 +4505,12 @@ class Vrooms {
   replacePage(room,entries,end,position) {
     const next = this.timeline(room,entries,end);
     $('.vroom-log').replaceWith(next);
+    if (position) this.liveRows?.settle();
     this.scroll.watch(next,position);
   }
 
   timeline(room,entries,end = entries.length) {
+    this.liveRows?.clear();
     const content = node('div','room-entries');
     const transcript = node('div','vroom-log',content);
     transcript.setAttribute('aria-label','Vroom transcript');
@@ -4597,10 +4626,14 @@ class Vrooms {
     } else if (!room.archived) {
       const committed = new Set(entries.filter(e => !e.inherited && e.action === 'respond').map(e => e.taskId));
       for (const task of room.tasks || []) {
-        if (task.kind === 'generation' && task.status === 'running' && !committed.has(task.id) &&
-            (task.preview || task.streamSteps?.before?.length || task.streamSteps?.after?.length)) {
+        if (!globalThis.VroomReader.preview(!room.archived,task,committed.has(task.id))) continue;
+        this.liveRows ??= new globalThis.VroomReader.LiveRows();
+        const viewer = product.user;
+        this.liveRows.publish(task.id,() => {
+          if (!transcript.isConnected || this.current !== room || viewer !== product?.user ||
+              product.id !== room.product || !canReadRooms(product)) return;
           content.append(this.partial(task.preview,true,task.streamSteps));
-        }
+        });
       }
       if (!room.messageCount && allow('vroom.write')) {
         const asleep = room.tasks?.some(t => t.status === 'sleeping' && t.kind === 'generation');
@@ -5242,6 +5275,7 @@ class Vrooms {
   }
 
   render() {
+    this.liveRows?.clear();
     const room = this.current;
     if (this.follow && !this.follow.matches(room)) this.follow.stop();
     this.reader.stop();
@@ -5356,6 +5390,10 @@ class Vrooms {
       if (entry === old) transcript.focus({preventScroll:true});
       if (entry?.matches('.room-follow')) $('.room-follow')?.focus({preventScroll:true});
     } else board.scrollTop = 0;
+    // A paused reader can be two pixels above the old end. Restore
+    // against the whole new page so the browser cannot clamp that offset
+    // to a shorter page while waiting for its preview frame.
+    if (!follow) this.liveRows?.settle();
     this.scroll.watch(transcript,position);
   }
 }

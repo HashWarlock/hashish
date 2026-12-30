@@ -56,7 +56,7 @@ function tell(message = '', error = false, reportTool = '') {
   notice.dataset.reportTool = reportTool;
   notice.textContent = message;
 }
-async function request(tool, args, productId = product?.id, signal) {
+async function request(tool, args, productId = product?.id, signal, transcript = false) {
   const portfolio = ['map.view','map.layout','dashboard.read','dashboard.save','preferences.read','preferences.save'].includes(tool);
   if (tool === 'map.view') {
     const uiLanguages = Array.from(navigator.languages || []).slice(0,16)
@@ -64,9 +64,11 @@ async function request(tool, args, productId = product?.id, signal) {
     args = {...args,uiLanguages};
   }
   const payload = portfolio ? {tool,args} : {tool,args,product:productId};
+  const headers = {'Content-Type':'application/json', 'X-Hashish-Map':key};
+  if (transcript) headers['X-Hashish-Transcript'] = '1';
   const res = await fetch('/api', {method:'POST', credentials:'omit', cache:'no-store',signal,
     keepalive:tool === 'vroom.worker' && args.action === 'release',
-    headers:{'Content-Type':'application/json', 'X-Hashish-Map':key}, body:JSON.stringify(payload)});
+    headers, body:JSON.stringify(payload)});
   const value = await res.json();
   if (!res.ok) throw Object.assign(new Error(value.error || 'Map request failed'), {status:res.status});
   return value;

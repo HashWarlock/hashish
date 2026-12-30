@@ -1,0 +1,109 @@
+'use strict';
+
+// Adapted from Pi transcript/list/gesture.ts and live-store.ts (MIT,
+// docs/vroom/PI-LICENSE). V chooses the next state and owns frame tickets.
+// Browser handles and callbacks stay in this document.
+globalThis.VroomReader = (() => {
+  const bytes = Uint8Array.from(atob('@WASM@'),c => c.charCodeAt(0));
+  const {exports:v} = new WebAssembly.Instance(new WebAssembly.Module(bytes));
+  const settleMs = v.transcript_delay(true);
+  const clock = {
+    now:() => performance.now(),
+    frame:run => {
+      const id = requestAnimationFrame(run);
+      return () => cancelAnimationFrame(id);
+    },
+  };
+
+  class ScrollGesture {
+    #state = 0;
+    #cancel;
+    #clock;
+    #moving;
+    #settled;
+    constructor(settled,moving,time = clock) {
+      this.#settled = settled;
+      this.#moving = moving;
+      this.#clock = time;
+    }
+    get active() { return this.#state !== 0 }
+    get pressed() { return this.#state === 1 || this.#state === 2 }
+    press() { this.#change(1) }
+    lift() { this.#change(2) }
+    wheel() { this.#change(3) }
+    scrolled() { this.#change(4) }
+    rested() { this.#change(5) }
+    dispose() {
+      this.#cancel?.();
+      this.#cancel = undefined;
+      this.#state = 0;
+    }
+    #change(event,late = false) {
+      const moving = event === 6 && !late && this.#moving();
+      const state = v.transcript_gesture(this.#state,event,late,moving);
+      if (state < 0) return;
+      this.dispose();
+      this.#state = state;
+      if (!state) return this.#settled();
+      if (state < 3) return;
+      const due = this.#clock.now() + (state === 3 ? settleMs : 0);
+      const check = () => {
+        if (this.#cancel !== cancel) return;
+        this.#cancel = undefined;
+        this.#change(6,this.#clock.now() - due > v.transcript_delay(false));
+      };
+      let cancel;
+      if (state === 3) {
+        const timer = setTimeout(check,settleMs);
+        cancel = () => clearTimeout(timer);
+      } else cancel = this.#clock.frame(check);
+      this.#cancel = cancel;
+    }
+  }
+
+  // Queue at most one draw per running task per frame. A replacement
+  // retires every callback from the previous room before rendering.
+  class LiveRows {
+    #last = 0n;
+    #ticket = 0n;
+    #cancel;
+    #pending = new Map();
+    #owner = {};
+    #clock;
+    constructor(time = clock) { this.#clock = time }
+    publish(key,draw) {
+      const ticket = v.transcript_ticket(this.#last,this.#ticket,true);
+      if (ticket < 0n) throw Error('Transcript frames exhausted');
+      this.#pending.set(key,draw);
+      if (ticket === 0n) return;
+      this.#ticket = this.#last = ticket;
+      this.#cancel = this.#clock.frame(() => this.#deliver(ticket,false));
+    }
+    settle() { this.#deliver(0n,true) }
+    #deliver(ticket,settle) {
+      if (!v.transcript_frame(this.#ticket,ticket,settle)) return;
+      if (settle) this.#cancel?.();
+      this.#ticket = 0n;
+      this.#cancel = undefined;
+      const ready = this.#pending, owner = this.#owner;
+      this.#pending = new Map();
+      for (const callback of ready.values()) {
+        if (this.#owner !== owner) break;
+        callback();
+      }
+    }
+    clear() {
+      this.#cancel?.();
+      this.#cancel = undefined;
+      this.#ticket = 0n;
+      this.#pending.clear();
+      this.#owner = {};
+    }
+  }
+
+  function preview(current,task,committed) {
+    return !!v.transcript_preview(current,task.kind === 'generation',task.status === 'running',
+      committed,!!task.preview,!!task.streamSteps?.before?.length,!!task.streamSteps?.after?.length);
+  }
+  return Object.freeze({ScrollGesture,settleMs,LiveRows,preview});
+})();

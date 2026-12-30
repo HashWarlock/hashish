@@ -191,8 +191,9 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 			composer := $embed_file('@VMODROOT/hashish/internal/canvas/composer.js').to_string()
 			reviews := $embed_file('@VMODROOT/hashish/internal/canvas/reviews.js').to_string()
 			viewport := $embed_file('@VMODROOT/hashish/internal/canvas/viewport.js').to_string()
+			reader := $embed_file('@VMODROOT/hashish/internal/canvas/reader.js').to_string()
 			rooms := $embed_file('@VMODROOT/hashish/internal/canvas/vroom.js').to_string()
-			return response(.ok, 'text/javascript; charset=utf-8', session + mentions + prompt + composer + reviews + viewport + rooms)
+			return response(.ok, 'text/javascript; charset=utf-8', session + mentions + prompt + composer + reviews + viewport + reader + rooms)
 		}
 		7 {
 			engine := $embed_file('@VMODROOT/hashish/internal/canvas/tiling.js').to_string()
@@ -296,7 +297,10 @@ fn (s LocalCanvas) api(request http.Request) http.Response {
 		if err is model.LayoutConflict { return rejected(.conflict, err.msg()) }
 		return rejected(.forbidden, err.msg())
 	}
-	return response(.ok, json_type, model.encode(result))
+	// No change to the tool request or the durable record. Only the canvas
+	// transcript opts into display blocks for its own full room read.
+	project := request.url == '/api' && request.header.custom_values('X-Hashish-Transcript') == ['1']
+	return response(.ok, json_type, model.encode(transcript_view(value, result, project)))
 }
 
 fn rejected(status http.Status, message string) http.Response {

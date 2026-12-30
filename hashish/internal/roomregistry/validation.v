@@ -16,10 +16,11 @@ fn valid_items(kind Kind, items []Item) bool {
 	list := kind in [.config_files, .worker_refusals, .commands, .components, .thing_pages,
 		.workspace_pages, .interface_headings, .request_views, .request_types, .person_views,
 		.group_views, .modal_routes, .pi_settings, .page_holds, .make_elsewhere, .preference_views,
-		.preference_sections, .profile_rows]
+		.preference_sections, .profile_rows, .session_parts, .composer_parts]
 	keyed := (list && kind != .page_holds) || kind == .server_commands
 	if !list && items.len != 1 { return false }
 	for item in items {
+		if !valid_control(kind, item.control) { return false }
 		limit := if kind == .preference_views { 256 } else { 128 }
 		if keyed != (item.key != '') || item.key.len > limit
 			|| !item.key.bytes().all(it.is_alnum() || it in [45, 46, 47, 58, 64, 95]) {

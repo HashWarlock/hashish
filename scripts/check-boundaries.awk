@@ -7,7 +7,7 @@ BEGIN {
     imports["roomroles"]  = "contracts"
     imports["auth"]       = "contracts dpapi keystore model schema"
     imports["broker"]     = "catalog connectors contracts extensions guidance memory model references schema security"
-    imports["canvas"]     = "chord contracts model"
+    imports["canvas"]     = "chord contracts model roomtranscript"
     imports["discussion"] = "catalog contracts model schema security sqlite storage"
     imports["keystore"]   = "contracts"
     imports["knowledge"]  = "contracts model"
