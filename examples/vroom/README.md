@@ -210,3 +210,7 @@ Billing  |  Reader disabled for the active agent
 ```
 
 See [host integration](../../docs/vroom/plugins.md#conversation-context-tools) for tool names, arguments and permissions.
+
+## Share a product board between local clients
+
+Run `.tools/v/v -cc gcc run examples/vroom/board`. The [example](board/main.v) saves a gateway, closes the editor, reopens the board for a viewer, rejects an erase, relays a cursor, undoes a move and renders a PNG in memory. It uses temporary storage and synthetic identities. See [product boards](../../docs/vroom/board.md) for persistent storage and grants.

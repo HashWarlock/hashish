@@ -2,6 +2,28 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Product boards
+
+The [native board API](board.md) includes editable SQLite boards, per-handle undo, an in-process motion relay and a V renderer for agent views. The [replay](plugin-testing.md#test-product-boards) executes **37 Pi callbacks in nine canvas files**. The adapters provide identities, clocks and board setup. The board editor page, remote delivery and complete worker integration remain open.
+
+| Check | Observed result |
+| --- | --- |
+| [Storage](../../hashish/internal/roomboard/store_test.v) | 16 Pi callbacks, 94 operations including six refusals and two indexed read plans. Reopens check stored state. |
+| [Drawing](../../hashish/internal/roomboard/drawing_test.v) and [motion](../../hashish/internal/roomboard/motion_test.v) | 13 callbacks plus boundary inputs. Compared 12 drawn items and compact views, 98 glyphs, seven tool hints, five live changes, ten edge checks and 66 motion attempts. |
+| [Images](../../hashish/internal/roomboard/picture_test.v) | Eight callbacks plus a mixed board. Nine raw RGB digests matched across 5,752,540 pixels. PNG signature, header, chunk checksums and inflated rows passed. |
+| [Collaboration](../../hashish/internal/roomboard/collaboration_test.v) | Independent editors, a read-only viewer, agent restrictions, revision conflicts, grant rotation, interrupted writes, controlled undo and board retirement. |
+| [Decision proofs](../../hashish/internal/contracts/board.v) | 232 conditions in ten functions and [13 sequence checks](../../test/verification/board_steps.v). These cover access, generations, revisions, stacking, limits, apply decisions, eviction and gesture inversion. SQLite, rendering, delivery and callback correctness are outside the proof. |
+
+Five V suites and the [Billing example](../../examples/vroom/board/main.v) ran natively on Linux x64. All 20 type checks for Windows x64, Linux ARM64, macOS x64 and macOS ARM64 passed. Native results for those targets depend on CI.
+
+The [samples](board-measurements.json) cover 500 saved rectangles on a shared Linux x64 host. After ten warm-ups, each of 100 iterations edited one position, read a page of 20 items from a second handle and undid the change. These times include opening SQLite connections. They exclude network and page rendering.
+
+| Operation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Edit one position | 11.406 ms | 26.779 ms | 41.024 ms |
+| Read 20 items after stacking position 467 | 2.156 ms | 9.553 ms | 26.035 ms |
+| Undo the edit | 13.866 ms | 29.189 ms | 47.106 ms |
+
 ## Search delivery and commands
 
 The [replay](plugin-testing.md#test-search-recovery-and-commands) executes **32 original Pi search callbacks in nine files**. The native V tests exercise the matching decision points and selected recorded observations. These cover bounded cases on local adapters. Full plugin and device acceptance stays open.
@@ -456,7 +478,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool and search delivery decisions. It passed 14,710 conditions across 2,004 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery and product board decisions. It passed 14,942 conditions across 2,027 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

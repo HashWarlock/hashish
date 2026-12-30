@@ -1579,3 +1579,26 @@ The [upstream adapter](../../scripts/vroom-session-info-conformance.mjs) runs Pi
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |
 | Waits | [Named waits, probe retry, cancellation and ordered reports](#wait-for-a-worker-or-page), [native V hooks, automatic caller locations, lazy labels and cleanup](#use-v-test-hooks-and-caller-locations) | Native results across platforms. The compiler omits receiver frames and only supplies basenames. Use explicit locations for those frames. |
 | Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), page diagnostics, warnings and crash handling | Broader DOM support, production component roots, live page updates and visual comparisons |
+
+## Test product boards
+
+Run the following checks against the pinned Pi checkout and a V build with SQLite. The generators use temporary data. Only synthetic items and identities enter the replay.
+
+```sh
+for suite in store drawing picture; do
+  node --disable-warning=ExperimentalWarning "scripts/vroom-board-${suite}-conformance.mjs" ../pi --check
+done
+for suite in store drawing motion picture; do
+  .tools/v/v -cc gcc "hashish/internal/roomboard/${suite}_test.v"
+done
+HASHISH_BOARD_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomboard/collaboration_test.v
+.tools/v/v -cc gcc run examples/vroom/board
+```
+
+The [store runner](../../scripts/vroom-board-store-conformance.mjs) loads the original canvas store and tests into the pinned Chord host with Node SQLite. Board creation and caller setup are local. The V replay checks 94 operations, including six refusals, ordered IDs, selected row contents and two query plans. Large results compare ordered ID digests. The retirement case checks that both tables are empty and an old V handle is refused.
+
+The [drawing runner](../../scripts/vroom-board-drawing-conformance.mjs) runs the original drawing, font, tool call, live and robustness callbacks and additional inputs with synthetic IDs and a controlled clock. The V [drawing tests](../../hashish/internal/roomboard/drawing_test.v) compare normalized shapes, compact views, glyphs, transcript hints, partial edits, retained history, bounds and eraser geometry. The [motion tests](../../hashish/internal/roomboard/motion_test.v) replay the original live changes and rate decisions. Additional V checks exercise a full relay window, expiry, permission changes, forged identity, cross-room access and retirement.
+
+The [picture runner](../../scripts/vroom-board-picture-conformance.mjs) uses the pinned Pi rasterizer, font, geometry and PNG writer. The [V tests](../../hashish/internal/roomboard/picture_test.v) compare raw RGB digests, omission counts and the original PNG example after inflation. Set `HASHISH_BOARD_PNG` to a disposable output path to save the mixed-board PNG.
+
+The [collaboration suite](../../hashish/internal/roomboard/collaboration_test.v) uses independent handles, a changing grant and a SQLite trigger that aborts the second insert. It checks the saved revision after reopening, then verifies undo and redo. See [product boards](board.md) for the API and integration limits.

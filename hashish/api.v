@@ -27,6 +27,7 @@ import hashish.internal.roomports
 import hashish.internal.roomregistry
 import hashish.internal.roomrelay
 import hashish.internal.roomreviews
+import hashish.internal.roomboard
 import hashish.internal.roomsearch
 import hashish.internal.roomssh
 import hashish.internal.roomtelemetry
@@ -512,6 +513,60 @@ pub const vroom_context_search = roomplugins.context_search
 pub const vroom_context_read = roomplugins.context_read
 pub const vroom_coding_tools = roomplugins.coding_family
 pub const vroom_model_tools = roomplugins.model_family
+
+pub type VroomBoard = roomboard.Board
+pub type VroomBoardScope = roomboard.Scope
+pub type VroomBoardGrant = roomboard.Grant
+pub type VroomBoardRead = roomboard.Read
+pub type VroomBoardPage = roomboard.Page
+pub type VroomBoardReceipt = roomboard.Receipt
+
+// The trusted Vroom host supplies a private root, authenticated identity
+// and a live authorization callback for this product, room and board.
+pub fn open_vroom_board(root string, scope VroomBoardScope, create bool,
+	authorize fn (VroomBoardScope) VroomBoardGrant) !VroomBoard {
+	return VroomBoard(roomboard.open(root, roomboard.Scope(scope), create,
+		fn [authorize] (asked roomboard.Scope) roomboard.Grant {
+			return roomboard.Grant(authorize(VroomBoardScope(asked)))
+		})!)
+}
+
+pub type VroomBoardRelay = roomboard.Relay
+pub type VroomBoardUpdate = roomboard.Update
+pub type VroomBoardGlyph = roomboard.Glyph
+pub type VroomBoardPicture = roomboard.Picture
+
+pub fn vroom_board_picture(items []json2.Any) !VroomBoardPicture {
+	return VroomBoardPicture(roomboard.picture(items)!)
+}
+
+pub fn vroom_board_render(items []json2.Any, frame VroomBoardRect, scale f64) !VroomBoardPicture {
+	return VroomBoardPicture(roomboard.render(items, dashboard.BoardRect(frame), scale)!)
+}
+
+pub fn vroom_board_draw(input json2.Any) !json2.Any {
+	return roomboard.draw(input)!
+}
+
+pub fn vroom_board_shown(item json2.Any) !json2.Any {
+	return roomboard.shown(item)!
+}
+
+pub fn vroom_board_region(items []json2.Any) !VroomBoardRect {
+	return VroomBoardRect(roomboard.region(items)!)
+}
+
+pub fn vroom_board_glyph(ch rune) VroomBoardGlyph {
+	return VroomBoardGlyph(roomboard.glyph(ch))
+}
+
+pub fn vroom_board_card_count(args json2.Any) ?int {
+	return roomboard.card_count(args)
+}
+
+pub fn vroom_board_card_id(call json2.Any) ?string {
+	return roomboard.card_board(call)
+}
 
 pub type VroomBoardRect = dashboard.BoardRect
 pub type VroomBoardShape = dashboard.BoardShape

@@ -23,6 +23,8 @@ Use [the V host example](../../hashish/source_views_test.v) with content the cal
 
 ## Inspect a board and its widget messages
 
+Use the [native board API](board.md) for the saved product diagram, local motion relay and agent image. The [Linux replay](quality.md#product-boards) covers 37 pinned callbacks in nine canvas test files. The remaining canvas work includes production host integration, the interactive page, viewer presence, worker calls, session sends and message presentation.
+
 Call `vroom_board_fit` with the visible region and viewport size. Keep the returned camera per viewer and board. Use `point`, `pan` and `zoom_at` for gestures. Zoom stays between 10% and 800%. Use `vroom_board_bounds`, `meets` and `touches` only on authorized items. Shape angles are radians about the center. Line and pencil paths are pairs of box-relative coordinates. See the [native example](../../hashish/board_test.v) and [selection tests](../../hashish/internal/dashboard/board_view_test.v).
 
 Bind the current frame ID, grant and pending request ID in the host. Pass the actual sender from the transport to `vroom_widget_message`. Never accept either identity from a widget. The decoder checks the channel, type, source and size. Match a reply against a live request and consume it atomically before dispatch. Validate nested JSON and state changes separately in their stores. These functions parse envelopes and do not execute scripts.
