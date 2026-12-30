@@ -96,6 +96,8 @@ fn (v &PeopleView) question_view(stored map[string]json2.Any, person string) !ma
 	}
 	if str_field(by, 'kind') == 'agent' {
 		page['asker'] = 'Agent'
+		delivery := delivery_status(row, true)
+		if delivery != '' { page['delivery'] = delivery }
 		if v.inbox_transcript(row, person)! {
 			page['asker'] = v.workspace_name(str_field(by, 'session')) + "'s agent"
 			page['conversation'] = field(row, 'conversation')

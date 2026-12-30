@@ -16,9 +16,23 @@ fn question_receipt(row map[string]json2.Any) json2.Any {
 }
 
 fn (mut v PeopleView) raise_question(actor Actor, workspace string, args map[string]json2.Any) !json2.Any {
+	return v.record_question(actor, workspace, args, map[string]json2.Any{})!
+}
+
+fn (mut v PeopleView) record_question(actor Actor, workspace string, args map[string]json2.Any, origin map[string]json2.Any) !json2.Any {
+	worker := actor.kind == 'worker'
 	trusted := actor.kind == 'server'
 	at := if trusted { str_field(args, 'workspace') } else { workspace }
-	by := if trusted { field(args, 'by') } else { directory_party(actor.id) }
+	by := if trusted {
+		field(args, 'by')
+	} else if worker {
+		json2.Any({
+			'kind':    json2.Any('agent')
+			'session': actor.id
+		})
+	} else {
+		directory_party(actor.id)
+	}
 	source := thing_key(by, false) or { return error('invalid/requestSource') }
 	name := str_field(args, 'type')
 	named := 'to' in args
@@ -32,13 +46,22 @@ fn (mut v PeopleView) raise_question(actor Actor, workspace string, args map[str
 	if source.starts_with('person/') && source !in v.docs {
 		return error('invalid/requestAskerUnavailable')
 	}
-	if source.all_before('/') !in ['plugin', 'person'] { return error('invalid/requestSource') }
+	if source.all_before('/') !in ['plugin', 'person', 'agent'] {
+		return error('invalid/requestSource')
+	}
+	if source.starts_with('agent/') && !v.live_request_session(source.all_after('/')) {
+		return error('invalid/requestSessionUnavailable')
+	}
 	action := if trusted { 2 } else { 1 }
-	rank := if trusted { 0 } else { v.question_rank(actor.id, at)! }
-	if !contracts.request_authority(action, actor.kind == 'person', trusted, rank, false, false) {
+	rank := if trusted || worker { 0 } else { v.question_rank(actor.id, at)! }
+	if !worker && !contracts.request_authority(action, actor.kind == 'person', trusted, rank, false, false) {
 		return error('forbidden/notGiven')
 	}
 	shape, rule, form := v.question_form(name)!
+	if (form.raised_by == 'people' && !source.starts_with('person/'))
+		|| (form.raised_by == 'agents' && !source.starts_with('agent/')) {
+		return error('forbidden/notGiven')
+	}
 	lasts := people_time(args['lasts'] or { json2.Any(form.lasts) })!
 	if lasts < 1 || lasts > form.lasts || v.now > 9007199254740991 - lasts {
 		return error('invalid/requestLifetime')
@@ -50,15 +73,26 @@ fn (mut v PeopleView) raise_question(actor Actor, workspace string, args map[str
 			other := doc.as_map()
 			if str_field(other, 'workspace') == at && str_field(other, 'type') == name
 				&& str_field(other, 'key') == key && field(other, 'by') == by {
-				return question_receipt(other)
+				existing := field(other, 'origin').as_map()
+				same := str_field(existing, 'conversation') == str_field(origin, 'conversation')
+					&& str_field(existing, 'toolCall') == str_field(origin, 'toolCall')
+				if contracts.worker_receipt(true, name == question_type, 'origin' in other, same) {
+					return question_receipt(other)
+				}
 			}
 		}
 	}
 	input := field(args, 'input')
 	if name == question_type {
-		question_input(shape, input)!
+		question_input(shape, input) or {
+			if worker { return error('invalid/requestInputInvalid') }
+			return err
+		}
 	} else {
-		v.accepted_form(name)!.validate_value('input', input)!
+		v.accepted_form(name)!.validate_value('input', input) or {
+			if worker { return error('invalid/requestInputInvalid') }
+			return err
+		}
 	}
 	mut ids := []string{}
 	if named {
@@ -73,7 +107,7 @@ fn (mut v PeopleView) raise_question(actor Actor, workspace string, args map[str
 	}
 	id := v.new_id()!
 	expires := v.now + lasts
-	row := {
+	mut row := {
 		'request':   json2.Any(id)
 		'workspace': at
 		'type':      name
@@ -91,6 +125,10 @@ fn (mut v PeopleView) raise_question(actor Actor, workspace string, args map[str
 		'removed':   0
 		'replies':   map[string]json2.Any{}
 		'outcome':   json2.null
+	}
+	if worker {
+		row['origin'] = origin
+		row['dispatch'] = map[string]json2.Any{}
 	}
 	v.docs['request/' + id] = json2.Any(row)
 	v.request_intent = RequestIntent{actor, action, at, id, expires, named, members}

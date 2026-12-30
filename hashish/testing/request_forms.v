@@ -18,6 +18,9 @@ pub enum RequestShape {
 
 pub struct RequestForm {
 pub:
+	worker_raise  bool
+	raised_by     string
+	notice        bool   = true
 	version       int    = 1
 	lasts         i64    = question_duration
 	tally         string = 'always'

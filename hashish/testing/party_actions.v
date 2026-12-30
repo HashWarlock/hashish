@@ -13,6 +13,11 @@ fn (s &Instance) signed_action(actor Actor, method string) bool {
 		'groupAccess', 'groupSnapshot', 'groupChoices', 'addMember', 'removeMember', 'renameGroup'] || !label(actor.id) {
 		return false
 	}
+	return s.signed_worker(actor)
+}
+
+fn (s &Instance) signed_worker(actor Actor) bool {
+	if actor.kind != 'worker' || !label(actor.id) { return false }
 	s.gate.lock()
 	defer { s.gate.unlock() }
 	if !s.active { return false }

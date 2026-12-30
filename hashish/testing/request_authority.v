@@ -105,7 +105,14 @@ fn (d &PeopleDirectory) question_boundary(q RequestIntent, v &PeopleView, opened
 		asker = question_asker(row, q.actor.id)
 		same = str_field(row, 'workspace') == q.at && people_time(field(row, 'expiresAt'))! == q.expires
 	}
-	allowed := contracts.request_authority(q.action, person, server, rank, addressed, asker)
+	mut allowed := contracts.request_authority(q.action, person, server, rank, addressed, asker)
+	if q.actor.kind == 'worker' {
+		allowed = d.host.signed_worker(q.actor) && match q.action {
+			1 { v.worker_can_ask(q.actor, q.at)! }
+			4 { worker_access(v.row('request/' + q.id)!, q.actor.id, true) }
+			else { false }
+		}
+	}
 	if !contracts.request_commit(opened, v.now, q.expires, open, allowed, same) {
 		return error('forbidden/notGiven')
 	}

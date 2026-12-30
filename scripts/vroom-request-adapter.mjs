@@ -33,10 +33,11 @@ const define=compile(part(file('request-type'),'export function defineRequest'),
 export const plugin=prefix=>({request:(short,decl)=>define(prefix+'.'+short,decl)});
 export const Question=compile(part(file('request-question'),'export const Question'),{
   ...common,thingsPlugin:plugin('pi.things'),participant:'participant',
-  QuestionInput:leaf(x=>typeof x.question==='string'&&(!x.choices||x.choices.every(y=>typeof y==='string'))),
+  QuestionInput:leaf(x=>typeof x.question==='string'&&[...x.question].length>0&&[...x.question].length<=4000&&
+    (!x.choices||Array.isArray(x.choices)&&x.choices.length>=2&&x.choices.length<=10&&x.choices.every(y=>typeof y==='string'&&[...y].length>0&&[...y].length<=400))),
   QuestionAnswer:schemas.obj({text:schemas.str()}),
 },'Question');
-const {RequestStore,mayAnswer}=compile([
+export const {RequestStore,mayAnswer}=compile([
   part(file('rungs'),'export function reaches(rung:'),
   part(file('contract'),'export function sourceKey','/** The beginning of a thing'),
   part(file('request-contract'),'export function publicRequestOutcome','const RequestViewFields'),
@@ -45,22 +46,23 @@ const {RequestStore,mayAnswer}=compile([
   ThingRequestForm:{name:'make'},NO_PERSON:'',NO_TIME:0,NO_WORKSPACE:'',sessionOf:id,
   epochNow:()=>active.now(),epochPlus:(a,b)=>a+b,uuidv7:()=>active.uuid(),
   query,eq,and:(...tests)=>row=>tests.every(test=>test(row)),lt:(k,v)=>row=>row[k]<v,
-  inArray:(k,set)=>row=>set.includes(row[k]),isNull:k=>row=>row[k]==null,not:f=>row=>!f(row),
-  reportError:e=>{throw e;},
+  inArray:(k,set)=>row=>set.includes(row[k]),gt:(k,v)=>row=>row[k]>v,isNull:k=>row=>row[k]==null,not:f=>row=>!f(row),
+  QuestionAnswer:schemas.obj({text:schemas.str()}),checkValue:(schema,v)=>schema(v),reportError:e=>{throw e;},
 },'{RequestStore,mayAnswer}');
 
 let active;
-export function reference(f,now,observeRows=(_,rows)=>rows) {
+export function reference(f,now,observeRows=(_,rows)=>rows,deliveries={}) {
   const forms=new Map([[Question.name,{value:Question}]]);
   const data=new Map(['forms',...Object.values(tables)].map(name=>[name,new Map()]));
   const list=table=>[...data.get(table).values()];
-  const key=(t,x)=>t==='forms'?x.type:t===tables.RequestAddressees?x.request+'/'+x.person:x.request;
+  const key=(t,x)=>t==='forms'?x.type:t===tables.RequestConversations?x.request+'/'+x.conversation:t===tables.RequestAddressees?x.request+'/'+x.person:x.request;
   const tx={
     get:(t,q)=>data.get(t).get(key(t,q)),
     put:(t,r)=>data.get(t).set(key(t,r),r),
     rows:(t,q)=>observeRows(t,list(t).filter(q.matches).sort(q.compare)),
     delete:(t,r)=>data.get(t).delete(key(t,r)),
     update(t,q,change){const r=tx.get(t,q);assert.ok(r);tx.put(t,{...r,...change});},
+    updateWhere(t,q,change){for(const r of list(t).filter(q(columns)))tx.update(t,r,change);},
     check:fn=>fn(),
   };
   const line=workspace=>f.tx.get('workspaces',{workspace});
@@ -75,10 +77,14 @@ export function reference(f,now,observeRows=(_,rows)=>rows) {
   const reads={c,rules:{who,walkOf,roleAt,elevatedStep:elevated,presentAt:(at,p)=>roleAt(p,at).role!=='none'}};
   let raising=false,change=0;
   active={now,uuid:()=>raising?f.mint():'change-'+(++change)};
-  const requests=new RequestStore({table:id},'forms',()=>reads,()=>forms,{},{},{});
+  const requests=new RequestStore({table:id},'forms',()=>reads,()=>forms,deliveries,{},{});
   async function raise(args){
     raising=true;
     try{return await requests.raise(tx,args);}finally{raising=false;}
+  }
+  async function raiseSession(session,args){
+    raising=true;
+    try{return await requests.raiseSession(tx,session,args);}finally{raising=false;}
   }
   const rights=(workspace,principal)=>{
     if(principal.kind==='server')return {present:true,request:false,share:true};
@@ -103,5 +109,5 @@ export function reference(f,now,observeRows=(_,rows)=>rows) {
       if(!r||ids.includes(r.workspace))tx.delete(t,row);
     }
   }
-  return {requests,tx,forms,list,allowed,raise,rights,outcome,expire,remove};
+  return {requests,tx,forms,list,allowed,raise,raiseSession,rights,outcome,expire,remove,roles:reads.rules};
 }

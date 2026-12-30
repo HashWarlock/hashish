@@ -382,6 +382,10 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	}
 	settings.cache = view.docs.clone()
 	settings.directory_last = view.last
+	if settings.request_running && (put.keys().any(it.starts_with('request/'))
+		|| remove.any(it.starts_with('request/'))) {
+		settings.wake_request_bridge()
+	}
 	d.notify_activities(put, remove, quiet)
 	d.notify_workspace_observers(view, put, remove)
 	if !quiet { d.advance_groups(view, put, remove) }

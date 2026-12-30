@@ -41,7 +41,8 @@ pub fn define_request(plugin string, short string, form RequestForm) !RequestDec
 	name := roomplugins.plugin_member(plugin, short)!
 	if name.starts_with('pi.things.') || form.version < 1 || (form.version > 1 && form.migrate == none)
 		|| form.lasts < 1 || form.lasts > i64(7776000000)
-		|| form.tally !in ['always', 'after-answer', 'when-closed'] {
+		|| form.raised_by !in ['', 'people', 'agents'] || form.tally !in ['always', 'after-answer',
+		'when-closed'] {
 		return error('invalid/requestDeclaration')
 	}
 	rule := thing_args(form.rule)!

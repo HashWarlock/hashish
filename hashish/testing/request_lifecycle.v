@@ -7,7 +7,10 @@ fn (mut v PeopleView) close_archived_requests() ! {
 	for key in v.docs.keys() {
 		if !key.starts_with('request/') { continue }
 		mut row := v.row(key)!.clone()
-		if !question_closed(row) && !v.live_place(str_field(row, 'workspace')) {
+		if !question_closed(row) && request_session(row) != '' && !v.live_place(request_session(row)) {
+			row['outcome'] = v.close_question(str_field(row, 'request'), 'asker-gone')
+			v.docs[key] = json2.Any(row)
+		} else if !question_closed(row) && !v.live_place(str_field(row, 'workspace')) {
 			row['outcome'] = v.close_question(str_field(row, 'request'), 'place-gone')
 			v.docs[key] = json2.Any(row)
 		}
@@ -84,7 +87,7 @@ fn (mut v PeopleView) validate_question(key string, row map[string]json2.Any) ! 
 	expires := people_time(field(row, 'expiresAt'))!
 	removed := people_time(field(row, 'removed'))!
 	if row.len != 15 + int('version' in row) + int('tally' in row) + int('observers' in row) +
-		int('conversation' in row) + int('transcript' in row) || key != 'request/' + id || !directory_id(id) || !v.known(at)
+		int('conversation' in row) + int('transcript' in row) + int('origin' in row) + int('dispatch' in row) || key != 'request/' + id || !directory_id(id) || !v.known(at)
 		|| name.len > 256 || !name.contains('.') || form_version(row) < 1 || frozen_tally(row) == 0
 		|| (name == question_type) != (shape == 'question')
 		|| !request_text(field(row, 'key'), 0, 512) || !request_text(field(row, 'why'), 0, 4000)
@@ -95,7 +98,12 @@ fn (mut v PeopleView) validate_question(key string, row map[string]json2.Any) ! 
 		return error(unavailable)
 	}
 	if shape != 'declared' { question_input(shape, field(row, 'input'))! }
-	if source.starts_with('agent/') {
+	if 'origin' in row || 'dispatch' in row { validate_dispatch(row)! }
+	if source.starts_with('agent/') && (!directory_id(source.all_after('/')) || !v.known(source.all_after('/'))
+		|| (!question_closed(row) && !v.live_request_session(source.all_after('/')))) {
+		return error(unavailable)
+	}
+	if source.starts_with('agent/') && ('conversation' in row || 'transcript' in row) {
 		link := field(row, 'conversation').as_map()
 		session := source.all_after('/')
 		if !directory_id(session) || str_field(link, 'session') != session || str_field(link, 'key') == ''

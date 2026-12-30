@@ -115,6 +115,8 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 			}
 		} else if key.starts_with('detached/') && str_field(row, 'session') in cut {
 			v.docs.delete(key)
+		} else if key.starts_with('request/') && request_session(row) in cut {
+			v.docs.delete(key)
 		} else if (key.starts_with('switch/') || key.starts_with('invite/') || key.starts_with('request/')) && str_field(row, 'workspace') in cut {
 			v.docs.delete(key)
 		}

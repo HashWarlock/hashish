@@ -102,6 +102,7 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 	if server && method == 'endRestore' {
 		if target == '' || target != settings.request_restore { return error(unavailable) }
 		settings.request_restore = ''
+		settings.wake_request_bridge()
 		d.expire_due(ctx, false)!
 		return 'null'
 	}
@@ -111,6 +112,11 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 	}
 	if server && method == 'beginRestore' {
 		settings.request_restore = rand.uuid_v4()
+		// Retain each claim until its callback returns, but invalidate
+		// the right to acknowledge across a completed restore.
+		for key in settings.request_sending.keys() {
+			settings.request_sending[key] = false
+		}
 		return settings.request_restore
 	}
 	mut v := d.question_snapshot()!

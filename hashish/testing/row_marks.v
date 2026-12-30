@@ -13,10 +13,13 @@ struct RowSettings {
 mut:
 	directory_last  string
 	request_restore string
-	inbox_index map[string][]InboxMembership
-	inbox_head int
-	inbox_reads int
-	declarations map[string]RequestDeclaration
+	request_sending map[string]bool
+	request_running bool
+	request_wake    chan bool = chan bool{cap: 1}
+	inbox_index     map[string][]InboxMembership
+	inbox_head      int
+	inbox_reads     int
+	declarations    map[string]RequestDeclaration
 	boards_absent   bool
 	extra_absent    bool
 	session_absent  bool
