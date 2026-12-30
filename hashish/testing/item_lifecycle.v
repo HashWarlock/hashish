@@ -60,6 +60,7 @@ fn (mut v PeopleView) set_archived(args map[string]json2.Any) !json2.Any {
 					'stamp':     stamp
 				})
 			}
+			v.close_archived_requests()!
 		}
 		3 {
 			stamp := v.stamp(at)!
@@ -114,7 +115,7 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 			}
 		} else if key.starts_with('detached/') && str_field(row, 'session') in cut {
 			v.docs.delete(key)
-		} else if (key.starts_with('switch/') || key.starts_with('invite/')) && str_field(row, 'workspace') in cut {
+		} else if (key.starts_with('switch/') || key.starts_with('invite/') || key.starts_with('request/')) && str_field(row, 'workspace') in cut {
 			v.docs.delete(key)
 		}
 	}

@@ -29,8 +29,9 @@ fn (timer &GrantTimer) signal() {
 fn (v &PeopleView) nearest_end() !i64 {
 	mut nearest := i64(0)
 	for key, doc in v.docs {
-		if !key.starts_with('elevation/') { continue }
-		due := people_time(field(doc.as_map(), 'until'))!
+		request := key.starts_with('request/') && !question_closed(doc.as_map())
+		if !request && !key.starts_with('elevation/') { continue }
+		due := people_time(field(doc.as_map(), if request { 'expiresAt' } else { 'until' }))!
 		if due > 0 && (nearest == 0 || due < nearest) { nearest = due }
 	}
 	return nearest
@@ -75,6 +76,11 @@ fn (d &PeopleDirectory) expire_due(ctx context.Context, opening bool) !int {
 		} else {
 			v.sweep_elevations()!
 		}
+		if count == 0 && d.settings.request_restore == '' && v.sweep_questions()! > 0 {
+			v.validate()!
+			d.publish(v, ctx)!
+			continue
+		}
 		if count == 0 {
 			d.schedule_grants(v.nearest_end()!)
 			return total
@@ -98,6 +104,7 @@ fn (d &PeopleDirectory) grant_loop() {
 		mut wait := contracts.session_delay(time.now().unix_milli(), timer.end)
 		if wait == 0 {
 			d.expire_due(context.background(), false) or { wait = 250 }
+			if d.settings.request_restore != '' { wait = 250 }
 		}
 		d.gate.unlock()
 		if wait < 0 {

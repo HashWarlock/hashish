@@ -2,6 +2,45 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Signed requests and recovery
+
+The [V test host](plugin-testing.md#test-delegated-requests) matched **39 original callbacks across five Things files**. The [rules comparison](../../scripts/vroom-request-rules-conformance.mjs) includes four callbacks, 11 examples and 56,172 additional decisions. Each voter can be silent, decline or submit one of six typed values. The grid varies the number of voters from zero to four and the removal count from zero to two. V compares the ordered output checksum with Pi. A removed voter still counts toward a majority. A decline counts toward everyone and does not count toward quorum.
+
+The [request comparison](../../scripts/vroom-requests-conformance.mjs) checks the other 35 callbacks. Each refusal leaves the Chord revision unchanged.
+
+| Pi suite | Callbacks | Steps | Expected refusals |
+|---|---:|---:|---:|
+| Workspace raises | 5 | 56 | 6 |
+| Server raises | 12 | 142 | 6 |
+| Replies | 5 | 75 | 5 |
+| Lifecycle | 13 | 216 | 8 |
+| **Total** | **35** | **489** | **25** |
+
+The [reference adapter](../../scripts/vroom-request-adapter.mjs) executes the pinned RequestStore, Question validation, declaration interpreter and role walk. It substitutes test tables, schema primitives, a clock, identities, change signals and serialized host calls. V compares generated IDs by order, reads and writes via Chord, and restarts the test host at the two recorded deadlines. A comparison caught an ancestor name displayed to someone with only a navigation path. Every label in the corrected breadcrumb now requires a role there.
+
+The [native tests](../../hashish/testing/requests_test.v) add concurrent retries and answers, expiry between admission and publication, an outside role change, a corrupted electorate, cursor paging, replacement votes and crash recovery. Only one answer committed. The next host kept the decision and rejected previous sessions. Validation runs again on a changed Chord revision. A cached read reuses validated rows only when the revision and machine identity still match. The request restore gate exercises the write pause in isolation. Production restore, private tallies, version migration, live transport subscriptions, elevation, Make and worker delivery remain separate work.
+
+The [contracts](../../hashish/internal/contracts/request_rules.v) and [sequences](../../test/verification/request_rule_steps.v) passed 225 conditions across eight functions. They cover vote thresholds, audience classification, authority, concurrent settlement guards and commit deadlines. JSON decoding, storage, host functions, timing and scheduling rely on executable tests. The combined run below includes these conditions.
+
+### Request measurements
+
+With two participants on Linux x64, each cycle raised one question, read the signed open page and recorded one answer. The store retained every closed request. The [raw samples](request-measurements.json) include two runs on shared hardware with other checks active. Each run discarded five warm-ups and recorded 30 cycles. Times are nearest-rank microseconds. Write medians increased slightly in the second sample. These observations cannot establish a stable performance gain.
+
+| Operation | Before reuse p50 | Before reuse p95 | Revision checked p50 | Revision checked p95 |
+|---|---:|---:|---:|---:|
+| Raise | 17,542 | 148,851 | 20,148 | 33,622 |
+| Open inbox | 6,438 | 20,197 | 1,019 | 4,305 |
+| Answer | 21,800 | 127,412 | 23,075 | 37,610 |
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-request-rules-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-requests-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/request_rules_test.v
+v -cc gcc -cflags -pipe hashish/testing/requests_test.v
+v -cc gcc run examples/vroom/requests
+bash scripts/verify.sh --sequences
+```
+
 ## Workspace archive and creation
 
 The V test host covers **59 of 59** original [workspace object callbacks](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/workspace-object.test.ts). Across five source comparisons the suite matched **906 steps**, including **52 expected refusals**. The six settings cases also appear in the separate 48-case row settings run. The totals here count those six once.
@@ -79,7 +118,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks, the archive contracts and the creation contracts. It passed 13,103 conditions across 1,745 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation and request decisions. It passed 13,328 conditions across 1,753 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

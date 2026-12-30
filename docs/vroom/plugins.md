@@ -448,6 +448,8 @@ The [reconnect test](../../hashish/testing/personal_test.v) changes a setting fr
 
 ## Track bundled behavior
 
+The [request comparison](quality.md#signed-requests-and-recovery) covers five core Things test files for resolution, signed questions, trusted raises, replies and recovery. The V test host uses durable rows with frozen recipients and live permission checks. Request pages, versioned forms and agent delivery still require separate replays.
+
 The [workspace comparison](quality.md#workspace-rights-and-navigation) covers the core Things rules used by permission and navigation controls. The test host checks protected items, changes to a person's role, and the path to a workspace shared with a group or agent. These are tests of the shared service. Each bundled plugin still needs its own integration and recovery checks. The [archive and creation checks](quality.md#workspace-archive-and-creation) also cover a delayed completion hook, a stale removal request and menu updates when a kind appears or disappears. [Child subscriptions](quality.md#workspace-observers) cover live facts, collection and attachment lifetimes. These service checks leave browser rendering and per-plugin recovery open.
 
 The [workspace settings replay](quality.md#workspace-defaults-marks-and-facts) exercises the core Things store behind home and workspace selection, personal marks and summary changes. It covers 48 pinned callbacks, including all 21 row fact cases. A [separate V test](../../hashish/testing/fact_views_test.v) exercises the publisher, live views, access changes and creation hooks. The bundled plugin inventory tracks plugin-specific checks separately.

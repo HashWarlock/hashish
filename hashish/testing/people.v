@@ -9,6 +9,7 @@ import sync
 // paths or grants to a live product. The root is included automatically.
 pub struct PeopleConfig {
 pub:
+	request_forms map[string]RequestForm
 	user       string
 	publishers map[string]string // Trusted test fixture, kind to plugin ID.
 	pi         string = 'pi'
@@ -29,6 +30,7 @@ pub fn people_plugin(config PeopleConfig) !Plugin {
 		|| (config.user != '' && !directory_name(config.user)) {
 		return error(unavailable)
 	}
+	valid_request_forms(config.request_forms)!
 	for kind, owner in config.publishers {
 		if kind !in summary_kinds || !label(owner) { return error(unavailable) }
 	}
@@ -49,7 +51,7 @@ pub fn people_plugin(config PeopleConfig) !Plugin {
 	}
 	return Plugin{
 		name:   'pi.things'
-		people: PeopleConfig{ ...config, publishers: config.publishers.clone(), workspaces: config.workspaces.clone(), parents: config.parents.clone() }
+		people: PeopleConfig{ ...config, request_forms: config.request_forms.clone(), publishers: config.publishers.clone(), workspaces: config.workspaces.clone(), parents: config.parents.clone() }
 	}
 }
 
@@ -278,6 +280,7 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	} else {
 		view.change(request.method, args, actor)!
 	}
+	if view.retired.len > 0 { view.retire_recipients()! }
 	if request.method != 'pi' { view.validate()! }
 	d.publish(view, ctx)!
 	mut registry := d.registry
@@ -293,6 +296,7 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 			settings.access_revision = settings.head
 		}
 		settings.cache = view.docs.clone()
+		settings.directory_last = view.last
 		d.expire_due(ctx, true)!
 	}
 	return encode(answer)

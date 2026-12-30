@@ -31,6 +31,7 @@ mut:
 	link_intent      ?LinkIntent
 	party_intent     ?PartyIntent
 	workspace_intent ?WorkspaceIntent
+	request_intent   ?RequestIntent
 	deadline         i64
 	machine          string
 	last             string
@@ -256,6 +257,8 @@ fn (mut v PeopleView) validate() ! {
 			}
 		} else if key.starts_with('workspace/') {
 			v.validate_workspace(key, row)!
+		} else if key.starts_with('request/') {
+			v.validate_question(key, row)!
 		} else if key.starts_with('archive/') || key.starts_with('removed/') {
 			v.validate_line(key, row)!
 		} else if key.starts_with('private/') {
@@ -289,6 +292,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	link_intent := view.link_intent
 	party_intent := view.party_intent
 	workspace_intent := view.workspace_intent
+	request_intent := view.request_intent
 	snapshot := view.before
 	deadline := view.deadline
 	opened := view.now
@@ -300,9 +304,13 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 		json2.Any(remove.map(json2.Any(it)))]))
 	next_end := view.nearest_end()!
 	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
-		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, workspace_intent] () ! {
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, workspace_intent, request_intent] () ! {
 			// Re-evaluate the pre-write roles at the actual commit time.
 			// A deletion may legitimately remove the manager's own grant.
+			if op := request_intent {
+				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs }
+				d.question_boundary(op, turn, opened)!
+			}
 			if operation := workspace_intent {
 				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
 				d.workspace_boundary(operation, turn, opened)!
@@ -370,6 +378,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 		}
 	}
 	settings.cache = view.docs.clone()
+	settings.directory_last = view.last
 	d.notify_activities(put, remove, quiet)
 	d.notify_workspace_observers(view, put, remove)
 	if !quiet { d.advance_groups(view, put, remove) }

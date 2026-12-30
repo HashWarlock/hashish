@@ -11,6 +11,8 @@ import rand
 @[heap]
 struct RowSettings {
 mut:
+	directory_last  string
+	request_restore string
 	boards_absent   bool
 	extra_absent    bool
 	session_absent  bool
