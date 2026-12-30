@@ -1633,4 +1633,21 @@ The [worker runner](../../scripts/vroom-board-worker-conformance.mjs) loads the 
 
 The [send runner](../../scripts/vroom-board-send-conformance.mjs) loads the original six send callbacks. Its [session adapter](../../scripts/lib-pinned-canvas-session.mjs) uses the local Chord and Things board server, a [minimal session contract](../../scripts/lib-pinned-canvas-session-contract.mjs), a synthetic page link, transaction and assistant. The board send, sender formatting, harness draft, Durable admission and inbox placement come from the pin. The fixture normalizes generated board IDs and the synthetic principal. The [V replay](../../hashish/internal/durable/turn_drawn_test.v) compares every request, both model parts, the stored entry data, duplicate placement and both denial reasons. It also checks revocation while a request waits and replay after a process-style close and reopen.
 
-These local adapters exercise selected production functions. Testing the complete remote session service, provider and browser editor still requires their hosts.
+These local adapters exercise selected production functions. The local page checks below exercise the editor separately. Testing the remote session service and provider still requires their hosts.
+
+## Replay the board page
+
+Use Node 24, the pinned compiler, the locked `test/integration` packages and a local Chromium executable. Run from the repository root with a checkout of [Pi at the pinned revision](upstream.json) in `../pi`.
+
+```sh
+export CHROMIUM_PATH="$(command -v chromium)"
+node --disable-warning=ExperimentalWarning scripts/vroom-board-page-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomboard/screen_test.v
+.tools/v/v -cc gcc run examples/vroom/board-view
+```
+
+The [runner](../../scripts/vroom-board-page-conformance.mjs) loads the pinned board component, view helpers and test bodies through Git. It runs the original ten control cases and three Chromium callbacks on the Pi component and on V. The [page adapter](../../test/integration/board-page-frame.tsx) maps the test actor’s selector to the opaque V handle and waits for the native mount before reading the camera. Stand-ins supply an identity camera, board-local bounds and synthetic pointer events. The three browser cases use measured geometry and real Chromium input. The Pi [shell adapter](../../test/integration/board-page-host.tsx) substitutes the service bindings, page slots, icons, editor service, schema constructors and message hooks. It supplies local state and layout rules. These checks compare behavior. They do not assert pixel equality with Pi or interoperability with its running service.
+
+The [V fixture](../../hashish/internal/roomboard/screen_test.v) binds two people to a temporary SQLite board per case. The second hold reads the saved rows and observes motion. The comparison records the edit sequence and view results in the [fixture](../../hashish/internal/roomboard/testdata/pi-board-page.json). Clear on Pi’s empty test board is observed through a successful confirmed command. A separate V test covers clearing a populated board and a concurrent revision. The V-only dark phone exercise covers touch, keyboard, literal markup in labels, revoked access and the color palette.
+
+Set `HASHISH_BOARD_SHOTS` to an empty private directory to keep the browser screenshots under `pi/` and `v/`. The subprocess test protocol accepts synthetic input only. Never expose the test driver as a service. Production authentication and the remote relay are separate from this test.

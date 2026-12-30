@@ -222,3 +222,13 @@ Run `.tools/v/v -cc gcc run examples/vroom/board-host`. The [example](board-host
 ## Board worker and private review
 
 Run `.tools/v/v -cc gcc run examples/vroom/board-worker`. The [example](board-worker/main.v) draws a gateway, checks a PNG preview, switches the agent to read-only access and expands a text reference. A person sends a region to a local model. The queue is reopened before retrying. Only one review reaches the model, with a pseudonymous sender. The broker, product and identities are synthetic. See [worker setup](../../docs/vroom/board.md#run-a-board-worker).
+
+## Board page
+
+Run `.tools/v/v -cc gcc run examples/vroom/board-view`. The [example](board-view/main.v) drives the same V interface as the [browser module](../../docs/vroom/board.md#mount-a-board-page). It opens two views on one temporary SQLite board. No network connection or credentials are needed.
+
+```text
+Checkout board opened.
+Added a release note. The second viewer sees it.
+Undo removed the note. A repeated command was refused.
+```

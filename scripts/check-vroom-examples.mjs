@@ -12,6 +12,8 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['board-view',['Checkout board opened.','Added a release note. The second viewer sees it.',
+    'Undo removed the note. A repeated command was refused.']],
   ['board-worker',['Checkout board saved. Two items with a PNG preview.',
     'Viewer access applied. Drawing refused. Text reference available.',
     'One private review survived a restart and retry. The sender stayed pseudonymous.']],

@@ -1,0 +1,29 @@
+<section class="vb" data-canvas aria-label="Product board" tabindex="0">
+<header data-canvas-bar>
+  <div class="vb-brand"><!-- brand --></div>
+  <span class="vb-sep"></span>
+  <div class="vb-heading"><small>Product board</small><strong><!-- title --></strong></div>
+  <ul data-canvas-who aria-label="Here now"></ul>
+  <button data-canvas-clear hidden aria-label="Clear board" title="Clear board"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-9 0 1 15h10l1-15m-8 4v7m4-7v7"/></svg></button>
+</header>
+<div class="vb-stage">
+  <svg data-canvas-surface role="group" aria-label="Drawing surface" tabindex="0"><g></g></svg>
+  <svg class="vb-preview" aria-hidden="true"><polyline fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <p class="vb-empty" hidden></p>
+  <div class="vb-tools" aria-label="Board tools" role="toolbar" hidden></div>
+  <div class="vb-zoom" role="group" aria-label="Zoom">
+    <button data-zoom="out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+    <button data-zoom="reset" aria-label="Reset zoom" title="Actual size (0)"></button>
+    <button data-zoom="in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+    <span class="vb-sep"></span>
+    <button data-fit aria-label="Fit board" title="Fit board (Shift+1)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5M8 9h8v6H8z"/></svg></button>
+  </div>
+  <div class="vb-note"><span data-count></span><span class="vb-hint">Space + drag to pan</span></div>
+  <span class="vb-announce" role="status" aria-live="polite"></span>
+  <div class="vb-issue" role="alert" hidden></div>
+</div>
+<dialog data-canvas-clear-confirm aria-label="Clear this board?">
+  <strong>Clear this board?</strong><p>This removes every item for everyone.</p>
+  <div><button data-cancel autofocus>Cancel</button><button data-things-confirm-go>Clear board</button></div>
+</dialog>
+</section>

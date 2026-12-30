@@ -74,7 +74,7 @@ Start with `relay.poll(handle, 0)!`, then use the returned `through` position. T
 
 ## Verification scope
 
-The [reference comparison](plugin-testing.md#test-product-boards) executes Pi's original test bodies against local adapters. The [measurements](quality.md#product-boards) distinguish native runs, type checks and formal decision proofs. The board API, local relay and agent image renderer are available to a native host. The organization map does not yet mount this as a collaborative browser editor. The native worker and private typed queue run locally. Production workspace admission, remote relay and session routing, persistent page slots and platform accessibility remain separate integration work.
+The [reference comparison](plugin-testing.md#test-product-boards) executes Pi's original test bodies against local adapters. The [measurements](quality.md#product-boards) distinguish native runs, type checks and formal decision proofs. The board API, [page](#mount-a-board-page), local relay and agent image renderer are available to a native host. The organization map does not yet mount this as a collaborative browser editor. The native worker and private typed queue run locally. Production workspace admission, remote relay and session routing, persistent page slots and platform accessibility remain separate integration work.
 
 The [Pi notice](PI-LICENSE) applies to the port. The [stroke font](../../hashish/internal/roomboard/font.v) credits Dr. A. V. Hershey of the U. S. National Bureau of Standards and James Hurt of Cognition, Inc. for the font and its data format.
 
@@ -140,3 +140,32 @@ The [worker example](../../examples/vroom/board-worker/main.v) shows a local age
 | `erase` | Remove the selected items. |
 
 The compact item budget is 50 KiB per call, with room for at least one item on a nonempty page. Call `worker.mention(board, bytes, images)!` for a bounded reference. Pass zero images for text only. A hidden or missing board returns the same unavailable result. Reference expansion is separate from a live subscription. A production host must bind the broker to the product catalog, implement its own scheduling and deliver events to remote viewers.
+
+## Mount a board page
+
+Run `.tools/v/v -cc gcc run examples/vroom/board-view` for a [two-person example](../../examples/vroom/board-view/main.v). A second reader sees the release note, sees it disappear after Undo and cannot change the board. The example uses temporary storage. An application should supply its private, durable board directory.
+
+1. Authenticate the person. Resolve the current product, workspace and board on the host. Use one serialized board host and create a separate hold for each open view. Bind `vroom_board_screen(hold, size)!` to that session. Supply the measured surface width and height in CSS pixels. An optional `stored` camera comes from a private slot keyed by person, product, workspace and board. The first view fits the items if no camera was saved.
+2. Serve `vroom_board_shell(title)!` inside the page, `vroom_board_styles()` as CSS and `vroom_board_module()` as a same-origin ES module. Give the parent a definite height and a column flex layout. Set private responses to `Cache-Control: no-store`. Use a strict script policy. The style layer uses inline sizes and coordinates.
+3. Pass the JSON from `screen.view()!` to the browser. The [adapter](../../hashish/internal/roomboard/screen.mjs) receives just the root element, that projection and an authenticated request function.
+
+```js
+import {mountBoard} from './board.mjs';
+const surface = mountBoard(root, initial, async ({tab, serial, event}) =>
+  await sendToThisView({tab, serial, event}));
+```
+
+4. Route `sendToThisView` to the **same** screen. Authenticate and check origin, CSRF, input size, JSON syntax and the request envelope before calling `screen.dispatch(tab, serial, event)!`. The tab and serial protect command order. Authority always comes from the current hold. Return the fresh projection as JSON. On denial or an uncertain reply, fail the request. The adapter removes the stale page. Reopen with current authorization and read the board before retrying an edit.
+5. Call `surface.refresh()` on invalidation, including a role change or a remote edit. The adapter serializes requests. Set up disconnection, timeouts and cleanup on the host too. On unmount call `surface.close()`. Save `screen.camera()!` only while authorized, then call `screen.close()` and `hold.release()`. Close the shared board host after its last user leaves.
+
+| Input | Result |
+| --- | --- |
+| P, T, E | Select pen, text or eraser when permitted. Pick a color and stroke width from the toolbar. |
+| Space and drag, middle button, wheel | Pan the board. A reader can also drag with one finger. |
+| Pinch, Ctrl and wheel, +, −, 0, Shift+1 | Zoom at the pointer or center, reset zoom or fit the contents. |
+| Ctrl or Cmd with Z, Shift+Z, Y | Undo or redo the current hold’s edits. |
+| Escape in a text field | Finish the label or apply the shared edit. Disjoint text changes can rebase. Conflicts stop the write. |
+| A participant’s name | Follow their view until they leave, you press their name again or you move the board. |
+| Clear board | An administrator confirms the exact reviewed revision. A concurrent change invalidates confirmation. |
+
+[V](../../hashish/internal/roomboard/screen.v) validates permissions, handles camera and edit decisions, and emits escaped SVG and participant names. Local pointer previews are immediate. Completed gestures go to V on release, with at most 16,384 point pairs per pointer. A long pen stroke becomes overlapping segments with one undo. An eraser gesture over the edit limit is rejected. The page transmits a full projection after each command, including camera updates. The host still owns event delivery, durable camera storage, selection delivery to the agent and integration with the organization map. The [browser comparison](plugin-testing.md#replay-the-board-page) runs without an external service.

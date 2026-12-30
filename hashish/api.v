@@ -555,6 +555,25 @@ pub type VroomBoardTextSnapshot = roomboard.TextSnapshot
 pub type VroomBoardSelection = roomboard.Selection
 pub type VroomBoardMessages = roomboard.Messages
 pub type VroomBoardHostStats = roomboard.HostStats
+pub type VroomBoardScreen = roomboard.Screen
+pub type VroomBoardScreenSize = roomboard.ScreenSize
+
+// One browser surface per authenticated hold. Serialize all calls on this host.
+pub fn vroom_board_screen(hold VroomBoardHold, size VroomBoardScreenSize) !VroomBoardScreen {
+	return VroomBoardScreen(roomboard.screen(roomboard.Hold(hold), roomboard.ScreenSize(size))!)
+}
+
+pub fn vroom_board_shell(title string) !string {
+	return roomboard.screen_shell(title)!
+}
+
+pub fn vroom_board_styles() string {
+	return roomboard.screen_styles()
+}
+
+pub fn vroom_board_module() string {
+	return roomboard.screen_module()
+}
 
 pub fn vroom_board_host(root string, address VroomBoardScope, resolve fn (VroomBoardScope, string) VroomBoardAuthority, clock fn () i64) !VroomBoardHost {
 	return VroomBoardHost(roomboard.host(root, roomboard.Scope(address), fn [resolve] (s roomboard.Scope, w string) roomboard.Authority {

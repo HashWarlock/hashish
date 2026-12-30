@@ -17,6 +17,7 @@ function blob(path) {
   return execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',revision+':'+path],
     {encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}});
 }
+export {blob as pinnedBlob,local as integration};
 const lock=JSON.parse(blob('package-lock.json'));
 const installed=JSON.parse(readFileSync(new URL('package-lock.json',root)));
 for(const name of ['react','react-dom','esbuild','scheduler']){

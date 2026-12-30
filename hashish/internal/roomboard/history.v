@@ -109,6 +109,10 @@ fn applicable(part Part, row Row, op int, undo bool) !bool {
 }
 
 fn (b Board) step(undo bool, expected i64) !Receipt {
+	return b.step_at(undo, expected, 0)!
+}
+
+fn (b Board) step_at(undo bool, expected i64, epoch i64) !Receipt {
 	mut state := b.state
 	if !state.open || state.busy { return error(unavailable) }
 	stack := if undo { state.history.done } else { state.history.undone }
@@ -117,6 +121,7 @@ fn (b Board) step(undo bool, expected i64) !Receipt {
 	op := contracts.board_inverse(entry.op, undo)
 	generation := b.enter(op)!
 	defer { b.leave() }
+	if epoch != 0 && generation != epoch { return error(unavailable) }
 	args := entry.requests(undo)!
 	result := b.write(op, args, expected, generation, entry, undo) or { return public_error(err) }
 	mut used := []Part{}
