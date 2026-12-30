@@ -8,7 +8,7 @@ import {reference} from './vroom-request-adapter.mjs';
 
 export const SessionDeliveries={};
 const source=file('request-delivery');
-const serve=compile(part(source,'function deliveryKey'),{
+export const serve=compile(part(source,'function deliveryKey'),{
   SessionDeliveries,RequestDeliveryJob:{},passCrashGate:async()=>{},chainOnRestartLimit:()=>{},
   retrying:async(_,action)=>action({}),until:async(handle,ok)=>{
     if(!ok(handle.value))await handle.ready.promise;
@@ -18,7 +18,7 @@ const serve=compile(part(source,'function deliveryKey'),{
 const permission=part(file('store'),'const caller = { kind: "agent", session } as const;\n\t\t\t\tconst permission: Permission',
   'return writeRequest((tx) => requests.raiseSession');
 export const allowed=compile('function allowed(asks,session,ask){'+permission+'return permission.allowed(asks);}',{
-  participant:'participant',AskElevation:{name:'elevation'},forbidden,messages:{message:key=>({key})},
+  participant:'participant',AskElevation:{name:'pi.things.elevation'},forbidden,messages:{message:key=>({key})},
   reaches:compile(part(file('rungs'),'export function reaches(rung:'),{RUNGS:['viewer','participant','editor','admin']},'reaches'),
 },'allowed');
 export const admit=compile(part(file('request-objects'),'function admitSessionWorker','async function projectPage'),

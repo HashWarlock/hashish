@@ -127,7 +127,9 @@ fn delivery_ref(row map[string]json2.Any, last bool) ?RequestDelivery {
 // before calling a trusted bridge. Neither the caller nor a saved retry
 // can supply an answer, a destination, a status, or the task to wake.
 fn (v &PeopleView) materialize_delivery(job RequestDelivery) !string {
-	row := v.row('request/' + job.request) or { return '' }
+	if job.key.starts_with('elevation:') { return v.end_payload(job)! }
+	stored := v.row('request/' + job.request) or { return '' }
+	row := at_conversation(stored, job.key.all_after_last(':'))
 	current := delivery_ref(row, job.settlement) or { return '' }
 	if current.key != job.key || current.session != job.session { return '' }
 	origin := field(row, 'origin').as_map()
@@ -160,7 +162,10 @@ fn (v &PeopleView) materialize_delivery(job RequestDelivery) !string {
 
 fn (mut v PeopleView) acknowledge_delivery(job RequestDelivery, reply string) !bool {
 	key := 'request/' + job.request
-	mut row := (v.row(key) or { return false }).clone()
+	if job.key.starts_with('elevation:') { return v.acknowledge_end(job, reply)! }
+	mut stored := (v.row(key) or { return false }).clone()
+	conv := job.key.all_after_last(':')
+	row := at_conversation(stored, conv)
 	current := delivery_ref(row, job.settlement) or { return false }
 	same := current.key == job.key && current.session == job.session && v.live_request_session(job.session)
 	result := thing_args(reply) or { map[string]json2.Any{} }
@@ -184,8 +189,16 @@ fn (mut v PeopleView) acknowledge_delivery(job RequestDelivery, reply string) !b
 	}
 	mut state := field(row, 'dispatch').as_map().clone()
 	state[delivery_field(job.settlement)] = json2.Any(record)
-	row['dispatch'] = state
-	v.docs[key] = json2.Any(row)
+	if 'copies' in stored && conv in field(stored, 'copies').as_map() {
+		mut copies := field(stored, 'copies').as_map().clone()
+		mut one := field(copies, conv).as_map().clone()
+		one['dispatch'] = state
+		copies[conv] = json2.Any(one)
+		stored['copies'] = copies
+	} else {
+		stored['dispatch'] = state
+	}
+	v.docs[key] = json2.Any(stored)
 	return next != 1
 }
 
@@ -203,11 +216,21 @@ pub fn (t TestThings) pending_request_deliveries(ctx context.Context) ![]Request
 	v := d.question_snapshot()!
 	mut jobs := []RequestDelivery{}
 	for k in sorted_keys(v.docs.keys()) {
+		if k.starts_with(end_prefix) {
+			end := v.row(k)!
+			if v.live_request_session(str_field(end, 'session')) { jobs << end_ref(end) }
+			continue
+		}
 		if !k.starts_with('request/') { continue }
 		row := v.row(k)!
 		if 'origin' !in row || !v.live_request_session(request_session(row)) { continue }
 		for last in [false, true] {
 			if job := delivery_ref(row, last) { jobs << job }
+			if 'copies' in row {
+				for conv in sorted_keys(field(row, 'copies').as_map().keys()) {
+					if job := delivery_ref(at_conversation(row, conv), last) { jobs << job }
+				}
+			}
 		}
 	}
 	return jobs
@@ -238,7 +261,16 @@ pub fn (t TestThings) deliver_request(job RequestDelivery, route RequestRoute, c
 	if payload == '' { return false }
 	// External work must not run under the directory lock. Concurrent
 	// settlement can therefore finish while the first entry is delayed.
-	reply := route(job.session, payload, ctx) or { '' }
+	mut reply := route(job.session, payload, ctx) or { '' }
+	if payload == choose_end_main {
+		choice := thing_args(reply) or { map[string]json2.Any{} }
+		if str_field(choice, 'kind') != 'gone' {
+			// A main lookup is never an acknowledgment, even if the
+			// route returns a malformed reply claiming delivery.
+			body := d.select_main(job, reply, ctx) or { '' }
+			reply = if body != '' { route(job.session, body, ctx) or { '' } } else { '' }
+		}
+	}
 	d.gate.lock()
 	defer { d.gate.unlock() }
 	mut settings := d.settings

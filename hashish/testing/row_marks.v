@@ -15,6 +15,7 @@ mut:
 	request_restore string
 	request_sending map[string]bool
 	request_running bool
+	ask_head        int
 	request_wake    chan bool = chan bool{cap: 1}
 	inbox_index     map[string][]InboxMembership
 	inbox_head      int

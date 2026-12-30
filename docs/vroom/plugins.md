@@ -448,7 +448,7 @@ The [reconnect test](../../hashish/testing/personal_test.v) changes a setting fr
 
 ## Track bundled behavior
 
-The [request comparisons](quality.md#worker-session-requests) cover nine of the eleven core Things request test files. V checks resolution, signed questions, trusted raises, replies, recovery, schema registration, upgrades, inbox privacy, worker requests and session delivery. The remaining request files cover elevation and Make. The browser interface and production plugin integrations need independent checks.
+The [request comparisons](request-coverage.md) cover 105 of 119 callbacks in ten of the eleven core Things request test files. V checks resolution, signed questions, trusted raises, replies, recovery, schema registration, upgrades, inbox privacy, worker requests, session delivery and [temporary access approvals](quality.md#elevation-requests). The 14 Make callbacks remain open. The browser interface and production plugin integrations need independent checks.
 
 The [workspace comparison](quality.md#workspace-rights-and-navigation) covers the core Things rules used by permission and navigation controls. The test host checks protected items, changes to a person's role, and the path to a workspace shared with a group or agent. These are tests of the shared service. Each bundled plugin still needs its own integration and recovery checks. The [archive and creation checks](quality.md#workspace-archive-and-creation) also cover a delayed completion hook, a stale removal request and menu updates when a kind appears or disappears. [Child subscriptions](quality.md#workspace-observers) cover live facts, collection and attachment lifetimes. These service checks leave browser rendering and per-plugin recovery open.
 

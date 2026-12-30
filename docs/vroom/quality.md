@@ -2,9 +2,35 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Elevation requests
+
+The [Pi comparison](../../scripts/vroom-request-elevation-conformance.mjs) and [native V replay](../../hashish/testing/request_elevation_test.v) matched all 33 [elevation callbacks](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-elevation.test.ts). The 407 steps include 18 expected refusals, 13 attempts to deliver end notices and four reopens. The [request inventory](request-coverage.md) covers **105 of 119 callbacks** across ten of eleven Things request files. The 14 [Make cases](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-thing.test.ts) remain open.
+
+- An authenticated worker asks for Admin at its session or a live ancestor. A new invocation joins the open request at that workspace. A retry of the same invocation returns its original receipt. Each conversation keeps independent delivery acknowledgments.
+- The [test host](plugin-testing.md#test-elevation-requests) freezes recipients, checks Share again on the pre-write tree at commit, and writes the approval, grant and private session state together. Moving the session, losing access or crossing the deadline can prevent approval. A renewal hides the earlier grant location from a reader who loses Share there.
+- V raced two requests and two approvers. The store retained one grant, two conversations and four placement jobs after a restart. A separate test refused a malformed lookup, failed delivery after saving the main conversation, reopened the store and delivered to that conversation without another lookup.
+- The [reference adapter](../../scripts/vroom-elevation-end-adapter.mjs) uses Pi's grant and end writers with in-memory tables, a controlled clock, simulated lifecycle cuts and a synthetic bridge. The comparison feeds the pinned access observer changes to elevation and workspace rows. The V host uses signed test principals and Chord on disk. V removes a branch atomically. These tests do not reproduce Pi's full background removal job or exercise a live transport.
+- The [nine decisions](../../hashish/internal/contracts/request_elevation.v) and [ten sequences](../../test/verification/request_elevation_steps.v) passed 107 proof conditions. The proofs exclude the scheduler, external callbacks, authentication and disk I/O. Plugin and device acceptance are tracked [separately](acceptance.md).
+
+The [raw samples](elevation-request-measurements.json) measure a growing store on Linux x64, V 0.5.3 `396bde5` and GCC 14.2. Each iteration adds an ask and approves it on a held handle. An exact retry must leave the Chord revision unchanged. Five warm-ups precede 30 measured iterations. Times are microseconds using nearest ranks. Other checks shared the host.
+
+| Operation | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Raise a new request | 11,673 | 39,239 | 195,634 |
+| Approve temporary access | 8,994 | 20,906 | 36,852 |
+| Retry the approved invocation | 6,020 | 19,564 | 42,104 |
+
+Linux x64 ran the replay natively. V also type-checked it for Windows x64, Linux ARM64 and both macOS architectures. Repeat with the [pinned Pi checkout](comparisons.md).
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-request-elevation-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/request_elevation_test.v
+bash scripts/verify.sh --sequences
+```
+
 ## Worker session requests
 
-The [reference run](../../scripts/vroom-session-requests-conformance.mjs) and [native V replay](../../hashish/testing/session_requests_test.v) matched all 16 [session callbacks](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-session.test.ts) across **279 steps**, including 29 expected refusals and 21 bridge attempts. That brings [request coverage](request-coverage.md) to 72 of 119 original callbacks across nine of eleven files. The remaining 47 cover [elevation](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-elevation.test.ts) (33) and [Make](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-thing.test.ts) (14).
+The [reference run](../../scripts/vroom-session-requests-conformance.mjs) and [native V replay](../../hashish/testing/session_requests_test.v) matched all 16 [session callbacks](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-session.test.ts) across **279 steps**, including 29 expected refusals and 21 bridge attempts. See [elevation requests](#elevation-requests) for current coverage.
 
 The [reference adapter](../../scripts/vroom-session-delivery-adapter.mjs) runs Pi's admission, role checks, request store, user projection and delivery callback with synthetic principals, in-memory tables, controlled time and an explicit scheduler. Each bridge attempt is compared when it returns or fails. A removed request can leave a sleeping job in Pi. The queue comparison counts only references that can still route. The [V test host](plugin-testing.md#test-worker-session-requests) uses signed identities and Chord storage on disk.
 
@@ -180,7 +206,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox and session delivery decisions. It passed 13,442 conditions across 1,780 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery and elevation decisions. It passed 13,549 conditions across 1,799 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

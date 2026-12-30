@@ -35,6 +35,7 @@ fn (mut v PeopleView) record_question(actor Actor, workspace string, args map[st
 	}
 	source := thing_key(by, false) or { return error('invalid/requestSource') }
 	name := str_field(args, 'type')
+	if name in [elevation_type, obsolete_role_type] { return error('forbidden/notGiven') }
 	named := 'to' in args
 	if args.keys().any(it !in ['type', 'input', 'why', 'to', 'key', 'lasts']
 		&& (!trusted || it !in ['workspace', 'by'])) || !request_text(field(args, 'why'), 0, 4000)
@@ -227,6 +228,10 @@ fn (mut v PeopleView) respond_question(actor Actor, id string, method string, ar
 		person in question_members(row), question_asker(row, person)) {
 		return error('forbidden/notGiven')
 	}
+	elevation := str_field(row, 'type') == elevation_type
+	if elevation && !may_reply(row, v.question_rank(person, at)!, person in question_members(row)) {
+		return error('forbidden/notGiven')
+	}
 	if withdraw && args.len != 0 { return error('invalid/requestArgs') }
 	if question_closed(row) {
 		if withdraw { return field(row, 'outcome') }
@@ -241,7 +246,7 @@ fn (mut v PeopleView) respond_question(actor Actor, id string, method string, ar
 		v.interpret_request(row)!
 		mut version := 1
 		if method == 'answer' && args.len == 1 {
-			if name == question_type {
+			if name in [question_type, elevation_type] {
 				question_answer(row, field(args, 'answer'))!
 			} else {
 				decl := v.accepted_form(name)!
@@ -252,6 +257,7 @@ fn (mut v PeopleView) respond_question(actor Actor, id string, method string, ar
 			|| ('why' in args && !request_text(field(args, 'why'), 0, 4000)) {
 			return error('invalid/requestArgs')
 		}
+		if elevation { v.stage_approval(actor, row, method == 'answer', args)! }
 		mut reply := args.clone()
 		reply['kind'] = method
 		if method == 'answer' { reply['version'] = version }
@@ -262,6 +268,8 @@ fn (mut v PeopleView) respond_question(actor Actor, id string, method string, ar
 		row['outcome'] = v.settle_question(row, false)!
 	}
 	v.docs[key] = json2.Any(row)
-	v.request_intent = RequestIntent{actor, action, at, id, expires, false, []string{}}
+	if !elevation {
+		v.request_intent = RequestIntent{actor, action, at, id, expires, false, []string{}}
+	}
 	return field(row, 'outcome')
 }

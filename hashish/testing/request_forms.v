@@ -57,6 +57,15 @@ fn request_text(value json2.Any, min int, max int) bool {
 fn question_input(shape string, input json2.Any) ! {
 	if input !is map[string]json2.Any { return error('invalid/requestInput') }
 	row := input.as_map()
+	if shape == 'elevation' {
+		if row.len == 0 { return }
+		history := field(row, 'renewal').as_map()
+		if row.len != 1 || history.len != 2 || !label(str_field(history, 'workspace')) {
+			return error('invalid/requestInput')
+		}
+		people_time(field(history, 'lasted'))!
+		return
+	}
 	if shape == 'ballot' {
 		if row.len != 0 { return error('invalid/requestInput') }
 		return
@@ -83,6 +92,12 @@ fn question_answer(row map[string]json2.Any, answer json2.Any) ! {
 	if answer !is map[string]json2.Any { return error('invalid/requestAnswer') }
 	value := answer.as_map()
 	match str_field(row, 'shape') {
+		'elevation' {
+			if value.len != 2 || !label(str_field(value, 'workspace')) {
+				return error('invalid/requestAnswer')
+			}
+			people_time(field(value, 'until')) or { return error('invalid/requestAnswer') }
+		}
 		'ballot' {
 			if value.len != 1 || field(value, 'vote') !is bool {
 				return error('invalid/requestAnswer')

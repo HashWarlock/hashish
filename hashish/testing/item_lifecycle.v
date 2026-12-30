@@ -63,6 +63,9 @@ fn (mut v PeopleView) set_archived(args map[string]json2.Any) !json2.Any {
 			v.close_archived_requests()!
 		}
 		3 {
+			// Decide who can receive an end before unarchiving the branch.
+			for v.sweep_elevations()! > 0 {
+			}
 			stamp := v.stamp(at)!
 			for place in v.workspace_ids() {
 				if contracts.item_restore(v.below(at, place), v.below(place, at), v.stamp(place)!, stamp) {
@@ -106,6 +109,9 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 		row := v.row(key)!
 		if key.starts_with('role/') || key.starts_with('elevation/') {
 			party := field(row, 'party').as_map()
+			if key.starts_with('elevation/') && str_field(row, 'at') in cut {
+				v.tell_end(row, Actor{}, true, false, str_field(party, 'session') in cut)!
+			}
 			if held && key.starts_with('elevation/') && str_field(row, 'at') in cut && str_field(row, 'at') != at
 				&& str_field(party, 'session') !in cut {
 				v.detach_session(row)!
@@ -113,7 +119,7 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 			if str_field(row, 'at') in cut || str_field(party, 'session') in cut {
 				v.docs.delete(key)
 			}
-		} else if key.starts_with('detached/') && str_field(row, 'session') in cut {
+		} else if (key.starts_with('detached/') || key.starts_with(approval_prefix) || key.starts_with(end_prefix)) && str_field(row, 'session') in cut {
 			v.docs.delete(key)
 		} else if key.starts_with('request/') && request_session(row) in cut {
 			v.docs.delete(key)

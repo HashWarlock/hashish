@@ -37,12 +37,27 @@ export const Question=compile(part(file('request-question'),'export const Questi
     (!x.choices||Array.isArray(x.choices)&&x.choices.length>=2&&x.choices.length<=10&&x.choices.every(y=>typeof y==='string'&&[...y].length>0&&[...y].length<=400))),
   QuestionAnswer:schemas.obj({text:schemas.str()}),
 },'Question');
+const ElevationWhy=leaf(v=>typeof v==='string'&&[...v].length>=1&&[...v].length<=500);
+const ElevationAnswer=schemas.obj({workspace:schemas.str(),until:leaf(v=>Number.isSafeInteger(v)&&v>=0)});
+const ElevationInput=leaf(v=>v&&typeof v==='object'&&!Array.isArray(v)&&
+  (!Object.keys(v).length||Object.keys(v).length===1&&Number.isSafeInteger(v.renewal?.lasted)&&v.renewal.lasted>=0&&
+  (v.renewal.workspace===undefined||typeof v.renewal.workspace==='string')));
+export const AskElevation=compile(part(file('request-builtins'),'export const AskElevation','const Input = obj'),{
+  thingsPlugin:plugin('pi.things'),admin:'admin',ElevationAnswer,ElevationInput,
+},'AskElevation');
+export const AskRole={name:'pi.things.role',workerRaise:true};
+const stub=(name,from)=>part(file(name),from,'\n}\n')+'\n}';
 export const {RequestStore,mayAnswer}=compile([
+  stub('tree','function lineOf('),stub('tree','export function isLive('),
+  part(file('request-elevation'),'export function elevationAskPath'),
+  stub('elevations','export function elevationRefusal('),
   part(file('rungs'),'export function reaches(rung:'),
   part(file('contract'),'export function sourceKey','/** The beginning of a thing'),
   part(file('request-contract'),'export function publicRequestOutcome','const RequestViewFields'),
   part(file('request-store'),'export class RequestStore'),
-].join('\n'),{...common,...tables,RUNGS,Question,roleAt:pi.roleAt,AskRole:{name:'role'},AskElevation:{name:'elevation'},
+].join('\n'),{...common,...tables,RUNGS,Question,roleAt:pi.roleAt,AskRole,AskElevation,
+  ELEVATION_KEY:'admin',ElevationAnswer,ElevationInput,ElevationWhy,shareCheck:pi.shareCheck,
+  MISSING:{kind:'missing'},CUT:{kind:'cut'},NO_PARENT:'',liveRefusal:(c,at)=>{if(c.workspaces.get({workspace:at})?.archivedAt!==0)throw invalid('args','inactive session');},
   ThingRequestForm:{name:'make'},NO_PERSON:'',NO_TIME:0,NO_WORKSPACE:'',sessionOf:id,
   epochNow:()=>active.now(),epochPlus:(a,b)=>a+b,uuidv7:()=>active.uuid(),
   query,eq,and:(...tests)=>row=>tests.every(test=>test(row)),lt:(k,v)=>row=>row[k]<v,
@@ -51,16 +66,18 @@ export const {RequestStore,mayAnswer}=compile([
 },'{RequestStore,mayAnswer}');
 
 let active;
-export function reference(f,now,observeRows=(_,rows)=>rows,deliveries={}) {
+export function reference(f,now,observeRows=(_,rows)=>rows,deliveries={},grants={}) {
   const forms=new Map([[Question.name,{value:Question}]]);
   const data=new Map(['forms',...Object.values(tables)].map(name=>[name,new Map()]));
   const list=table=>[...data.get(table).values()];
-  const key=(t,x)=>t==='forms'?x.type:t===tables.RequestConversations?x.request+'/'+x.conversation:t===tables.RequestAddressees?x.request+'/'+x.person:x.request;
+  const key=(t,x)=>t===tables.RoleRequestInvocations?[x.session,x.workspace,x.role,x.invocation].join('/'):
+    t===tables.ElevationApprovals?x.session:t==='forms'?x.type:t===tables.RequestConversations?x.request+'/'+x.conversation:t===tables.RequestAddressees?x.request+'/'+x.person:x.request;
   const tx={
     get:(t,q)=>data.get(t).get(key(t,q)),
     put:(t,r)=>data.get(t).set(key(t,r),r),
     rows:(t,q)=>observeRows(t,list(t).filter(q.matches).sort(q.compare)),
     delete:(t,r)=>data.get(t).delete(key(t,r)),
+    deleteWhere(t,q){for(const r of list(t).filter(q(columns)))tx.delete(t,r);},
     update(t,q,change){const r=tx.get(t,q);assert.ok(r);tx.put(t,{...r,...change});},
     updateWhere(t,q,change){for(const r of list(t).filter(q(columns)))tx.update(t,r,change);},
     check:fn=>fn(),
@@ -75,9 +92,11 @@ export function reference(f,now,observeRows=(_,rows)=>rows,deliveries={}) {
   const c={persons:indexed('persons','owner'),roles:indexed('roles','at'),elevations:indexed('elevations','at'),
     groupMembers:indexed('groupMembers','group'),workspaces:indexed('workspaces','parent')};
   const reads={c,rules:{who,walkOf,roleAt,elevatedStep:elevated,presentAt:(at,p)=>roleAt(p,at).role!=='none'}};
+  Object.assign(reads.rules,{reads:c,catalog:()=>({workspaceKind:kind=>({agent:kind==='test.session'})}),
+    answer:(at,_,party)=>({ticks:roleAt(who(party),at).role==='admin'?['share']:[]})});
   let raising=false,change=0;
   active={now,uuid:()=>raising?f.mint():'change-'+(++change)};
-  const requests=new RequestStore({table:id},'forms',()=>reads,()=>forms,deliveries,{},{});
+  const requests=new RequestStore({table:id},'forms',()=>reads,()=>forms,deliveries,grants,{});
   async function raise(args){
     raising=true;
     try{return await requests.raise(tx,args);}finally{raising=false;}
@@ -109,5 +128,7 @@ export function reference(f,now,observeRows=(_,rows)=>rows,deliveries={}) {
       if(!r||ids.includes(r.workspace))tx.delete(t,row);
     }
   }
-  return {requests,tx,forms,list,allowed,raise,raiseSession,rights,outcome,expire,remove,roles:reads.rules};
+  return {requests,tx,forms,list,allowed,raise,raiseSession,rights,outcome,expire,remove,roles:reads.rules,
+    checkpoint:()=>structuredClone(data),
+    restore:copy=>{for(const [name,rows] of copy)data.set(name,rows);}};
 }

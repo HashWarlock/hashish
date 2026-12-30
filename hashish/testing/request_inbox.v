@@ -1,6 +1,5 @@
 module testing
 
-import hashish.internal.contracts
 import hashish.internal.model { digest, field, sorted_keys, str_field }
 import hashish.internal.roomroles
 import json2
@@ -45,6 +44,8 @@ fn (v &PeopleView) question_view(stored map[string]json2.Any, person string) !ma
 	members := question_members(row)
 	description := if !available {
 		name
+	} else if name == elevation_type {
+		'Admin for an agent'
 	} else if name == question_type {
 		str_field(field(row, 'input').as_map(), 'question')
 	} else {
@@ -52,7 +53,7 @@ fn (v &PeopleView) question_view(stored map[string]json2.Any, person string) !ma
 	}
 	open := !question_closed(row) && people_time(field(row, 'expiresAt'))! > v.now
 	rank := v.question_rank(person, at)!
-	respond := contracts.request_authority(3, true, false, rank, person in members, false)
+	respond := may_reply(row, rank, person in members)
 	asker := question_asker(row, person)
 	input := field(row, 'input')
 	replies := field(row, 'replies').as_map()
@@ -85,7 +86,11 @@ fn (v &PeopleView) question_view(stored map[string]json2.Any, person string) !ma
 		'youAnswered': person in replies
 		'youDeclined': str_field(own, 'kind') == 'decline'
 	}
-	if visible_tally(row, person, person in replies) {
+	if name == elevation_type {
+		page['atLeast'] = 'admin'
+		page['input'] = v.elevation_input_for(input, person)!
+	}
+	if v.show_request_tally(row, person, person in replies)! {
 		page['answers'] = v.question_answers(row)
 	} else {
 		page['outcome'] = redacted_outcome(field(row, 'outcome'))

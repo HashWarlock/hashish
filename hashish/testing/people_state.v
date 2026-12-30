@@ -32,6 +32,7 @@ mut:
 	party_intent     ?PartyIntent
 	workspace_intent ?WorkspaceIntent
 	request_intent   ?RequestIntent
+	elevation_intent ?ElevationIntent
 	declarations     map[string]RequestDeclaration
 	deadline         i64
 	machine          string
@@ -245,6 +246,10 @@ fn (mut v PeopleView) validate() ! {
 			v.made_task(key)!
 		} else if key.starts_with('seed/') {
 			v.validate_seed(key, row)!
+		} else if key.starts_with(end_prefix) {
+			v.validate_end(key, row)!
+		} else if key.starts_with(approval_prefix) {
+			v.validate_approval(key, row)!
 		} else if key.starts_with('elevation/') {
 			v.validate_elevation(key, row)!
 		} else if key.starts_with('switch/') || key.starts_with('hidden/') {
@@ -296,6 +301,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	party_intent := view.party_intent
 	workspace_intent := view.workspace_intent
 	request_intent := view.request_intent
+	elevation_intent := view.elevation_intent
 	snapshot := view.before
 	deadline := view.deadline
 	opened := view.now
@@ -307,9 +313,13 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 		json2.Any(remove.map(json2.Any(it)))]))
 	next_end := view.nearest_end()!
 	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
-		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, workspace_intent, request_intent] () ! {
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, workspace_intent, request_intent, elevation_intent] () ! {
 			// Re-evaluate the pre-write roles at the actual commit time.
 			// A deletion may legitimately remove the manager's own grant.
+			if op := elevation_intent {
+				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs }
+				d.elevation_boundary(op, turn, opened)!
+			}
 			if op := request_intent {
 				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs }
 				d.question_boundary(op, turn, opened)!
@@ -369,6 +379,9 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	quiet := contracts.fact_quiet(settings.head, revision, edits, remove.len == 0 && put.keys().all(it.starts_with('facts/')))
 	settings.head = revision + 1
 	if !quiet { settings.access_revision = settings.head }
+	if request_access_changed(snapshot.docs, put, remove) {
+		settings.ask_head = settings.head
+	}
 	settings.serial++
 	for key in put.keys() {
 		if key.starts_with('facts/') { settings.migrated.delete(key.all_after('/')) }
@@ -382,7 +395,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	}
 	settings.cache = view.docs.clone()
 	settings.directory_last = view.last
-	if settings.request_running && (put.keys().any(it.starts_with('request/'))
+	if settings.request_running && (put.keys().any(it.starts_with('request/') || it.starts_with(end_prefix))
 		|| remove.any(it.starts_with('request/'))) {
 		settings.wake_request_bridge()
 	}

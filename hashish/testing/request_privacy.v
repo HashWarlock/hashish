@@ -69,7 +69,7 @@ fn (v &PeopleView) inbox_candidate(row map[string]json2.Any, person string, elig
 	if !eligible || replied || closed { return false }
 	due := people_time(field(row, 'expiresAt'))!
 	rank := v.question_rank(person, str_field(row, 'workspace'))!
-	allowed := contracts.request_authority(3, true, false, rank, true, false)
+	allowed := may_reply(row, rank, true)
 	return contracts.inbox_action(eligible, replied, closed, v.now, due, allowed, true)
 }
 

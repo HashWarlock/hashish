@@ -105,6 +105,7 @@ fn (mut v PeopleView) elevation(method string, args map[string]json2.Any, actor 
 			v.withdrawal = check
 		}
 		if agent && !live { return }
+		if agent && key in v.docs { v.tell_end(v.row(key)!, actor, false, false, false)! }
 		v.docs.delete(key)
 		return
 	}

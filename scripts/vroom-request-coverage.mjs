@@ -1,5 +1,5 @@
 // Build a callback inventory from pinned Git objects, independently of
-// the four replay drivers. A citation alone never counts as a case.
+// the replay drivers. A citation alone never counts as a case.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 
@@ -11,13 +11,13 @@ export function checkRequestCoverage({revision,git,ls,mode}){
   const table=[];
   const outstanding=[];
   const upstream='https://github.com/earendil-works/pi/blob/'+revision+'/'+dir;
-  const targets=['request_rules','requests','request_inbox','session_requests'];
+  const targets=['request_rules','requests','request_inbox','session_requests','request_elevation'];
   for(const fixture of targets){
     const path='../hashish/testing/testdata/'+fixture+'.json';
     const trace=JSON.parse(readFileSync(new URL(path,import.meta.url)));
     assert.equal(trace.revision,revision);
     for(const entry of trace.cases){
-      const suite=entry.suite??(fixture==='request_rules'?'request-rules':'request-session');
+      const suite=entry.suite??(fixture==='session_requests'?'request-session':fixture.replace('_','-'));
       if(!suites.has(suite))suites.set(suite,new Map());
       const rows=suites.get(suite);
       const title=entry.title??entry;
@@ -75,10 +75,10 @@ export function checkRequestCoverage({revision,git,ls,mode}){
   }
   assert.equal(suites.size,0,'fixture without a matching suite');
   assert.equal(covered+outstanding.length,total);
-  assert.deepEqual([...new Set(outstanding.map(x=>x.suite))],['request-elevation','request-thing']);
+  assert.deepEqual([...new Set(outstanding.map(x=>x.suite))],['request-thing']);
   const lines=[
     '# Things request coverage','',
-    '**'+covered+' of '+total+' callbacks** have a pinned fixture and a V replay. '+outstanding.length+' callbacks remain open. These counts track the Things request tests only. See [quality checks](quality.md#worker-session-requests) for run results and the limits of the test host.','',
+    '**'+covered+' of '+total+' callbacks** have a pinned fixture and a V replay. '+outstanding.length+' callbacks remain open. These counts track the Things request tests only. See [quality checks](quality.md#elevation-requests) for run results and the limits of the test host.','',
     'The [inventory](../../scripts/vroom-request-coverage.mjs) checks file names, callback titles, loop variants, trace revisions and source locations where recorded. Run the comparisons and V tests separately to verify behavior.','',
     '| Pi test file | Callbacks | In replay | Evidence |','| --- | ---: | ---: | --- |',...table,
   ];

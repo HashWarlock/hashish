@@ -104,9 +104,12 @@ fn valid_worker_origin(origin map[string]json2.Any) bool {
 fn (mut v PeopleView) worker_raise(worker Actor, args map[string]json2.Any) !json2.Any {
 	session := worker.id
 	at := if 'workspace' in args { str_field(args, 'workspace') } else { session }
-	if !v.worker_can_ask(worker, at)! { return error('forbidden/notGiven') }
 	name := str_field(args, 'type')
-	proposal := if name == question_type {
+	if name != elevation_type && !v.worker_can_ask(worker, at)! {
+		return error('forbidden/notGiven')
+	}
+	if name == obsolete_role_type { return error('invalid/args: ask for an elevation') }
+	proposal := if name in [question_type, elevation_type] {
 		RequestForm{ worker_raise: true }
 	} else {
 		v.accepted_form(name)!.form
@@ -126,6 +129,10 @@ fn (mut v PeopleView) worker_raise(worker Actor, args map[string]json2.Any) !jso
 		if k in ['type', 'input', 'why', 'to'] { fields[k] = item }
 	}
 	fields['key'] = 'worker-ask:' + str_field(origin, 'conversation') + ':' + invocation + ':' + str_field(origin, 'toolCall')
+	if name == elevation_type {
+		if 'input' !in args { return error('invalid/requestArgs') }
+		return v.ask_elevation(worker, at, args, origin, str_field(fields, 'key'))!
+	}
 	receipt := v.record_question(worker, at, fields, origin)!
 	return worker_status(v.row('request/' + str_field(receipt.as_map(), 'request'))!)
 }

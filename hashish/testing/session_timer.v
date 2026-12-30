@@ -42,6 +42,7 @@ fn (mut v PeopleView) sweep_elevations() !int {
 	for key in v.docs.keys() {
 		if !key.starts_with('elevation/') { continue }
 		if v.elevation_phase(v.row(key)!)! == 0 {
+			v.tell_end(v.row(key)!, Actor{}, false, true, false)!
 			v.docs.delete(key)
 			count++
 			if count == 128 { break }

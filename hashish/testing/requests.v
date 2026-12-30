@@ -42,7 +42,7 @@ pub fn (t TestThings) request_inbox(header string, method string, raw string, ct
 
 pub fn (h Host) hold_request(header string, id string, ctx context.Context) !HeldRequest {
 	t := h.things_store(ctx)!
-	actor := t.people_identity(header)!
+	actor := t.people_identity(header) or { return error('forbidden/notGiven') }
 	t.question_call(actor, id, 'read', '{}', ctx)!
 	return HeldRequest{h, actor, id}
 }
@@ -142,7 +142,7 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 		if args.len != 0 || !v.question_member(row, actor.id) { return error('forbidden/notGiven') }
 		rank := v.question_rank(actor.id, str_field(row, 'workspace'))!
 		return encode({
-			'respond':  json2.Any(contracts.request_authority(3, true, false, rank, actor.id in question_members(row), false))
+			'respond':  json2.Any(may_reply(row, rank, actor.id in question_members(row)))
 			'withdraw': question_asker(row, actor.id)
 		})
 	}
