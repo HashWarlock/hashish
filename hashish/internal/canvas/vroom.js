@@ -3128,6 +3128,7 @@ class RoomWorkerView {
 // and input events. V decides whether the reader or the live end owns it.
 class TranscriptScroll {
   stop() {
+    this.restoring?.stop();
     this.events?.abort();
     this.resize?.disconnect();
     clearTimeout(this.timer);
@@ -3213,10 +3214,20 @@ class TranscriptScroll {
     this.pinnedFrom = this.programmatic = NaN;
     this.last = log.scrollTop;
     if (position?.moving) this.move();
-    if (position && (!this.follow || this.moving)) {
+    const viewport = globalThis.VroomViewport;
+    const mode = viewport.redraw(!!position,this.follow,this.moving);
+    if (mode) {
       const anchor = position.row && log.querySelector('[data-scroll-row="' + position.row + '"]');
-      this.write(anchor ? anchor.getBoundingClientRect().top + anchor.clientTop - log.getBoundingClientRect().top -
-        position.offset + log.scrollTop : position.top);
+      const top = () => anchor && log.contains(anchor) ? viewport.target(anchor.getBoundingClientRect().top,
+        anchor.clientTop,log.getBoundingClientRect().top,position.offset,log.scrollTop) : position.top;
+      if (mode === 1) this.write(top());
+      else {
+        // A late attachment above a visible row can move its target even
+        // after the first draw. Follow it until quiet, input or replacement.
+        const restore = viewport.restore(log,() => ({position:[top(),0],final:!anchor}),
+          () => { this.restoring = null },y => { this.programmatic = this.last = y });
+        if (restore.kind === 'waiting') this.restoring = restore;
+      }
     } else this.write(log.scrollHeight);
     this.events = new AbortController();
     const on = (target,type,fn) => target.addEventListener(type,fn,{passive:true,signal:this.events.signal});

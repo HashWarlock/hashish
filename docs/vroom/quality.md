@@ -3608,3 +3608,44 @@ node scripts/vroom-settings-conformance.mjs /path/to/pi --check
 bash scripts/verify.sh --sequences
 HASHISH_APPLY_TIMINGS=1 node --test --test-reporter=spec test/integration/oauth.test.mjs
 ```
+
+## Reading position and transcripts
+
+[Vroom's transcript controller](../../hashish/internal/canvas/vroom.js) keeps the first visible row at the same offset during redraw. A paused reader can resume after late content arrives. Wheel, touch, pointer, key and external scroll events end restoration. Follow mode still tracks the newest entry. Replacing the transcript releases its observers.
+
+| Comparison | What ran |
+| --- | --- |
+| [Reading position](../../scripts/vroom-viewport-conformance.mjs) | 26 restore, seven entry-position and two scroller-record callbacks ran against the shipped WebAssembly module and DOM adapter. The 500 ms quiet period restarts on growth. The optional tab record holds up to 100 positions per namespace and falls back to frame-local memory when storage refuses a write. |
+| [Browser](../../test/integration/viewport.mjs) | Headless Chromium ran the production scroll controller with synthetic rows. Adding 200 px above a row kept it 15 px below the top. Checks cover user takeover, replacement, follow, fractional pixels and no jump after the quiet period. |
+| [Text and routes](../../scripts/vroom-transcript-text-conformance.mjs) | 20 quote, three content and three steps-route callbacks supplied examples. [V replay](../../hashish/internal/roomtranscript/text_test.v) checks 18 message splits, 150 previews, 11 partial texts, 17 routes and four large inputs, including additional Unicode, malformed markup and seeded cases. |
+| [Live updates](../../scripts/vroom-transcript-live-conformance.mjs) | Five live-store callbacks and one row-cache callback plus an additional delivery sequence produce 59 events in six sessions, seven row-cache operations and 15 inbox cases. [V replay](../../hashish/internal/roomtranscript/live_test.v) compares each visible snapshot and the order of listener notifications. |
+
+The [public V API](../../hashish/transcript_text_test.v) formats caller-supplied text and parses navigation segments. Offsets count UTF-16 code units. Scope each frame reducer and row cache to one authorized conversation. Give each immutable host object a distinct positive ID. Zero means absent. On a positive ticket from `publish`, schedule one `frame(ticket)` and notify the returned subscription IDs in order. `settle()` publishes pending changes immediately and retires the ticket. Discard this state when the conversation or grant changes. Keep authorization at the source. A successful route parse grants no access.
+
+Only the scroll controller is wired into the canvas here. Text and live updates are native host APIs. The browser test supplies a synthetic transcript. The tab-record API takes caller-supplied storage and the controller opens no persistent store. Full plugin composition, navigation across frames and device testing remain open.
+
+### Transcript verification and timing
+
+The [viewport decisions](../../cmd/vroom_viewport/decisions.v), [text gates](../../hashish/internal/contracts/transcript_text.v), [frame gates](../../hashish/internal/contracts/transcript_live.v) and [two](../../test/verification/viewport_steps.v) [sequence suites](../../test/verification/transcript_steps.v) proved 99 conditions in 24 functions with zero skipped, disproved or unknown. This covers discrete decisions such as losing a frame ticket, dropping a system reply and staying inside a code fence. Geometry, DOM events, storage, text parsing, host object identities and callback delivery have executable tests. The compiled viewport occupies 5,037 bytes of its 6,144-byte limit.
+
+Linux x64, V 0.5.3 `396bde5`, GCC with `-pipe`, Node 24.22.3 and Z3 4.8.12. Measurements use 20 process runs after one warm-up on a shared builder with concurrent compilation. The median averages the middle pair and p95 uses nearest rank. Each preview timer excludes input construction and output validation. Each burst timer includes the final frame delivery. These single-host measurements are a baseline.
+
+| Local operation | Median (ms) | p95 (ms) |
+| --- | ---: | ---: |
+| 10,000 updates, one frame, one listener | 33.162 | 79.077 |
+| Preview 200,001 bytes of alternating code spans | 70.906 | 102.857 |
+| Preview 400,001 bytes of mixed runs | 87.043 | 187.373 |
+| Preview 300,000 bytes of unmatched emphasis | 104.765 | 194.266 |
+| Preview 100,004 bytes of unmatched brackets | 18.811 | 25.546 |
+
+Use a pinned checkout, the repository compiler, installed browser test dependencies and `CHROMIUM_PATH` pointing at Chromium.
+
+```sh
+for name in viewport transcript-text transcript-live; do
+  node --disable-warning=ExperimentalWarning scripts/vroom-"$name"-conformance.mjs ../pi --check
+done
+node test/integration/pane-viewport.test.mjs
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomtranscript/text_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomtranscript/live_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/transcript_text_test.v
+```

@@ -190,8 +190,9 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 			prompt := $embed_file('@VMODROOT/hashish/internal/canvas/prompt.js').to_string()
 			composer := $embed_file('@VMODROOT/hashish/internal/canvas/composer.js').to_string()
 			reviews := $embed_file('@VMODROOT/hashish/internal/canvas/reviews.js').to_string()
+			viewport := $embed_file('@VMODROOT/hashish/internal/canvas/viewport.js').to_string()
 			rooms := $embed_file('@VMODROOT/hashish/internal/canvas/vroom.js').to_string()
-			return response(.ok, 'text/javascript; charset=utf-8', session + mentions + prompt + composer + reviews + rooms)
+			return response(.ok, 'text/javascript; charset=utf-8', session + mentions + prompt + composer + reviews + viewport + rooms)
 		}
 		7 {
 			engine := $embed_file('@VMODROOT/hashish/internal/canvas/tiling.js').to_string()

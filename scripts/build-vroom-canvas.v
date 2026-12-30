@@ -58,6 +58,7 @@ fn main() {
 	emit('prompt.js', browser_module('cmd/vroom_prompt', 8192, false))
 	emit('facets.js', browser_module('cmd/vroom_facets', 2560, false))
 	emit('slots.js', browser_module('cmd/vroom_slots', 4608, false))
+	emit('viewport.js', browser_module('cmd/vroom_viewport', 6144, false))
 	emit('indexeddb.js', storage_module(browser_module('cmd/vroom_indexeddb', 10240, false)))
 }
 

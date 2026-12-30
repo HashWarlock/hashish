@@ -32,6 +32,7 @@ import hashish.internal.roomsearch
 import hashish.internal.roomssh
 import hashish.internal.roomtelemetry
 import hashish.internal.roomterminal
+import hashish.internal.roomtranscript
 import hashish.internal.storage
 import hashish.internal.telemetry as observations
 import json2
@@ -642,6 +643,40 @@ pub fn open_vroom_workspace(scope VroomWorkspaceScope,
 		fn [authorize] (request roomfiles.Request) roomfiles.Grant {
 			return roomfiles.Grant(authorize(VroomWorkspaceRequest(request)))
 		}, generate)!)
+}
+
+// Render caller-supplied transcript text. These helpers do not fetch
+// messages, follow links or grant access to a conversation.
+pub type VroomTranscriptPart = roomtranscript.MessagePart
+pub type VroomQuotedLine = roomtranscript.QuotedLine
+pub type VroomStepsSpot = roomtranscript.StepsSpot
+
+pub fn vroom_message_parts(text string) []VroomTranscriptPart {
+	return roomtranscript.message_parts(text).map(VroomTranscriptPart(it))
+}
+
+pub fn vroom_plain_text(markdown string) string {
+	return roomtranscript.plain_text(markdown)
+}
+
+pub fn vroom_display_lines(markdown string) string {
+	return roomtranscript.display_lines(markdown)
+}
+
+pub fn vroom_steps_route(segments []string) ?VroomStepsSpot {
+	return VroomStepsSpot(roomtranscript.steps_route(segments)?)
+}
+
+// One frame reducer and row cache per authorized transcript. Identities
+// refer to immutable host objects and are scoped to that transcript.
+pub type VroomTranscriptFrames = roomtranscript.Frames
+pub type VroomTranscriptUpdate = roomtranscript.LiveUpdate
+pub type VroomTranscriptSlot = roomtranscript.LiveSlot
+pub type VroomTranscriptSnapshot = roomtranscript.LiveSnapshot
+pub type VroomTranscriptRows = roomtranscript.RowCache
+
+pub fn vroom_show_queued_input(mode string, kind string) bool {
+	return roomtranscript.show_queued_input(mode, kind)
 }
 
 // Native session search. Only the trusted host creates identities and
