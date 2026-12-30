@@ -98,3 +98,13 @@ pub fn provider_retry_option(failed bool, repeat bool, previous bool) bool
 {
 	return failed && repeat && previous
 }
+
+// External status is advisory. A view which initiated a sign-in must
+// wait for the result of its own attempt.
+pub fn provider_page_observer(live bool, distinct bool, matches bool, idle bool, selected bool) bool
+	ensures
+		result == (live && distinct && matches && idle && selected)
+		!result || (live && distinct && idle)
+{
+	return live && distinct && matches && idle && selected
+}

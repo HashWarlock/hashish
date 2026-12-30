@@ -24,7 +24,9 @@ pub:
 pub struct ProviderStep {
 	code_only bool
 pub:
-	placeholder  string
+	placeholder string
+	// A terminal provider error. Never included in stored page state.
+	failure      string
 	url          string
 	device       string
 	verification string
@@ -58,6 +60,7 @@ mut:
 	pending  bool
 	failed   bool
 	refusal  string
+	detail   string
 	retry    string
 	option   string
 	revision i64
@@ -67,6 +70,7 @@ mut:
 
 @[noinit]
 pub struct ProviderAction {
+	stamp     ProviderSignal @[required]
 	name      string
 	code_only bool
 	host      SignIns
@@ -180,6 +184,11 @@ fn (mut action ProviderAction) perform(config ProviderForm, handler ProviderHand
 		failure = provider_failure(err.msg(), action.code_only, true)
 		ProviderStep{}
 	}
+
+	valid := result.valid(config)
+	if valid && result.failure != '' {
+		failure = provider_failure(result.failure, action.code_only, true)
+	}
 	mut s := action.host.state
 	s.gate.lock()
 	defer { s.gate.unlock() }
@@ -187,9 +196,14 @@ fn (mut action ProviderAction) perform(config ProviderForm, handler ProviderHand
 	if !action.current(s, entry) { return }
 	entry.page.pending = false
 	entry.page.revision++
-	if failure.key != '' || !result.valid(config) {
+	if failure.key != '' || !valid {
 		// Provider failures can include raw codes. Show fixed text only.
-		entry.page.failed = action.question == ''
+		entry.page.failed = action.question == '' || result.failure != ''
+		if valid && result.failure != '' {
+			// Show only the already public context of the failed step.
+			entry.page.step = ProviderStep{ url: result.url, notice: provider_notice('note', result.notice, config.name) }
+			entry.page.detail = provider_error_status(failure)
+		}
 		entry.page.retry = failure.retry
 		entry.page.refusal = if failure.key !in ['', 'failedTo'] || entry.page.failed {
 			failure_label(failure, config.name)

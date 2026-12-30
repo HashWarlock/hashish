@@ -269,8 +269,24 @@ fn provider_failure(text string, code bool, fallback bool) ProviderFailure {
 	return ProviderFailure{key, if key in provider_words.details { rule.kept } else { '' }, provider_words.retries[key]}
 }
 
-// Only a local, fixed label reaches the UI. The diagnostic prefix
-// stays inside the provider adapter, including on a recognized error.
+// Generate a displayable status from a fixed operation and three
+// digits. Never echo a diagnostic, provider origin, or response body.
+fn provider_error_status(failure ProviderFailure) string {
+	if failure.key != 'notCompleted' { return '' }
+	for prefix in ['OpenAI Codex token exchange failed (', 'OpenAI OAuth token request failed (',
+		'OpenRouter OAuth key exchange failed (HTTP '] {
+		if !failure.detail.starts_with(prefix) || !failure.detail.ends_with(')') || failure.detail.len != prefix.len + 4 {
+			continue
+		}
+		code := failure.detail[prefix.len..prefix.len + 3]
+		if status_digits(code) && code.int() >= 400 && code.int() <= 599 {
+			return prefix + code.int().str() + ')'
+		}
+	}
+	return ''
+}
+
+// Only a local, fixed label reaches the UI.
 fn failure_label(failure ProviderFailure, name string) string {
 	if !contracts.provider_page_failure(failure.key in provider_words.labels, failure.retry == 'same', failure.retry == 'choose') {
 		return 'Signing in failed.'

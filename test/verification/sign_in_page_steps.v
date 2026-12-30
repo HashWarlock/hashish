@@ -64,3 +64,15 @@ fn provider_step_failure(show bool, again bool) bool
 		&& !provider_retry_option(false, again, true)
 		&& provider_retry_option(true, true, true)
 }
+
+fn provider_step_observer(available bool, idle bool) bool
+	ensures
+		result
+{
+	return !provider_page_observer(available, false, true, idle, true)
+		&& !provider_page_observer(available, true,
+			provider_page_match(true, true, true, true, true, true, false), idle, true)
+		&& !provider_page_observer(available, true, true, false, true)
+		&& !provider_page_observer(available, true, true, idle, false)
+		&& provider_page_observer(true, true, true, true, true)
+}

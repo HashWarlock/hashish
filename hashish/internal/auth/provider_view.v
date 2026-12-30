@@ -61,11 +61,11 @@ fn (f &ProviderPageState) render_form(d ProviderDisplay) string {
 	} else if working {
 		'waiting'
 	} else if f.picking {
-		'methods'
+		'choosing'
 	} else {
 		'rest'
 	}
-	here := d.need.ask || (d.need.paste && f.expanded)
+	here := working && (d.need.ask || step.url != '' || step.device != '' || (d.need.paste && f.expanded))
 	mut content := '<section data-providers-sign-in="' + html.escape(c.flow) + '" data-press="' + press + '" data-asks-here="' + here.str() + '">'
 	if f.picking || (c.style == 'choices' && !auto) || (c.style == 'button' && c.methods.len > 1) {
 		content += '<fieldset><legend>How to sign in</legend>'
@@ -77,7 +77,8 @@ fn (f &ProviderPageState) render_form(d ProviderDisplay) string {
 			} else {
 				'data-providers-method-item'
 			}
-			attrs := name + '="' + html.escape(m.id) + '" aria-pressed="' + selected.str() + '"'
+			mut attrs := name + '="' + html.escape(m.id) + '" aria-pressed="' + selected.str() + '"'
+			if choice && selected { attrs += ' aria-current="true"' }
 			content += form_button(if choice { 'pick' } else { 'choose' }, m.label, m.id, attrs, choice && m.browser, p.pending || (choice && selected && working))
 		}
 		content += '</fieldset>'
@@ -88,9 +89,12 @@ fn (f &ProviderPageState) render_form(d ProviderDisplay) string {
 	}
 	if d.finished { content += '<p role="status" data-providers-done>Signed in</p>' }
 	if working {
+		content += '<div data-providers-attempt="working">'
 		if step.notice != '' { content += '<p role="status">' + html.escape(step.notice) + '</p>' }
 		if step.url != '' {
-			content += form_link(step.url, 'Open ' + c.name + ' to sign in', 'data-providers-open')
+			content += '<div class="openStep"><span class="promptNumber" aria-hidden="true">1</span>' +
+				'<a target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-providers-open href="' +
+				html.escape(step.url) + '">Open ' + html.escape(c.name) + ' to sign in<span aria-hidden="true">↗</span></a></div>'
 			if !d.need.ask { content += '<p role="status">Waiting for you to sign in…</p>' }
 		} else if step.device != '' {
 			content += form_link(step.verification, 'Open ' + c.name + ' on another device', 'data-providers-device')
@@ -100,6 +104,7 @@ fn (f &ProviderPageState) render_form(d ProviderDisplay) string {
 			content += '<p role="status">Signing in…</p>'
 		}
 		if d.need.ask { content += f.question_view(d) }
+		content += '</div>'
 		if d.need.help {
 			if f.expanded {
 				content += '<div data-providers-doesnt-work-ways>'
@@ -112,11 +117,20 @@ fn (f &ProviderPageState) render_form(d ProviderDisplay) string {
 			}
 		}
 	}
+	if p.failed {
+		content += '<div data-providers-attempt="ended">'
+		if step.url != '' { content += '<p>Open ' + html.escape(c.name) + ' to sign in</p>' }
+		if step.notice != '' { content += '<p>' + html.escape(step.notice) + '</p>' }
+	}
 	if p.refusal != '' {
 		content += '<p role="alert" data-error-line>' + html.escape(p.refusal) + '</p>'
 	}
 	if working && d.need.help && f.expanded { content += '</div>' }
 	if p.failed {
+		if p.detail != '' {
+			content += '<p data-providers-detail>' + html.escape(p.detail) + '</p>'
+		}
+		content += '</div>'
 		content += form_button('retry', 'Try again', '', 'data-providers-retry', browser && p.retry_option() == '', false)
 	}
 	if f.picking || (working && !auto) {

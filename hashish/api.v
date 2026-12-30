@@ -1825,6 +1825,7 @@ pub fn vroom_sign_in_need(page string, working bool, waiting bool, prompt string
 
 pub type VroomProviderPage = auth.ProviderPage
 pub type VroomProviderAction = auth.ProviderAction
+pub type VroomProviderSignal = auth.ProviderSignal
 pub type VroomProviderMethod = auth.ProviderMethod
 pub type VroomProviderOption = auth.ProviderOption
 pub type VroomProviderForm = auth.ProviderForm

@@ -433,3 +433,69 @@ fn test_revoked_page_retires_the_provider_and_cannot_be_reopened() ! {
 	grant.current = 1
 	assert page.respond(req).status_code == 403 && page.completed() == none
 }
+
+fn test_status_from_a_retired_action_is_not_a_credential() ! {
+	mut grant := &PageEpoch{}
+	host := sign_ins('shop', model.sha('synthetic'), fn [grant] (_ string, _ string, _ string, _ string, _ string) i64 {
+		return grant.current
+	})!
+	defer { host.close() }
+	signals := chan ProviderSignal{cap: 1}
+	config := key_form()
+	source := host.provider_page(config, fn [signals] (action ProviderAction) !ProviderStep {
+		signals <- action.signal()
+		return key_handler(action)!
+	})!
+	source.act(source.mount_fixture()!, 'press', '', '')!
+	prompt := source.until_markup('data-providers-prompt')!
+	mark := <-signals
+	source.act(prompt, 'cancel', '', '')!
+	observer := host.provider_page(config, key_handler)!
+	assert observer.observes(mark) && observer.completed() == none
+	assert host.state.current == '' && host.state.entries.len == 0
+	assert !source.observes(mark)
+	for other in [
+		ProviderForm{ ...config, started_here: true },
+		ProviderForm{ ...config, flow: 'other' },
+		ProviderForm{ ...config, target: 'another' },
+		ProviderForm{ ...config, thing: 'other' },
+		ProviderForm{ ...config, methods: [ProviderMethod{'other', 'Key', false}] },
+	] {
+		other_view := host.provider_page(other, key_handler)!
+		assert !other_view.observes(mark)
+		other_view.close()
+	}
+	other_host := page_fixture()!
+	independent := other_host.provider_page(config, key_handler)!
+	assert !independent.observes(mark)
+	other_host.close()
+	observer.act(observer.mount_fixture()!, 'press', '', '')!
+	assert !observer.observes(mark)
+	observer.close()
+	assert !observer.observes(mark)
+	peer := host.provider_page(config, key_handler)!
+	assert peer.observes(mark)
+	grant.current++
+	assert !peer.observes(mark)
+	assert !host.provider_page(config, key_handler)!.observes(mark)
+}
+
+fn test_only_a_generated_http_status_is_available_as_error_detail() ! {
+	host := page_fixture()!
+	defer { host.close() }
+	for status in ['400', '502', '203', 'xyz'] {
+		page := host.provider_page(key_form(), fn [status] (_ ProviderAction) !ProviderStep {
+			return ProviderStep{
+				notice:  'Ask the account owner.'
+				failure: 'OpenAI Codex token exchange failed (' + status + '): https://private.example.test/?code=hiddencredential'
+			}
+		})!
+		page.act(page.mount_fixture()!, 'press', '', '')!
+		end := page.until_markup('data-providers-retry')!
+		assert !json2.encode(end).contains('hiddencredential') && !end.markup.contains('private.example')
+		assert end.markup.contains('Ask the account owner.')
+		assert end.markup.contains('data-providers-detail') == (status in ['400', '502'])
+		assert host.state.entries[host.state.current]!.page.step.failure == ''
+		page.close()
+	}
+}

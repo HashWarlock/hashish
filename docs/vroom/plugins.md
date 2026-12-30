@@ -109,6 +109,12 @@ The [public API example](../../hashish/provider_page_test.v) creates a V form. F
 
 [V code](../../hashish/internal/auth/sign_in_page.v) chooses the controls, validates events and renders escaped markup. The [browser bridge](../../hashish/internal/auth/provider_page.js) handles focus, tabs, input, clipboard, polling and page exit. See the [comparison results](quality.md#provider-forms-and-messages) for scope and limits.
 
+### Observe status in another form
+
+When a trusted provider also publishes status, retain only the opaque `action.signal()` for routing those notifications. Use `other_page.observes(signal)` before showing a non-sensitive status in another matching form. The source and receiver must share an authenticated host, grant generation, flow, offered method, item and target. A form requiring fresh consent or awaiting its own sign-in does not subscribe. The signal expires after ten minutes.
+
+A late status may inform another view after cancellation. Never pass it to credential storage. Only `page.completed()` and a successful one-time save confirm adoption. Use `VroomProviderStep.failure` for a terminal failure. A public notice is optional. A reviewed operation and an HTTP error code may be shown. See the [card and form tests](quality.md#sign-in-card-and-form-interactions).
+
 ## Route an approved host
 
 Bind `hashish.vroom_addresses(root, other, authorize)!` from a trusted host. Each private server root owns a single address list. The callback resolves an authenticated principal's current role, liveness and approval. A viewer or higher can read the list. Only a live, approved admin can edit it. The server rechecks before returning a snapshot or committing a change. Never take a role from the request body.

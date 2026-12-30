@@ -79,6 +79,7 @@
       drop();
       stopped = true;
       root.setAttribute('role','alert');
+      root.setAttribute('data-error-line','');
       root.textContent = 'Sign-in is unavailable. Reopen it to try again.';
     } finally {
       if (id === sequence) busy = false;
@@ -106,7 +107,13 @@
   });
   root.addEventListener('keydown', event => {
     if (event.key === 'Enter' && event.target.matches('input')) root.querySelector('[data-providers-submit]')?.click();
-    if (event.key === 'Escape') root.querySelector('[data-providers-cancel]')?.click();
+    if (event.key === 'Escape') {
+      const cancel = root.querySelector('[data-providers-cancel]');
+      if (!cancel) return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancel.click();
+    }
   });
   window.addEventListener('pagehide', () => {
     stopped = true;

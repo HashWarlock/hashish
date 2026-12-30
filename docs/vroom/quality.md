@@ -44,7 +44,7 @@ Four suites passed 16 cross-target type checks for Windows x64, Linux ARM64 and 
 
 ## Provider sign-in
 
-[The V sign-in host](plugins.md#adopt-a-provider-sign-in) has six core comparisons by test file and [four more for forms and messages](#provider-forms-and-messages). The [callback receiver](../../scripts/vroom-oauth-returns-conformance.mjs) matches 59 operations from ten tests. The [sign-in replay](../../scripts/vroom-sign-in-conformance.mjs) runs another 26 cases over 86 V actions. All 36 tests passed on Linux x64 with V 0.5.3 (396bde5) and GCC.
+[The V sign-in host](plugins.md#adopt-a-provider-sign-in) covers six core test files, [four for forms and messages](#provider-forms-and-messages) and [two for component interactions](#sign-in-card-and-form-interactions). The [callback receiver](../../scripts/vroom-oauth-returns-conformance.mjs) matches 59 operations from ten tests. The [sign-in replay](../../scripts/vroom-sign-in-conformance.mjs) runs another 26 cases over 86 V actions. All 36 tests passed on Linux x64 with V 0.5.3 (396bde5) and GCC.
 
 | Pinned Pi suite | Cases | What ran |
 | --- | ---: | --- |
@@ -70,7 +70,7 @@ node --disable-warning=ExperimentalWarning scripts/vroom-sign-in-conformance.mjs
 
 ## Provider forms and messages
 
-The [sign-in page](plugins.md#serve-a-provider-form) adds **11 Pi browser cases** and **257 Pi text cases** to the 36 sign-in cases above. Together these compare 304 cases across ten of the twelve pinned Pi Auth test files. The two stand-in suites for the form and press still need direct comparisons. Production issuer integration, refresh and fallback listeners also need separate evidence. The [bundled plugin check](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open.
+The [sign-in page](plugins.md#serve-a-provider-form) adds **11 Pi browser cases** and **257 Pi text cases** to the 36 sign-in cases above. Together these compare 304 cases across ten of the twelve pinned Pi Auth test files. The [two stand-in suites](#sign-in-card-and-form-interactions) cover the remaining cases. Production issuer integration, refresh and fallback listeners also need separate evidence. The [bundled plugin check](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open.
 
 | Check | Result on Linux x64 |
 | --- | --- |
@@ -95,6 +95,28 @@ CHROMIUM_PATH="$(command -v chromium)" node --disable-warning=ExperimentalWarnin
 node --disable-warning=ExperimentalWarning scripts/vroom-provider-text-conformance.mjs "$PI" --check
 .tools/v/v -cc gcc hashish/internal/auth/provider_words_test.v
 .tools/v/v -cc gcc hashish/internal/auth/sign_in_page_test.v
+```
+
+## Sign-in card and form interactions
+
+**All 12 pinned Pi Auth test files now have direct comparisons.** The 36 host and callback cases, 11 browser cases, 257 provider text cases and 33 stand-in cases total 337 comparisons. Seven upstream checks that inspect source files and two Vroom browser regressions are tracked separately. This closes the citation gap for Auth. Live identity providers, refresh, platform integrations and the wider [bundled-plugin requirement](acceptance.md#06-plugin-lifecycle-and-toolkit) remain open.
+
+The [comparison](../../scripts/vroom-sign-in-standins-conformance.mjs) executes all the original TSX test callbacks and their service doubles. It supplies a [small page host](../../test/integration/provider-standins.js) in Chromium with network requests blocked. The host translates component props and provider messages, uses DOM queries and dispatches synthetic user events. A [private test pipe](../../hashish/internal/auth/provider_standins_test.v) sends those events to the V controller and returns its markup to the shipped browser bridge. Pi's React components and a remote provider are outside this test. HTTP and real browser navigation are covered separately above.
+
+| Suite | Passed | Evidence |
+| --- | ---: | --- |
+| Card | 8 of 8 | Cancel returns to rest. A blocked tab leaves an address. The card signals a visible step as soon as a link, code or question appears. The first method takes focus. Escape folds it. |
+| Form | 25 of 25 | Tested four ways to paste a return, answer refusal and correction, input preservation during a notice, double-submit prevention, key visibility, method selection, automatic start, target matching and a failed hold. |
+| Replacement within the form cases | 3 of 3 | A pending replacement supersedes the old consent. A failed replacement leaves no active previous attempt. A cancellation while the replacement starts also withdraws its late result. |
+
+Vroom retires a superseded local attempt immediately. A different matching form can receive a public status signal from a trusted provider. A signal cannot grant consent, populate `completed()` or write a credential. [V tests](../../hashish/internal/auth/sign_in_page_test.v) cover cross-session refusal, a different product item, a changed target or grant, a fresh-consent view, a closed form and a second active sign-in. A failed step can show the public notice and a fixed operation name with an HTTP error status between 400 and 599. Raw provider failures, URLs in diagnostics and response bodies are excluded.
+
+The [sign-in proofs](../../test/verification/sign_in_page_steps.v) now cover **222 conditions across 51 functions**, including the observer policy. The run had zero skips, counterexamples, unknowns and cached results. This total includes the earlier 219 conditions. Eleven V authentication suites ran together on Linux x64. The disposable keyring check passed. Windows x64, Linux ARM64 and macOS x64 and ARM64 passed type checks. Native OS jobs are tracked separately.
+
+On shared Linux x64 with a prebuilt V driver, three complete runs of the 33 stand-in tests produced identical results in 16.733, 15.068 and 22.125 seconds. Times include Node startup, reading the pin, compiling the TSX tests, Chromium, test transport and shutdown.
+
+```sh
+CHROMIUM_PATH="$(command -v chromium)" node --disable-warning=ExperimentalWarning scripts/vroom-sign-in-standins-conformance.mjs "$PI" --check
 ```
 
 ## Plugin rollout recovery

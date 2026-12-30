@@ -16,7 +16,7 @@ main { max-width:27rem; margin:auto; padding:clamp(1rem,5vw,2rem); background:va
 header { font-weight:900; font-size:1.3rem; line-height:1; letter-spacing:-.05em }
 header span { border-bottom:4px solid var(--gold) }
 h1 { margin:1.8rem 0 1.25rem; font-size:1.6rem; letter-spacing:-.03em; line-height:1.2 }
-section, [data-providers-doesnt-work-ways], [data-providers-question] { display:grid; gap:.85rem; min-width:0 }
+section, [data-providers-attempt], [data-providers-doesnt-work-ways], [data-providers-question] { display:grid; gap:.85rem; min-width:0 }
 main, fieldset { overflow-wrap:anywhere; min-width:0 }
 p, legend, label { color:var(--muted); margin:0 }
 fieldset { padding:0; margin:0; border:0 }
@@ -35,3 +35,5 @@ a,[data-providers-start],[data-providers-submit],[aria-pressed=true]:not([data-t
 button:disabled { opacity:.55; cursor:wait }
 @media (max-width:34rem) { body { padding:.8rem } main { border-radius:1rem } }
 @media (forced-colors:active) { a,button { border:1px solid ButtonText } }
+.openStep { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.7rem }
+.openStep a span { margin-inline-start:.45rem }

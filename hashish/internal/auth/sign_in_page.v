@@ -187,6 +187,7 @@ fn (f &ProviderPageState) dispatch(mut entry SignInEntry, question string, input
 	entry.page.serial++
 	entry.page.refusal = ''
 	mut action := &ProviderAction{
+		stamp:     ProviderSignal{f, entry.method, entry.started}
 		name:      f.config.name
 		code_only: entry.page.step.code_only
 		host:      f.host
@@ -310,4 +311,40 @@ pub fn (page ProviderPage) close() {
 		if entry.id == f.tracked && !entry.done && f.matches(s, entry) { s.remove(entry.id) }
 	}
 	f.closed = true
+}
+
+// A trusted provider can announce an external status change to matching
+// views without granting consent. A signal never identifies an adoptable
+// attempt and is unrelated to page.completed() or credential storage.
+@[noinit]
+pub struct ProviderSignal {
+	source  &ProviderPageState
+	method  string
+	started i64
+}
+
+pub fn (_ ProviderSignal) str() string { return '[private provider signal]' }
+
+pub fn (action ProviderAction) signal() ProviderSignal {
+	return action.stamp
+}
+
+// An observer can hear a late external notification even after the
+// initiating form has cancelled. Never deliver it to that form, another
+// person or product, a new grant generation, or a fresh-consent page.
+pub fn (page ProviderPage) observes(signal ProviderSignal) bool {
+	f := page.state
+	origin := signal.source
+	s := f.host.state
+	if s != origin.host.state { return false }
+	s.gate.lock()
+	defer { s.gate.unlock() }
+	method := signal.method
+	a := origin.config
+	b := f.config
+	live := contracts.sign_in_live(s.open, true, origin.grants[method], f.grants[method], signal.started, s.clock(), false)
+	matches := contracts.provider_page_match(live, a.flow == b.flow, a.thing == b.thing,
+		a.target == b.target, method in f.grants, b.started_here, false)
+	return contracts.provider_page_observer(f.live(s), origin != f, matches,
+		f.own == '', f.selected == '' || f.selected == method)
 }
