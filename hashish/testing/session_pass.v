@@ -23,13 +23,15 @@ pub:
 	start   fn (string, context.Context) ! @[required]
 	notice  fn (string, string)            @[required]
 	cleanup []SessionCleanup
+	wraps   []WorkerFiles
 }
 
 @[heap]
 struct SessionRunners {
 mut:
-	pass ?&SessionPass
-	busy map[string]bool
+	pass     ?&SessionPass
+	busy     map[string]bool
+	resolved bool
 }
 
 @[heap]
@@ -39,11 +41,12 @@ struct SessionPass {
 	hooks SessionHooks
 	ctx   context.Context
 	wake  chan bool = chan bool{cap: 1}
+	slots chan bool = chan bool{cap: 4}
 }
 
 fn (p &SessionPass) live() bool {
 	return !thing_cancelled(p.ctx) && p.d.host.runner_allowed()
-		&& p.d.host.allows_hooks('pi.sessions') && p.files.intact()
+		&& p.d.host.allows_hooks('pi.sessions') && p.files.intact() && p.intact_wraps()
 }
 
 fn (p &SessionPass) approved() bool {
@@ -59,12 +62,12 @@ fn (p &SessionPass) approved() bool {
 // the retry loop independently of runner changes.
 pub fn (t TestThings) serve_sessions(files WorkerFiles, hooks SessionHooks) ! {
 	d := t.service.directory or { return error(unavailable) }
-	if files.host != d.host || !d.config.session_agents || hooks.cleanup.map(it.owner) != d.config.session_cleanups {
+	if files.owner != '' || files.host != d.host || !d.config.session_agents || hooks.cleanup.map(it.owner) != d.config.session_cleanups {
 		return error(unavailable)
 	}
 	mut bg := context.background()
 	ctx, cancel := context.with_cancel(mut bg)
-	p := &SessionPass{ d: d, files: files, hooks: SessionHooks{ ...hooks, cleanup: hooks.cleanup.clone() }, ctx: ctx }
+	p := &SessionPass{ d: d, files: files, hooks: SessionHooks{ ...hooks, cleanup: hooks.cleanup.clone(), wraps: hooks.wraps.clone() }, ctx: ctx }
 	d.gate.lock()
 	defer { d.gate.unlock() }
 	if d.registry.closed || d.settings.head == 0 || !p.approved() {
@@ -83,6 +86,7 @@ pub fn (t TestThings) serve_sessions(files WorkerFiles, hooks SessionHooks) ! {
 	host.work.add(1)
 	host.gate.unlock()
 	mut runners := d.sessions
+	runners.resolved = false
 	runners.pass = p
 	spawn p.run()
 }
@@ -98,6 +102,7 @@ pub fn (t TestThings) unserve_sessions() ! {
 	if stop := host.cancel_sessions { stop() }
 	host.cancel_sessions = none
 	mut runners := d.sessions
+	runners.resolved = false
 	runners.pass = none
 }
 
@@ -191,49 +196,9 @@ fn (p &SessionPass) orphan(session string) !bool {
 	return contracts.session_orphan(p.live(), chord.runner_session_name(session), true, workspace, agent, retiring)
 }
 
-fn (p &SessionPass) sweep() {
-	names := p.files.stored(p.ctx) or {
-		p.notify('list_failed', '')
-		return
-	}
-	files := WorkerFiles{
-		...p.files
-		guard: fn [p] (session string) bool {
-			return p.orphan(session) or { false }
-		}
-	}
-	for id in names {
-		if !p.live() { return }
-		gone := p.orphan(id) or {
-			p.notify('sweep_failed', id)
-			continue
-		}
-		if !gone { continue }
-		files.remove(id, p.ctx) or {
-			p.notify('sweep_failed', id)
-			continue
-		}
-		p.notify('swept', id)
-	}
-}
-
-fn (p &SessionPass) resume(session string, slot int, finished chan bool) {
-	defer { finished <- true }
-	v := p.snapshot() or { return }
-	row := v.session_record(session) or { return }
-	if !contracts.session_resume(p.live(), v.live_place(session) && !v.session_absent,
-		row.retiring, row.work.pending(), slot) {
-		return
-	}
-	p.hooks.start(session, p.ctx) or {
-		p.notify('start_failed', session)
-		return
-	}
-	p.notify('started', session)
-}
-
 fn (p &SessionPass) start_pass() ! {
 	if !p.live() { return error(unavailable) }
+	p.mark_resolved()!
 	p.sweep()
 	v := p.snapshot()!
 	mut pending := map[string]string{}

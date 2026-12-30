@@ -786,23 +786,85 @@ v -cc gcc -cflags -pipe hashish/testing/fact_views_test.v
 bash scripts/verify.sh --sequences
 ~~~
 
+## Session profiles and choices
+
+The [session store comparison](../../scripts/vroom-session-store-conformance.mjs)
+runs all 43 callbacks from Pi’s pinned store suite. It uses Pi’s store
+implementation, a local SQLite table adapter, a synthetic worker registry and
+a controlled clock. The [V replay](../../hashish/internal/roomplugins/session_catalog_test.v)
+uses a fresh private deployment journal for every case. It compares the
+return decision, applicable sequence and projected state after each mutation,
+plus the ordered folder and reference queries. It maps worker labels to the
+host-issued term and incarnation. The 289 steps include 53 worker reports,
+nine expected refusals and eight direct fence checks.
+
+The projection covers defaults, per-conversation choices, observations,
+registered and archived agents, pending work, run kind, counts and clocks.
+Pi’s SQL observer sees real SQLite updates in the reference adapter. V stores
+the owner profile separately from worker observations. The worker update
+can change the roster and digest, and cannot set owner defaults. The
+[integrity tests](../../hashish/internal/roomplugins/session_integrity_test.v)
+exercise the actual V transaction. Revocation after writes, a failed removal
+confirmation, forged fields, malformed data and a replacement index all
+leave the expected state intact. Temporary choices disappear with their
+conversation. Main and registered choices survive a whole report.
+
+V and Z3 proved **136 conditions across 37 functions** in the three session
+modules and their composed checks, with zero counterexamples, unknowns,
+skips or cache hits. This includes the original 70 conditions for worker
+recovery, 59 for owner choices and seven for runner composition. The proof
+covers decisions on validated inputs. Native tests cover SQLite, the
+filesystem, host callbacks and JSON parsing.
+
+### Session store measurements
+
+Six Linux x64 runs with V 0.5.3 (396bde5) and GCC each used a fresh private
+SQLite journal, full synchronization, one profile and one observed
+conversation. Each process timed batches of 100 commits, 100 full reads
+and 100 lookups. Values below are milliseconds per operation averaged within
+each batch. The three columns summarize the six batch means. Compilers and
+verification ran concurrently on the same host.
+
+| Operation | Fastest | Median | Slowest |
+| --- | ---: | ---: | ---: |
+| Commit an observed change | 6.709 | 13.850 | 39.464 |
+| Read the complete profile | 1.533 | 3.004 | 7.908 |
+| Look up one machine reference | 0.713 | 1.263 | 9.439 |
+
+The [measurements](session-store-measurements.json) include the six raw
+batch totals and separate Chord observations. Treat these as local
+measurements under load. They provide no general throughput guarantee.
+The 20 product tests and 23 host tests passed on each of the six runs.
+V compiler checks covered Windows x64, Linux ARM64, macOS x64 and macOS
+ARM64. Only Linux x64 executed the new tests locally.
+
+~~~sh
+node scripts/vroom-session-store-conformance.mjs ../pi --check
+.tools/v/v -cc gcc -cflags -pipe test hashish/internal/roomplugins/session_catalog_test.v
+.tools/v/v -cc gcc -cflags -pipe test hashish/internal/roomplugins/session_integrity_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/session_{recovery,choices,composition}.v test/verification/session_{recovery,choice,composition}_steps.v
+~~~
+
 ## Session worker recovery
 
-The [comparison](../../scripts/vroom-session-recovery-conformance.mjs) runs
-[22 of the 58 callbacks](session-recovery-coverage.md) in four pinned Pi suites. It uses Pi's store functions,
-sweeper, start pass and test runner with in-memory rows, a registry and a
-controlled scheduler. A failed lookup gets an explicit retry turn. The
-[V tests](../../hashish/testing/session_recovery_test.v) use signed worker
-handles, a local Chord store, actual directories and synthetic worker hooks.
-The comparison covers the work fields that determine recovery. It excludes
-conversation contents, choice records and remote providers.
+The [recovery comparison](../../scripts/vroom-session-recovery-conformance.mjs)
+and [session store comparison](../../scripts/vroom-session-store-conformance.mjs)
+together run [58 of 58 callbacks](session-recovery-coverage.md) across four
+pinned Pi suites. Eleven store callbacks run in both. The
+[V host tests](../../hashish/testing/session_recovery_test.v) use signed
+worker handles, local Chord storage, real directories and synthetic hooks.
+The Pi adapter uses its start pass, sweeper, runner composition and retry
+code with local registries and a controlled scheduler. It supplies a worker
+principal for the shared-server case and a local object hold for route
+resolution. Full plugin packaging, production identity services and remote
+stores remain separate checks.
 
 | Pi suite | Callbacks | What V checks |
 | --- | ---: | --- |
-| `store.test.ts` | 11 | Eight histories contain 34 reports. A worker replaced during commit cannot advance the stored state. A new incarnation needs a snapshot. Gaps and duplicates leave data unchanged. |
+| `store.test.ts` | 43 | The product replay covers all 43. The separate Chord replay checks 34 reports in eight histories, including replacement during commit and duplicate or skipped updates. |
 | `session-removed.test.ts` | 1 | Five removal observations across the store and cleanup suites. A failed stop or cleanup retains the retry record until the next host finishes. |
 | `sweep.test.ts` | 2 | Three sweeps exercise a failed listing, an isolated deletion failure and a retry. |
-| `start-pass.test.ts` | 8 | Five passes check idle, archived, busy, runnable and scheduled work, including seven workers with four simultaneous starts. Three handoffs check a failed lookup, an abandoned listing and a missing runner. |
+| `start-pass.test.ts` | 12 | Five passes check pending work and the four-start limit. Three handoffs exercise an absent, failed or replaced runner. Four more cases check a worker-scoped report, multiple stores, a wrapper change and a start retried during the replacement scan. |
 
 The comparison checks 152 sequence decisions, including eight from the
 original examples and 144 combinations of worker identity, ordering, snapshot
@@ -822,7 +884,7 @@ four-start concurrency limit.
 
 The [ten decisions](../../hashish/internal/contracts/session_recovery.v)
 and [six composed checks](../../test/verification/session_recovery_steps.v)
-proved **70 conditions**. The recovery and transport run, which includes these decisions, proved **16,787 conditions across 2,466 functions**. Both runs had no counterexamples, unknowns, skips or cache hits.
+proved **70 conditions**. The earlier recovery and transport run, before adding profiles and runner composition, proved **16,787 conditions across 2,466 functions**. Both runs had no counterexamples, unknowns, skips or cache hits.
 Native tests exercise the filesystem, Chord, SQLite and callbacks outside
 the proof. The two recovery suites passed V compiler checks for Windows
 x64, Linux ARM64 and both macOS architectures. Local native runs used Linux x64.

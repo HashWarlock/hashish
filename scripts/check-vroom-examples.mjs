@@ -23,6 +23,7 @@ const checks=[
     'Update   | The revision changed. Vroom refused the stale update.']],
   ['session-recovery',['Checkout saved two pending reviews.',
     'Quality resumed. The archived review stayed closed.',
+    'The auditor kept the read tool setting. Alex retained a private folder history.',
     'Quality finished. The duplicate report was ignored.']],
   ['product-pages',['Checkout API · Under review','Checkout API · Approved','Access revoked']],
   ['page-plugins',['Checkout | Release review opened.',

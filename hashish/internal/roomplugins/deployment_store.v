@@ -24,18 +24,32 @@ fn (j DeploymentJournal) checksum() string {
 	return model.sha([j.scope, j.term.str(), j.seq.str(), j.pending.str(), j.record].join('\x00'))
 }
 
-// A deployment from the first version has no worker checkpoints.
-// Recognize only its exact schema and migrate it within the boot write.
+// Version one has only the rollout. Version two adds worker checkpoints.
+// Check the complete schema, including indexes, before migrating on boot.
 fn deployment_version(db PreferenceQuery) !int {
 	app := db.query('PRAGMA application_id', [])!
 	version := db.query('PRAGMA user_version', [])!
-	schema := db.query("SELECT CASE WHEN type='table' AND name='rollout' AND sql=? THEN 1
-		WHEN type='table' AND name='session_work' AND sql=? THEN 2 ELSE 0 END
-		FROM sqlite_master ORDER BY name LIMIT 3", [deployment_schema, deployment_work_schema])!
+	schema := db.query("SELECT CASE
+		WHEN type='table' AND name='rollout' AND sql=? THEN 1
+		WHEN type='index' AND name='session_agent' AND sql=? THEN 2
+		WHEN type='table' AND name='session_data' AND sql=? THEN 3
+		WHEN type='table' AND name='session_history' AND sql=? THEN 4
+		WHEN type='table' AND name='session_links' AND sql=? THEN 5
+		WHEN type='index' AND name='session_machine' AND sql=? THEN 6
+		WHEN type='index' AND name='session_member' AND sql=? THEN 7
+		WHEN type='index' AND name='session_provider' AND sql=? THEN 8
+		WHEN type='table' AND name='session_work' AND sql=? THEN 9 ELSE 0 END
+		FROM sqlite_master ORDER BY name LIMIT 10", [deployment_schema, session_agent_schema,
+		session_data_schema, session_history_schema, session_links_schema, session_machine_schema,
+		session_member_schema, session_provider_schema, deployment_work_schema])!
 	if app == [['0']] && version == [['0']] && schema.len == 0 { return 0 }
 	if app != [['1213419656']] { return error(owner_unavailable) }
 	if version == [['1']] && schema == [['1']] { return 1 }
-	if version == [['2']] && schema == [['1'], ['2']] { return 2 }
+	if version == [['2']] && schema == [['1'], ['9']] { return 2 }
+	if version == [['3']] && schema == [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'],
+		['9']] {
+		return 3
+	}
 	return error(owner_unavailable)
 }
 
@@ -87,6 +101,12 @@ fn (s &DeploymentState) persist(boot bool, finish bool, seq int, record string) 
 		if !boot { return error(owner_unavailable) }
 		db.exec(deployment_work_schema + '; PRAGMA user_version=2;')!
 	}
+	if version < 3 {
+		if !boot { return error(owner_unavailable) }
+		db.exec([session_data_schema, session_agent_schema, session_history_schema,
+			session_links_schema, session_machine_schema, session_member_schema,
+			session_provider_schema, 'PRAGMA user_version=3;'].join('; '))!
+	}
 	mut next := DeploymentJournal{s.scope, old.term, seq, !finish, record}
 	if boot {
 		term := contracts.deployment_boot(s.granted(), old.scope == s.scope, old.term)
@@ -117,7 +137,7 @@ fn (s &DeploymentState) current() ! {
 	mut db := storage.private_sqlite_reader(s.root, deployment_file)!
 	defer { db.close() }
 	db.exec('BEGIN;')!
-	if deployment_version(db)! != 2 { return error(owner_unavailable) }
+	if deployment_version(db)! != 3 { return error(owner_unavailable) }
 	// Match the validated row in SQLite so a torn record cannot authorize
 	// dispatch by an otherwise current server. Compare the full SQLite
 	// term before narrowing it to a V int for the decision contract.

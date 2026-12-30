@@ -35,7 +35,7 @@ fn (s &DeploymentState) read_work(db PreferenceQuery, id string) !SessionWork {
 }
 
 fn (s &DeploymentState) work_authority(db PreferenceQuery) ! {
-	if deployment_version(db)! != 2 || deployment_load(db)! != s.journal || !s.granted() {
+	if deployment_version(db)! != 3 || deployment_load(db)! != s.journal || !s.granted() {
 		return error(owner_forbidden)
 	}
 }
@@ -44,6 +44,10 @@ fn (s &DeploymentState) work_authority(db PreferenceQuery) ! {
 // Include the persistent deployment term. The in-memory sequence starts
 // over after a reboot and is not by itself a unique worker identity.
 pub fn (notice DeploymentNotice) report(report WorkReport) !WorkReply {
+	return notice.commit_report(report, json2.null, fn () bool { return true })
+}
+
+fn (notice DeploymentNotice) commit_report(report WorkReport, data json2.Any, current_worker fn () bool) !WorkReply {
 	mut s := notice.state
 	s.gate.lock()
 	defer { s.gate.unlock() }
@@ -56,6 +60,11 @@ pub fn (notice DeploymentNotice) report(report WorkReport) !WorkReply {
 	defer { db.close() }
 	db.exec('PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; BEGIN IMMEDIATE;')!
 	s.work_authority(db)!
+	stored, mut book := s.read_profile(db, id)!
+	full := data !is json2.Null
+	if full && stored.agent == '' { return WorkReply{ kind: 'gone' } }
+	if !full && stored.agent != '' { return error(owner_invalid) }
+	if !current_worker() { return WorkReply{ kind: 'stale' } }
 	prior := s.read_work(db, id)!
 	incarnation := s.journal.term.str() + ':' + notice.incarnation.str()
 	reply, next := prior.observe(incarnation, true, report)!
@@ -67,6 +76,16 @@ pub fn (notice DeploymentNotice) report(report WorkReport) !WorkReply {
 	stmt := db.prepare('INSERT OR REPLACE INTO session_work(session,work,checksum) VALUES(?,?,?)')!
 	defer { stmt.close() }
 	stmt.insert_one([id, raw, work_digest(s.scope, id, raw)], owner_unavailable)!
+	if full {
+		book.observe_threads(data, report.whole)!
+		changes := s.changes(stored, book, true)!
+		if !contracts.session_choice_commit(!s.closed, stored.id == id, s.granted(), stored.agent != '', true,
+			stored.profile != model.render(book.profile, .canonical)) {
+			return error(owner_forbidden)
+		}
+		apply_session_changes(db, changes)!
+	}
+	if !current_worker() { return WorkReply{ kind: 'stale' } }
 	current := id in s.workers && s.workers[id].incarnation == notice.incarnation
 	if !contracts.session_report_commit(3, !notice.exited, s.granted(), current, !s.closed) {
 		return error(owner_forbidden)
@@ -101,7 +120,10 @@ fn (s &DeploymentState) resumable() ![]string {
 	mut selected := []string{}
 	for row in rows {
 		work := work_load(s.scope, row)!
-		if work.pending() && row[0] !in s.workers { selected << row[0] }
+		if work.pending() && row[0] !in s.workers {
+			s.read_profile(db, row[0])!
+			selected << row[0]
+		}
 	}
 	return selected
 }
@@ -146,9 +168,12 @@ pub fn (h PluginDeployment) forget_session(session string, removed fn (string) b
 	db.exec('PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; BEGIN IMMEDIATE;')!
 	s.work_authority(db)!
 	s.read_work(db, session)!
-	stmt := db.prepare('DELETE FROM session_work WHERE session=?')!
-	defer { stmt.close() }
-	stmt.delete_rows([session])!
+	s.read_profile(db, session)!
+	apply_session_changes(db, [
+		SessionChange{'DELETE FROM session_links WHERE session=?', [session], true},
+		SessionChange{'DELETE FROM session_data WHERE session=?', [session], true},
+		SessionChange{'DELETE FROM session_work WHERE session=?', [session], true},
+	])!
 	if !removed(session) || !s.granted() { return error(owner_forbidden) }
 	db.exec('COMMIT;')!
 }

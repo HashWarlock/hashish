@@ -458,6 +458,20 @@ For the product API see [Resume session workers](plugins.md#resume-session-worke
 - Removing a workspace withdraws access and marks its private agent row in one Chord commit. The host stops and drains the worker before removing its files. It then runs each cleanup callback before discarding the row. Failures retry with delays from 100 ms to five seconds. A restart replays the sequence, so cleanup handlers must be idempotent. Affected session IDs and event kinds reach the sink. Private exception details stay local.
 - A rename before deletion records the session and directory identity in a reserved name. A later pass can finish the same removal. It rejects conflicting or replaced directories. Unrecognized legacy staging names are never guessed.
 
+For a runner plugin with a separate store, create
+`wrapped := host.wrapped_worker_files('test.wrap', stops)!` and include it
+in `SessionHooks.wraps`. Register that plugin first. Each approved owner gets
+one private directory under the host's data root. A missing approval,
+duplicate owner or foreign host blocks registration. Call `serve_sessions`
+again after changing only the wrapper. The new pass lists every store before
+removing any orphans. A failed listing skips deletion for the whole pass.
+
+If a start fails after its runner was withdrawn, the route can retry on a
+resolved replacement while its listing is pending. It checks the agent,
+pending work, workspace state and cancellation before starting. A replacement
+gets four slots shared by retries and the ordinary pass. A refusal on the
+current runner ends that route.
+
 The [replay](../../hashish/testing/session_recovery_test.v) exercises the
 [worker lifecycle](../../hashish/testing/session_pass.v) with a real local
 store and synthetic start and stop handlers. The

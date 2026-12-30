@@ -30,13 +30,17 @@ fn (p &SessionPass) detached(id string, agent string) bool {
 fn (p &SessionPass) retire(id string, agent string) ! {
 	p.claim_cleanup(id, agent)!
 	defer { p.release_cleanup(id) }
-	files := WorkerFiles{
-		...p.files
-		guard: fn [p, agent] (session string) bool {
-			return p.approved() && p.detached(session, agent)
+	// Drain outer stores first. A failure keeps the row for a complete,
+	// idempotent retry. The local runner must also be stopped.
+	for store in p.stores().reverse() {
+		files := WorkerFiles{
+			...store
+			guard: fn [p, agent] (session string) bool {
+				return p.approved() && p.detached(session, agent)
+			}
 		}
+		files.remove(id, p.ctx)!
 	}
-	files.remove(id, p.ctx)!
 	mut completed := 0
 	for step in p.hooks.cleanup {
 		if !contracts.session_cleanup_step(p.live(), p.detached(id, agent), true, true,

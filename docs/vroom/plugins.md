@@ -615,11 +615,66 @@ returns the workers it started. Call `resume_workers` again as slots open
 to pick up the remaining checkpoints.
 Each checkpoint binds a session to the product scope and a worker to the
 deployment term. No prompts, model choices, access credentials or transcript
-bodies are stored in this table. The SQLite writer upgrades an exact
-version-one schema on open, in the same transaction that claims the new
-term. Back up the database and marker before upgrading. Older binaries
-reject version two. The [test host](plugin-testing.md#recover-session-workers)
+bodies are stored in this table. Before upgrading, back up the private
+database and marker. The SQLite writer migrates exact version-one and
+version-two schemas to version three when it claims the new term. A wrong
+index or an unknown table blocks the upgrade. Older binaries reject the new schema. The [test host](plugin-testing.md#recover-session-workers)
 also exercises removal, concurrent starts and recovery with private Chord rows.
+
+### Save a session profile
+
+The [checkout example](../../examples/vroom/session-recovery/main.v) uses
+a profile for its quality review and a simple work checkpoint for an archived
+review. The server binds each edit to a product, session, agent and signed-in
+person. The person argument is empty for a system action. Never take these
+identifiers or a worker handle from a client-supplied edit.
+
+~~~v
+host.edit_session('quality', 'reviewer', 'insert',
+    '{"model":null,"location":null,"standIn":""}', '', 1)!
+host.edit_session('quality', 'reviewer', 'moveLocation',
+    '{"location":{"machine":"build","folder":"/checkout"}}', 'alex', 2)!
+host.edit_session('quality', 'reviewer', 'addAgent',
+    '{"conversation":"2","name":"auditor","tools":["read"]}', '', 3)!
+~~~
+
+The time argument is UTC milliseconds. These small values are synthetic.
+Model, tool, compaction and folder choices describe intent. Check current
+permissions with the broker before running any tool or accessing a folder.
+
+| Host operation | Behavior |
+| --- | --- |
+| `insert`, `setMain`, `named` | Create a profile, move the main conversation or clear its temporary display name. |
+| `addAgent`, `archive` | Register a named conversation or change its visibility. Restoring an archived agent cannot displace an active name. |
+| `setModel`, `moveLocation`, `setTools`, `setCompaction` | Update the selected settings. A session default and a conversation override are separate choices. The last two operations require a conversation. |
+| `remember`, `recent_folders(person, machine)` | Record a folder at creation time or retrieve the five most recent folders for this person on this machine. A system move leaves personal history alone. |
+| `session_details(id)` | Read one snapshot of the profile, settings, visible conversations, archived keys, subagents and work summary. A missing profile yields JSON null. |
+| `session_references(method, names)` | Find references by machine or provider with `agentChoices.byMachine`, `agentChoices.byProvider`, `settingChoices.byMachine` or `settingChoices.byProvider`. Use `agentChoices.ofWorkspaces` or `settingChoices.ofAgentThings` for specific IDs. |
+
+These are trusted server calls. Authorize and filter every result for the
+recipient. Folder paths are personal data and the private journal stores
+them as text. Keep credentials in the system keystore.
+
+For a registered profile, use `worker.report_session(input)!`. Send a
+complete observation at the start of each worker incarnation.
+
+~~~json
+{"kind":"whole","seq":1,"run":{"kind":"idle"},"busy":0,"conversations":[],"lastMessageAt":0,"answeredAt":0,"wakeAt":null,"active":true}
+~~~
+
+A change such as `{"kind":"changes","seq":2,"active":false}` preserves
+omitted fields. To end a temporary conversation, supply its ID in `ended`.
+The main conversation and registered agents keep their choices. A worker
+cannot edit owner defaults or grants. A report for a missing profile returns
+`gone`. A host with an external worker registry can use `report_session_if`
+with a read-only, non-reentrant current-worker check. The host checks again
+before commit. Losing that check rolls back the observations, references
+and checkpoint together. Use the simpler `report` method only on sessions
+without a profile.
+
+Stop and drain the worker before calling `forget_session`. Successful
+retirement removes its profile, references and work together. It preserves
+the person's recent folders.
 
 ## Give agents plugin controls
 

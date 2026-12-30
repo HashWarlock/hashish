@@ -4,6 +4,7 @@ import context
 import hashish.internal.chord
 import hashish.internal.contracts
 import hashish.internal.nativefs
+import hashish.internal.model
 import os
 import rand
 import sync
@@ -38,6 +39,7 @@ struct FileOrder {
 @[noinit]
 pub struct WorkerFiles {
 	host     &Instance
+	owner    string
 	stops    WorkerStops
 	root     string
 	identity nativefs.LocalIdentity
@@ -45,8 +47,8 @@ pub struct WorkerFiles {
 	guard ?fn (string) bool
 	// Test seams for blocking an OS operation before it returns.
 	after_detach ?fn () !
-	before_list ?fn () !
-	after_claim ?fn () !
+	before_list  ?fn () !
+	after_claim  ?fn () !
 }
 
 fn (s &Instance) runner_allowed() bool {
@@ -62,6 +64,17 @@ fn (s &Instance) runner_allowed() bool {
 // Bind only the test server's private workers directory. No caller path
 // or production workspace may be supplied.
 pub fn (h Host) worker_files(stops WorkerStops) !WorkerFiles {
+	return h.bind_worker_files('', stops)
+}
+
+// Each approved wrapper owns a private sibling store. Neither a remote
+// path nor a plugin name is interpolated into a filesystem path.
+pub fn (h Host) wrapped_worker_files(owner string, stops WorkerStops) !WorkerFiles {
+	if owner == '' || !h.instance.allows_hooks(owner) { return error(unavailable) }
+	return h.bind_worker_files(owner, stops)
+}
+
+fn (h Host) bind_worker_files(owner string, stops WorkerStops) !WorkerFiles {
 	mut s := h.instance
 	s.enter()!
 	defer { s.work.done() }
@@ -69,11 +82,14 @@ pub fn (h Host) worker_files(stops WorkerStops) !WorkerFiles {
 	s.file_queue.serial.lock()
 	defer { s.file_queue.serial.unlock() }
 	if !s.tree.intact() { return error(unavailable) }
-	root := os.join_path(s.tree.dirs.data, 'workers')
+	bucket := if owner == '' { 'workers' } else { 'workers-' + model.sha(owner).all_after(':') }
+	root := os.join_path(s.tree.dirs.data, bucket)
 	if !os.exists(root) { os.mkdir(root, mode: 0o700) or { return error(unavailable) } }
 	nativefs.check_service_dir(root) or { return error(unavailable) }
 	id := nativefs.environment_directory(root) or { return error(unavailable) }
-	return WorkerFiles{ host: s, stops: stops, root: root, identity: id }
+	files := WorkerFiles{ host: s, owner: owner, stops: stops, root: root, identity: id }
+	if !files.intact() { return error(unavailable) }
+	return files
 }
 
 struct FileResult {
@@ -82,7 +98,7 @@ struct FileResult {
 }
 
 fn (f WorkerFiles) intact() bool {
-	if !f.host.tree.intact() { return false }
+	if (f.owner != '' && !f.host.allows_hooks(f.owner)) || !f.host.tree.intact() { return false }
 	current := nativefs.environment_directory(f.root) or { return false }
 	return current == f.identity
 }
@@ -115,7 +131,9 @@ fn (f WorkerFiles) target(session string) !FileTarget {
 	mut result := FileTarget{}
 	for name in names {
 		lower := name.to_lower_ascii()
-		if lower != session.to_lower_ascii() && !lower.starts_with(prefix.to_lower_ascii()) { continue }
+		if lower != session.to_lower_ascii() && !lower.starts_with(prefix.to_lower_ascii()) {
+			continue
+		}
 		if result.exists { return error(unavailable) }
 		id := nativefs.environment_directory(os.join_path(f.root, name)) or { return error(unavailable) }
 		if name != session && name != retiring_name(session, id) { return error(unavailable) }
@@ -134,7 +152,9 @@ fn (f WorkerFiles) list(ctx context.Context) ![]string {
 			id := nativefs.environment_directory(os.join_path(f.root, name)) or { continue }
 			if name == retiring_name(session, id) { valid[session] = true }
 		} else if chord.runner_session_name(name) {
-			if _ := nativefs.environment_directory(os.join_path(f.root, name)) { valid[name] = true }
+			if _ := nativefs.environment_directory(os.join_path(f.root, name)) {
+				valid[name] = true
+			}
 		}
 	}
 	if !f.intact() || !f.host.runner_allowed() || thing_cancelled(ctx) { return error(unavailable) }
@@ -143,9 +163,9 @@ fn (f WorkerFiles) list(ctx context.Context) ![]string {
 
 fn (f WorkerFiles) retire(session string, ctx context.Context, mut pass chord.RunnerFilePass) ! {
 	target := f.target(session)!
-	if thing_cancelled(ctx) || !f.host.runner_allowed() { return error(unavailable) }
+	if thing_cancelled(ctx) || !f.host.runner_allowed() || !f.intact() { return error(unavailable) }
 	f.stops.stop(session) or { return error(unavailable) }
-	if thing_cancelled(ctx) || !f.host.runner_allowed() { return error(unavailable) }
+	if thing_cancelled(ctx) || !f.host.runner_allowed() || !f.intact() { return error(unavailable) }
 	f.stops.drain(session) or { return error(unavailable) }
 	if guard := f.guard {
 		if !guard(session) { return error(unavailable) }
@@ -173,7 +193,7 @@ fn (f WorkerFiles) retire(session string, ctx context.Context, mut pass chord.Ru
 }
 
 fn (f WorkerFiles) execute(session string, ctx context.Context, mut pass chord.RunnerFilePass) ![]string {
-	if thing_cancelled(ctx) || !f.host.runner_allowed() { return error(unavailable) }
+	if thing_cancelled(ctx) || !f.host.runner_allowed() || !f.intact() { return error(unavailable) }
 	if session == '' { return f.list(ctx)! }
 	f.retire(session, ctx, mut pass)!
 	return []string{}

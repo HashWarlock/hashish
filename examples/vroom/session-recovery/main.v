@@ -25,9 +25,21 @@ fn demo() ! {
 	defer { os.rmdir_all(root) or {} }
 	host := demo_host(root)!
 	defer { host.close() }
+	// The host supplies the authenticated person separately from the edit.
+	host.edit_session('quality', 'reviewer', 'insert',
+		'{"model":null,"location":null,"standIn":""}', '', 1)!
+	host.edit_session('quality', 'reviewer', 'moveLocation',
+		'{"location":{"machine":"build","folder":"/checkout"}}', 'alex', 2)!
+	host.edit_session('quality', 'reviewer', 'addAgent',
+		'{"conversation":"2","name":"auditor","tools":["read"]}', '', 3)!
+	whole := '{"kind":"whole","seq":1,"run":{"kind":"idle"},"busy":0,"conversations":[],"lastMessageAt":0,"answeredAt":0,"wakeAt":null,"active":true}'
 	for id in ['quality', 'archived'] {
 		worker := host.start_worker(id)!
-		reply := worker.report(hashish.VroomWorkReport{ whole: true, seq: 1, active: true })!
+		reply := if id == 'quality' {
+			worker.report_session(whole)!
+		} else {
+			worker.report(hashish.VroomWorkReport{ whole: true, seq: 1, active: true })!
+		}
 		assert reply.kind == 'applied'
 	}
 	println('Checkout saved two pending reviews.')
@@ -40,9 +52,15 @@ fn demo() ! {
 	worker := resumed.first()
 	worker.publish()!
 	println('Quality resumed. The archived review stayed closed.')
-	finished := hashish.VroomWorkReport{ whole: true, seq: 1 }
-	assert worker.report(finished)!.kind == 'applied'
-	assert worker.report(finished)!.kind == 'behind'
+	assert next.recent_folders('alex', 'build')! == ['/checkout']
+	assert next.recent_folders('sam', 'build')!.len == 0
+	assert next.session_references('agentChoices.byMachine', ['build'])!.contains('reviewer')
+	finished := whole.replace('"active":true', '"active":false')
+	assert worker.report_session(finished)!.kind == 'applied'
+	assert worker.report_session(finished)!.kind == 'behind'
+	details := next.session_details('quality')!
+	assert details.contains('"name":"auditor"') && details.contains('"tools":["read"]')
+	println('The auditor kept the read tool setting. Alex retained a private folder history.')
 	assert !next.session_work('quality')!.pending()
 	assert next.session_work('archived')!.pending()
 	println('Quality finished. The duplicate report was ignored.')

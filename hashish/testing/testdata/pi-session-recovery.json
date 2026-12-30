@@ -1571,5 +1571,83 @@
         "start"
       ]
     }
+  ],
+  "compositions": [
+    {
+      "title": "starts a session at work on the shared sessions server, the plugin built as a Pi builds it",
+      "reports": [
+        {
+          "session": "working",
+          "whole": true,
+          "seq": 1,
+          "run": "busy",
+          "busy": 1,
+          "active": 0,
+          "wake": 0,
+          "message": 0,
+          "answer": 0
+        }
+      ],
+      "operations": [
+        "list:",
+        "start:working"
+      ]
+    },
+    {
+      "title": "sweeps and removes the data a wrap keeps elsewhere, as the local runner's",
+      "reports": [],
+      "operations": [
+        "remove:elsewhere",
+        "list:local-orphan,elsewhere-orphan",
+        "remove:local-orphan",
+        "remove:elsewhere-orphan"
+      ]
+    },
+    {
+      "title": "a wrap's change is a pass of its own: the new composition swept, then the sessions started",
+      "reports": [
+        {
+          "session": "working",
+          "whole": true,
+          "seq": 1,
+          "run": "busy",
+          "busy": 1,
+          "active": 0,
+          "wake": 0,
+          "message": 0,
+          "answer": 0
+        }
+      ],
+      "operations": [
+        "list:",
+        "start:working",
+        "list:wrap-orphan",
+        "remove:wrap-orphan",
+        "start:working"
+      ]
+    },
+    {
+      "title": "a start the route retries on the new runner during its sweep keeps its session's data",
+      "reports": [
+        {
+          "session": "working",
+          "whole": true,
+          "seq": 1,
+          "run": "busy",
+          "busy": 1,
+          "active": 0,
+          "wake": 0,
+          "message": 0,
+          "answer": 0
+        }
+      ],
+      "operations": [
+        "old:sweep",
+        "old:route",
+        "next:sweep",
+        "next:route",
+        "next:route"
+      ]
+    }
   ]
 }

@@ -7,13 +7,14 @@ import os
 import time
 
 struct RecoveryTrace {
-	revision string
-	vectors  []string
-	cases    []RecoveryCase
-	retired  []RemovalPoint
-	sweeps   []SweepPoint
-	windows  []StartWindow
-	handoffs []HandoffPoint
+	revision     string
+	vectors      []string
+	cases        []RecoveryCase
+	retired      []RemovalPoint
+	sweeps       []SweepPoint
+	windows      []StartWindow
+	handoffs     []HandoffPoint
+	compositions []HandoffPoint
 }
 
 struct RecoveryCase {
@@ -89,6 +90,7 @@ fn recovery_trace() !RecoveryTrace {
 	assert trace.revision == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
 	assert trace.vectors.len == 152 && trace.cases.len == 8 && trace.retired.len == 5
 	assert trace.sweeps.len == 3 && trace.windows.len == 5 && trace.handoffs.len == 3
+	assert trace.compositions.len == 4
 	return trace
 }
 
@@ -127,6 +129,7 @@ fn recovery_host() !Host {
 			Plugin{ name: 'pi.runner' },
 			Plugin{ name: 'pi.sessions' },
 			Plugin{ name: 'test.cleanup' },
+			Plugin{ name: 'test.wrap' },
 		]
 	})!
 }
@@ -731,4 +734,163 @@ fn test_pinned_lookup_failure_replacement_and_absence() ! {
 		assert t.session_record(id, ctx)!.work.seq == point.reports.last().seq
 	}
 	println('Three Pi runner handoffs matched. A failed lookup retried. A replacement and a newly available runner swept before starting.')
+}
+
+fn test_pinned_worker_root_and_composed_stores() ! {
+	ctx := context.background()
+	for index, point in recovery_trace()!.compositions[..3] {
+		h := recovery_host()!
+		defer { h.close() or {} }
+		t := h.things_store(ctx)!
+		r := RecoveryRig{}
+		base := r.serve(h, t)!
+		r.expect('ready/')!
+		wrap := h.wrapped_worker_files('test.wrap', base.stops)!
+		assert base.root != wrap.root
+		wrapped := SessionHooks{ ...r.callbacks(), wraps: [wrap] }
+		mut actual := []string{}
+		if index == 1 {
+			assert point.reports.len == 0
+			t.serve_sessions(base, wrapped)!
+			r.expect('ready/')!
+			id := recovery_session(t, 'Elsewhere')!
+			recovery_folder(wrap, id)!
+			recovery_remove(t, id)!
+			r.expect('retired/' + id)!
+			assert wrap.stored(ctx)!.len == 0
+			actual << 'remove:elsewhere'
+			recovery_folder(base, 'local-orphan')!
+			recovery_folder(wrap, 'elsewhere-orphan')!
+			mut list := base.stored(ctx)!
+			list << wrap.stored(ctx)!
+			actual << 'list:' + list.join(',')
+			t.serve_sessions(base, wrapped)!
+			for _ in list {
+				event := recovery_read(r.events)!
+				assert event.starts_with('swept/')
+				actual << 'remove:' + event.all_after('/')
+			}
+			r.expect('ready/')!
+			assert wrap.stored(ctx)!.len == 0 && base.stored(ctx)!.len == 0
+		} else {
+			assert point.reports.len == 1
+			id := recovery_session(t, 'Working')!
+			event := point.reports[0]
+			assert work_reporter(h, t, id, 'w1')!.report(event.packet(), ctx)!.kind == 'applied'
+			assert r.starts.len == 0
+			for turn in 0 .. (if index == 2 { 2 } else { 1 }) {
+				mut list := base.stored(ctx)!
+				if turn == 1 {
+					recovery_folder(wrap, 'wrap-orphan')!
+					list << wrap.stored(ctx)!
+				}
+				actual << 'list:' + list.join(',')
+				// Same base and stop hooks. Only the wrapper changes.
+				t.serve_sessions(base, if turn == 0 { r.callbacks() } else { wrapped })!
+				if turn == 1 {
+					r.expect('swept/wrap-orphan')!
+					assert wrap.stored(ctx)!.len == 0
+					actual << 'remove:wrap-orphan'
+				}
+				r.expect('started/' + id)!
+				assert recovery_read(r.starts)! == id
+				actual << 'start:' + event.session
+				r.expect('ready/')!
+			}
+		}
+		assert actual == point.operations, point.title
+	}
+	println('Matched the shared worker report, two private stores and replacement of the wrapper alone.')
+}
+
+fn test_pinned_retried_start_during_replacement_listing() ! {
+	point := recovery_trace()!.compositions[3]
+	h := recovery_host()!
+	defer { h.close() or {} }
+	ctx := context.background()
+	t := h.things_store(ctx)!
+	id := recovery_session(t, 'Working')!
+	r := RecoveryRig{}
+	base := r.serve(h, t)!
+	r.expect('ready/')!
+	assert work_reporter(h, t, id, 'w1')!.report(point.reports[0].packet(), ctx)!.kind == 'applied'
+	recovery_folder(base, id)!
+	events := chan string{cap: 16}
+	refuse := chan bool{cap: 2}
+	release := chan bool{cap: 2}
+	defer {
+		refuse <- true
+		release <- true
+	}
+	old := WorkerFiles{ ...base, before_list: fn [events] () ! { events <- 'old:sweep' } }
+	before := SessionHooks{
+		...r.callbacks()
+		start: fn [events, refuse, id] (session string, _ context.Context) ! {
+			if id != session { return error(unavailable) }
+			events <- 'old:route'
+			_ := <-refuse
+			return error('withdrawn')
+		}
+	}
+	t.serve_sessions(old, before)!
+	mut actual := [recovery_read(events)!, recovery_read(events)!]
+	next := WorkerFiles{
+		...base
+		before_list: fn [events, release] () ! {
+			events <- 'next:sweep'
+			_ := <-release
+		}
+	}
+	after := SessionHooks{
+		...r.callbacks()
+		start: fn [events, id] (session string, _ context.Context) ! {
+			if id != session { return error(unavailable) }
+			events <- 'next:route'
+			return error('recorded')
+		}
+	}
+	t.serve_sessions(next, after)!
+	actual << recovery_read(events)!
+	refuse <- true
+	// The retry must get through while the next listing is still paused.
+	actual << recovery_read(events)!
+	r.expect('start_failed/' + id)!
+	release <- true
+	actual << recovery_read(events)!
+	r.expect('start_failed/' + id)!
+	r.expect('ready/')!
+	assert actual == point.operations
+	assert events.len == 0 && r.stops.len == 0 && base.stored(ctx)! == [id]
+	println('Retried a refused start on the replacement before its listing returned. No removal or stop ran.')
+}
+
+fn test_wrapper_approval_host_identity_and_failed_listing() ! {
+	ctx := context.background()
+	h := recovery_host()!
+	defer { h.close() or {} }
+	other := recovery_host()!
+	defer { other.close() or {} }
+	r := RecoveryRig{}
+	base := r.files(h)!
+	wrap := h.wrapped_worker_files('test.wrap', base.stops)!
+	foreign := other.wrapped_worker_files('test.wrap', base.stops)!
+	if _ := h.wrapped_worker_files('unknown', base.stops) {
+		assert false
+	}
+	t := h.things_store(ctx)!
+	for stores in [[base], [wrap, wrap], [foreign]] {
+		if _ := t.serve_sessions(base, SessionHooks{ ...r.callbacks(), wraps: stores }) {
+			assert false
+		}
+	}
+	if _ := t.serve_sessions(wrap, r.callbacks()) {
+		assert false
+	}
+	recovery_folder(base, 'orphan')!
+	broken := WorkerFiles{ ...wrap, before_list: fn () ! { return error('private listing failure') } }
+	t.serve_sessions(base, SessionHooks{ ...r.callbacks(), wraps: [broken] })!
+	r.expect('list_failed/')!
+	r.expect('ready/')!
+	assert r.stops.len == 0 && base.stored(ctx)! == ['orphan']
+	println('Refused an unknown, repeated or foreign worker store. Failed listings left local data intact.')
 }

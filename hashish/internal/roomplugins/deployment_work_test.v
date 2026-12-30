@@ -135,7 +135,7 @@ fn test_work_migration_preserves_rollout_and_damaged_snapshot_starts_nothing() !
 	h.close()
 	// Build a private legacy journal with the original checked schema.
 	mut old := storage.private_sqlite_writer(root, deployment_file)!
-	old.exec('DROP TABLE session_work; PRAGMA user_version=1;')!
+	old.exec('DROP TABLE session_links; DROP TABLE session_history; DROP TABLE session_data; DROP TABLE session_work; PRAGMA user_version=1;')!
 	old.close()
 	next := host.open_work(root, 'payments')!
 	assert next.state.journal.record == saved.record && next.state.journal.term == saved.term + 1
