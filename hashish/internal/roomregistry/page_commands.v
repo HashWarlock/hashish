@@ -63,6 +63,9 @@ mut:
 	copying  bool
 	inviting bool
 	writing  bool
+	bound    bool
+	last_id  int
+	layers   []SheetLayer
 }
 
 @[noinit]
@@ -128,9 +131,7 @@ fn (mut s CommandState) finish(action int) {
 
 pub fn (cmd PageCommands) close() {
 	mut state := cmd.state
-	state.gate.lock()
-	defer { state.gate.unlock() }
-	state.closed = true
+	state.retire()
 }
 
 fn trusted_base(base string) bool {

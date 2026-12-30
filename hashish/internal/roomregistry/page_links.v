@@ -120,12 +120,12 @@ fn (links PageLinks) base(lease Lease) !string {
 	mut core := doc.registry.core
 	if links.frame.display.kind == 'app' {
 		core.permission(doc.previous.entry, links.approval) or {
-			doc.previous = BoundPage{}
+			doc.retire_frame()
 			return error(refused)
 		}
 	}
 	if !core.allowed(links.grant) || !core.allowed(lease) {
-		doc.previous = BoundPage{}
+		doc.retire_frame()
 		return error(refused)
 	}
 	return base

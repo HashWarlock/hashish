@@ -64,6 +64,7 @@ pub fn (h PageHost) move_part(frame PageFrame, piece []string) !PageFrame {
 	if before.version != read.version || display.kind != 'view' || !doc.registry.core.allowed(lease) {
 		return error(refused)
 	}
+	doc.retire_sheets()
 	doc.previous = new_binding(route, '', read.version, display, apps, true, '')!
 	return detached_frame(doc.previous.frame)
 }

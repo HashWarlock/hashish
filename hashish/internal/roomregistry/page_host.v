@@ -40,6 +40,7 @@ mut:
 	closed       bool
 	generation   i64
 	previous     BoundPage
+	panels       ?&CommandState
 	apps         []Entry
 	shown        []string
 	home         string
@@ -72,8 +73,13 @@ fn (mut doc Document) leave() {
 	doc.busy = false
 }
 
-fn (mut doc Document) clear() {
+fn (mut doc Document) retire_frame() {
+	doc.retire_sheets()
 	doc.previous = BoundPage{}
+}
+
+fn (mut doc Document) clear() {
+	doc.retire_frame()
 	doc.apps.clear()
 	doc.shown.clear()
 	doc.generation = 0
@@ -223,6 +229,7 @@ fn (mut doc Document) refresh(route PageRoute, address string, tab bool, home st
 	} else {
 		doc.repaired = false
 	}
+	doc.retire_sheets()
 	doc.previous = next
 	doc.apps = apps.entries.clone()
 	committed = true
@@ -263,7 +270,7 @@ fn (mut doc Document) recheck(frame PageFrame, correcting bool, dispatch bool, p
 	// regains access. An unrelated stale event cannot retire a new one.
 	mut approved := false
 	defer {
-		if !approved { doc.previous = BoundPage{} }
+		if !approved { doc.retire_frame() }
 	}
 	if correcting {
 		if frame.display.kind != 'replace' || frame.held != '' { return error(refused) }
@@ -303,7 +310,7 @@ pub fn (h PageHost) draw(frame PageFrame, render fn (PageFrame, Entry) !json2.An
 	before, approval := doc.recheck(frame, false, true, none)!
 	mut delivered := false
 	defer {
-		if !delivered { doc.previous = BoundPage{} }
+		if !delivered { doc.retire_frame() }
 	}
 	answer := render(detached_frame(frame), before.entry) or { return error(refused) }
 	doc.recheck(frame, false, true, approval)!

@@ -347,6 +347,40 @@ pub type VroomPageGroupOutcome = roomregistry.PageGroupOutcome
 pub type VroomPageGroupSheet = roomregistry.PageGroupSheet
 pub type VroomPageSettingsLink = roomregistry.PageSettingsLink
 
+pub type VroomPageSettingsAccess = roomregistry.PageSettingsAccess
+pub type VroomPageSettingsMenu = roomregistry.PageSettingsMenu
+pub type VroomPageSheetOptions = roomregistry.PageSheetOptions
+pub type VroomPageSheetView = roomregistry.PageSheetView
+pub type VroomPageSheetResult = roomregistry.PageSheetResult
+pub type VroomPageSheetChange = roomregistry.PageSheetChange
+pub type VroomPageSheetSignal = roomregistry.PageSheetSignal
+pub type VroomPageSheets = roomregistry.PageSheets
+pub type VroomPageSheet = roomregistry.PageSheet
+
+pub fn (cmd VroomPageCommands) sheets(read fn (VroomPageSubject) VroomPageSettingsAccess) !VroomPageSheets {
+	return VroomPageSheets(roomregistry.PageCommands(cmd).sheets(fn [read] (subject roomregistry.PageSubject) roomregistry.PageSettingsAccess {
+		return roomregistry.PageSettingsAccess(read(VroomPageSubject(subject)))
+	})!)
+}
+
+pub fn (sheets VroomPageSheets) show(options VroomPageSheetOptions) !VroomPageSheet {
+	return VroomPageSheet(roomregistry.PageSheets(sheets).show(roomregistry.PageSheetOptions(options))!)
+}
+
+fn sheet_writer(write fn (VroomPageSheetChange, VroomPageSheetSignal) !) roomregistry.SheetWriter {
+	return fn [write] (change roomregistry.PageSheetChange, signal roomregistry.PageSheetSignal) ! {
+		write(VroomPageSheetChange(change), VroomPageSheetSignal(signal))!
+	}
+}
+
+pub fn (sheet VroomPageSheet) confirm(write fn (VroomPageSheetChange, VroomPageSheetSignal) !) !VroomPageSheetResult {
+	return VroomPageSheetResult(roomregistry.PageSheet(sheet).confirm(sheet_writer(write))!)
+}
+
+pub fn (sheet VroomPageSheet) blur(write fn (VroomPageSheetChange, VroomPageSheetSignal) !) !VroomPageSheetResult {
+	return VroomPageSheetResult(roomregistry.PageSheet(sheet).blur(sheet_writer(write))!)
+}
+
 // Supply a live permission reader and native effects from the host. The
 // target and principal always come from the bound document.
 pub fn (links VroomPageLinks) target_commands(origin string,

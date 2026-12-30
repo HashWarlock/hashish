@@ -1975,3 +1975,14 @@ The [public V example](../../hashish/page_host_test.v) binds commands to the dis
 - Group creation and role assignment are two writes. Only retry creation before a group exists. If assignment fails, offer the returned link to the group. Back while assignment is pending suppresses the final navigation.
 
 The [signed test adapter](../../hashish/testing/page_invites.v) intersects the page's permission with current directory access on every read. The [integration test](../../hashish/testing/invite_links_test.v) uses an isolated host, synthetic sessions and a fake vault. The fixture adds no public sharing endpoint to the private product map.
+
+## Edit a title and confirm a change
+
+Bind one stack to the displayed page with `commands.sheets(read)!`. The [public V example](../../hashish/page_host_test.v) shows the calls. Supply the current item, placement, title ownership and role flags in `read`. Use `sheets.settings()!` when drawing the menu and refresh it on role changes. The [signed test host](../../hashish/testing/page_settings.v) intersects those flags with directory rights and authenticates the session again on write.
+
+- Open a row with `sheets.show`. Call `rename`, then `type_name`. Enter blurs the field. Call `blur(write)!` once from that blur. Blank and unchanged titles make no write. A refusal leaves the draft for retry. Escape cancels an in-place edit, then closes the row on the next press.
+- Send commands only to the top sheet. Pass viewport changes to `resize`. A picker opened on a phone becomes a desktop modal on a wider screen. A desktop popover closes when it loses its anchor on a narrow screen.
+- Use `kind: 'delete'` for removal and give `confirm` a writer that binds its request cancellation with `signal.on_abort`. Back cancels pending work. Escape, Cancel and outside presses wait. On `dropped`, discard the reply. If a write already committed, reload from the service.
+- Apply a returned move only for `navigate`. The host rechecks the parent workspace before returning to Settings. Keep the command scope alive while the service removes the item, then replace the page. Close the scope on sign-out. A new frame retires the old stack.
+
+The dashboard uses the V [browser module](../../cmd/vroom_sheets/loader.js) for dismissal during saves. The remaining sheet operations are available to a trusted host. The [test results](quality.md#hosted-sheets-and-settings) describe which interactions were exercised in Pi, V and the dashboard.

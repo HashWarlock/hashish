@@ -78,7 +78,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
     if (['/', '/app.js', '/freeform.js', '/vroom.js', '/app.css',
       '/dashboard.js', '/dashboard-native.js', '/dashboard.css'].includes(url.pathname)) {
       const bundle = {
-        '/app.js':['apps.js','slots.js','facets.js','app.js'],
+        '/app.js':['apps.js','sheets.js','slots.js','facets.js','app.js'],
         '/dashboard.js':['tiling.js','dashboard.js'],
         '/dashboard-native.js':['tabs.js','tab-groups.js','dashboard-tabs.js','dashboard-native.js'],
         '/vroom.js':['session.js','mentions.js','prompt.js','composer.js','reviews.js','viewport.js','reader.js','vroom.js'],
@@ -273,6 +273,47 @@ test('cancel a drag, nudge a product and connect by selecting endpoints', async 
   await page.locator('.edge-mark').waitFor({ state:'detached' });
   assert.equal(writes[2].args.action,'disconnect');
   assert.equal(writes[2].args.revision,1);
+});
+
+test('pending reply keeps its dialog through Escape and can be retried after refusal', async t => {
+  const {page,writes}=await openMap(t);
+  await page.locator(returns + ' .node-comments').click();
+  await page.locator('#message').fill('Who reviews this?');
+  await page.getByRole('button',{name:'Post comment',exact:true}).click();
+  await page.getByRole('button',{name:'Reply',exact:true}).click();
+  const dialog=page.locator('dialog[open]');
+  await dialog.locator('[name=message]').fill('The product owner.');
+  let resume;
+  const gate=new Promise(resolve=>{resume=resolve});
+  let calls=0;
+  await page.route(origin+'/api',async route=>{
+    const {tool,args}=route.request().postDataJSON();
+    if(tool!=='map.comment'||!args.replyTo)return route.fallback();
+    calls++;
+    if(calls!==1)return route.fallback();
+    await gate;
+    await route.fulfill({status:409,json:{error:'Changed'}});
+  });
+  const send=dialog.getByRole('button',{name:'Post reply'});
+  try{
+    await send.click();
+    await page.locator('dialog[open][inert]').waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await dialog.count(),1);
+    assert.equal(await dialog.evaluate(el=>el.dispatchEvent(new Event('cancel',{cancelable:true}))),false);
+    await dialog.locator('#dismiss').dispatchEvent('click');
+    assert.equal(await dialog.count(),1);
+  }finally{resume()}
+  await page.getByText('Changed',{exact:true}).first().waitFor();
+  assert.equal(await dialog.locator('[name=message]').inputValue(),'The product owner.');
+  await send.click();
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(calls,2);
+  assert.equal(writes.length,2);
+  assert.equal(writes[1].args.replyTo,writes[0].args.id);
+  await page.getByRole('button',{name:'Reply',exact:true}).first().click();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({state:'hidden'});
 });
 
 test('touch interaction posts a comment against the tapped product and its revision', async t => {

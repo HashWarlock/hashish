@@ -60,6 +60,7 @@ fn main() {
 	emit('slots.js', browser_module('cmd/vroom_slots', 4608, false))
 	emit('viewport.js', browser_module('cmd/vroom_viewport', 6144, false))
 	emit('apps.js', browser_module('cmd/vroom_apps', 8192, false))
+	emit('sheets.js', browser_module('cmd/vroom_sheets', 6144, false))
 	emit('reader.js', browser_module('cmd/vroom_reader', 8192, false))
 	emit('indexeddb.js', storage_module(browser_module('cmd/vroom_indexeddb', 10240, false)))
 }
@@ -84,7 +85,8 @@ fn wasm_binary(dir string, limit int, with_retry bool) []u8 {
 	worker := dir == 'cmd/vroom_cloudflare'
 	indexed := dir == 'cmd/vroom_indexeddb' || worker
 	reader := dir == 'cmd/vroom_reader'
-	apps := dir == 'cmd/vroom_apps'
+	sheets := dir == 'cmd/vroom_sheets'
+	apps := dir == 'cmd/vroom_apps' || sheets
 	source := if indexed || reader || apps || dir == 'cmd/vroom_session' { tmp + '.v' } else { dir }
 	if source != dir {
 		mut source_code := if indexed || apps { 'module main\n' } else {
@@ -92,6 +94,8 @@ fn wasm_binary(dir string, limit int, with_retry bool) []u8 {
 		}
 		mut contracts := if indexed {
 			['indexeddb', 'memory', 'jsonl_history', 'jsonl_scan']
+		} else if sheets {
+			['page_sheets']
 		} else if apps {
 			['page_order', 'page_links']
 		} else if reader {

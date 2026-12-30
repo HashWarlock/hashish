@@ -169,12 +169,13 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 		}
 		2 {
 			apps := $embed_file('@VMODROOT/hashish/internal/canvas/apps.js').to_string()
+			sheets := $embed_file('@VMODROOT/hashish/internal/canvas/sheets.js').to_string()
 			slots := $embed_file('@VMODROOT/hashish/internal/canvas/slots.js').to_string()
 			loader := $embed_file('@VMODROOT/hashish/internal/canvas/facets.js').to_string()
 			mut app := $embed_file('@VMODROOT/hashish/internal/canvas/app.js').to_string()
 			if _ := s.pair_check { app = app.replace('/*@pairing*/false', 'true') }
 			return response(.ok, 'text/javascript; charset=utf-8',
-				apps + '\n' + slots + '\n' + loader.replace('/*@approved*/[]', s.assets.manifest()) + '\n' + app)
+				apps + '\n' + sheets + '\n' + slots + '\n' + loader.replace('/*@approved*/[]', s.assets.manifest()) + '\n' + app)
 		}
 		3 {
 			return response(.ok, 'text/css; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/app.css').to_string())

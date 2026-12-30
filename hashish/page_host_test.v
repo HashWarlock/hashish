@@ -77,6 +77,26 @@ fn test_public_product_page_host() ! {
 	})!
 	assert outcome.kind == 'open' && outcome.move.kind == 'replace'
 	println('PASS public target commands, copy, timed invitation, revoke confirmation and group creation')
+	sheets := commands.sheets(fn (_ VroomPageSubject) VroomPageSettingsAccess {
+		return VroomPageSettingsAccess{ here: true, admitted: true, own_title: true, rename: true }
+	})!
+	row := sheets.show(VroomPageSheetOptions{ kind: 'row', name: 'Orders' })!
+	row.rename()!
+	row.type_name('   Returns    ')!
+	status := row.blur(fn (change VroomPageSheetChange, signal VroomPageSheetSignal) ! {
+		assert !signal.aborted() && change.action == 'rename' && change.name == 'Returns'
+	})!
+	assert status.step == 'saved'
+	small := sheets.show(VroomPageSheetOptions{ kind: 'confirm', phone: true })!
+	assert small.view()!.form == 'drawer' && !row.active()
+	result := small.confirm(fn [small] (_ VroomPageSheetChange, signal VroomPageSheetSignal) ! {
+		assert small.dismiss('escape')!.step == 'ignored'
+		assert small.dismiss('back')!.step == 'aborted'
+		assert signal.aborted()
+	})!
+	assert result.step == 'dropped' && row.active()
+	assert row.dismiss('escape')!.step == 'closed'
+	println('PASS public sheet stack, rename, pending Escape and Back')
 	item := VroomPageTarget{ kind: 'thing', workspace: 'fulfillment', id: 'order-42' }
 	detail := VroomPageDestination{ kind: 'piece', piece: ['summary'] }
 	assert links.href(item, detail)! == '/at/w/fulfillment/t/order-42/-/summary?app=delivery.orders'

@@ -274,6 +274,7 @@ fn test_facet_path_exactly_matches_the_pinned_browser_manifest() ! {
 	assert url == '/facets/' + component_plugin + '/' + digest[7..] + '.js'
 	app := send('GET /app.js HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n')
 	assert app.body.contains(assets.manifest())
+	assert app.body.contains('globalThis.VroomSheets =')
 	assert !app.body.contains('/*@approved*/')
 	reply := send('GET ' + url + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n')
 	assert reply.status_code == 200

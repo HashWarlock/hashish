@@ -3863,3 +3863,41 @@ cp hashish/internal/contracts/page_commands.v test/verification/page_command_ste
 .tools/v/v verify --resource-limit 2000000 "$proof/"*.v
 HASHISH_COMMAND_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/page_commands_test.v
 ```
+
+## Hosted sheets and Settings
+
+The [comparison](../../scripts/vroom-page-sheets-conformance.mjs) runs 28 original Pi callbacks from eight Things test files in an isolated Chromium page. It uses the pinned React components with stand-ins for widget primitives, services, command delivery and navigation. Three consecutive checks reproduced the [fixture](../../hashish/internal/roomregistry/testdata/pi-page-sheets.json).
+
+| Check | Observed result |
+| --- | --- |
+| [V host](../../hashish/internal/roomregistry/page_sheets_test.v) | Matched 64 menus, three Settings destinations, eight title saves or cancellations, six viewport steps, 19 dismissals and four focus decisions. Covered duplicate presses, changed grants and stale replies separately. |
+| [Signed workspace](../../hashish/testing/page_settings_test.v) | The viewer lacked edit and removal rights. One rename persisted after reload. Back before write preserved the revision. Confirmed deletion persisted and returned to the parent Settings. |
+| [V proofs](../../test/verification/page_sheet_steps.v) | 139 conditions proved in 11 decision functions and 10 scenarios. None unknown, disproved or skipped. Cancellation delivery, persistence and browser events use executable tests. |
+| [Dashboard](../../test/integration/canvas-ui.mjs) | Three Chromium tests covered pending reply dismissal and retry, touch comments and read-only access. The 23 dashboard unit suites passed all 113 tests. The new V WebAssembly module is 5,908 bytes with a 6,144-byte limit. |
+| Platforms | Native execution on Linux x64. Static checks of the sheet suite passed for Linux ARM64, Windows x64 and ARM64, macOS x64 and ARM64. |
+
+The comparison exercises individual hosted components and synthetic grants. Cross-plugin composition, remote deployment, native runs on other operating systems and physical phone accessibility need separate evidence.
+
+### Settings timings
+
+Linux x64, V 0.5.3 and GCC. Each of four runs discarded ten warm-up pairs and measured 100 pairs. The first operation resolves one Settings menu. The second opens a row, starts a rename, types a title, cancels the edit and closes the sheet. Both use a synthetic local permission reader. These measurements exclude disk, service calls and rendering. Percentiles use nearest rank.
+
+| Operation | Samples | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| Settings menu | 400 | 0.0257 ms | 0.0707 ms | 1.7603 ms |
+| Edit and cancel | 400 | 0.0931 ms | 1.7771 ms | 4.1646 ms |
+
+Use the [pinned Pi checkout](upstream.json), the integration lockfile and a local Chromium build. The optional timing lines give integer nanoseconds for each pair.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-sheets-conformance.mjs ../pi --check
+node --test --test-name-pattern='pending reply keeps|touch interaction posts|view-only users' test/integration/canvas-ui.mjs
+.tools/v/v -cc gcc run scripts/build-vroom-canvas.v --check
+.tools/v/v -cc gcc hashish/internal/roomregistry/page_sheets_test.v
+.tools/v/v -cc gcc hashish/testing/page_settings_test.v
+.tools/v/v -cc gcc hashish/page_host_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/page_sheets.v test/verification/page_sheet_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_SHEET_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/page_sheets_test.v
+```

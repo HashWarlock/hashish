@@ -1105,7 +1105,14 @@ document.addEventListener('keydown',e => {
   if (dialog.open) $('#message-search').focus();
   else searchMessages();
 });
-$('#dismiss').onclick = () => dialog.close();
+// A pending save owns its confirmation. Programmatic closure on
+// sign-out remains unconditional.
+dialog.addEventListener('cancel',e => {
+  if (VroomSheets.dismiss('escape',dialog.open,false,false,busy) === 'ignored') e.preventDefault();
+});
+$('#dismiss').onclick = () => {
+  if (VroomSheets.dismiss('cancel',dialog.open,false,false,busy) === 'closed') dialog.close();
+};
 dialog.onclose = () => { if (!dialog.open) $('#content').replaceChildren() };
 for (const [target,event] of [[window,'focus'],[window,'online'],[dialog,'close']]) {
   target.addEventListener(event,() => {
