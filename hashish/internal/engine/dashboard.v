@@ -12,6 +12,9 @@ fn (h Harness) dashboard_action(host Host, op Operation, skills map[string]strin
 		'id':          json2.Any(h.broker.product_id)
 		'permissions': strings_any(sorted_keys(skills.keys()))
 	}
+	if !host.settings.snapshot().grouped_panes('map.view' in skills) {
+		card['tabsDisabled'] = true
+	}
 	if 'vroom.read' in skills {
 		card['vrooms'] = durable.list(h.root, h.broker.product_id)!
 	}
@@ -20,6 +23,9 @@ fn (h Harness) dashboard_action(host Host, op Operation, skills map[string]strin
 	cards << field(op.request, 'others').as_array()
 	args := field(op.request, 'args').as_map()
 	if str_field(args, 'view') == 'panes' {
+		for item in cards {
+			if 'tabsDisabled' in item.as_map() { return error('Grouped panes unavailable') }
+		}
 		if op.action == 'map.dashboard.save' {
 			return dashboard.save_panes(h.root, host.user, cards, args)!
 		}

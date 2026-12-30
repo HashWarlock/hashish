@@ -67,8 +67,13 @@ fn (n PaneNode) neighbour(pane string, dir string) ?PaneNode {
 	return n.named(best)
 }
 
-fn resized_pair(a f64, b f64, delta f64) (f64, f64) {
+fn divider_bounds(a f64, b f64) (f64, f64) {
 	least := math.min(0.1, math.min(a, b))
+	return least, a + b - least
+}
+
+fn resized_pair(a f64, b f64, delta f64) (f64, f64) {
+	least, _ := divider_bounds(a, b)
 	if delta > 0 {
 		if delta >= b - least { return a + (b - least), least }
 	} else if -delta >= a - least {

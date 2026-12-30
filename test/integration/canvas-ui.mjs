@@ -78,6 +78,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
       const bundle = {
         '/app.js':['slots.js','facets.js','app.js'],
         '/dashboard.js':['tiling.js','dashboard.js'],
+        '/dashboard-native.js':['tabs.js','tab-groups.js','dashboard-tabs.js','dashboard-native.js'],
         '/vroom.js':['session.js','mentions.js','prompt.js','composer.js','reviews.js','vroom.js'],
       }[url.pathname];
       return route.fulfill({

@@ -44,6 +44,7 @@ fn main() {
 	words := vocabulary('commands', 'const cmd_') or { panic(err) }
 	keys := vocabulary('keys', 'const key_') or { panic(err) }
 	mobile_words := vocabulary('mobile', 'const mobile_') or { panic(err) }
+	emit('tabs.js', browser_module('cmd/vroom_tabs', 8192, false))
 	emit('tiling.js', panes.replace('@WORDS@', words).replace('@KEYS@', keys)
 		.replace('@MOBILE_WORDS@', mobile_words))
 	levels := os.read_file('hashish/internal/model/identifiers.v') or { panic(err) }

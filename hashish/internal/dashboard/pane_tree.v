@@ -20,8 +20,12 @@ struct PaneNode {
 	sizes    []f64
 }
 
+fn tab_group(tabs []string) PaneNode {
+	return PaneNode{ group: 'g1', tabs: tabs.clone(), active: tabs[0] or { '' } }
+}
+
 fn initial_panes() PaneNode {
-	return PaneNode{ group: 'g1' }
+	return tab_group([])
 }
 
 fn pane_string(id string) json2.Any {
@@ -66,6 +70,9 @@ fn normalized_sizes(values []f64) []f64 {
 }
 
 struct PaneReader {
+	// The persisted dashboard always uses 48. The pure reader also runs
+	// the reference algorithm's 56-way split stress test in memory.
+	max_tabs int = 48
 mut:
 	tabs   map[string]bool
 	groups map[string]bool
@@ -82,7 +89,7 @@ fn (mut r PaneReader) parse(raw json2.Any, depth int) !PaneNode {
 			group := str_field(row, 'paneGroup')
 			tabs := field(row, 'tabs')
 			if group.len !in 1 .. 65 || group in r.groups || group.contains('\x00')
-				|| tabs !is []json2.Any || tabs.as_array().len > 48 - r.tabs.len {
+				|| tabs !is []json2.Any || tabs.as_array().len > r.max_tabs - r.tabs.len {
 				return error(invalid_panes)
 			}
 			r.groups[group] = true
@@ -125,7 +132,7 @@ fn (mut r PaneReader) parse(raw json2.Any, depth int) !PaneNode {
 			children := field(row, 'children')
 			sizes := field(row, 'sizes')
 			if axis !in ['row', 'column'] || children !is []json2.Any || sizes !is []json2.Any
-				|| children.as_array().len > 48 || children.as_array().len != sizes.as_array().len {
+				|| children.as_array().len > r.max_tabs || children.as_array().len != sizes.as_array().len {
 				return error(invalid_panes)
 			}
 			mut nodes := []PaneNode{}
@@ -146,10 +153,14 @@ fn (mut r PaneReader) parse(raw json2.Any, depth int) !PaneNode {
 	}
 }
 
-fn parse_panes(value json2.Any) !PaneNode {
-	mut reader := PaneReader{}
+fn (mut reader PaneReader) read(value json2.Any) !PaneNode {
 	raw := reader.parse(value, 0)!
 	return raw.tidy() or { initial_panes() }
+}
+
+fn parse_panes(value json2.Any) !PaneNode {
+	mut reader := PaneReader{}
+	return reader.read(value)!
 }
 
 fn (n PaneNode) groups() []PaneNode {

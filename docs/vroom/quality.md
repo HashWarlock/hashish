@@ -1092,7 +1092,17 @@ On Linux x64 with V 0.5.3 at `396bde5` and GCC, a batch of 56 renders and result
 
 The [comparison](../../scripts/vroom-pane-tree-conformance.mjs) exercises Pi’s pinned [layout tree](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/layout/tree.ts). V matched 190 transitions including one permission filter, 2,232 directional neighbour lookups, 15 parse cases and 35 pair resizing cases. The [store tests](../../hashish/internal/dashboard/pane_store_test.v) cover reopening, grant loss and recovery, hidden previews, malformed requests and damaged snapshots. The [map session test](../../hashish/internal/engine/map_test.v) checks two products, stale saves, a restricted viewer and isolation between principals.
 
-The [access decisions](../../hashish/internal/contracts/pane_access.v) and [sequence models](../../test/verification/pane_access_steps.v) add 20 and 4 proved conditions respectively. These cover edit eligibility, tab membership and bounded commits. The database, tree algorithms and browser rendering are outside those proofs. The [API](dashboard.md#grouped-panes-in-the-map-api) is separate from the browser’s existing layout.
+The generator also executes all 43 original tree tests with a repeatable group ID source. It records 548 direct calls, including their inputs, expected trees and focus. The [native V replay](../../hashish/internal/dashboard/pane_cases_test.v) checks each call. A 56-way split and a close of 1,999 out of 2,000 tabs exercise pure algorithms in memory. The storage and transport limit remains 48 tabs.
+
+The [control comparison](../../scripts/lib-pinned-pane-controls.mjs) extracts two test trees and uses Pi’s actual command registrations and callbacks with stand-ins for hooks, icons and the command registry. The [browser module tests](../../test/integration/pane-tabs.test.mjs) check 24 key bindings, 552 callback outcomes in 24 scenarios, 121 pointer locations and 35 divider examples. The interface rounds positions to basis points. The [locale comparison](../../scripts/vroom-application-translations-conformance.mjs) also runs the pinned layout catalog replacement case. The 26 message keys yield 27 text entries per language because the close label has two spacing forms.
+
+The [signed-in browser](../../test/integration/dashboard-tabs.mjs) uses a temporary V product, an authenticated local identity, SQLite and Chromium. It checks keyboard and pointer actions, continuous attachment of product views, disposal of metric headers, chat drafts, a late read after policy withdrawal, a stale close and the loss of a committed reply. It restores the latest revision without retrying an ambiguous save. A separate [native test](../../hashish/internal/engine/product_pages_test.v) withdraws the Layout plugin on just the second product. [Tab storage tests](../../hashish/internal/dashboard/tab_store_test.v) exercise private tabs, zoom transitions, stale revisions and reopening.
+
+The browser checks selected behavior from the TSX suites using the V host. They do not run those suites in full. Nested scopes, replacement components and browser history still need parity checks. The [phone layout](dashboard.md#grouped-tabs) uses chat, shortcuts and swipes in place of the reference chip strip. Chromium viewport checks leave physical screen-reader testing open.
+
+The uncached recovery and transport sequence run proved 16,672 conditions across 2,437 functions, with no failures, unknown results, skips or cache hits. The run includes 366 for [tab controls](../../cmd/vroom_tabs/tabs.v), 29 for [pane access](../../hashish/internal/contracts/pane_access.v) and 13 for [tab sequences](../../test/verification/tab_steps.v). These counts overlap the focused runs. The [6,213-byte tab module](../../hashish/internal/canvas/tabs.js) compiles the same decision bodies. Floating-point divider arithmetic, tree transformations, DOM effects and persistence are tested separately.
+
+On Linux x64, 101 browser module tests and 33 selected map and dashboard browser tests passed. The separate signed-in run checked revocation and recovery with the embedded assets. Five V suites type-checked for Windows x64, Linux Arm64 and macOS on Intel and Apple silicon. These 20 checks cover compilation types only. Native execution on those targets is tracked in CI.
 
 On Linux x64 with V 0.5.3 at `396bde5` and GCC, [189 in-memory edits](pane-tree-measurements.json) took a median 6.064 µs, p95 29.254 µs and maximum 268.991 µs. This was one ordered replay during an uncached proof run. Timings exclude the permission filter, decoding, assertions and persistence.
 
@@ -1100,8 +1110,13 @@ On Linux x64 with V 0.5.3 at `396bde5` and GCC, [189 in-memory edits](pane-tree-
 node scripts/vroom-pane-tree-conformance.mjs /path/to/pi --check
 .tools/v/v -cc gcc hashish/internal/dashboard/pane_tree_test.v
 .tools/v/v -cc gcc hashish/internal/dashboard/pane_store_test.v
+.tools/v/v -cc gcc hashish/internal/dashboard/pane_cases_test.v
+.tools/v/v -cc gcc hashish/internal/dashboard/tab_store_test.v
 .tools/v/v -cc gcc hashish/internal/engine/map_test.v
-bash scripts/verify.sh
+.tools/v/v -cc gcc run scripts/build-vroom-canvas.v --check
+node --test test/integration/pane-tabs.test.mjs
+npm --prefix test/integration run test:product-pages
+bash scripts/verify.sh --sequences
 ```
 
 ## Terminal plugin isolation
@@ -2524,11 +2539,11 @@ bash scripts/verify.sh
 
 ## Browser language and appearance
 
-The [pinned comparison](../../scripts/vroom-application-translations-conformance.mjs) reads Roam's language list, runs its language option formatter and evaluates selected catalog strings and message calls. It uses a stub for the choice validator after checking the eight fixed tags. The [V replay](../../hashish/internal/roomlocale/page_test.v) checks 21 language selections and 616 labels across nine namespaces. Of these, 336 come from Pi and 280 are Vroom terms. For each non-English language the test removes each namespace in turn. All 63 cases check English fallback and continued translation of the other namespaces.
+The [pinned comparison](../../scripts/vroom-application-translations-conformance.mjs) reads Roam's language list, runs its language option formatter and evaluates selected catalog strings and message calls. It uses a stub for the choice validator after checking the eight fixed tags. The [V replay](../../hashish/internal/roomlocale/page_test.v) checks 21 language selections and 832 labels across ten namespaces. Of these, 552 come from Pi and 280 are Vroom terms. For each non-English language the test removes each namespace in turn. All 70 cases check English fallback and continued translation of the other namespaces.
 
 The [signed-in browser test](../../test/integration/application-translations.mjs) uses a phone viewport and a desktop on an English device to check the same person's choices, all eight languages, theme changes, reset, an independent reader and unchanged product data. [Browser fixtures](../../test/integration/canvas-ui.mjs) also simulate conflicting writes, missing responses and unavailable choices. [Six V decisions](../../hashish/internal/contracts/web_language.v) add 55 proof obligations for device input bounds, language priority, saved selection state, theme and access. [Six sequence checks](../../test/verification/web_language_steps.v) use the same decisions. The proofs assume parsed inputs. Catalog text, SQLite, browser rendering and sign-in are tested separately.
 
-One Linux x64 run with V 0.5.3 at `396bde5` and GCC measured 100 localized response objects after ten warmups. The median was 2.197 ms, p95 was 3.492 ms and p99 was 4.927 ms. Encoded sizes ranged from 3,167 to 3,614 bytes. The timer includes the embedded catalog reads, composition, rendering and JSON encoding. It excludes storage, network and browser work.
+One Linux x64 run with V 0.5.3 at `396bde5` and GCC measured 100 localized response objects after ten warmups. With 832 labels the median was 3.967 ms, p95 was 8.804 ms and p99 was 14.770 ms after the other suites finished. Encoded sizes ranged from 4,328 to 5,024 bytes. A separate run during compilation and browser tests had a 17.536 ms median and a 47.764 ms p95. The earlier 616-label sample had a 2.197 ms median. These shared-host samples do not isolate the cost of the additional strings. The timer includes the embedded catalog reads, composition, rendering and JSON encoding. It excludes storage, network and browser work.
 
 Use Node 24, the pinned Pi checkout and the Linux integration environment for the signed-in test.
 

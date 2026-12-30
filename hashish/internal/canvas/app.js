@@ -301,7 +301,7 @@ function updateFilters() {
 }
 function snapshotToken(result,next) {
   return JSON.stringify([next,result.index.root,result.layout,result.roomWorkers,result.personalDetail,result.presentation,...result.products.map(p =>
-    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user,p.vrooms,p.providers,p.plugins,p.pageComponents])]);
+    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user,p.vrooms,p.providers,p.plugins,p.pageComponents,p.tabsDisabled])]);
 }
 async function refresh(next = active, quiet = false, pick = null, openRoom = null) {
   if (busy || (dialog.open && !quiet)) return;

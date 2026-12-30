@@ -267,6 +267,12 @@
       "text": "This range isn't part of the repository's revisions now: refresh."
     },
     {
+      "locale": "de",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
+    },
+    {
       "locale": "es",
       "namespace": "vroom",
       "key": "map",
@@ -321,6 +327,12 @@
       "text": "This range isn't part of the repository's revisions now: refresh."
     },
     {
+      "locale": "es",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
+    },
+    {
       "locale": "fr",
       "namespace": "vroom",
       "key": "map",
@@ -375,6 +387,12 @@
       "text": "This range isn't part of the repository's revisions now: refresh."
     },
     {
+      "locale": "fr",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
+    },
+    {
       "locale": "ja",
       "namespace": "vroom",
       "key": "map",
@@ -429,6 +447,12 @@
       "text": "This range isn't part of the repository's revisions now: refresh."
     },
     {
+      "locale": "ja",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
+    },
+    {
       "locale": "ko",
       "namespace": "vroom",
       "key": "map",
@@ -483,6 +507,12 @@
       "text": "This range isn't part of the repository's revisions now: refresh."
     },
     {
+      "locale": "ko",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
+    },
+    {
       "locale": "zh-Hans",
       "namespace": "vroom",
       "key": "map",
@@ -537,6 +567,12 @@
       "text": "This range isn't part of the repository's revisions now: refresh."
     },
     {
+      "locale": "zh-Hans",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
+    },
+    {
       "locale": "zh-Hant",
       "namespace": "vroom",
       "key": "map",
@@ -589,6 +625,12 @@
       "namespace": "pi.git",
       "key": "badRevision",
       "text": "This range isn't part of the repository's revisions now: refresh."
+    },
+    {
+      "locale": "zh-Hant",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
     }
   ]
 }

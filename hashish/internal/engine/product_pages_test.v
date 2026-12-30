@@ -138,6 +138,39 @@ fn test_portfolio_limits_page_output_to_its_exact_product_and_rejects_role_loss(
 	}
 }
 
+fn test_portfolio_checks_group_access_on_secondary_and_recovers_the_saved_tree() ! {
+	root := os.join_path(os.temp_dir(), 'vroom-tab-map-' + rand.uuid_v4())
+	os.mkdir(root, mode: 0o700)!
+	defer { os.rmdir_all(root) or {} }
+	first := page_test_source(os.join_path(root, 'dispatch'), 'dispatch')!
+	second := page_test_source(os.join_path(root, 'returns'), 'returns')!
+	device := roomplugins.device_policy('')!
+	path := os.join_path(root, 'settings.json')
+	write_new(path, '{"plugins":{"off":["pi.layout"]}}')!
+	off := device.switches(path)!
+	on := device.switches('')!
+	controls := roomplugins.settings(on)
+	unrestricted := MapSession{[first]}
+	secondary := MapSession{[second]}.configured(controls)
+	session := MapSession{[first, secondary.sources[0]]}
+	view := parse_json('{"tool":"map.view","args":{}}')!.as_map()
+	read := parse_json('{"tool":"dashboard.read","args":{"view":"panes"}}')!.as_map()
+	save := parse_json('{"tool":"dashboard.save","args":{"view":"panes","revision":0,"edit":{"kind":"seed","tabs":["product:dispatch","product:returns"]}}}')!.as_map()
+	edit := parse_json('{"tool":"dashboard.save","args":{"view":"panes","revision":1,"edit":{"kind":"focus","pane":"product:returns"}}}')!.as_map()
+	saved := session.handle(save)!
+	assert controls.replace(off, true)
+	cards := field(session.handle(view)!.as_map(), 'products').as_array()
+	assert 'tabsDisabled' !in cards[0].as_map()
+	assert field(cards[1].as_map(), 'tabsDisabled') == json2.Any(true)
+	for denied in [read, edit] {
+		if _ := session.handle(denied) { assert false }
+	}
+	assert !encode(unrestricted.handle(read)!).contains('product:returns')
+	assert controls.replace(on, true)
+	assert encode(session.handle(read)!) == encode(saved)
+	assert field(session.handle(edit)!.as_map(), 'revision').int() == 2
+}
+
 // Only the opt-in Playwright test starts a listener. The private driver
 // directory is outside the catalog. No browser route can trigger an apply.
 fn test_live_product_page_server() ! {
@@ -150,7 +183,14 @@ fn test_live_product_page_server() ! {
 	h := page_test_deployment(source)!
 	defer { h.close() }
 	page := page_test_mount(h, source, dir)!
-	session := MapSession{[source]}.configured(roomplugins.settings(roomplugins.device_policy('')!.switches('')!))
+	device := roomplugins.device_policy('')!
+	on := device.switches('')!
+	file := os.join_path(dir, 'tabs.json')
+	write_new(file, '{"plugins":{"off":["pi.layout"]}}')!
+	off := device.switches(file)!
+	assert !off.grouped_panes(true) && on.grouped_panes(true)
+	settings := roomplugins.settings(on)
+	session := MapSession{[source]}.configured(settings)
 	start := time.now()
 	mut stage := 0
 	control := canvas.Lifecycle{
@@ -158,12 +198,19 @@ fn test_live_product_page_server() ! {
 			println('http://127.0.0.1:${port}/#${key}')
 			flush_stdout()
 		}
-		poll:  fn [dir, h, start, mut stage] () !bool {
+		poll:  fn [dir, h, start, settings, off, on, mut stage] () !bool {
 			if os.is_file(os.join_path(dir, 'stop')) { return false }
 			if time.since(start) > 3 * time.minute { return error('Test driver timed out') }
 			for i, version in ['broken', 'ready'] {
 				if stage != i || !os.is_file(os.join_path(dir, version)) { continue }
 				h.apply(h.inspect(page_test_manifest(version))!, '', '')!
+				stage++
+				println('applied ' + version)
+				flush_stdout()
+			}
+			for i, version in ['disable-tabs', 'enable-tabs'] {
+				if stage != i + 2 || !os.is_file(os.join_path(dir, version)) { continue }
+				assert settings.replace(if i == 0 { off } else { on }, true)
 				stage++
 				println('applied ' + version)
 				flush_stdout()

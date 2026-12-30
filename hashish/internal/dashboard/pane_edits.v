@@ -10,6 +10,7 @@ struct PaneEdit {
 	second    string
 	share     f64
 	closed    []string
+	tabs      []string
 	focused   string
 }
 
@@ -58,7 +59,7 @@ fn (n PaneNode) split(group string, pane string, edge string, pending bool, fres
 // A closed active tab hands focus to the next surviving tab to the right,
 // then to the closest one on the left. Access filtering prefers the first
 // visible tab instead.
-fn successor(order []string, id string, gone []string) string {
+fn successor(order []string, id string, gone map[string]bool) string {
 	pos := order.index(id)
 	for i := pos + 1; i < order.len; i++ {
 		if order[i] !in gone { return order[i] }
@@ -70,7 +71,18 @@ fn successor(order []string, id string, gone []string) string {
 }
 
 fn (n PaneNode) prune(gone []string, filtering bool) PaneNode {
-	if n.axis != '' { return PaneNode{ ...n, children: n.children.map(it.prune(gone, filtering)) } }
+	return n.without_tabs(tab_set(gone), filtering)
+}
+
+// Build membership once per edit, including a close of a whole group.
+fn tab_set(ids []string) map[string]bool {
+	mut gone := map[string]bool{}
+	for id in ids { gone[id] = true }
+	return gone
+}
+
+fn (n PaneNode) without_tabs(gone map[string]bool, filtering bool) PaneNode {
+	if n.axis != '' { return PaneNode{ ...n, children: n.children.map(it.without_tabs(gone, filtering)) } }
 	tabs := n.tabs.filter(it !in gone)
 	active := if n.active in tabs {
 		n.active
@@ -88,8 +100,9 @@ fn (n PaneNode) prune(gone []string, filtering bool) PaneNode {
 	} }
 }
 
-fn (n PaneNode) close_tabs(gone []string, focused string, fresh string) PaneOutcome {
-	next := n.prune(gone, false).tidy() or { PaneNode{ group: fresh } }
+fn (n PaneNode) close_tabs(ids []string, focused string, fresh string) PaneOutcome {
+	gone := tab_set(ids)
+	next := n.without_tabs(gone, false).tidy() or { PaneNode{ group: fresh } }
 	if focused !in gone { return PaneOutcome{ tree: next, focus: focused } }
 	if group := n.containing(focused) {
 		if row := next.named(group.group) { return PaneOutcome{ tree: next, focus: row.active } }
@@ -109,6 +122,14 @@ fn (n PaneNode) replace_tab(pane string, next string) PaneNode {
 	})
 }
 
+// A focus command follows its tab out of zoom. Plain activate preserves
+// the host's zoom, including for edits in a background group.
+fn (n PaneNode) focus_tab(pane string) PaneNode {
+	row := n.containing(pane) or { return n }
+	base := if row.zoomed { n } else { n.zoom('') }
+	return base.substitute(row.group, PaneNode{ ...row, active: pane })
+}
+
 fn (n PaneNode) edit(e PaneEdit, fresh string) PaneOutcome {
 	pane := e.pane
 	keep := PaneOutcome{ tree: n }
@@ -118,6 +139,16 @@ fn (n PaneNode) edit(e PaneEdit, fresh string) PaneOutcome {
 		'replace' { return PaneOutcome{ tree: n.replace_tab(pane, e.anchor) } }
 		'zoom' {
 			if pane == '' { return PaneOutcome{ tree: n.zoom('') } }
+		}
+		'seed' {
+			return PaneOutcome{ tree: tab_group(e.tabs) }
+		}
+		'focus' {
+			return PaneOutcome{ tree: n.focus_tab(pane) }
+		}
+		'tab' {
+			if n.containing(pane) != none { return PaneOutcome{ tree: n.focus_tab(pane) } }
+			return PaneOutcome{ tree: n.insert(e.group, pane, '', false).focus_tab(pane) }
 		}
 		'open', 'pending', 'activate' {
 			if row := n.containing(pane) {

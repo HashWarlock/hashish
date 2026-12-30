@@ -28,9 +28,10 @@ fn decode_edit(raw json2.Any) !PaneEdit {
 		}
 		return PaneEdit{ op: op, direction: axis, first: edit_id(row, 'first', false)!, second: edit_id(row, 'second', false)!, share: share }
 	}
-	if op == 'close' {
-		list := field(row, 'closed')
-		if row.len != 2 + int('focused' in row) || list !is []json2.Any || list.as_array().len !in 1 .. 49 {
+	if op in ['close', 'seed'] {
+		key := if op == 'seed' { 'tabs' } else { 'closed' }
+		list := field(row, key)
+		if row.len != 2 + int(op == 'close' && 'focused' in row) || list !is []json2.Any || list.as_array().len !in 1 .. 49 {
 			return error(invalid_panes)
 		}
 		mut closed := []string{}
@@ -42,12 +43,13 @@ fn decode_edit(raw json2.Any) !PaneEdit {
 			}
 			closed << id
 		}
+		if op == 'seed' { return PaneEdit{ op: op, tabs: closed } }
 		return PaneEdit{ op: op, closed: closed, focused: edit_id(row, 'focused', true)! }
 	}
 	if 'pane' !in row { return error(invalid_panes) }
 	pane := edit_id(row, 'pane', op == 'zoom')!
 	match op {
-		'activate', 'zoom', 'keep', 'mark' {
+		'activate', 'focus', 'zoom', 'keep', 'mark' {
 			if row.len != 2 { return error(invalid_panes) }
 			return PaneEdit{ op: op, pane: pane }
 		}
@@ -59,9 +61,9 @@ fn decode_edit(raw json2.Any) !PaneEdit {
 			if row.len != 3 { return error(invalid_panes) }
 			return PaneEdit{ op: op, pane: pane, anchor: edit_id(row, 'next', false)! }
 		}
-		'pending', 'move', 'split' {
+		'tab', 'pending', 'move', 'split' {
 			group := edit_id(row, 'paneGroup', false)!
-			if op == 'pending' && row.len == 3 {
+			if op in ['tab', 'pending'] && row.len == 3 {
 				return PaneEdit{ op: op, pane: pane, group: group }
 			}
 			if row.len != 4 { return error(invalid_panes) }

@@ -1,3 +1,5 @@
+import {replayControls} from './lib-pinned-pane-controls.mjs';
+import {replayTreeTests} from './lib-pinned-pane-tests.mjs';
 // Replay only the pinned layout plugin. Supply repeatable group IDs for comparison.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -91,3 +93,5 @@ if(mode==='--write')writeFileSync(dest,text);
 else assert.equal(readFileSync(dest,'utf8'),text);
 console.log(data.steps.length,'pane edits,',data.steps.reduce((n,s)=>n+4*s.neighbours.length,0),
   'neighbours,',data.reads.length,'parse cases and',data.pairs.length,'resizes');
+replayTreeTests(mode);
+replayControls();

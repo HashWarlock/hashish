@@ -41,17 +41,20 @@ class NativeDashboard {
       } catch (error) {
         // Recheck every grant on failure. The renderer reconciles a stale
         // revision by asking for the latest personal layout.
-        if (live() && error.message !== 'Dashboard revision conflict') await refresh({},true);
+        if (live() && error.message !== 'Dashboard revision conflict' && !(tool==='dashboard.read' && args.view==='panes')) await refresh({},true);
         throw error;
       }
       if (!live()) throw Error('Dashboard closed');
       return result;
     };
-    this.view = new window.VroomDashboard(host,{
+    this.view = new window.VroomTabDashboard(host,{
       title:'Product dashboard', subtitle:'Vroom', closeLabel:'Back to map', tiles,
       models:new RoomProviderMenu(live),
       onClose:() => { if (live()) $('#canvas').click() },
       read:() => preferences('dashboard.read',{}),
+      tabsAllowed:() => live() && data.products.every(p=>!p.tabsDisabled),
+      readGroups:() => preferences('dashboard.read',{view:'panes'}),
+      editGroup:(revision,edit) => preferences('dashboard.save',{view:'panes',revision,edit}),
       save:({revision,theme,tiles}) => {
         if (!live() || tiles.some(t => !this.ids.has(t.id))) throw Error('Dashboard selection changed');
         return preferences('dashboard.save',{revision,theme,tiles:tiles.map(({id,size,pane}) =>
@@ -128,7 +131,7 @@ class NativeDashboard {
           const id = 'room:' + productId + ':' + room.id;
           const models = choices.length ? {product:productId,id:room.id,revision:room.revision,user:p.user,
             choices,tools:canAttachFiles(p)} : null;
-          conversations.push({id,kind:'room',title:room.title,subtitle:p.name,value:String(room.messageCount),models,
+          conversations.push({id,kind:'room',keepMounted:true,title:room.title,subtitle:p.name,value:String(room.messageCount),models,
             compact:canSummarize(p,room) ? command => {
               if (live() && this.ids.has(id)) return vrooms.compactFromTile(p,room,command);
             } : null,
@@ -146,7 +149,7 @@ class NativeDashboard {
         {name:'Components',value:components.length}, {name:'Connectors',value:chats.length + integrations.length},
         {name:'Rules',value:rules.length}, {name:'Traits',value:traits.length},
       ];
-      products.push({id,kind:'product',title:p.name,subtitle:'Product catalog',value:String(p.nodes.length),
+      products.push({id,kind:'product',keepMounted:true,title:p.name,subtitle:'Product catalog',value:String(p.nodes.length),
         unit:p.nodes.length === 1 ? 'record' : 'records',detail:p.description,items:productItems,defaultSize:'wide',
         windowColumns:['Product','Value'],windowNote:p.description,
         windowRows:[...productItems,item('Connectors',chats.length+integrations.length),item('Traits',traits.length)],

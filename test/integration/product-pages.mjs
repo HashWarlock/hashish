@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { checkDashboardTabs } from './dashboard-tabs.mjs';
 
 const dir = mkdtempSync(join(tmpdir(),'vroom-page-browser-'));
 const binary = process.argv[2];
@@ -43,7 +44,7 @@ try {
   const errors = [];
   page.on('pageerror',e=>errors.push(redact(e.message)));
   const request = async (tool,args={},status=200)=>{
-    const data=tool==='map.view' ? {tool,args} : {tool,args,product:'dispatch'};
+    const data=tool==='map.view' || tool.startsWith('dashboard.') ? {tool,args} : {tool,args,product:'dispatch'};
     const response=await page.request.post(address.origin+'/api',{
       headers:{Origin:address.origin,'X-Hashish-Map':address.hash.slice(1)},data
     });
@@ -115,6 +116,12 @@ try {
   await poll();
   assert.equal(await release.count(),0);
   assert.equal((await request('vroom.read',{id})).id,id);
+  const switches = async name=>{
+    signal(name);
+    await until(()=>applied.has(name),name);
+    return poll();
+  };
+  await checkDashboardTabs(page,request,switches);
   assert.deepEqual(errors,[]);
   console.log('PASS revoked component removed during open dialog, draft and room retained');
 } catch (err) {

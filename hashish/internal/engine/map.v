@@ -77,6 +77,9 @@ fn (h Harness) map_snapshot(host Host, skills map[string]string, interactive boo
 		sorted_keys(skills.keys())).as_map().clone()
 	mut entry := field(snapshot, 'product').as_map().clone()
 	entry['capabilities'] = h.map_capabilities(host.actor)
+	if interactive && !host.settings.snapshot().grouped_panes('map.view' in skills) {
+		entry['tabsDisabled'] = true
+	}
 	if 'vroom.generate' in skills {
 		entry['providers'] = h.model_providers(host.actor)
 	}

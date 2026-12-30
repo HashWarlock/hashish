@@ -1,6 +1,6 @@
 # Vroom dashboard
 
-After [signing in and launching Vroom](README.md#launch-from-a-product), select **Dashboard** at the top of My Map. New dashboards start in **Panes**. Each window shows authorized product records, room details or metrics. Select a title bar and press **H** to split right or **V** to split down. Choose a tile in the library. Drag a divider to resize or drop one window on another to swap them. **Details** opens counts, record links or the underlying room.
+After [signing in and launching Vroom](README.md#launch-from-a-product), select **Dashboard** at the top of My Map. New dashboards start in **Panes**. To stack more than one tile in a pane, choose [**Tabs**](#grouped-tabs). Each window shows authorized product records, room details or metrics. Select a title bar and press **H** to split right or **V** to split down. Choose a tile in the library. Drag a divider to resize or drop one window on another to swap them. **Details** opens counts, record links or the underlying room.
 
 The chat bar sits between the upper and lower panes and moves with the main divider. Use the speech bubble to show recent commands and Escape to dismiss them. In a single row, zoom or **Grid**, the bar sits below the tiles. Existing saved Grid layouts reopen in Grid. Choose **Panes** to switch. Grid supports **Small**, **Wide** and **Large** cards. **Reset layout** restores the default panes and keeps the theme.
 
@@ -266,9 +266,28 @@ Each request checks every product through its own policy. Room tiles require `vr
 
 The [two-product demo](../../products/README.md#board-storage-and-access) has a separate set of sample tiles. Try `why is Billing blocked?`, `add Billing` and **After fixes**. Layouts are personal there too. Only the service matrix's review marks and row order are shared. Native Vroom messages and credentials stay out of the demo.
 
+## Grouped tabs
+
+Open **Dashboard → Tabs** on a signed-in map or type `tabs` in chat. Every product on the map must allow the Layout plugin. The first visit puts the visible tiles in a single group. **Add tile** places a new tab in the selected group. Drag a tab near an edge to split, to the middle to merge, or before another tab to reorder. An inactive tab can be dragged. Dropping outside cancels.
+
+Press **Ctrl + `;`** (**⌘ + `;`** on a Mac), release, then use one of these keys within two seconds. **Esc** cancels the prefix.
+
+| Key | Result |
+| --- | --- |
+| Arrow | Focus the adjacent group and leave zoom if needed |
+| Shift + arrow | Move the current tab to the adjacent group |
+| `\` or `-` | Split right or down when the group has at least two tabs |
+| `[` or `]` | Previous or next tab, wrapping at the ends |
+| `1` through `9` | Switch to a numbered tab in the group |
+| `Z` or `W` | Toggle zoom or close the current tab |
+
+When a tab label has focus, use Left, Right, Home or End without a prefix. Use **Tab actions** for previews and for closing several tabs. Double-click the preview to keep it. The dashboard keeps at least one visible tab. On a divider, use the arrows to resize by five percentage points of the parent split, Shift with an arrow for ten, Home or End for the limits, and Enter for equal shares. On phones, switch with chat, swipes or keyboard shortcuts. Changing the mobile selection leaves the desktop layout intact.
+
+The browser remembers only the mode in session storage. The V host loads the current user's authorized tree. A stale edit or lost reply triggers a read. Review the result before trying again. An unavailable plugin removes the grouped view and blocks reads and edits. Restoring access lets you reopen the saved tabs. **Grid** and **Panes** share a separate base layout. The theme applies across modes.
+
 ## Grouped panes in the map API
 
-A signed-in client can save a tree of split panes with tabs in each group. The browser dashboard still uses its existing tile layout. The two layouts have independent revisions in the primary product’s private `.hashstack/dashboard.sqlite`. A grouped layout belongs to one authenticated user and one set of products.
+The grouped tree and the base layout have independent revisions in the primary product’s private `.hashstack/dashboard.sqlite`. A grouped layout belongs to one authenticated user and one set of products.
 
 Send each example as a separate JSON body to the authenticated map endpoint (`POST /api`). This example assumes a new layout and access to the billing product. Read the current revision first, then use the revision returned by each save.
 
@@ -284,10 +303,13 @@ Send each example as a separate JSON body to the authenticated map endpoint (`PO
 {"tool":"dashboard.save","args":{"view":"panes","revision":1,"edit":{"kind":"open","pane":"metric:billing:tools","anchor":"product:billing"}}}
 ```
 
-The second save opens the tools metric to the right of the product. Responses include `revision`, `tree`, `focus`, `replaced` and `neighbours`. Use the returned `paneGroup` IDs to identify groups. Each neighbour entry maps a direction to the active tab in the adjacent group with the longest shared edge. A corner alone does not count. On `Dashboard revision conflict`, reread the tree before deciding whether the edit still applies.
+The second save opens the tools metric to the right of the product. Responses include `revision`, `tree`, `focus`, `replaced`, `neighbours` and `dividers`. Each divider identifies the first group in each adjacent subtree, its bounds and whether it can move. Use the returned `paneGroup` IDs to identify groups. Each neighbour entry maps a direction to the active tab in the adjacent group with the longest shared edge. A corner alone does not count. On `Dashboard revision conflict`, reread the tree before deciding whether the edit still applies.
 
 | Edit kind | Fields besides `kind` | Effect |
 | --- | --- | --- |
+| `seed` | `tabs` | Start at revision zero with an ordered list of distinct, authorized IDs |
+| `tab` | `pane`, `paneGroup` | Append a new tile or focus its existing location |
+| `focus` | `pane` | Activate the tab and end zoom if the focus leaves its group |
 | `open` | `pane`, optional `anchor` | Activate an existing tab or open a new one outside the anchor’s group |
 | `activate` | `pane` | Select a tab |
 | `pending` | `pane`, `paneGroup` | Preview a tab, replacing a previous preview in that group |
@@ -302,6 +324,8 @@ The second save opens the tools metric to the right of the product. Responses in
 The server derives tile access from current grants on every request. Clients submit one edit at a time. They cannot set the owner or supply a replacement tree. If a grant expires, reads hide the affected tabs. Edits that would add or remove a hidden tab are rejected, including replacing a hidden preview. Restoring access makes saved tabs visible again. The [V implementation](../../hashish/internal/dashboard/pane_store.v) limits a tree to 48 tabs, 95 nodes, depth 24 and 65,536 serialized bytes.
 
 ## Browser code in V
+
+The [V tab module](../../cmd/vroom_tabs) runs as WebAssembly on signed-in dashboards. It maps keyboard events, computes tab positions, decides drop edges, clamps divider shares and checks reply revisions. The DOM adapter handles labels, pointer capture and focus. The native V host owns the tree, permissions and persistence.
 
 The browser runs the [V canvas engine](../../cmd/vroom_canvas) as WebAssembly. It computes tree validation, grid conversion, splits, sibling promotion, divider limits, movement, directional focus, the chat command grammar, map coordinates, camera movement, link geometry, pointer gestures, theme selection, conversation scrolling, message shortcuts and read-position merging. A split tree accepts up to 48 tiles and 12 levels. The native V host independently validates saved layouts and product grants. Browser state never grants access.
 

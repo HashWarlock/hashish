@@ -61,6 +61,35 @@
         "pi.git": {
           "badRevision": "Diese Auswahl gehört nicht mehr zu den Revisionen des Repositorys: Aktualisiere die Ansicht.",
           "failed": "Git ist fehlgeschlagen: {words}"
+        },
+        "pi.layout": {
+          "resize": "Größe ändern",
+          "closeTab": "Schließen",
+          "closeOthers": "Andere schließen",
+          "closeRight": "Rechts davon schließen",
+          "closeAll": "Alle schließen",
+          "unseen": "Neu",
+          "tabs": "Tabs",
+          "groupMenu": "Tab-Aktionen",
+          "focusLeft": "Bereich links fokussieren",
+          "focusRight": "Bereich rechts fokussieren",
+          "focusUp": "Bereich darüber fokussieren",
+          "focusDown": "Bereich darunter fokussieren",
+          "moveLeft": "Bereich nach links verschieben",
+          "moveRight": "Bereich nach rechts verschieben",
+          "moveUp": "Bereich nach oben verschieben",
+          "moveDown": "Bereich nach unten verschieben",
+          "splitRight": "Bereich nach rechts teilen",
+          "splitDown": "Bereich nach unten teilen",
+          "closePane": "Bereich schließen",
+          "zoomPane": "Bereich maximieren",
+          "previousTab": "Vorheriger Tab",
+          "nextTab": "Nächster Tab",
+          "goToTab": "Zu Tab wechseln…",
+          "selectAll": "Alles auswählen",
+          "close": "{pane} schließen",
+          "closeLatin": "{pane} schließen",
+          "openTabs": "Tabs · {count}"
         }
       }
     },
@@ -124,6 +153,35 @@
         "pi.git": {
           "badRevision": "This range isn't part of the repository's revisions now: refresh.",
           "failed": "Git failed: {words}"
+        },
+        "pi.layout": {
+          "resize": "Resize",
+          "closeTab": "Close",
+          "closeOthers": "Close others",
+          "closeRight": "Close to the right",
+          "closeAll": "Close all",
+          "unseen": "New",
+          "tabs": "Tabs",
+          "groupMenu": "Tab actions",
+          "focusLeft": "Focus the pane to the left",
+          "focusRight": "Focus the pane to the right",
+          "focusUp": "Focus the pane above",
+          "focusDown": "Focus the pane below",
+          "moveLeft": "Move the pane left",
+          "moveRight": "Move the pane right",
+          "moveUp": "Move the pane up",
+          "moveDown": "Move the pane down",
+          "splitRight": "Split the pane to the right",
+          "splitDown": "Split the pane down",
+          "closePane": "Close the pane",
+          "zoomPane": "Zoom the pane",
+          "previousTab": "Previous tab",
+          "nextTab": "Next tab",
+          "goToTab": "Go to tab…",
+          "selectAll": "Select all",
+          "close": "Close {pane}",
+          "closeLatin": "Close {pane}",
+          "openTabs": "Tabs · {count}"
         }
       }
     },
@@ -187,6 +245,35 @@
         "pi.git": {
           "badRevision": "Este rango ya no forma parte de las revisiones del repositorio: actualiza.",
           "failed": "Error de Git: {words}"
+        },
+        "pi.layout": {
+          "resize": "Cambiar tamaño",
+          "closeTab": "Cerrar",
+          "closeOthers": "Cerrar las demás",
+          "closeRight": "Cerrar las de la derecha",
+          "closeAll": "Cerrar todas",
+          "unseen": "con novedades",
+          "tabs": "Pestañas",
+          "groupMenu": "Acciones de pestañas",
+          "focusLeft": "Enfocar el panel de la izquierda",
+          "focusRight": "Enfocar el panel de la derecha",
+          "focusUp": "Enfocar el panel de arriba",
+          "focusDown": "Enfocar el panel de abajo",
+          "moveLeft": "Mover el panel a la izquierda",
+          "moveRight": "Mover el panel a la derecha",
+          "moveUp": "Mover el panel hacia arriba",
+          "moveDown": "Mover el panel hacia abajo",
+          "splitRight": "Dividir el panel a la derecha",
+          "splitDown": "Dividir el panel hacia abajo",
+          "closePane": "Cerrar el panel",
+          "zoomPane": "Maximizar el panel",
+          "previousTab": "Pestaña anterior",
+          "nextTab": "Pestaña siguiente",
+          "goToTab": "Ir a la pestaña…",
+          "selectAll": "Seleccionar todo",
+          "close": "Cerrar {pane}",
+          "closeLatin": "Cerrar {pane}",
+          "openTabs": "Pestañas · {count}"
         }
       }
     },
@@ -250,6 +337,35 @@
         "pi.git": {
           "badRevision": "Cette plage ne fait plus partie des révisions du dépôt : actualisez.",
           "failed": "Échec de Git : {words}"
+        },
+        "pi.layout": {
+          "resize": "Redimensionner",
+          "closeTab": "Fermer",
+          "closeOthers": "Fermer les autres",
+          "closeRight": "Fermer les onglets à droite",
+          "closeAll": "Tout fermer",
+          "unseen": "Nouveau",
+          "tabs": "Onglets",
+          "groupMenu": "Actions des onglets",
+          "focusLeft": "Aller au panneau de gauche",
+          "focusRight": "Aller au panneau de droite",
+          "focusUp": "Aller au panneau supérieur",
+          "focusDown": "Aller au panneau inférieur",
+          "moveLeft": "Déplacer le panneau vers la gauche",
+          "moveRight": "Déplacer le panneau vers la droite",
+          "moveUp": "Déplacer le panneau vers le haut",
+          "moveDown": "Déplacer le panneau vers le bas",
+          "splitRight": "Diviser le panneau vers la droite",
+          "splitDown": "Diviser le panneau vers le bas",
+          "closePane": "Fermer le panneau",
+          "zoomPane": "Agrandir le panneau",
+          "previousTab": "Onglet précédent",
+          "nextTab": "Onglet suivant",
+          "goToTab": "Aller à l’onglet…",
+          "selectAll": "Tout sélectionner",
+          "close": "Fermer {pane}",
+          "closeLatin": "Fermer {pane}",
+          "openTabs": "Onglets · {count}"
         }
       }
     },
@@ -313,6 +429,35 @@
         "pi.git": {
           "badRevision": "この範囲は現在リポジトリのリビジョンに含まれていません。再読み込みしてください。",
           "failed": "Gitの実行に失敗しました：{words}"
+        },
+        "pi.layout": {
+          "resize": "サイズを変更",
+          "closeTab": "閉じる",
+          "closeOthers": "他のタブを閉じる",
+          "closeRight": "右側のタブを閉じる",
+          "closeAll": "すべて閉じる",
+          "unseen": "新着",
+          "tabs": "タブ",
+          "groupMenu": "タブの操作",
+          "focusLeft": "左のペインにフォーカス",
+          "focusRight": "右のペインにフォーカス",
+          "focusUp": "上のペインにフォーカス",
+          "focusDown": "下のペインにフォーカス",
+          "moveLeft": "ペインを左へ移動",
+          "moveRight": "ペインを右へ移動",
+          "moveUp": "ペインを上へ移動",
+          "moveDown": "ペインを下へ移動",
+          "splitRight": "ペインを右に分割",
+          "splitDown": "ペインを下に分割",
+          "closePane": "ペインを閉じる",
+          "zoomPane": "ペインを最大化",
+          "previousTab": "前のタブ",
+          "nextTab": "次のタブ",
+          "goToTab": "タブへ移動…",
+          "selectAll": "すべて選択",
+          "close": "{pane}を閉じる",
+          "closeLatin": "{pane}を閉じる",
+          "openTabs": "タブ · {count}"
         }
       }
     },
@@ -376,6 +521,35 @@
         "pi.git": {
           "badRevision": "이 범위는 이제 저장소의 리비전에 속하지 않습니다. 새로 고침하세요.",
           "failed": "Git 실패: {words}"
+        },
+        "pi.layout": {
+          "resize": "크기 조정",
+          "closeTab": "닫기",
+          "closeOthers": "다른 탭 닫기",
+          "closeRight": "오른쪽 탭 닫기",
+          "closeAll": "모두 닫기",
+          "unseen": "새로 열림",
+          "tabs": "탭",
+          "groupMenu": "탭 작업",
+          "focusLeft": "왼쪽 창으로 포커스 이동",
+          "focusRight": "오른쪽 창으로 포커스 이동",
+          "focusUp": "위쪽 창으로 포커스 이동",
+          "focusDown": "아래쪽 창으로 포커스 이동",
+          "moveLeft": "창을 왼쪽으로 이동",
+          "moveRight": "창을 오른쪽으로 이동",
+          "moveUp": "창을 위로 이동",
+          "moveDown": "창을 아래로 이동",
+          "splitRight": "창을 오른쪽으로 분할",
+          "splitDown": "창을 아래로 분할",
+          "closePane": "창 닫기",
+          "zoomPane": "창 최대화",
+          "previousTab": "이전 탭",
+          "nextTab": "다음 탭",
+          "goToTab": "탭으로 이동…",
+          "selectAll": "모두 선택",
+          "close": "{pane} 닫기",
+          "closeLatin": "{pane} 닫기",
+          "openTabs": "탭 · {count}"
         }
       }
     },
@@ -439,6 +613,35 @@
         "pi.git": {
           "badRevision": "此范围已不属于仓库当前的修订：请刷新。",
           "failed": "Git 执行失败：{words}"
+        },
+        "pi.layout": {
+          "resize": "调整大小",
+          "closeTab": "关闭",
+          "closeOthers": "关闭其他",
+          "closeRight": "关闭右侧",
+          "closeAll": "全部关闭",
+          "unseen": "新",
+          "tabs": "标签页",
+          "groupMenu": "标签页操作",
+          "focusLeft": "聚焦左侧窗格",
+          "focusRight": "聚焦右侧窗格",
+          "focusUp": "聚焦上方窗格",
+          "focusDown": "聚焦下方窗格",
+          "moveLeft": "将窗格左移",
+          "moveRight": "将窗格右移",
+          "moveUp": "将窗格上移",
+          "moveDown": "将窗格下移",
+          "splitRight": "向右拆分窗格",
+          "splitDown": "向下拆分窗格",
+          "closePane": "关闭窗格",
+          "zoomPane": "放大窗格",
+          "previousTab": "上一个标签页",
+          "nextTab": "下一个标签页",
+          "goToTab": "转到标签页…",
+          "selectAll": "全选",
+          "close": "关闭{pane}",
+          "closeLatin": "关闭 {pane}",
+          "openTabs": "标签页 · {count}"
         }
       }
     },
@@ -502,6 +705,35 @@
         "pi.git": {
           "badRevision": "此範圍已不在存放庫目前的修訂版本中：請重新整理。",
           "failed": "Git 執行失敗：{words}"
+        },
+        "pi.layout": {
+          "resize": "調整大小",
+          "closeTab": "關閉",
+          "closeOthers": "關閉其他分頁",
+          "closeRight": "關閉右側分頁",
+          "closeAll": "全部關閉",
+          "unseen": "新",
+          "tabs": "分頁",
+          "groupMenu": "分頁動作",
+          "focusLeft": "聚焦左側窗格",
+          "focusRight": "聚焦右側窗格",
+          "focusUp": "聚焦上方窗格",
+          "focusDown": "聚焦下方窗格",
+          "moveLeft": "將窗格向左移",
+          "moveRight": "將窗格向右移",
+          "moveUp": "將窗格向上移",
+          "moveDown": "將窗格向下移",
+          "splitRight": "向右分割窗格",
+          "splitDown": "向下分割窗格",
+          "closePane": "關閉窗格",
+          "zoomPane": "放大窗格",
+          "previousTab": "上一個分頁",
+          "nextTab": "下一個分頁",
+          "goToTab": "前往分頁…",
+          "selectAll": "全選",
+          "close": "關閉{pane}",
+          "closeLatin": "關閉 {pane}",
+          "openTabs": "分頁 · {count}"
         }
       }
     }

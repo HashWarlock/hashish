@@ -10,7 +10,7 @@ An explicit language follows your sign-ins on the same primary data directory. W
 
 The [V page builder](../../hashish/internal/roomlocale/page.v) receives up to 16 browser language tags. The host removes these hints before applying shared map filters. Only a permitted reader with a compatible private store can see and change the saved choices. Other views use device defaults. Language changes leave product records, conversation text and the shared index unchanged.
 
-The [catalogs](../../hashish/internal/roomlocale/catalogs.v) cover map navigation, selected product and room actions, preferences, transcript detail, search, file headings and three plugin titles. For products with code components or APIs, **Coding** opens the component list. **Map shortcuts** and its page-only storage warning are available in all eight languages. Some workspace screens, prompts and errors still use English. The [comparison and timings](quality.md#browser-language-and-appearance) cover the registered labels.
+The [catalogs](../../hashish/internal/roomlocale/catalogs.v) cover map navigation, selected product and room actions, preferences, transcript detail, search, file headings, three plugin titles and [tab controls](dashboard.md#grouped-tabs). For products with code components or APIs, **Coding** opens the component list. **Map shortcuts** and its page-only storage warning are available in all eight languages. Some workspace screens, prompts and errors still use English. The [comparison and timings](quality.md#browser-language-and-appearance) cover the registered labels.
 
 ## Build a catalog
 

@@ -33,6 +33,23 @@ fn test_git_review_catalog_uses_both_pinned_keys_and_switches_languages() ! {
 	}
 }
 
+fn test_tab_labels_have_safe_slots_and_can_be_replaced() ! {
+	base := catalogs()!.words['en'].catalogs
+	assert base['pi.layout'].len == 27
+	mut alternate := map[string]string{}
+	for key, _ in base['pi.layout'] { alternate[key] = 'xx ' + key }
+	index := assemble('de', base, {'pi.layout': alternate})!
+	replaced := chord.create_language('de', index, ['de'])!
+	for key, text in alternate { assert replaced.render('pi.layout', key).text == text }
+	for tag in offered {
+		page := localized(tag, [])!
+		for key in ['close', 'closeLatin'] {
+			assert str_field(page.labels, 'pi.layout.' + key).count('{pane}') == 1
+		}
+		assert str_field(page.labels, 'pi.layout.openTabs').count('{count}') == 1
+	}
+}
+
 fn test_page_matches_pinned_offers_and_every_rendered_label() ! {
 	all := catalogs()!
 	assert all.revision == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
@@ -40,7 +57,7 @@ fn test_page_matches_pinned_offers_and_every_rendered_label() ! {
 	mut count := 0
 	for tag in offered {
 		expected := all.dictionaries(tag, custom)!
-		assert expected.len == 9
+		assert expected.len == 10
 		page := localized(tag, [])!
 		assert page.locale == tag && page.dir == 'ltr'
 		assert page.options.len == offered.len
@@ -54,9 +71,9 @@ fn test_page_matches_pinned_offers_and_every_rendered_label() ! {
 				count++
 			}
 		}
-		assert page.labels.len == 77
+		assert page.labels.len == 104
 	}
-	assert count == 616
+	assert count == 832
 }
 
 fn test_pinned_picker_device_fallback_and_withdrawal() ! {
@@ -80,7 +97,7 @@ fn test_pinned_picker_device_fallback_and_withdrawal() ! {
 	extra := native_words()!
 	base := all.dictionaries('en', extra)!
 	withdrawals := field(fixtures, 'labels').as_array()
-	assert withdrawals.len == 63
+	assert withdrawals.len == 70
 	for row in withdrawals {
 		f := row.as_map()
 		tag := str_field(f, 'locale')
