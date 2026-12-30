@@ -1,7 +1,8 @@
 module testing
 
 import context
-import hashish.internal.model { encode, field, sorted_keys, str_field }
+import hashish.internal.contracts
+import hashish.internal.model { encode, field, str_field }
 import hashish.internal.roomroles
 import json2
 
@@ -32,10 +33,17 @@ pub fn (w HeldWorkspace) child_elevations(ctx context.Context) !map[string]int {
 }
 
 struct ReadShare {
-	at     string
-	reader PeopleRoles
-	walk   []roomroles.Step
-	stored []roomroles.Grant
+	at             string
+	reader         PeopleRoles
+	walk           []roomroles.Step
+	stored         map[string][]roomroles.Grant
+	indexed        map[string][]roomroles.Grant
+	actor          Actor
+	on             string
+	home           string
+	manager        bool
+	members        map[string][]string
+	observe_person ?fn (string)
 }
 
 fn (v &PeopleView) workspace_share(actor Actor, method string, args map[string]json2.Any) !string {
@@ -64,21 +72,10 @@ fn (v &PeopleView) workspace_share(actor Actor, method string, args map[string]j
 		}
 		return json2.encode(counts)
 	}
-	mut keys := map[string]bool{}
-	mut stored := []roomroles.Grant{}
-	for grant in p.grants {
-		if !walk.any(it.at == grant.at) { continue }
-		keys[grant.party] = true
-		// An elevation alone must not become a local None blocking an
-		// inherited row when calculating what remains underneath.
-		if role_key(grant.at, grant.party) in v.docs {
-			stored << roomroles.Grant{ ...grant, elevated: false }
-		}
-	}
-	read := ReadShare{at, p, walk, stored}
+	read := v.sharing_scope(actor, p, walk, at, '', false)
 	if method == 'locatePerson' { return v.locate_row(actor, read, str_field(args, 'person'))! }
 	mut rows := []json2.Any{}
-	for party in sorted_keys(keys.keys()) {
+	for party in read.keys() {
 		row := v.share_row(read, party)!
 		if row.len != 0 { rows << json2.Any(row) }
 	}
@@ -88,7 +85,9 @@ fn (v &PeopleView) workspace_share(actor Actor, method string, args map[string]j
 fn (v &PeopleView) share_label(p PeopleRoles, key string) !string {
 	if key.starts_with('agent/') {
 		session := key.all_after('/')
-		if !v.live_place(session) || roomroles.decide(p.own, p.groups, v.walk(session)!, p.grants)!.role == 'none' {
+		live := v.live_place(session)
+		visible := live && roomroles.decide(p.own, p.groups, v.walk(session)!, p.grants)!.role != 'none'
+		if contracts.sharing_session(live, visible) != 2 {
 			return ''
 		}
 		return v.workspace_name(session)
@@ -140,13 +139,28 @@ fn relative_site(at string, here string) json2.Any {
 }
 
 fn (v &PeopleView) share_row(r ReadShare, key string) !map[string]json2.Any {
-	party := v.project_party(key)!
-	answer := roomroles.decide(key, party.groups, r.walk, r.reader.grants)!
-	if answer.role == 'none' { return map[string]json2.Any{} }
+	return v.share_entry(r, key)!.row
+}
+
+struct ShareEntry {
+	row   map[string]json2.Any
+	named []string
+}
+
+fn (v &PeopleView) share_entry(r ReadShare, key string) !ShareEntry {
+	answer := r.role(key, r.rows_for(key, r.indexed))!
+	if answer.role == 'none' { return ShareEntry{} }
 	id := key.all_after('/')
 	agent := key.starts_with('agent/')
-	if agent && !v.live_place(id) { return map[string]json2.Any{} }
-	owner := key.starts_with('person/') && v.owner_flag(id)
+	if agent && !v.live_place(id) { return ShareEntry{} }
+	// Owner status and name come from a single keyed lookup.
+	person := if key.starts_with('person/') {
+		if note := r.observe_person { note(key) }
+		v.row(key) or { return ShareEntry{} }
+	} else {
+		map[string]json2.Any{}
+	}
+	owner := field(person, 'owner') == json2.Any(true)
 	at := if owner { v.config.pi } else { answer.at }
 	winner := if owner { key } else { answer.party }
 	ordinary := v.docs[role_key(at, winner)] or { json2.Any(map[string]json2.Any{}) }
@@ -167,7 +181,7 @@ fn (v &PeopleView) share_row(r ReadShare, key string) !map[string]json2.Any {
 	}
 	mut detail := json2.Any(json2.null)
 	if elevated.len != 0 {
-		plain := roomroles.decide(key, party.groups, r.walk, r.stored)!
+		plain := r.role(key, r.rows_for(key, r.stored))!
 		detail = json2.Any({
 			'from':    relative_site(str_field(elevated, 'at'), r.at)
 			'by':      v.share_by(r.reader, field(elevated, 'by'))!
@@ -183,38 +197,47 @@ fn (v &PeopleView) share_row(r ReadShare, key string) !map[string]json2.Any {
 			'maker': by
 		})
 	}
-	name := v.share_label(r.reader, key)!
+	name := if person.len > 0 { str_field(person, 'name') } else { v.share_label(r.reader, key)! }
+	mut named := []string{}
+	if !decides { share_setter(field(here, 'by'), mut named) }
+	if elevated.len != 0 { share_setter(field(elevated, 'by'), mut named) }
+	if decides && winner != key { named << winner }
+	set := contracts.sharing_set(decides, roomroles.ranks.index(str_field(here, 'role')), roomroles.ranks.index(answer.role))
+	site := r.target()
 	kind := key.all_before('/')
 	mut target := {
 		'kind': json2.Any(kind)
 	}
 	target[if agent { 'session' } else { kind }] = json2.Any(id)
-	return {
+	row := {
 		'partyKey':   json2.Any(key)
 		'party':      target
 		'name':       name
 		'unnamed':    agent && name == ''
 		'role':       answer.role
 		'extras':     []json2.Any{}
-		'from':       relative_site(at, r.at)
+		'from':       relative_site(at, site)
 		'by':         by
-		'set':        answer.role
-		'rowHere':    role_key(r.at, key) in v.docs
-		'opens':      !agent
+		'set':        roomroles.ranks[set]
+		'rowHere':    role_key(site, key) in v.docs
+		'opens':      v.share_opens(r, key)!
 		'extrasHere': []json2.Any{}
 		'owner':      owner
 		'elevation':  detail
 	}
+	return ShareEntry{row, named}
 }
 
 // A person with no row of their own must be both present and visible
 // through a group. Pick the nearest visible group with a stable key tie.
 fn (v &PeopleView) locate_row(actor Actor, r ReadShare, id string) !string {
-	p := v.roles_for(id)!
-	if roomroles.decide(p.own, p.groups, r.walk, r.reader.grants)!.role == 'none' {
+	key := 'person/' + id
+	if key !in v.docs { return error(unavailable) }
+	p := PeopleRoles{ own: key, groups: r.members[key] }
+	if r.role(key, r.rows_for(key, r.indexed))!.role == 'none' {
 		return error(unavailable)
 	}
-	if r.stored.any(it.party == p.own) {
+	if p.own in r.stored {
 		row := v.share_row(r, p.own)!
 		if row.len == 0 { return error(unavailable) }
 		return encode({
@@ -231,7 +254,7 @@ fn (v &PeopleView) locate_row(actor Actor, r ReadShare, id string) !string {
 		if row.len == 0 || v.access(actor, gid)! == 'none' { continue }
 		from := str_field(row, 'from')
 		depth := if from == '' { 0 } else { r.walk.map(it.at).index(from) }
-		if depth < 0 || depth >= level { continue }
+		if !contracts.sharing_nearer(true, depth, level, gid < through) { continue }
 		level = depth
 		best = row.clone()
 		through = gid
@@ -241,6 +264,9 @@ fn (v &PeopleView) locate_row(actor Actor, r ReadShare, id string) !string {
 	best['party'] = directory_party(id)
 	best['name'] = field(v.row(p.own)!, 'name')
 	best['rowHere'] = json2.Any(false)
+	best['owner'] = json2.Any(false)
+	best['opens'] = json2.Any(true)
+	best['extrasHere'] = json2.Any([]json2.Any{})
 	return encode({
 		'row':     json2.Any(best)
 		'through': through

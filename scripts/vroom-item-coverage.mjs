@@ -35,7 +35,7 @@ function callbacks(text,labels){
 export function itemCoverage({revision,git},load=read){
   const traced=new Map();
   let labels;
-  for(const runner of new Set(suites.map(([,name])=>name))){
+  for(const runner of new Set([...suites.map(([,name])=>name),'sharing'])){
     const trace=JSON.parse(load('testdata/'+runner+'.json'));
     assert.equal(trace.revision,revision);
     assert.ok(load(runner+'_test.v').includes('testdata/'+runner+'.json'));
@@ -55,7 +55,8 @@ export function itemCoverage({revision,git},load=read){
     else for(const c of all){
       const key=file+'#'+c.line;
       if(!traced.has(key)){open.push(c);continue;}
-      assert.deepEqual(traced.get(key),{runner,title:c.title},key);
+      const expected=file==='test/things/list-objects.test.ts'&&traced.get(key).runner==='sharing'?'sharing':runner;
+      assert.deepEqual(traced.get(key),{runner:expected,title:c.title},key);
       traced.delete(key);
     }
     return {file,runner,total:all.length,open};
@@ -74,9 +75,11 @@ export function checkItemCoverage(options){
     '| Pinned file | Cases | In replay | Left | Evidence |','|---|---:|---:|---:|---|'];
   for(const {file,runner,total,open} of data){
     lines.push('| ['+file+']('+url+file+') | '+total+' | '+(total-open.length)+' | '+open.length+
-      ' | [V test](../../hashish/testing/'+runner+'_test.v) · [Trace](../../hashish/testing/testdata/'+runner+'.json) |');
+      ' | [V test](../../hashish/testing/'+runner+'_test.v) · [Trace](../../hashish/testing/testdata/'+runner+'.json)'+
+      (file==='test/things/list-objects.test.ts'?' · [Sharing](../../hashish/testing/sharing_test.v) · [Trace](../../hashish/testing/testdata/sharing.json)':'')+' |');
   }
-  lines.push('','## Remaining cases','',
+  if(!open)lines.push('','All original cases in these four files have matching traces. This inventory covers 22 item and 46 sharing cases in the list suite. Four sharing cases use raw cache inputs. The other 42 use a signed V test host. The [acceptance ledger](acceptance.md) tracks the remaining integration, plugin and device work.');
+  else lines.push('','## Remaining cases','',
     'These are original Pi test titles. A related V test counts only when the same callback has a trace. The [acceptance ledger](acceptance.md) tracks broader plugin and device work separately.','');
   for(const r of data)for(const c of r.open)lines.push('- [Line '+c.line+']('+url+r.file+'#L'+c.line+') '+c.title);
   const out=new URL('../docs/vroom/item-coverage.md',import.meta.url);

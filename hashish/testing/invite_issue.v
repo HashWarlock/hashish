@@ -17,18 +17,19 @@ struct LinkIntent {
 }
 
 fn (v &PeopleView) may_bring(person string, at string, group string, target string) !bool {
-	if !v.live_place(at) || 'person/' + person !in v.docs { return false }
-	projection := v.roles_for(person)!
+	agent := person.starts_with('agent/')
+	if !v.live_place(at) || !v.maker_live(person) { return false }
+	projection := if agent { v.project_party(person)! } else { v.roles_for(person)! }
 	admin := v.share_item(projection, at, target)!
 	if !admin || group == '' { return contracts.link_check(admin, group != '', false, false) }
 	row := v.docs['group/' + group] or { return false }
 	by := field(row.as_map(), 'managedBy').as_map()
 	manager := match str_field(by, 'kind') {
-		'people' { v.owner_flag(person) }
+		'people' { !agent && v.owner_flag(person) }
 		'workspace' { v.workspace_admin(projection, str_field(by, 'workspace'))! }
 		else { false }
 	}
-	return contracts.link_check(admin, true, manager, v.permitted_party(at, 'group/' + group))
+	return contracts.detail_inviter(agent, v.maker_live(person), admin, true, manager, v.permitted_party(at, 'group/' + group), str_field(by, 'kind') == 'people')
 }
 
 fn (v &PeopleView) may_issue(actor Actor, at string, group string, target string) !bool {
@@ -48,11 +49,20 @@ fn (v &PeopleView) link_authority(check LinkIntent) !bool {
 	return v.may_issue(Actor{ kind: 'server' }, check.workspace, check.group, check.target)!
 }
 
+fn (v &PeopleView) maker_live(key string) bool {
+	if key.starts_with('agent/') { return v.live_place(key.all_after('/')) }
+	return 'person/' + key in v.docs
+}
+
 fn link_maker(by json2.Any) !string {
 	key := thing_key(by, false)!
 	if key.starts_with('person/') {
 		if !directory_id(key.all_after('/')) { return error(unavailable) }
 		return key.all_after('/')
+	}
+	if key.starts_with('agent/') {
+		if !label(key.all_after('/')) { return error(unavailable) }
+		return key
 	}
 	if !key.starts_with('thing/') && !key.starts_with('plugin/') { return error(unavailable) }
 	return ''
@@ -84,7 +94,7 @@ fn (mut v PeopleView) validate_link(name string, row map[string]json2.Any) ! {
 		|| group !is string || (group.str() != '' && !known_group_id(group.str()))
 		|| note !is string || (note.str() != '' && !directory_name(note.str()))
 		|| (limit != 0 && used > limit) || field(row, 'copyable') !is bool
-		|| pending !is string || (maker != '' && 'person/' + maker !in v.docs)
+		|| pending !is string || (maker != '' && !maker.starts_with('agent/') && !v.maker_live(maker))
 		|| !valid_digest(verifier) {
 		return error(unavailable)
 	}
@@ -141,7 +151,7 @@ fn (mut v PeopleView) issue_link(args map[string]json2.Any, actor Actor) !json2.
 	}
 	by := if server { field(args, 'by') } else { directory_party(actor.id) }
 	maker := link_maker(by)!
-	if maker != '' && 'person/' + maker !in v.docs { return error(unavailable) }
+	if maker != '' && !v.maker_live(maker) { return error(unavailable) }
 	mut duration := i64(604800000)
 	if 'expires' in args { duration = people_time(field(args, 'expires'))! }
 	expiry := contracts.link_deadline_ms(v.now, duration)

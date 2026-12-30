@@ -52,7 +52,7 @@ fn (t TestThings) start_items(header string, q ItemQuery, ctx context.Context) !
 	d.gate.lock()
 	defer { d.gate.unlock() }
 	mut index := d.observers
-	if index.next >= 2147483647 || index.readers.len + index.items.len >= 256 {
+	if index.next >= 2147483647 || index.readers.len + index.items.len + index.shares.len >= 256 {
 		return error(unavailable)
 	}
 	v := d.observer_view(ctx)!

@@ -4,11 +4,11 @@ For transcript search, see the [pinned comparisons and benchmark](search.md#refe
 
 ## Workspace item lists and the New menu
 
-The [four-file inventory](item-coverage.md) tracks **53 of 99 cases**. The remaining 46 are in the people, group, sharing and invitation portions of the list suite. The [signed test API](plugin-testing.md#watch-workspace-items-and-find-shared-items) checks state after each commit. This pass covers the test host and presentation decisions. Native page hosts, browser rendering and assistive technology need separate checks.
+The [four-file inventory](item-coverage.md) tracks **99 of 99 cases**. The list suite includes 22 item cases and 46 [sharing and invitation cases](#sharing-and-invitations). The [signed test API](plugin-testing.md#watch-workspace-items-and-find-shared-items) checks state after each commit. This pass covers the test host and presentation decisions. Native page hosts, browser rendering and assistive technology need separate checks.
 
 | Pinned behavior | Cases matched | Evidence |
 |---|---:|---|
-| Item lists, management, location and live edits | 22 of 68 | [388 steps, including four refusals](../../hashish/testing/item_lists_test.v) |
+| Workspace lists, management, location, access and invitations | 68 of 68 | [388 item steps](../../hashish/testing/item_lists_test.v) and [625 sharing steps](../../hashish/testing/sharing_test.v), with eight expected refusals in total |
 | Effective defaults, overrides, hidden rows and fallback | 11 of 11 | [V tests](../../hashish/testing/creation_page_test.v) |
 | New menu, recommendations, configuration groups and word search | 16 of 16 | [42 decisions across both menu suites](../../hashish/testing/testdata/creation_page.json) |
 | Origin labels on component stand-ins | 4 of 4 | [V labels](../../hashish/testing/item_lists.v) |
@@ -28,6 +28,30 @@ The [raw samples](item-list-measurements.json) are Linux x64 microseconds. Each 
 |---:|---:|---:|---:|---:|---:|---:|
 | 16 | 278 | 980 | 45 | 530 | 93 | 269 |
 | 32 | 2,234 | 8,247 | 315 | 2,423 | 388 | 2,986 |
+
+## Sharing and invitations
+
+Run [the inventory regression test](../../test/integration/vroom-item-coverage.mjs) with `node test/integration/vroom-item-coverage.mjs ../pi`. It checks duplicate and missing traces, stale titles, lines and labels, and reports an additional upstream callback as open. It changes only in-memory copies.
+
+The [Pi adapter](../../scripts/vroom-sharing-conformance.mjs) executes the other 46 original list callbacks, including their assertions. The [shared test host](../../scripts/vroom-list-world.mjs) uses pinned role, group, list, preview and ordering functions with local tables and synchronous change delivery. The [invitation fixture](../../scripts/vroom-invite-links-conformance.mjs) substitutes a token provider. Traces store synthetic IDs only.
+
+The [V suite](../../hashish/testing/sharing_test.v) compares 625 steps. In 42 callbacks the V host uses Chord, trusted setup writes and signed reads. Four raw cache probes supply another 31 steps within the total. Those probes reproduce missing person records, owner flag changes, a cut session and a session moved between parents. They run outside the authenticated store. The inventory checks the pinned source line and title for each callback. Coverage measures the behavior under these fixtures, including the tabular snapshots and the name order used by the pinned list tests. [Dialog ordering](../../hashish/testing/thing_order.v) separately accounts for presence, ownership and rank. Browser delivery and operating system integration remain separate.
+
+- A person's direct None removes the row. A visible group can provide a route to a member without adding a second list row. The assigned rank and the effective item rank remain distinct under a cap.
+- A setter rename updates the affected rows. An unseen session's name stays blank. Archiving a session removes its label and returning it restores the label only for a reader present there.
+- The private preview accounts for group access and the administrative pass. The inherited preview removes only the party's row on the selected target.
+- The link sheet includes people who joined only a group. Revocation and its preview agree when another role is archived. Only an owner can enumerate one person's assignments.
+
+The [sharing decisions](../../hashish/internal/contracts/sharing.v), [detail decisions](../../hashish/internal/contracts/share_details.v) and their [sharing](../../test/verification/sharing_steps.v) and [detail](../../test/verification/share_detail_steps.v) scenarios passed 104 conditions across 28 functions in a focused run. The proof scope covers pure decisions about admission, redaction, displayed rank, route selection, retention and refresh. The V replay checks storage, session handling and host behavior separately. Both the sharing and owner suites ran on Linux x64. V also type-checked both suites for Windows x64, Linux ARM64, macOS x64 and macOS ARM64.
+
+The [owner adapter](../../scripts/vroom-owner-scope-conformance.mjs) covers another five callbacks in 62 steps, separate from the list inventory. The [V tests](../../hashish/testing/owner_scope_test.v) exercise live owner access and the roster of people with an assignment in a branch. They check immediate withdrawal on a held handle, membership changes, archived subtrees, restoration and sibling isolation. The V host restricts this roster to a signed owner. A separate crash test recovered identical Share rows and branch membership for an owner who signed in again. Handles from before the crash failed. A former owner remained unable to open either list after signing in again.
+
+[Share measurements](sharing-measurements.json) use a signed owner and 15 or 31 viewers on Linux x64. Each held list recorded one complete build and 35 single-row refreshes. The numbers below are microseconds at nearest-rank p50 and p95 over 30 samples after five warm-ups. Opening includes attach, read and close. A patch follows a single rename and excludes the write. Compilation and other checks shared the machine, so these samples describe this run only.
+
+| People | Open p50 | Open p95 | Cached p50 | Cached p95 | Patch p50 | Patch p95 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 837 | 1,597 | 97 | 320 | 251 | 523 |
+| 32 | 2,308 | 8,494 | 287 | 831 | 524 | 3,361 |
 
 ## Signed creation and atomic workspace parts
 
@@ -364,7 +388,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace and item list decisions. It passed 14,288 conditions across 1,922 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing and invitation decisions. It passed 14,392 conditions across 1,950 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

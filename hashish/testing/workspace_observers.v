@@ -33,6 +33,7 @@ mut:
 	builds  i64
 	readers map[int]&WorkspaceListener
 	items   map[int]&ItemWatch
+	shares  map[int]&ShareWatch
 	paths   map[string]&WorkspacePaths
 }
 
@@ -87,6 +88,7 @@ fn (d &PeopleDirectory) end_workspace_observers() {
 	mut index := d.observers
 	for id in index.readers.keys() { index.detach(id) }
 	index.items.clear()
+	index.shares.clear()
 }
 
 fn (r &WorkspaceListener) signal() {
@@ -164,7 +166,7 @@ pub fn (t TestThings) attach_workspace(header string, at string, source string, 
 	d.gate.lock()
 	defer { d.gate.unlock() }
 	mut index := d.observers
-	if index.next >= 2147483647 || index.readers.len + index.items.len >= 256 {
+	if index.next >= 2147483647 || index.readers.len + index.items.len + index.shares.len >= 256 {
 		return error(unavailable)
 	}
 	v := d.observer_view(ctx)!
@@ -230,6 +232,7 @@ fn (v &PeopleView) changed_geometry(keys []string) bool {
 fn (d &PeopleDirectory) notify_workspace_observers(v &PeopleView, put map[string]json2.Any, removed []string) {
 	mut index := d.observers
 	d.route_items(v, put, removed)
+	d.route_shares(v, put, removed)
 	if index.readers.len == 0 { return }
 	mut keys := put.keys()
 	keys << removed

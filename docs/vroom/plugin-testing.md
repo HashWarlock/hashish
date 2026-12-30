@@ -785,6 +785,45 @@ Only an inherited, readable, visible default can supply `overrides` for a form. 
 
 See the [coverage checklist](item-coverage.md), [list tests](../../hashish/testing/item_lists_test.v) and [New menu tests](../../hashish/testing/creation_page_test.v).
 
+## Watch access and preview a change
+
+Use a signed test identity and workspace ID. The [Share subscription](../../hashish/testing/sharing_watch.v) reads the latest committed revision. Pass an empty item ID for workspace access.
+
+```v
+people := store.watch_share(header, workspace, '', ctx)!
+defer { people.close() }
+snapshot := people.read(ctx)!
+for row in snapshot.rows { println(row) }
+```
+
+Each string in `rows` encodes one party. The rows are in party key order. Use `page` for the list fixture’s name order, with unnamed agents last. For the Share dialog, pass the visible parties and current presence IDs to [`testing.order_share`](../../hashish/testing/thing_order.v). It also groups by presence, ownership and rank. The `set` field records the assigned role. The effective `role` can be lower on an inherited item. The `opens` flag describes access to a party's page. Always check the current permission for the requested action.
+
+- Use `store.watch_private(header, workspace, ctx)!` to preview who would lose access if the workspace became private.
+- Use `store.watch_inherited(header, workspace, thing, party_key, ctx)!` to read the role without the selected party's own row. The result is in `value` as JSON, or `null` if no grant remains.
+- Close both handles when their sheets close. Repeated reads check the session, role expiry and the current workspace before returning cached data. An item-only grant cannot enumerate a workspace.
+
+For [detail sheets](../../hashish/testing/share_details.v), call `store.share_details(header, query, ctx)!` on each refresh. These are signed snapshot reads. The adapter does not deliver browser events.
+
+| `testing.ShareDetails.list` | Other query fields | Required access |
+|---|---|---|
+| `links` | `workspace` | Share at that workspace |
+| `linkPeople` | `workspace` and `invite` | Share at that workspace and an available target |
+| `agents` | `workspace` and `agents_on` | Share at that workspace. The interface registration must match and both audiences need a usable tick |
+| `personRoles` | `person` | Owner |
+
+A link row omits the secret and its verifier. A member added through a link can keep a stronger existing role. The `goes` field predicts whether removing the people brought by this link removes the account. Revocation rechecks the live grants in its own write. See the [replay and measurement scope](quality.md#sharing-and-invitations).
+
+For a [live owner check](../../hashish/testing/owner_scope.v), keep the signed handle and read it again after each change.
+
+```v
+access := store.owner_access(header)!
+if access.read(ctx)! {
+    for person in access.role_persons(workspace, ctx)! { println(person) }
+}
+```
+
+The roster includes owners and people with a role on a live workspace or item in the selected branch. Members of a group with such a role also appear. Pass an empty workspace ID for the root. A None row or an unrelated membership adds nobody. The roster checks ownership again on every call. Workspace Admin alone cannot read it.
+
 ## Test creation, archive and recovery
 
 A signed handle can retain a menu across writes. Read it again after a role change or plugin reload. The host checks each write against the current registration and grants. The example uses a person with Editor access to a workspace that can contain children.
@@ -1487,7 +1526,7 @@ narrow.remove('tile')
 | Single plugin and worker | Private directories, stubs, registries, [worker idle time and lingering objects](#test-worker-shutdown), scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [worker storage and cancellation](#test-stored-worker-sessions), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [segmented calls](#send-bytes-in-methods), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and delegated identities |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), [session locations and model changes](#set-a-session-location-and-model), [machine selection and scratch folders](#start-on-a-selected-machine), [live provider changes](#follow-the-sessions-providers), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | No remaining gap identified in these scripted chat cases. See Interface contracts and Page and browser testing for live integrations. |
-| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [temporary session grants and moves](#test-temporary-session-access), [defaults and marks](#test-workspace-defaults-and-personal-marks), [versioned facts](#test-versioned-row-facts), [caller identity and history](#inspect-things-callers), [group actions and roster sync](#manage-a-group-as-a-signed-in-person), [group watches and worker authority](#watch-access-changes), [signed requests and ballots](#test-delegated-requests), [workspace invitations](#test-workspace-invitations), [item permissions and recovery](#test-board-access-and-recovery), [test workspace creation](#make-a-test-workspace), [creation permissions](#check-creation-permissions), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | The host also covers [versioned request forms](#versioned-request-forms), private tallies, [session requests](#test-worker-session-requests), [elevation requests](#test-elevation-requests) and [Make requests](#test-make-requests). Remaining Things operations include other custom creation hooks, additional jobs and live workspace pages. Item invitations and worker actions have test-host coverage. |
+| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [temporary session grants and moves](#test-temporary-session-access), [defaults and marks](#test-workspace-defaults-and-personal-marks), [versioned facts](#test-versioned-row-facts), [caller identity and history](#inspect-things-callers), [group actions and roster sync](#manage-a-group-as-a-signed-in-person), [group watches and worker authority](#watch-access-changes), [signed requests and ballots](#test-delegated-requests), [workspace invitations](#test-workspace-invitations), [Share lists, previews and owner checks](#watch-access-and-preview-a-change), [item permissions and recovery](#test-board-access-and-recovery), [test workspace creation](#make-a-test-workspace), [creation permissions](#check-creation-permissions), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | The host also covers [versioned request forms](#versioned-request-forms), private tallies, [session requests](#test-worker-session-requests), [elevation requests](#test-elevation-requests) and [Make requests](#test-make-requests). Remaining Things operations include other custom creation hooks, additional jobs and live workspace pages. Item invitations and worker actions have test-host coverage. |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |
 | Waits | [Named waits, probe retry, cancellation and ordered reports](#wait-for-a-worker-or-page), [native V hooks, automatic caller locations, lazy labels and cleanup](#use-v-test-hooks-and-caller-locations) | Native results across platforms. The compiler omits receiver frames and only supplies basenames. Use explicit locations for those frames. |
 | Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), page diagnostics, warnings and crash handling | Broader DOM support, production component roots, live page updates and visual comparisons |

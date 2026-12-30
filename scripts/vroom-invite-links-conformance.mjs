@@ -66,10 +66,10 @@ const legacy=part(source('test/things/invites-no-secret.test.ts'),'const INVITES
 const cleanupSuite=part(source('test/things/cleanup.test.ts'),'describe("the cleanup of a source"');
 const ids={session:x=>x,kind:x=>x,person:x=>x,group:x=>x,plugin:x=>x,thing:x=>x};
 const Workspace={},context={},traces=[];
-export async function inviteWorld(){
-  const fixture=active=await world();
+export async function inviteWorld(shared,clock=100){
+  const fixture=active=shared??await world();
   const {tx,store,record,personOps,roleOps,rows}=fixture;
-  now=100;serial=0;
+  now=clock;serial=0;
   const ended=[],byLink=new Map(),outbox=[];
   const workspaces=new Map([['pi',{workspace:'pi',parent:'',pathText:'pi/'}]]);
   // Keep the in-memory tree identical to the V fixture on subtree cuts.
@@ -78,17 +78,18 @@ export async function inviteWorld(){
     workspaces.set(id,{workspace:id,parent,pathText:workspaces.get(parent).pathText+id+'/'});
   }
   const initial=[...workspaces.keys()];
-  const live=id=>workspaces.has(id)&&!workspaces.get(id).stamp;
-  const reads={workspaces:{get:({workspace})=>live(workspace)?workspaces.get(workspace):undefined}};
+  const place=id=>shared?tx.get('workspaces',{workspace:id}):workspaces.get(id);
+  const live=id=>!!place(id)&&!place(id).stamp&&!place(id).archivedAt;
+  const reads={workspaces:{get:({workspace})=>live(workspace)?place(workspace):undefined}};
   for(const table of ['things','places'])reads[table]={get:key=>{
     const row=tx.get(table,key);
-    return row&&live(row.workspace)?row:undefined;
+    return row&&live(table==='things'&&shared?tx.get('places',key)?.workspace:row.workspace)?row:undefined;
   }};
   for(const name of ['persons','groups','invites'])reads[name]={get:q=>tx.get(name,q)};
   const asks=new api.Rules();
   asks.reads=reads;
   asks.lines=keys=>rows('roles').filter(r=>keys.includes(r.partyKey)&&live(r.at))
-    .map(({at})=>({workspace:at,pathText:'/'+workspaces.get(at).pathText}));
+    .map(({at})=>({workspace:at,pathText:'/'+place(at).pathText}));
   asks.who=({person,session})=>session?{entries:{owner:false},parties:{own:'agent/'+session,groups:[]}}:({entries:{owner:tx.get('persons',{person}).owner===1},
     parties:{own:'person/'+person,groups:rows('groupMembers').filter(m=>m.person===person).map(m=>'group/'+m.group)}});
   const walk=at=>reads.workspaces.get({workspace:at}).pathText.split('/').slice(0,-1)
@@ -118,48 +119,50 @@ export async function inviteWorld(){
   function text(value){
     if(value!==undefined&&(typeof value!=='string'||![...value].length||[...value].length>200))throw invalid(null,'length');
   }
-  store.makeWorkspace=async({workspace,name})=>{
-    const key=name==='Weekly shop'?'shop':name.toLowerCase();
-    const parent=workspaces.get(workspace);
-    workspaces.set(key,{workspace:key,parent:workspace,pathText:parent.pathText+key+'/'});
-    return key;
-  };
-  store.makeWorkspaceGroup=({workspace,name})=>store.makeGroup({name,managedBy:{kind:'workspace',workspace}});
-  store.make=async args=>{
-    const {kind,workspace,name,by}=args,thing=fixture.mint();
-    tx.put('things',{thing,kind,workspace,name,by});
-    tx.put('places',{thing,kind,workspace,name});
-    await roleOps.systemRow(tx,{kind:'maker',at:thing,by});
-    return record('make',args,thing);
-  };
-  // Substitute the tree tables. Use Pi's preconditions and retain the
-  // final place states for independent comparison with V's Chord store.
-  let stamp=0;
-  store.setArchived=async args=>{
-    const {workspace,archived,parent}=args;
-    const w=workspaces.get(workspace),path=w.pathText.split('/').slice(0,-1);
-    const between=path.slice(path.indexOf(parent)+1,-1).map(k=>({workspace:k,value:workspaces.get(k).stamp??0}));
-    if(archived)api.archiveRefusal(reads,args,w.stamp?{kind:'archived',parent:w.parent}:{kind:'archive',making:false});
-    else api.restoreRefusal(reads,args,w.stamp?{kind:'restore',between}:{kind:'live',path});
-    const old=w.stamp;
-    ++stamp;
-    for(const line of workspaces.values()){
-      if(!line.pathText.startsWith(w.pathText))continue;
-      if(archived&&!line.stamp)line.stamp=stamp;
-      if(!archived&&line.stamp===old)line.stamp=0;
-    }
-    if(!archived)for(const {workspace} of between)workspaces.get(workspace).stamp=0;
-    return record('setArchived',args,{archived});
-  };
-  store.removeWorkspace=async args=>{
-    const path=workspaces.get(args.workspace).pathText;
-    for(const [id,line] of workspaces)if(line.pathText.startsWith(path)){
-      tx.deleteWhere('invites',r=>row=>row[r.workspace]===id);
-      tx.deleteWhere('roles',r=>row=>row[r.at]===id);
-      workspaces.delete(id);
-    }
-    return record('removeWorkspace',args);
-  };
+  if(!shared){
+    store.makeWorkspace=async({workspace,name})=>{
+      const key=name==='Weekly shop'?'shop':name.toLowerCase();
+      const parent=workspaces.get(workspace);
+      workspaces.set(key,{workspace:key,parent:workspace,pathText:parent.pathText+key+'/'});
+      return key;
+    };
+    store.makeWorkspaceGroup=({workspace,name})=>store.makeGroup({name,managedBy:{kind:'workspace',workspace}});
+    store.make=async args=>{
+      const {kind,workspace,name,by}=args,thing=fixture.mint();
+      tx.put('things',{thing,kind,workspace,name,by});
+      tx.put('places',{thing,kind,workspace,name});
+      await roleOps.systemRow(tx,{kind:'maker',at:thing,by});
+      return record('make',args,thing);
+    };
+    // Substitute the tree tables. Use Pi's preconditions and retain the
+    // final place states for independent comparison with V's Chord store.
+    let stamp=0;
+    store.setArchived=async args=>{
+      const {workspace,archived,parent}=args;
+      const w=workspaces.get(workspace),path=w.pathText.split('/').slice(0,-1);
+      const between=path.slice(path.indexOf(parent)+1,-1).map(k=>({workspace:k,value:workspaces.get(k).stamp??0}));
+      if(archived)api.archiveRefusal(reads,args,w.stamp?{kind:'archived',parent:w.parent}:{kind:'archive',making:false});
+      else api.restoreRefusal(reads,args,w.stamp?{kind:'restore',between}:{kind:'live',path});
+      const old=w.stamp;
+      ++stamp;
+      for(const line of workspaces.values()){
+        if(!line.pathText.startsWith(w.pathText))continue;
+        if(archived&&!line.stamp)line.stamp=stamp;
+        if(!archived&&line.stamp===old)line.stamp=0;
+      }
+      if(!archived)for(const {workspace} of between)workspaces.get(workspace).stamp=0;
+      return record('setArchived',args,{archived});
+    };
+    store.removeWorkspace=async args=>{
+      const path=workspaces.get(args.workspace).pathText;
+      for(const [id,line] of workspaces)if(line.pathText.startsWith(path)){
+        tx.deleteWhere('invites',r=>row=>row[r.workspace]===id);
+        tx.deleteWhere('roles',r=>row=>row[r.at]===id);
+        workspaces.delete(id);
+      }
+      return record('removeWorkspace',args);
+    };
+  }
   async function perform(method,args,author){
     const a={...args};
     if(author?.kind==='agent')a.worker=author.session;

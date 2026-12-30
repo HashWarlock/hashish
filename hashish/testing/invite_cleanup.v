@@ -4,9 +4,9 @@ import hashish.internal.contracts
 import hashish.internal.model { field, str_field }
 import json2
 
-// Settle last, after all the retiring source's grants are gone. A person
-// that another source still names keeps their account and sign-ins.
-fn (mut v PeopleView) settle_sources(retired map[string]bool) ! {
+// Preview and commit must agree even when a source's rows are still
+// present in the preview. Only independent live rows retain an account.
+fn (v &PeopleView) retained_people(retired map[string]bool) !([]string, map[string]bool) {
 	mut retained := map[string]bool{}
 	mut candidates := []string{}
 	for key, doc in v.docs {
@@ -22,9 +22,10 @@ fn (mut v PeopleView) settle_sources(retired map[string]bool) ! {
 			continue
 		}
 		if !key.starts_with('role/') && !key.starts_with('member/') { continue }
+		mut live := true
 		if key.starts_with('role/') {
 			at := str_field(row, 'at')
-			if !v.live_place(at) && !v.live_place(v.item_home(at)) { continue }
+			live = v.live_place(at) || v.live_place(v.item_home(at))
 		}
 		person := if key.starts_with('member/') {
 			str_field(row, 'person')
@@ -33,11 +34,16 @@ fn (mut v PeopleView) settle_sources(retired map[string]bool) ! {
 		}
 		if person == '' { continue }
 		source := thing_key(field(row, 'source'), false)!
-		if source != 'person/' + person && !source.starts_with('system/') {
+		if contracts.detail_keeps(live, source in retired, source == 'person/' + person, source.starts_with('system/')) {
 			retained[person] = true
 		}
 	}
 	candidates.sort()
+	return candidates, retained
+}
+
+fn (mut v PeopleView) settle_sources(retired map[string]bool) ! {
+	candidates, retained := v.retained_people(retired)!
 	for person in candidates {
 		if contracts.link_forget(true, person == v.machine || v.owner_flag(person), person in retained) {
 			v.retire_person(person)!
