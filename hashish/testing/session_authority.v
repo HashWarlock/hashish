@@ -9,6 +9,7 @@ const agent_tick_names = ['read', 'send', 'stop', 'configure', 'archive', 'spawn
 
 fn (mut v PeopleView) install_session_agent(session string) ! {
 	id := v.new_id()!
+	v.put_session(session, SessionRecord{agent: id})
 	v.docs['thing/' + id] = json2.Any({
 		'thing':     json2.Any(id)
 		'kind':      session_agent_kind

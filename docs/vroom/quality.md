@@ -786,6 +786,72 @@ v -cc gcc -cflags -pipe hashish/testing/fact_views_test.v
 bash scripts/verify.sh --sequences
 ~~~
 
+## Session worker recovery
+
+The [comparison](../../scripts/vroom-session-recovery-conformance.mjs) runs
+[22 of the 58 callbacks](session-recovery-coverage.md) in four pinned Pi suites. It uses Pi's store functions,
+sweeper, start pass and test runner with in-memory rows, a registry and a
+controlled scheduler. A failed lookup gets an explicit retry turn. The
+[V tests](../../hashish/testing/session_recovery_test.v) use signed worker
+handles, a local Chord store, actual directories and synthetic worker hooks.
+The comparison covers the work fields that determine recovery. It excludes
+conversation contents, choice records and remote providers.
+
+| Pi suite | Callbacks | What V checks |
+| --- | ---: | --- |
+| `store.test.ts` | 11 | Eight histories contain 34 reports. A worker replaced during commit cannot advance the stored state. A new incarnation needs a snapshot. Gaps and duplicates leave data unchanged. |
+| `session-removed.test.ts` | 1 | Five removal observations across the store and cleanup suites. A failed stop or cleanup retains the retry record until the next host finishes. |
+| `sweep.test.ts` | 2 | Three sweeps exercise a failed listing, an isolated deletion failure and a retry. |
+| `start-pass.test.ts` | 8 | Five passes check idle, archived, busy, runnable and scheduled work, including seven workers with four simultaneous starts. Three handoffs check a failed lookup, an abandoned listing and a missing runner. |
+
+The comparison checks 152 sequence decisions, including eight from the
+original examples and 144 combinations of worker identity, ordering, snapshot
+kind and current status. The V [storage tests](../../hashish/testing/worker_files_test.v)
+also interrupt removal after rename. A retry can finish deleting the same
+directory. A replacement or a conflicting directory blocks removal.
+
+The [product tests](../../hashish/internal/roomplugins/deployment_work_test.v)
+reopen a scoped SQLite journal and run the approved worker mount callback.
+They cover upgrade from version one, duplicate and stale reports, an owner
+losing access, a replacement deployment, a damaged final row and reuse of
+the last slot after an exit is published. A corrupt row prevents the first
+mount. The [product example](../../examples/vroom/session-recovery/main.v)
+uses a synthetic owner to resume a quality review and leave an archived one
+closed. The product host mounts serially. The test server also checks Pi's
+four-start concurrency limit.
+
+The [ten decisions](../../hashish/internal/contracts/session_recovery.v)
+and [six composed checks](../../test/verification/session_recovery_steps.v)
+proved **70 conditions**. The recovery and transport run, which includes these decisions, proved **16,787 conditions across 2,466 functions**. Both runs had no counterexamples, unknowns, skips or cache hits.
+Native tests exercise the filesystem, Chord, SQLite and callbacks outside
+the proof. The two recovery suites passed V compiler checks for Windows
+x64, Linux ARM64 and both macOS architectures. Local native runs used Linux x64.
+
+### Worker report timings
+
+The [samples](session-recovery-measurements.json) come from six fresh local
+stores. After each restart a signed test worker sent 100 sequential changes
+and immediately repeated each one. Each duration measures the synchronous
+report call, excluding startup. The host was shared with other verification work. The
+table pools the six runs and uses nearest-rank percentiles in milliseconds.
+These measurements describe the local Chord test server.
+
+| Operation | Calls | p50 | p95 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Save change | 600 | 12.267 | 27.463 | 160.939 |
+| Reject duplicate | 600 | 0.870 | 4.289 | 16.036 |
+
+Use a Pi checkout at the [pinned revision](upstream.json).
+
+~~~sh
+node scripts/vroom-session-recovery-conformance.mjs ../pi --check
+.tools/v/v -cc gcc -cflags -pipe hashish/testing/session_recovery_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/testing/worker_files_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomplugins/deployment_work_test.v
+.tools/v/v -cc gcc -cflags -pipe run examples/vroom/session-recovery
+bash scripts/verify.sh --sequences
+~~~
+
 ## Session worker routes
 
 Run the [pinned comparison](../../scripts/vroom-session-route-conformance.mjs)

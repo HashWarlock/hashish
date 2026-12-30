@@ -579,6 +579,48 @@ The base reserves the next sequence in private SQLite storage before dispatch. T
 
 Back up `.hashstack/plugin-deployment.sqlite` and `.hashstack/plugin-deployment.initialized` together with the product. A missing half or damaged database blocks reopening. Loss of both files removes all local evidence of prior rollouts. Restore a consistent backup before restarting. See [replay steps](plugin-testing.md#replay-plugin-rollouts) and [measured results](quality.md#plugin-rollout-recovery).
 
+## Resume session workers
+
+The [checkout example](../../examples/vroom/session-recovery/main.v) saves two
+unfinished reviews, reopens a private product and resumes the one still in
+scope. It uses a synthetic owner and an empty plugin inventory.
+
+~~~sh
+.tools/v/v -cc gcc run examples/vroom/session-recovery
+~~~
+
+On the trusted host, open a deployment for one product as described
+[above](#apply-plugins-across-running-hosts). Each worker gets its own
+server-held `DeploymentNotice`. Keep the deployment, notice, eligibility
+lookup and owner grant off the wire.
+
+1. Call `notice.report(hashish.VroomWorkReport{whole: true, seq: 1, active: true})!` to record runnable work. A whole report replaces the busy count, run state, task flag and wake. It defaults to idle. The newest message and answer times can only advance. All times are UTC milliseconds.
+2. Send changes with the next sequence number. An omitted field keeps its previous value. Set `wake_at` to zero to clear a wake. A positive `busy`, `active: true` or any positive wake keeps the session pending. Run labels are `idle`, `busy`, `failed` and `stopped`.
+3. On startup or after a runner change, call `base.resume_workers(eligible)!`. The synchronous lookup must verify current product membership, worker permission and archive state. It cannot reenter the deployment. The host validates every checkpoint before the first mount. It skips active workers and mounts the rest serially in session ID order. Inspect `notice.session_id()`, connect the approved runtime and call `notice.publish()!` when each is ready. Check authority and the current deployment term again inside the mount adapter.
+4. Inspect `base.session_work(id)!` on the server. Closing a worker preserves its checkpoint. After permanent removal, stop and drain the worker, complete the cleanup hooks and call `base.forget_session(id, removed)!`. The trusted directory must still confirm deletion before commit. A missing or archived session alone is insufficient evidence.
+
+| Report result | Host action |
+| --- | --- |
+| `applied` | Keep the accepted sequence for the next change. |
+| `behind` | The result includes the stored sequence. Send a current snapshot above it. |
+| `sendWhole` | Send a complete snapshot. A delta cannot start a new worker or bridge a gap. |
+| `stale` | Discard the replaced or stopped worker’s message. Obtain a new handle from its successor. |
+
+A superseded deployment or a lost owner grant returns an error. The
+[product journal](../../hashish/internal/roomplugins/deployment_work.v)
+stores up to 4,096 sessions in the existing private deployment database.
+A deployment can hold 256 worker slots. A stopped worker holds its slot
+until the exit notice is published. If capacity runs out, the call still
+returns the workers it started. Call `resume_workers` again as slots open
+to pick up the remaining checkpoints.
+Each checkpoint binds a session to the product scope and a worker to the
+deployment term. No prompts, model choices, access credentials or transcript
+bodies are stored in this table. The SQLite writer upgrades an exact
+version-one schema on open, in the same transaction that claims the new
+term. Back up the database and marker before upgrading. Older binaries
+reject version two. The [test host](plugin-testing.md#recover-session-workers)
+also exercises removal, concurrent starts and recovery with private Chord rows.
+
 ## Give agents plugin controls
 
 The [Checkout example](../../examples/vroom/plugin-sources/main.v) gives a worker permission to list the product catalog. Its switch request is denied, and reopening the product shows the same settings. An agent never receives a person’s owner view.

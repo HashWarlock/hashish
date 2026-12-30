@@ -113,6 +113,9 @@ pub fn open_vroom_plugin_panel(root string, principal string, owner fn () i64,
 // and artifact delivery all come from the trusted runtime.
 pub type VroomPluginDeployment = roomplugins.PluginDeployment
 pub type VroomDeploymentNotice = roomplugins.DeploymentNotice
+pub type VroomWorkReport = roomplugins.WorkReport
+pub type VroomWorkReply = roomplugins.WorkReply
+pub type VroomSessionWork = roomplugins.SessionWork
 pub type VroomDeploymentPage = roomplugins.DeploymentPage
 
 pub fn open_vroom_plugin_deployment(root string, product string, principal string, owner fn () i64,

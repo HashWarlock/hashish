@@ -136,7 +136,10 @@ fn (mut s Instance) shutdown(crashed bool) {
 	s.active = false
 	if s.on_idle != none { s.runner.end() }
 	s.issued.clear()
+	cancel_sessions := s.cancel_sessions
+	s.cancel_sessions = none
 	s.gate.unlock()
+	if cancel := cancel_sessions { cancel() }
 	s.thing_activity.stop()
 	s.work.done()
 	s.work.wait()

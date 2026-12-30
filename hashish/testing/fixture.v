@@ -220,6 +220,7 @@ mut:
 	hold_failed bool
 	journal &ServerJournal = &ServerJournal{}
 	work     &sync.WaitGroup = sync.new_waitgroup()
+	cancel_sessions ?fn ()
 	active   bool
 	ended    bool
 	failed   bool

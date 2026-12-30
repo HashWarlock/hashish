@@ -51,13 +51,35 @@ fn colour(name string) RGB {
 	}
 }
 
+// Pi's JS renderer rounds each product to binary64 before adding it.
+// A fused multiply-add can change an edge pixel by one. Keep the rounding
+// points local to the rasterizer even on targets with hardware FMA.
+@[inline]
+fn blend_channel(background u8, ink int, alpha f64) u8 {
+	volatile behind := background * (1 - alpha)
+	volatile front := ink * alpha
+	return u8(int(behind + front + 0.5))
+}
+
+// Coordinates have already passed the finite frame and item bounds.
+// Scale the two components as Math.hypot does and round before adding 1.
+@[inline]
+fn pixel_distance(x f64, y f64) f64 {
+	ax, ay := math.abs(x), math.abs(y)
+	longest := math.max(ax, ay)
+	if longest == 0 { return 0 }
+	ratio := math.min(ax, ay) / longest
+	volatile square := ratio * ratio
+	return longest * math.sqrt(1 + square)
+}
+
 @[inline]
 fn (mut c Paint) blend(x int, y int, tone RGB, a f64) {
 	c.work++
 	i := (y * c.w + x) * 3
-	c.bytes[i] = u8(int(c.bytes[i] * (1 - a) + tone.r * a + 0.5))
-	c.bytes[i + 1] = u8(int(c.bytes[i + 1] * (1 - a) + tone.g * a + 0.5))
-	c.bytes[i + 2] = u8(int(c.bytes[i + 2] * (1 - a) + tone.b * a + 0.5))
+	c.bytes[i] = blend_channel(c.bytes[i], tone.r, a)
+	c.bytes[i + 1] = blend_channel(c.bytes[i + 1], tone.g, a)
+	c.bytes[i + 2] = blend_channel(c.bytes[i + 2], tone.b, a)
 }
 
 // A single huge stroke can cross the per-item stop. Bound that overrun,
@@ -76,7 +98,7 @@ fn (mut c Paint) segment(a Pt, b Pt, radius f64, tone RGB) {
 	length := dx * dx + dy * dy
 	lo, hi := math.min(a.x, b.x) - reach, math.max(a.x, b.x) + reach
 	slope := math.abs(dy) >= 1e-9
-	half := if slope { reach * math.hypot(dx, dy) / math.abs(dy) } else { 0.0 }
+	half := if slope { reach * pixel_distance(dx, dy) / math.abs(dy) } else { 0.0 }
 	for y := top; y <= bottom; y++ {
 		py := y + 0.5 - a.y
 		mut left, mut right := lo, hi
@@ -94,7 +116,9 @@ fn (mut c Paint) segment(a Pt, b Pt, radius f64, tone RGB) {
 		for x := start; x <= end; x++ {
 			px := x + 0.5 - a.x
 			t := if length == 0 { 0.0 } else { math.clamp((px * dx + py * dy) / length, 0.0, 1.0) }
-			distance := math.hypot(px - t * dx, py - t * dy)
+			volatile projected_x := t * dx
+			volatile projected_y := t * dy
+			distance := pixel_distance(px - projected_x, py - projected_y)
 			cover := math.min(1.0, radius + 0.5 - distance)
 			if cover > 0 { c.blend(x, y, tone, cover) }
 		}

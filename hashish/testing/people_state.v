@@ -27,6 +27,8 @@ struct PeopleView {
 mut:
 	creators         map[string]roomroles.CreationKind
 	sources          map[string]RosterRegistration
+	publisher        ?SessionPublisher
+	finishing        ?&SessionPass
 	retired          []string
 	setting          ?SettingCheck
 	withdrawal       ?Withdrawal
@@ -131,6 +133,7 @@ fn (d &PeopleDirectory) load(opening bool) !PeopleView {
 	} else {
 		view.machine = str_field(view.row('machine')!, 'person')
 	}
+	if opening { view.upgrade_session_work()! }
 	view.validate()!
 	if opening && snapshot.revision > 0 { view.suspend_roster('')! }
 	return view
@@ -269,10 +272,17 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_elevation(key, row)!
 		} else if key.starts_with('switch/') || key.starts_with('hidden/') {
 			v.validate_switch(key, row)!
+		} else if key.starts_with(work_prefix) {
+			id := key.all_after('/')
+			record := v.session_record(id)!
+			if record.agent > v.last { v.last = record.agent }
 		} else if key.starts_with('thing/') {
 			v.validate_item(key, row)!
 			kind := str_field(row, 'kind')
 			slot := str_field(row, 'workspace') + '/' + kind
+			if kind == session_agent_kind && work_prefix + str_field(row, 'workspace') !in v.docs {
+				return error(unavailable)
+			}
 			single := kind == session_agent_kind || v.single_kind(kind) || field(row, 'single') == json2.Any(true)
 			if slot in slots && (single || slots[slot]) { return error('invalid/oneHere') }
 			slots[slot] = single
@@ -309,6 +319,8 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	}
 	if put.len + remove.len == 0 { return }
 	host := d.host
+	publisher := view.publisher
+	finishing := view.finishing
 	setting := view.setting
 	withdrawal := view.withdrawal
 	intent := view.intent
@@ -330,7 +342,11 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 		json2.Any(remove.map(json2.Any(it)))]))
 	next_end := view.nearest_end()!
 	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
-		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, private_parent, workspace_intent, request_intent, elevation_intent, make_intent] () ! {
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, private_parent, workspace_intent, request_intent, elevation_intent, make_intent, publisher, finishing] () ! {
+			if writer := publisher { writer.check_commit()! }
+			if retiring := finishing {
+				if !retiring.approved() { return error(unavailable) }
+			}
 			// Re-evaluate the pre-write roles at the actual commit time.
 			// A deletion may legitimately remove the manager's own grant.
 			if op := elevation_intent {
@@ -425,6 +441,14 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 			d.index_session_agents(view)
 		}
 		if !quiet { d.refresh_session_readers(view) }
+		if pass := d.sessions.pass {
+			for key, data in put {
+				if key.starts_with(work_prefix) && field(data.as_map(), 'retiring') == json2.Any(true) {
+					pass.signal()
+					break
+				}
+			}
+		}
 	}
 	settings.directory_last = view.last
 	settings.jobs.changed(put, remove)

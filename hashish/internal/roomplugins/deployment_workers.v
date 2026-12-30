@@ -17,8 +17,18 @@ pub fn (h PluginDeployment) start_worker(session string) !DeploymentNotice {
 	mut s := h.state
 	s.gate.lock()
 	defer { s.gate.unlock() }
+	return s.activate_worker(session)!
+}
+
+// A stopped incarnation retains its slot until the exit notice is
+// published. A successor for the same session can reuse that slot.
+fn (s &DeploymentState) worker_slot(session string) bool {
+	return session in s.terms || s.terms.len < 256
+}
+
+fn (mut s DeploymentState) activate_worker(session string) !DeploymentNotice {
 	s.current()!
-	if !failure_label(session) || session in s.workers || s.sequence >= 9007199254740991 || (session !in s.terms && s.terms.len >= 256) {
+	if !failure_label(session) || session in s.workers || s.sequence >= 9007199254740991 || !s.worker_slot(session) {
 		return error(owner_invalid)
 	}
 	s.sequence++

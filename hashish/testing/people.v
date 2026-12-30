@@ -10,6 +10,7 @@ import sync
 pub struct PeopleConfig {
 pub:
 	session_items []string // Optional allowlist for the session creation menu and signed writes.
+	session_cleanups []string // Trusted ordered cleanup owners, also pinned in each durable row.
 	session_agents bool // Create the fixed agent in the session's own commit.
 	making_rules  bool // Install the optional test-making declarations and the fixed root seed.
 	places        bool // Install the test Places workspace kind for agent tools.
@@ -33,6 +34,12 @@ pub fn people_plugin(config PeopleConfig) !Plugin {
 	if !label(config.pi) || config.workspaces.len > 128
 		|| (config.user != '' && !directory_name(config.user)) {
 		return error(unavailable)
+	}
+	if config.session_cleanups.len > 64 { return error(unavailable) }
+	for i, name in config.session_cleanups {
+		if !config.session_agents || !label(name) || name in config.session_cleanups[..i] {
+			return error(unavailable)
+		}
 	}
 	for i, name in config.session_items {
 		if !config.session_agents || name in config.session_items[..i] || workspace_maker(name)
@@ -59,7 +66,7 @@ pub fn people_plugin(config PeopleConfig) !Plugin {
 	}
 	return Plugin{
 		name:   'pi.things'
-		people: PeopleConfig{ ...config, session_items: config.session_items.clone(), request_forms: config.request_forms.clone(), publishers: config.publishers.clone(), workspaces: config.workspaces.clone(), parents: config.parents.clone() }
+		people: PeopleConfig{ ...config, session_cleanups: config.session_cleanups.clone(), session_items: config.session_items.clone(), request_forms: config.request_forms.clone(), publishers: config.publishers.clone(), workspaces: config.workspaces.clone(), parents: config.parents.clone() }
 	}
 }
 
@@ -142,6 +149,7 @@ struct PeopleDirectory {
 	activities &ActivityIndex      = &ActivityIndex{}
 	observers  &WorkspaceObservers = &WorkspaceObservers{}
 	timer      &GrantTimer         = &GrantTimer{}
+	sessions   &SessionRunners      = &SessionRunners{}
 	readers    &SessionReaders     = &SessionReaders{}
 	docks      &DockIndex          = &DockIndex{}
 	watches    &GroupIndex         = &GroupIndex{}

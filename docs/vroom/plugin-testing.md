@@ -445,6 +445,25 @@ Use `language := client.page_language()!`, read `language.pick()!` and call `lan
 
 With `pi.chrome` present and `preferences: true`, the signed-in person can call `language.choose('pt-BR')!` or `language.choose(json2.null)!`. This follows and changes the same private setting as `client.preference('pi.chrome.language')!`. Both handles receive committed changes. A reconnect or restart needs a new handle. See [the reference replay](../../hashish/testing/page_language_test.v).
 
+## Recover session workers
+
+Use this fixture with synthetic sign-ins and a disposable server directory.
+For the product API see [Resume session workers](plugins.md#resume-session-workers).
+
+- Register `pi.sessions`, `pi.runner` and the People plugin with `session_agents: true`. Declare any cleanup plugin names in `PeopleConfig.session_cleanups`, in execution order. Reopen with the same owners. The private row saves their names alongside the observed work.
+- Obtain `files := host.worker_files(stops)!` from that server. Install `things.serve_sessions(files, hooks)!` with a current-worker lookup, start handler, event sink and ordered cleanup handlers. The lookup and plugin approval callbacks run under the writer lock. Keep them fast and non-reentrant. Start and cleanup take a cancellation context. Event sinks should return promptly.
+- Issue `things.session_publisher(header, incarnation)!` on the trusted server using its signed worker identity and the runtime’s incarnation. Send only a typed `SessionReport` through that handle. The runtime lookup checks it on receipt and again in the commit. Calling `report` changes no permissions or desired settings. A removed session answers `gone`. A new runner invalidates old publishers.
+- An optional `SessionHooks.resolve` looks up the runner before the first sweep. A lookup error retries with backoff. Returning false waits for another registration. While absent, the host can accept signed observations from a still-current worker. It starts nothing and removes no storage.
+- A new runner lists its private storage, sweeps orphans and resumes eligible sessions in agent order, at most four starts at once. A failed listing skips deletion. One failed sweep leaves that session for the next runner. Replacing the runner cancels its pass. `unserve_sessions()!` withdraws it without removing checkpoints.
+- Removing a workspace withdraws access and marks its private agent row in one Chord commit. The host stops and drains the worker before removing its files. It then runs each cleanup callback before discarding the row. Failures retry with delays from 100 ms to five seconds. A restart replays the sequence, so cleanup handlers must be idempotent. Affected session IDs and event kinds reach the sink. Private exception details stay local.
+- A rename before deletion records the session and directory identity in a reserved name. A later pass can finish the same removal. It rejects conflicting or replaced directories. Unrecognized legacy staging names are never guessed.
+
+The [replay](../../hashish/testing/session_recovery_test.v) exercises the
+[worker lifecycle](../../hashish/testing/session_pass.v) with a real local
+store and synthetic start and stop handlers. The
+[file tests](../../hashish/testing/worker_files_test.v) inject an interruption
+after rename. The host does not manage remote machine storage.
+
 ## Route a page to a session worker
 
 Enable `PeopleConfig{session_agents: true}` when creating the Things fixture.

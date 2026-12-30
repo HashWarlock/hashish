@@ -41,8 +41,11 @@ pub struct WorkerFiles {
 	stops    WorkerStops
 	root     string
 	identity nativefs.LocalIdentity
+	// Final directory check after stop and drain, before claiming deletion.
+	guard ?fn (string) bool
 	// Test seams for blocking an OS operation before it returns.
-	before_list ?fn ()
+	after_detach ?fn () !
+	before_list ?fn () !
 	after_claim ?fn () !
 }
 
@@ -94,29 +97,48 @@ fn (f WorkerFiles) entries() ![]string {
 struct FileTarget {
 	exists   bool
 	identity nativefs.LocalIdentity
+	detached bool
+}
+
+// Keep the session and the directory identity through an interrupted
+// removal. The name is outside the runner namespace. Only an exact
+// device and inode match makes an interrupted deletion resumable.
+const retiring_files = '.vroom-retiring.'
+
+fn retiring_name(session string, id nativefs.LocalIdentity) string {
+	return retiring_files + session + '.' + id.device.str() + '.' + id.inode.str()
 }
 
 fn (f WorkerFiles) target(session string) !FileTarget {
 	names := f.entries()!
-	// Do not follow a case-insensitive alias or a dangling link.
-	if session !in names {
-		if names.any(it.to_lower_ascii() == session.to_lower_ascii()) { return error(unavailable) }
-		return FileTarget{}
+	prefix := retiring_files + session + '.'
+	mut result := FileTarget{}
+	for name in names {
+		lower := name.to_lower_ascii()
+		if lower != session.to_lower_ascii() && !lower.starts_with(prefix.to_lower_ascii()) { continue }
+		if result.exists { return error(unavailable) }
+		id := nativefs.environment_directory(os.join_path(f.root, name)) or { return error(unavailable) }
+		if name != session && name != retiring_name(session, id) { return error(unavailable) }
+		result = FileTarget{true, id, name != session}
 	}
-	path := os.join_path(f.root, session)
-	id := nativefs.environment_directory(path) or { return error(unavailable) }
-	return FileTarget{true, id}
+	return result
 }
 
 fn (f WorkerFiles) list(ctx context.Context) ![]string {
-	if before := f.before_list { before() }
-	mut valid := []string{}
+	if before := f.before_list { before()! }
+	mut valid := map[string]bool{}
 	for name in f.entries()! {
-		if !chord.runner_session_name(name) { continue }
-		if _ := nativefs.environment_directory(os.join_path(f.root, name)) { valid << name }
+		if name.starts_with(retiring_files) {
+			session := name.trim_string_left(retiring_files).all_before('.')
+			if !chord.runner_session_name(session) { continue }
+			id := nativefs.environment_directory(os.join_path(f.root, name)) or { continue }
+			if name == retiring_name(session, id) { valid[session] = true }
+		} else if chord.runner_session_name(name) {
+			if _ := nativefs.environment_directory(os.join_path(f.root, name)) { valid[name] = true }
+		}
 	}
 	if !f.intact() || !f.host.runner_allowed() || thing_cancelled(ctx) { return error(unavailable) }
-	return valid.sorted()
+	return valid.keys().sorted()
 }
 
 fn (f WorkerFiles) retire(session string, ctx context.Context, mut pass chord.RunnerFilePass) ! {
@@ -125,6 +147,9 @@ fn (f WorkerFiles) retire(session string, ctx context.Context, mut pass chord.Ru
 	f.stops.stop(session) or { return error(unavailable) }
 	if thing_cancelled(ctx) || !f.host.runner_allowed() { return error(unavailable) }
 	f.stops.drain(session) or { return error(unavailable) }
+	if guard := f.guard {
+		if !guard(session) { return error(unavailable) }
+	}
 	allowed := f.host.runner_allowed()
 	same := target == f.target(session)!
 	cancelled := fn [ctx] () bool { return thing_cancelled(ctx) }
@@ -136,8 +161,11 @@ fn (f WorkerFiles) retire(session string, ctx context.Context, mut pass chord.Ru
 	// Detach the exact directory under a name no session can claim.
 	// An identity mismatch never authorizes a recursive removal.
 	if target != f.target(session)! { return error(unavailable) }
-	staging := '.retiring-' + rand.uuid_v4()
-	nativefs.move_recovery_directory(f.root, session, staging) or { return error(unavailable) }
+	staging := retiring_name(session, target.identity)
+	if !target.detached {
+		nativefs.move_recovery_directory(f.root, session, staging) or { return error(unavailable) }
+		if hook := f.after_detach { hook() or { return error(unavailable) } }
+	}
 	path := os.join_path(f.root, staging)
 	id := nativefs.environment_directory(path) or { return error(unavailable) }
 	if id != target.identity || !f.intact() { return error(unavailable) }
@@ -184,7 +212,8 @@ fn (f WorkerFiles) request(session string, ctx context.Context) ![]string {
 	}
 	// Enqueue in admission order for this session only. A slow stop must
 	// not stall storage operations belonging to a different session.
-	key := session.to_lower_ascii()
+	// Listings are read-only. An abandoned listing cannot block a new runner.
+	key := if session == '' { '/' + rand.uuid_v4() } else { session.to_lower_ascii() }
 	mut previous := ?&FileTurn(none)
 	if tail := s.file_queue.tails[key] { previous = tail }
 	turn := &FileTurn{}

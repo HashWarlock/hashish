@@ -18,7 +18,7 @@ mut:
 }
 
 fn (mut demo PanelHarness) panel() !OwnerPanel {
-	return owner_panel(os.temp_dir(), model.sha('owner'), fn [demo] () i64 {
+	return owner_panel(os.norm_path(os.real_path(os.temp_dir())), model.sha('owner'), fn [demo] () i64 {
 		return demo.generation
 	},
 		fn [mut demo] (op string, payload string, grant i64) !string {

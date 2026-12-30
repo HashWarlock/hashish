@@ -24,15 +24,19 @@ fn (j DeploymentJournal) checksum() string {
 	return model.sha([j.scope, j.term.str(), j.seq.str(), j.pending.str(), j.record].join('\x00'))
 }
 
-fn deployment_header(db PreferenceQuery) !bool {
+// A deployment from the first version has no worker checkpoints.
+// Recognize only its exact schema and migrate it within the boot write.
+fn deployment_version(db PreferenceQuery) !int {
 	app := db.query('PRAGMA application_id', [])!
 	version := db.query('PRAGMA user_version', [])!
-	schema := db.query("SELECT CASE WHEN type='table' AND name='rollout' AND sql=? THEN 1 ELSE 0 END FROM sqlite_master LIMIT 2", [deployment_schema])!
-	if app == [['0']] && version == [['0']] && schema.len == 0 { return false }
-	if app != [['1213419656']] || version != [['1']] || schema != [['1']] {
-		return error(owner_unavailable)
-	}
-	return true
+	schema := db.query("SELECT CASE WHEN type='table' AND name='rollout' AND sql=? THEN 1
+		WHEN type='table' AND name='session_work' AND sql=? THEN 2 ELSE 0 END
+		FROM sqlite_master ORDER BY name LIMIT 3", [deployment_schema, deployment_work_schema])!
+	if app == [['0']] && version == [['0']] && schema.len == 0 { return 0 }
+	if app != [['1213419656']] { return error(owner_unavailable) }
+	if version == [['1']] && schema == [['1']] { return 1 }
+	if version == [['2']] && schema == [['1'], ['2']] { return 2 }
+	return error(owner_unavailable)
 }
 
 fn deployment_load(db PreferenceQuery) !DeploymentJournal {
@@ -70,13 +74,18 @@ fn (s &DeploymentState) persist(boot bool, finish bool, seq int, record string) 
 	defer { db.close() }
 	db.exec('PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; BEGIN IMMEDIATE;')!
 	mut old := DeploymentJournal{ scope: s.scope }
-	if deployment_header(db)! {
+	version := deployment_version(db)!
+	if version > 0 {
 		if !os.is_file(marker) { return error(owner_unavailable) }
 		old = deployment_load(db)!
 	} else {
 		if existing || !boot || os.exists(marker) { return error(owner_unavailable) }
 		storage.write_new(marker, 'Vroom deployment journal v1\n')!
-		db.exec(deployment_schema + '; PRAGMA application_id=1213419656; PRAGMA user_version=1;')!
+		db.exec(deployment_schema + '; PRAGMA application_id=1213419656;')!
+	}
+	if version < 2 {
+		if !boot { return error(owner_unavailable) }
+		db.exec(deployment_work_schema + '; PRAGMA user_version=2;')!
 	}
 	mut next := DeploymentJournal{s.scope, old.term, seq, !finish, record}
 	if boot {
@@ -108,7 +117,7 @@ fn (s &DeploymentState) current() ! {
 	mut db := storage.private_sqlite_reader(s.root, deployment_file)!
 	defer { db.close() }
 	db.exec('BEGIN;')!
-	if !deployment_header(db)! { return error(owner_unavailable) }
+	if deployment_version(db)! != 2 { return error(owner_unavailable) }
 	// Match the validated row in SQLite so a torn record cannot authorize
 	// dispatch by an otherwise current server. Compare the full SQLite
 	// term before narrowing it to a V int for the decision contract.

@@ -23,6 +23,15 @@ fn image_fixture() !map[string]json2.Any {
 	return d
 }
 
+fn test_raster_rounds_products_before_adding() {
+	// Math.round(background * (1 - a) + ink * a) can round up instead
+	// if either product is contracted into the addition.
+	assert blend_channel(56, 31, 0.02) == 55
+	assert blend_channel(1, 31, 0.15) == 5
+	assert math.f64_bits(pixel_distance(2, 5)) == math.f64_bits(5.385164807134505)
+	assert pixel_distance(0, 0) == 0
+}
+
 fn test_pi_raster_frames_and_every_pixel() ! {
 	fixture := image_fixture()!
 	for f in field(fixture, 'frames').as_array() {

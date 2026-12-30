@@ -131,6 +131,7 @@ fn (mut v PeopleView) erase_item(id string) ! {
 	}
 	v.docs.delete('made/' + id)
 	v.remove_row_settings(id)
+	v.detach_worker(id)!
 	v.retire_registered(id)!
 	v.docs.delete('thing/' + id)
 	v.delete_source({
