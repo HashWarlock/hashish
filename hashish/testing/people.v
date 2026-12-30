@@ -9,6 +9,8 @@ import sync
 // paths or grants to a live product. The root is included automatically.
 pub struct PeopleConfig {
 pub:
+	session_items []string // Optional allowlist for the session creation menu and signed writes.
+	session_agents bool // Create the fixed agent in the session's own commit.
 	making_rules  bool // Install the optional test-making declarations and the fixed root seed.
 	places        bool // Install the test Places workspace kind for agent tools.
 	request_forms map[string]RequestForm
@@ -32,6 +34,10 @@ pub fn people_plugin(config PeopleConfig) !Plugin {
 		|| (config.user != '' && !directory_name(config.user)) {
 		return error(unavailable)
 	}
+	for i, name in config.session_items {
+		if !config.session_agents || name in config.session_items[..i] || workspace_maker(name)
+			|| name !in make_options { return error(unavailable) }
+	}
 	valid_request_forms(config.request_forms)!
 	for kind, owner in config.publishers {
 		if kind !in summary_kinds || !label(owner) { return error(unavailable) }
@@ -53,7 +59,7 @@ pub fn people_plugin(config PeopleConfig) !Plugin {
 	}
 	return Plugin{
 		name:   'pi.things'
-		people: PeopleConfig{ ...config, request_forms: config.request_forms.clone(), publishers: config.publishers.clone(), workspaces: config.workspaces.clone(), parents: config.parents.clone() }
+		people: PeopleConfig{ ...config, session_items: config.session_items.clone(), request_forms: config.request_forms.clone(), publishers: config.publishers.clone(), workspaces: config.workspaces.clone(), parents: config.parents.clone() }
 	}
 }
 
@@ -136,6 +142,7 @@ struct PeopleDirectory {
 	activities &ActivityIndex      = &ActivityIndex{}
 	observers  &WorkspaceObservers = &WorkspaceObservers{}
 	timer      &GrantTimer         = &GrantTimer{}
+	readers    &SessionReaders     = &SessionReaders{}
 	docks      &DockIndex          = &DockIndex{}
 	watches    &GroupIndex         = &GroupIndex{}
 }
@@ -308,6 +315,7 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 			settings.access_revision = settings.head
 		}
 		settings.cache = view.docs.clone()
+		d.index_session_agents(view)
 		settings.directory_last = view.last
 		settings.declarations = view.declarations.clone()
 		d.expire_due(ctx, true)!

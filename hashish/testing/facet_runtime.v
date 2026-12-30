@@ -58,6 +58,7 @@ fn (r BuildRequest) bind_image(data []u8) !Plugin {
 		name:     r.input.name
 		approved: check
 		tools:    tools
+		compiled_worker: image
 		worker:   fn [image] (rt Runtime) !WorkerFacet { return image.load(rt)! }
 	}
 }

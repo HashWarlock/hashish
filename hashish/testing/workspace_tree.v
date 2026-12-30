@@ -123,6 +123,7 @@ fn (mut v PeopleView) make_workspace(args map[string]json2.Any) !json2.Any {
 		'madeBy':    by
 	})
 	if kind == 'test.session' {
+		if v.config.session_agents { v.install_session_agent(id)! }
 		agent := json2.Any({
 			'kind':    json2.Any('agent')
 			'session': id

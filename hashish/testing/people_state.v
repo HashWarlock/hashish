@@ -273,7 +273,7 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_item(key, row)!
 			kind := str_field(row, 'kind')
 			slot := str_field(row, 'workspace') + '/' + kind
-			single := v.single_kind(kind) || field(row, 'single') == json2.Any(true)
+			single := kind == session_agent_kind || v.single_kind(kind) || field(row, 'single') == json2.Any(true)
 			if slot in slots && (single || slots[slot]) { return error('invalid/oneHere') }
 			slots[slot] = single
 		} else if key.starts_with('workspace/') {
@@ -420,6 +420,12 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 		}
 	}
 	settings.cache = view.docs.clone()
+	if d.config.session_agents {
+		if put.keys().any(it.starts_with('thing/')) || remove.any(it.starts_with('thing/')) {
+			d.index_session_agents(view)
+		}
+		if !quiet { d.refresh_session_readers(view) }
+	}
 	settings.directory_last = view.last
 	settings.jobs.changed(put, remove)
 	for key in remove {

@@ -68,6 +68,13 @@ fn (v &PeopleView) check_item_rules(row map[string]json2.Any, maker string) ! {
 			return error(unavailable)
 		}
 	}
+	if str_field(row, 'kind') == session_agent_kind {
+		if maker != 'plugin/pi.sessions' || v.row_kind(at) != 'test.session'
+			|| field(row, 'fixed') != json2.Any(true) || row.len != 7 {
+			return error(unavailable)
+		}
+		return
+	}
 	if !fixed && !seed { return }
 	part := v.known(at) && field(v.workspace_row(at), 'registered') == json2.Any(true)
 	if !contracts.making_fixed(fixed, seed, registered, part, at == v.config.pi) || field(row, 'fixed') != json2.Any(true) {

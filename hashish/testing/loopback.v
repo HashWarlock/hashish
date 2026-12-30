@@ -19,6 +19,7 @@ pub:
 	authorize ?fn (Actor, bool) AddressGrant
 	other     []string
 	objects   []TestObject
+	sessions  []SessionRoute
 	preferences bool
 	// Allow a 1 MiB segment budget in addition to 16 KiB of metadata.
 	large_segments bool
@@ -28,6 +29,7 @@ pub:
 pub struct Loopback {
 	host    Host
 	options ListenerOptions
+	sessions map[string][]TestObject
 	router  ?roomplugins.Addresses
 pub:
 	address string
@@ -40,6 +42,7 @@ pub fn (h Host) loopback(options ListenerOptions) !Loopback {
 	mut s := h.instance
 	s.enter()!
 	defer { s.work.done() }
+	sessions := h.session_routes(options.sessions)!
 	mut registered := options.objects.clone()
 	if registered.any(it.name in [preference_name, locale_name]) { return error(unavailable) }
 	mut hub := &PreferenceHub{ server: h }
@@ -63,7 +66,7 @@ pub fn (h Host) loopback(options ListenerOptions) !Loopback {
 	defer { s.gate.unlock() }
 	if !contracts.fixture_listen(s.plan.tier == 3, s.active, s.listener == none,
 		address.starts_with('127.0.0.1:')) { return error(unavailable) }
-	site := Loopback{h, ListenerOptions{...options, other: options.other.clone(), objects: objects}, router, address}
+	site := Loopback{h, ListenerOptions{...options, other: options.other.clone(), objects: objects, sessions: []}, sessions, router, address}
 	s.listener = spawn site.accept(mut socket)
 	attached = true
 	return site

@@ -63,6 +63,7 @@ fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
 		|| id == v.config.pi || 'group/' + id in v.docs || 'person/' + id in v.docs || 'invite/' + id in v.docs
 		|| !v.known(str_field(row, 'workspace')) || !directory_name(str_field(row, 'name'))
 		|| (!requested && !registered && !(v.config.making_rules && str_field(row, 'kind') in making_items) && str_field(row, 'kind') !in [
+			session_agent_kind,
 			'test.board',
 			'test.noted',
 			'test.one-waiting',

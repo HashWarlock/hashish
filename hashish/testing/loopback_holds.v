@@ -102,9 +102,12 @@ fn checked_slots(indexes []int) bool {
 	return true
 }
 
-fn (mut o ObjectSession) acquire(id i64, fields []json2.Any) ![]u8 {
+fn (mut o ObjectSession) acquire(id i64, fields []json2.Any, session string) ![]u8 {
 	actor := o.site.host.authenticate(o.req.bearer) or { return error(unavailable) }
-	for obj in o.site.options.objects {
+	objects := if session == '' { o.site.options.objects } else {
+		o.site.sessions[session] or { return error(unavailable) }
+	}
+	for obj in objects {
 		if obj.name != fields[2].str() || obj.version != fields[3].i64()
 			|| obj.fingerprint != fields[4].str() { continue }
 		bound := obj.admit(actor,site_value(fields[5])!)!
@@ -124,6 +127,7 @@ fn (mut o ObjectSession) acquire(id i64, fields []json2.Any) ![]u8 {
 		o.handles[id] = ObjectBinding{...bound,methods:bound.methods.clone(),payloads:bound.payloads.clone(),members:map[int]json2.Any{},
 			followed:bound.followed.clone(),events:bound.events.clone(),ordered:bound.ordered.clone()}
 		o.pending++
+		if session != '' { o.reply_for = id }
 		acquired = true
 		return wire
 	}
@@ -177,13 +181,18 @@ fn (mut o ObjectSession) receive(expected int, raw []u8) !([]u8,bool) {
 	match tag {
 		'H' {
 			address := fields[6].as_array()
-			local := address[0].str() == 'server' && address[1] is map[string]json2.Any && address[1].as_map().len == 0
+			session := hold_target(address)!
 			id := fields[1].i64()
-			if !contracts.fixture_bind(o.active(),local,initial_follow(fields),id,o.last,o.handles.len) {
+			if !contracts.fixture_bind(o.active(),session == '' || session_name(session),initial_follow(fields),id,o.last,o.handles.len) {
 				return error(unavailable)
 			}
 			o.last = id
-			result := o.acquire(id,fields) or {
+			result := o.acquire(id,fields,session) or {
+				if session != '' {
+					code := if err.msg() == 'worker_refused' { 'worker_refused' } else { 'forbidden' }
+					failure := json2.Any({'kind':json2.Any('plugin'),'code':code,'message':unavailable})
+					return site_message([json2.Any('f'),fields[1],json2.Any('d'),failure])!,false
+				}
 				return site_message([json2.Any('f'),fields[1],json2.Any('d'),object_error()])!,false
 			}
 			return result,false

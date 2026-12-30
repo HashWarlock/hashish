@@ -90,6 +90,7 @@ pub type Cleanup = fn () !
 
 pub struct Plugin {
 	web      ?WebImage
+	compiled_worker ?CompiledImage
 	provider bool
 	people ?PeopleConfig
 	mount ?fn (Runtime) !(Handler, Cleanup)

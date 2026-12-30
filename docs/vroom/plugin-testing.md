@@ -291,11 +291,11 @@ The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) runs
 Pass up to 64 reviewed `testing.TestObject` entries in `ListenerOptions.objects`. Each has a name, positive version and 16-character lowercase hexadecimal contract fingerprint. These values identify the contract. They grant no access. Configure each version explicitly.
 
 1. In `admit(actor, params)`, check the signed-in actor, validate parameters and authorize the requested object. Return an `ObjectBinding` with an initial snapshot, sorted grant and method indices, live permission check, invocation callback and cleanup. Expose only approved members. Reject by returning an error. The remote client sees a generic denial.
-2. Call `held := client.hold(name, version, fingerprint, params)!`. Read `held.permissions` and `held.members`. These are snapshots. A session can own at most 32 live objects and attempt 256 bindings. Only the local server address with empty address parameters is accepted. Principals come from the signed-in transport.
+2. Call `held := client.hold(name, version, fingerprint, params)!`. Read `held.permissions` and `held.members`. These are snapshots. A session can own at most 32 live objects and attempt 256 bindings. This method uses the local server address with empty parameters. To select a [named session](#route-a-page-to-a-session-worker), use `hold_session`. Principals come from the signed-in transport.
 3. Call `held.call(index, value)!`. The server checks the method allowlist and live permission before invocation. Check permission at the point of any side effect in the implementation too. Losing access during a method suppresses the result and retires the binding. A failed response cannot undo side effects.
 4. Call `held.release()!`. The client follows Chord's one-way release with a ping to wait for cleanup. Release is idempotent. Disconnect and restart close outstanding bindings. A cleanup failure prevents handing the test tree to the next host.
 
-The [live tests](../../hashish/testing/loopback_test.v) include two objects, cross-client isolation, revocation during dispatch, cleanup and restart. The [pinned codecs](../../scripts/vroom-link-conformance.mjs) encode ten requests and eight replies for the [frame test](../../hashish/testing/testdata/pi-object-binding.json). The [decisions](../../hashish/internal/contracts/fixture_holds.v) and [sequence tests](../../test/verification/fixture_holds_steps.v) cover admission, ID reuse, response release and restart. The host supports JSON snapshots, live members and serial calls, including [binary payloads](#send-bytes-in-methods). Delegated principals and nonlocal routing remain outside this fixture.
+The [live tests](../../hashish/testing/loopback_test.v) include two objects, cross-client isolation, revocation during dispatch, cleanup and restart. The [pinned codecs](../../scripts/vroom-link-conformance.mjs) encode ten requests and eight replies for the [frame test](../../hashish/testing/testdata/pi-object-binding.json). The [decisions](../../hashish/internal/contracts/fixture_holds.v) and [sequence tests](../../test/verification/fixture_holds_steps.v) cover admission, ID reuse, response release and restart. The host supports JSON snapshots, live members and serial calls, including [binary payloads](#send-bytes-in-methods). A [session worker](#route-a-page-to-a-session-worker) receives a delegated identity on a separate named route. The listener stays on loopback.
 
 ### Send bytes in methods
 
@@ -444,6 +444,84 @@ On restart, start a new listener with preferences enabled and sign in again. Cli
 Use `language := client.page_language()!`, read `language.pick()!` and call `language.close()!` on teardown. With no active `pi.chrome`, no preference storage, or a worker principal, the initial pick is JSON `null` and writes fail. This lets the page use the browser language immediately. The server identifies the plugin by its name, independent of its repository folder.
 
 With `pi.chrome` present and `preferences: true`, the signed-in person can call `language.choose('pt-BR')!` or `language.choose(json2.null)!`. This follows and changes the same private setting as `client.preference('pi.chrome.language')!`. Both handles receive committed changes. A reconnect or restart needs a new handle. See [the reference replay](../../hashish/testing/page_language_test.v).
+
+## Route a page to a session worker
+
+Enable `PeopleConfig{session_agents: true}` when creating the Things fixture.
+Creating a `test.session` workspace also creates its fixed `pi.sessions.agent`
+item in the same Chord commit. Grant people access on that item or its workspace.
+An archived session, an unrelated workspace or a session without the item gives
+the reader no access. Use `session_items` to restrict the available item kinds.
+For example, `['test.defaults']` offers one creation until that slot is occupied.
+The creation menu and signed write check use the same selection.
+
+Register each worker on the server. Use `TestThings.session_route` to bind its
+objects to the committed directory. The page selects only a name and contract.
+
+```v
+route := things.session_route(session, [conversation])!
+site := server.loopback(testing.ListenerOptions{sessions: [route]})!
+page := site.link_page(cases, testing.PageOptions{person: ann}, driver)!
+defer { page.close() or {} }
+params := json2.Any({'session': json2.Any(session)})
+feed := page.client.hold_session(session, conversation.name, conversation.version,
+    conversation.fingerprint, params, [0])!
+first := feed.members[0]!
+latest := feed.updates()!.values[0]!
+feed.release()!
+```
+
+Define `conversation` as a `SessionObject`. Set `ticks` in contract order and
+map every permitted method number to a tick in `requires_tick`. For example,
+`ticks: ['send', 'read']` and `requires_tick: {0: 'read', 1: 'send'}` let a
+viewer invoke only method zero. Permission indices refer to tick positions.
+Missing mappings deny both ordinary and segmented calls. Return only the
+members and signals this caller may read from the admission callback.
+
+- The host verifies the connection before invoking the worker. The worker sees
+  the session, agent item, person, stable `person:<id>` key and granted ticks.
+  Two sign-ins for the same person have independent sockets and lifetimes.
+- The page receives `forbidden` for an unnamed session or missing grant.
+  Only a reader with access can observe an explicit `worker_refused` result.
+  A worker cannot use this page route to reach another worker.
+- `session_access` checks the authenticated caller. A person can query their
+  own key. A worker can query callers in its own session. Keep
+  `server_session_access` and the directory setup APIs in trusted test code.
+- A change to the answer invalidates an old hold even if permission returns
+  before the next read. Acquire a new hold after restoration. A restart also
+  requires a fresh sign-in. Closing a hold releases its reader.
+- A standalone `SessionRoute` can use a test access callback instead of Things.
+  Keep it side-effect free, return a positive generation for each grant and
+  advance the generation on revocation. Never take this callback from a page.
+
+### Run a session tool in a child process
+
+For a compiled V tool, select the approved worker with
+`loader.plugin_facet('billing', 'worker')!`. Create the registration on the
+server that will own the listener.
+
+```v
+methods := [testing.SessionMethod{tool: 'inspect', tick: 'send'}]
+object := server.compiled_session_object(worker, 1, '1234567890abcdef',
+    ['read', 'send'], methods)!
+route := things.session_route(session, [object])!
+```
+
+The method index is its position in `methods`. A caller needs at least one
+permitted method to start this worker. The compiled worker accepts exactly
+`{session}` as hold parameters. Each hold owns its child process. The
+`FacetPermit` callback must approve `session` for the person and `session_method`
+for the selected tool in addition to the existing compile, publish, start and
+member operations. Return an exclusive Unix deadline. The worker sees
+`session`, `callerKey`, `agentThing`, the single required `tick`, a fresh
+`receipt` and nested `arguments`. The host validates arguments before dispatch
+and checks admission again at delivery. No failed call is automatically retried.
+A worker must check authority at any external write it performs.
+
+The [route test](../../hashish/testing/session_route_test.v) uses loopback
+WebSockets, synthetic identities and local callbacks. The [process test](../../hashish/testing/session_process_test.v)
+launches a separate reviewed V executable. Native code must be trusted.
+Remote deployment and production identity federation require separate checks.
 
 ## Link a page to a test server
 
@@ -1730,7 +1808,7 @@ Set `HASHISH_SOURCE_BENCH=1` on the recovery test for [timing samples](quality.m
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
 | Single plugin and worker | Private directories, stubs, registries, [worker idle time and lingering objects](#test-worker-shutdown), scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
-| Test server | [Built-in selection](#start-from-a-built-in-checkout), [worker storage and cancellation](#test-stored-worker-sessions), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [segmented calls](#send-bytes-in-methods), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Remote page routing, delegated identities and interactive components beyond the [compiled V product page](#test-a-product-page) |
+| Test server | [Built-in selection](#start-from-a-built-in-checkout), [worker storage and cancellation](#test-stored-worker-sessions), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [segmented calls](#send-bytes-in-methods), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), [named session routes and delegated caller identity](#route-a-page-to-a-session-worker), stop, handover and client failure | Remote deployment, production identity federation and interactive components beyond the [compiled V product page](#test-a-product-page) |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), [session locations and model changes](#set-a-session-location-and-model), [machine selection and scratch folders](#start-on-a-selected-machine), [live provider changes](#follow-the-sessions-providers), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | No remaining gap identified in these scripted chat cases. See Interface contracts and Page and browser testing for live integrations. |
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [temporary session grants and moves](#test-temporary-session-access), [defaults and marks](#test-workspace-defaults-and-personal-marks), [versioned facts](#test-versioned-row-facts), [caller identity and history](#inspect-things-callers), [group actions and roster sync](#manage-a-group-as-a-signed-in-person), [group watches and worker authority](#watch-access-changes), [signed requests and ballots](#test-delegated-requests), [workspace invitations](#test-workspace-invitations), [Share lists, previews and owner checks](#watch-access-and-preview-a-change), [item permissions and recovery](#test-board-access-and-recovery), [test workspace creation](#make-a-test-workspace), [creation permissions](#check-creation-permissions), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | The host also covers [versioned request forms](#versioned-request-forms), private tallies, [session requests](#test-worker-session-requests), [elevation requests](#test-elevation-requests) and [Make requests](#test-make-requests). Remaining Things operations include other custom creation hooks, additional jobs and live workspace pages. Item invitations and worker actions have test-host coverage. |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |

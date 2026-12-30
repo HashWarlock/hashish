@@ -80,7 +80,9 @@ fn (v &PeopleView) creation_input(at string, r WorkspaceReader) CreationInput {
 	if v.creators.len > 0 { options.sort() }
 	mut kinds := []roomroles.CreationKind{}
 	mut limits := map[string]roomroles.CreationLimit{}
+	scoped := v.config.session_items.len > 0 && v.row_kind(at) == 'test.session'
 	for name in options {
+		if scoped && name !in v.config.session_items { continue }
 		if entry := v.creators[name] {
 			kinds << entry
 		} else {

@@ -786,6 +786,56 @@ v -cc gcc -cflags -pipe hashish/testing/fact_views_test.v
 bash scripts/verify.sh --sequences
 ~~~
 
+## Session worker routes
+
+Run the [pinned comparison](../../scripts/vroom-session-route-conformance.mjs)
+and the two V suites with a checkout of Pi at the [reference revision](upstream.json).
+
+```sh
+node scripts/vroom-session-route-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/testing/session_route_test.v
+.tools/v/v -cc gcc hashish/testing/session_process_test.v
+bash scripts/verify.sh --sequences
+```
+
+| Check | Evidence |
+| --- | --- |
+| Pi route and access callbacks | All three callbacks in `sessions/test/route.test.ts` and six in `sessions/test/session-access.test.ts` produce 115 actions. They include denial before startup, worker isolation, archive, a group role change, a final creation slot and sharing a session lookup. |
+| Principal and object permissions | 50 combinations compare route decisions, who may ask and ordered tick intersections. Ten more compare people and agents across all five role levels. |
+| Linked page | A synthetic conversation changes from “0 sends” to “1 sends”. An unnamed hold is denied both with and without a different worker registered. Two sign-ins share a caller key and retain independent lifetimes. |
+| Durable directory | Closing the final hold releases the reader. An unrelated edit preserves a grant. Revoking and restoring access between reads retires the old hold. A restart preserves the fixed agent, rejects old credentials and starts a new 100-call timing sample. |
+| Compiled worker | A reviewed V child process receives a scoped caller key and one authorized tick. The test checks its process ID, rejected admission, parameter validation, expiry at reply and closure. |
+| Formal checks | [Eight decisions](../../hashish/internal/contracts/session_route.v) and [five sequences](../../test/verification/session_route_steps.v) cover admission, query scope, method slots, revoked replies and pushes. The focused verification also includes the existing hold and stream dependencies. |
+
+The [fixture generator](../../scripts/vroom-session-route-conformance.mjs)
+executes the pinned callbacks, role rules, tick declarations, creation checks
+and admissions. It supplies in-memory rows, a keyed query adapter, workspace
+actions and a simulated worker launch. The single-slot kind maps to
+`test.defaults`. The [V replay](../../hashish/testing/session_route_test.v)
+uses signed calls, committed Chord data and real loopback sockets. It checks
+reader release by counting active entries. The JavaScript reference uses a
+weak reference. The [native worker test](../../hashish/testing/session_process_test.v)
+uses a synthetic tool and the private test SDK. The page scenarios are V
+behavioral checks, independent of the original React renderer.
+
+The Linux x64 sequence run proved **16,717 conditions across 2,450 functions**
+with no counterexamples, unknowns, skips or cache hits. The session route
+contributed 38 conditions for decisions and seven for sequences. The focused
+run proved 97 conditions including shared dependencies. The counts overlap.
+The [V process fixture](../../test/integration/session_fixture/worker.v)
+and socket tests check execution outside the proofs.
+
+### Local session measurements
+
+Eight fresh Linux x64 runs with V 0.5.3 `396bde5` and GCC each made 100
+sequential, authorized WebSocket calls after a server restart. Each sample
+starts immediately before the call and ends after decoding its reply. It
+excludes startup, reconnection and initial admission. The median of the eight
+per-run medians was **1.119 ms**. The per-run 95th percentiles ranged from
+**4.805 to 30.312 ms**. Compilation and proof checks shared the machine.
+These timings describe the local directory and callback path. They exclude
+the compiled child and network latency between machines.
+
 ## Session grants and recovery
 
 The [V test server](plugin-testing.md#test-temporary-session-access) matched 586 steps from all 35 original callbacks in [elevations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/elevations.test.ts) and [session elevations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/session-elevations.test.ts). The ten expected refusals left the Chord revision unchanged.

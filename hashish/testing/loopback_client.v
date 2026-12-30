@@ -176,12 +176,27 @@ pub fn (c LocalClient) hold(name string, version int, fingerprint string, params
 }
 
 pub fn (c LocalClient) hold_following(name string, version int, fingerprint string, params json2.Any, indices []int) !ClientObject {
+	return c.hold_at('', name, version, fingerprint, params, indices)!
+}
+
+// Hold an object on exactly one named worker. The page has no fallback
+// to a server object, a different worker, or a different identity.
+pub fn (c LocalClient) hold_session(session string, name string, version int, fingerprint string, params json2.Any, indices []int) !ClientObject {
+	if !session_name(session) { return error(unavailable) }
+	return c.hold_at(session, name, version, fingerprint, params, indices)!
+}
+
+fn (c LocalClient) hold_at(session string, name string, version int, fingerprint string, params json2.Any, indices []int) !ClientObject {
 	mut s := c.state
 	s.gate.lock()
 	defer { s.gate.unlock() }
 	if s.closed || !s.host.instance.live() || s.last_hold >= 257 || !checked_slots(indices.sorted()) { return error(unavailable) }
 	id := s.last_hold + 1
-	address := json2.Any([json2.Any('server'),json2.Any(map[string]json2.Any{})])
+	address := if session == '' {
+		json2.Any([json2.Any('server'),json2.Any(map[string]json2.Any{})])
+	} else {
+		json2.Any([json2.Any('session'),json2.Any({'session': json2.Any(session)})])
+	}
 	mut request := [json2.Any('H'),json2.Any(id),json2.Any(name),json2.Any(version),
 		json2.Any(fingerprint),site_part(params),address]
 	mut stream := &ClientStream{}
@@ -193,6 +208,10 @@ pub fn (c LocalClient) hold_following(name string, version int, fingerprint stri
 	data := site_message(request)!
 	s.last_hold = id
 	reply := s.exchange(data) or { s.finish();return error(unavailable) }
+	if session != '' && reply.len == 4 && reply[0].str() == 'f' && reply[1].i64() == id {
+		code := model.str_field(reply[3].as_map(), 'code')
+		if code in ['forbidden', 'worker_refused'] { return error(code) }
+	}
 	if !s.host.instance.live() || reply.len != 2 || reply[0].str() != 'b' { return error(unavailable) }
 	rows := reply[1].as_array()
 	if rows.len != 1 { return error(unavailable) }
