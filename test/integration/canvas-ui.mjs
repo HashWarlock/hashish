@@ -10,9 +10,10 @@ import {registerRoomAccessTests, screenReader} from './room-accessibility.mjs';
 import {registerPageSlotTests} from './page-slots.mjs';
 import {registerFacetTests} from './registered-facets.mjs';
 
-const { chromium, webkit } = createRequire(import.meta.url)('playwright');
+const { chromium, firefox, webkit } = createRequire(import.meta.url)('playwright');
 // Only the portable phone tests run in WebKit. Orca and the Chromium
 // accessibility tree assertions require a Chromium connection.
+const pageFirefox = !screenReader && process.env.HASHISH_PAGE_FIREFOX === '1';
 const phoneWebKit = !screenReader && process.env.HASHISH_ROOM_WEBKIT === '1';
 const assets = new URL('../../hashish/internal/canvas/', import.meta.url);
 const secret = '1'.repeat(64);
@@ -22,7 +23,8 @@ const card = id => `.product-node[data-product="${id}"]`;
 const dispatch = card('dispatch'), returns = card('returns');
 let browser;
 test.before(async () => {
-  browser = phoneWebKit ? await webkit.launch() : await chromium.launch({
+  browser = phoneWebKit ? await webkit.launch({executablePath:webkit.executablePath()}) :
+    pageFirefox ? await firefox.launch({executablePath:firefox.executablePath()}) : await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
     ...(screenReader ? {headless:false, slowMo:85, args:['--force-renderer-accessibility=complete']} : {})
   });
@@ -33,7 +35,7 @@ test.after(() => browser?.close());
 // credential cache or writes to the operator's local product directories.
 async function openMap(t, { editable = true, mobile = false, prepare, roomWorkers, personalDetail, presentation, facet } = {}) {
   const page = await browser.newPage(mobile ?
-    { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } :
+    { viewport: { width: 390, height: 844 }, isMobile: !pageFirefox, hasTouch: true } :
     { viewport: { width: 1360, height: 880 } });
   t.after(() => page.close());
   page.setDefaultTimeout(5000);
@@ -76,7 +78,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
     if (['/', '/app.js', '/freeform.js', '/vroom.js', '/app.css',
       '/dashboard.js', '/dashboard-native.js', '/dashboard.css'].includes(url.pathname)) {
       const bundle = {
-        '/app.js':['slots.js','facets.js','app.js'],
+        '/app.js':['apps.js','slots.js','facets.js','app.js'],
         '/dashboard.js':['tiling.js','dashboard.js'],
         '/dashboard-native.js':['tabs.js','tab-groups.js','dashboard-tabs.js','dashboard-native.js'],
         '/vroom.js':['session.js','mentions.js','prompt.js','composer.js','reviews.js','viewport.js','reader.js','vroom.js'],
@@ -369,6 +371,134 @@ test('product details show scoped records, permitted skills, cases and revision-
   assert.equal(await page.locator('#inspector a,.skill-matrix').count(), 0);
   await summary('chats').click();
   await page.getByText(/No chats linked in this product/).waitFor();
+});
+
+for (const mobile of [false,true]) {
+  test('product page history, fallback and revoked access on '+(mobile ? 'phone' : 'desktop'),async t => {
+    let product;
+    const {page,writes} = await openMap(t,{mobile,prepare:products => {
+      product = products[0];
+      product.permissions.push('vroom.read');
+      product.vrooms = [];
+      product.pageComponents = [
+        {plugin:'activity',title:'Activity',lines:['Private event detail']},
+        {plugin:'release',title:'Release',lines:['Ready for review']},
+        {plugin:'pi.context',title:'Context',lines:['Hidden data']},
+      ];
+    }});
+    const press = target => mobile ? target.tap() : target.click();
+    await press(page.locator(dispatch+' .node-main'));
+    const host = page.locator('#inspector .product-pages');
+    const launch = name => host.getByRole('button',{name:'Open page · '+name,exact:true});
+    const chosen = name => host.locator('.page-focus').filter({hasText:name});
+    const step = async direction => {
+      const read = page.waitForResponse(r=>r.url()===origin+'/api' && r.request().postDataJSON().tool==='map.view');
+      await page.evaluate(d=>history.go(d),direction);
+      assert.equal((await read).status(),200);
+      await page.waitForFunction(()=>!document.querySelector('main').inert);
+    };
+    const count = () => page.evaluate(()=>history.length);
+    const before = await count();
+    await press(launch('Activity'));
+    await chosen('Activity').waitFor();
+    assert.equal(await host.locator('.page-tile').allTextContents().then(v=>v.join()),'Release');
+    assert.equal(await count(),before+1);
+    assert.ok(await host.locator('.page-focus').evaluate(el=>el===document.activeElement));
+    const token = await page.evaluate(()=>history.state);
+    assert.deepEqual(Object.keys(token),['productPage']);
+    assert.match(token.productPage,/^[0-9a-f-]{36}$/);
+    assert.equal(page.url(),origin+'/');
+    await press(host.locator('.page-tile'));
+    await chosen('Release').waitFor();
+    assert.equal(await count(),before+2);
+    await step(-1);
+    await chosen('Activity').waitFor();
+    await step(1);
+    await chosen('Release').waitFor();
+    product.pageComponents.shift();
+    await step(-1);
+    const fallback = host.getByRole('button',{name:'Open default view'});
+    await fallback.waitFor();
+    assert.ok((await host.innerText()).includes("This app can't show Dispatch."));
+    assert.doesNotMatch(await host.innerText(),/Private event|Hidden data|Activity/);
+    if (mobile) assert.ok((await fallback.boundingBox()).height >= 48);
+    const length = await count();
+    await press(fallback);
+    await launch('Release').waitFor();
+    assert.equal(await count(),length);
+    assert.equal(await page.evaluate(()=>history.state),null);
+    assert.equal(await host.locator('.page-unavailable').count(),0);
+    await press(launch('Release'));
+    await chosen('Release').waitFor();
+    product.permissions = ['map.view'];
+    await page.locator('#refresh').click();
+    await host.waitFor({state:'detached'});
+    assert.doesNotMatch(await page.locator('#inspector').innerText(),/Ready for review|Hidden data/);
+    assert.equal(await page.evaluate(()=>history.state),null);
+    assert.equal(writes.length,0);
+  });
+}
+
+test('product page history cannot be replayed into another account or product',async t => {
+  let account;
+  const {page,writes} = await openMap(t,{prepare:products => {
+    account=products[0];
+    for (const p of products) {
+      p.permissions.push('vroom.read');
+      p.pageComponents=[{plugin:'activity',title:'Activity',lines:[p.name+' only']}];
+    }
+  }});
+  await page.locator(dispatch+' .node-main').click();
+  const launch=page.locator('#inspector .page-launch');
+  await launch.click();
+  const token=await page.evaluate(()=>history.state);
+  await page.locator('#close-panel').click();
+  await page.locator(returns+' .node-main').click();
+  await launch.waitFor();
+  assert.equal(await page.locator('#inspector .page-focus').count(),0);
+  assert.doesNotMatch(await page.locator('#inspector').innerText(),/Dispatch only/);
+  await page.locator('#close-panel').click();
+  await page.locator(dispatch+' .node-main').click();
+  await launch.click();
+  account.user=digest('e');
+  account.pageComponents=[{plugin:'activity',title:'Activity',lines:['New account']}];
+  await page.locator('#refresh').click();
+  // Switching identities retires the whole inspector before the next scope opens.
+  await page.locator("aside").waitFor({state:"hidden"});
+  assert.equal(await page.evaluate(()=>history.state),null);
+  await page.locator(dispatch+" .node-main").click();
+  await launch.waitFor();
+  await page.evaluate(state=>window.dispatchEvent(new PopStateEvent('popstate',{state})),token);
+  await page.waitForFunction(()=>!document.querySelector('main').inert);
+  await launch.waitFor();
+  assert.doesNotMatch(await page.locator('#inspector').innerText(),/Dispatch only/);
+  assert.equal(await page.locator('#inspector .page-focus').count(),0);
+  assert.equal(writes.length,0);
+});
+
+test('product page history searches only authorized alternative app titles',async t => {
+  const {page,writes}=await openMap(t,{prepare:products=>{
+    const product=products[0];
+    product.permissions.push('vroom.read');
+    product.pageComponents=['Overview','Café des Arts','Release Notes','Service ０２','Calendar','People','A test','Billing'].map(
+      (title,i)=>({title,plugin:'demo.'+i,lines:['Private content '+i]}));
+    product.pageComponents.push({plugin:'pi.context',title:'Forbidden title',lines:['Secret']});
+  }});
+  await page.locator(dispatch+' .node-main').click();
+  await page.getByRole('button',{name:'Open page · Overview',exact:true}).click();
+  const search=page.getByRole('searchbox',{name:'Search apps'});
+  const shown=()=>page.locator('#inspector .page-tile:visible').allTextContents();
+  await search.waitFor();
+  assert.equal((await shown()).length,7);
+  for(const [query,titles] of [['ar cafe',['Café des Arts']],['02 ser',['Service ０２']],['private',[]],['forbidden',[]],['relea',['Release Notes']]]) {
+    await search.fill(query);
+    assert.deepEqual(await shown(),titles);
+  }
+  await page.locator('#inspector .page-tile:visible').click();
+  await page.locator('#inspector .page-focus').filter({hasText:'Release Notes'}).waitFor();
+  assert.equal(await search.inputValue(),'');
+  assert.doesNotMatch(await page.locator('.product-pages').innerText(),/Private content 1|Secret|Forbidden/);
+  assert.equal(writes.length,0);
 });
 
 test('touch users can inspect a component, discuss it and return to the overview', async t => {

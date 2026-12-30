@@ -162,6 +162,13 @@ try {
   await request('page.submit',{...args,handle:latest.handle},403);
   console.log('PASS failed replacement retains approved content and reports only to owner, repaired release mounts');
 
+  // A withdrawn plugin loses its text and editor immediately. Refresh
+  // can defer the recovery screen while a separate draft owns focus.
+  await release.getByRole('button',{name:'Open page · Approved',exact:true}).click();
+  await release.locator('.page-focus').waitFor();
+  const routeToken=await page.evaluate(()=>history.state);
+  assert.match(routeToken.productPage,/^[0-9a-f-]{36}$/);
+  assert.equal(page.url(),address.origin+'/');
   await page.locator('#inspector .new-vroom').click();
   const draft = page.getByLabel('Vroom title');
   await draft.fill('Keep this draft');
@@ -176,6 +183,15 @@ try {
   await page.keyboard.press('Escape');
   await poll();
   assert.equal(await release.count(),0);
+  const fallback=page.getByRole('button',{name:'Open default view',exact:true});
+  await fallback.waitFor();
+  assert.doesNotMatch(await page.locator('.product-pages').innerText(),/Approved|Gateway|Release|Private/);
+  const historyLength=await page.evaluate(()=>history.length);
+  await fallback.click();
+  assert.equal(await page.evaluate(()=>history.length),historyLength);
+  assert.equal(await page.evaluate(()=>history.state),null);
+  assert.equal(await release.count(),0);
+  console.log('PASS app withdrawn during a draft, fallback replaces the address and keeps the room');
   assert.equal((await request('vroom.read',{id})).id,id);
   const switches = async name=>{
     signal(name);

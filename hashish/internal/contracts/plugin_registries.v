@@ -117,3 +117,13 @@ pub fn facet_hook(started bool, has_end bool, current bool) int
 	if !current { return 2 }
 	return 1
 }
+
+// A ticket can only identify a registration within the same live registry.
+// Check before requesting invocation authority and again before release.
+pub fn page_entry_live(bound bool, same bool, selected i64, current i64) bool
+	ensures
+		result == (bound && same && selected > 0 && selected == current)
+		!result || (bound && same && current > 0)
+{
+	return bound && same && selected > 0 && selected == current
+}

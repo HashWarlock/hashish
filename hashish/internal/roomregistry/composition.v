@@ -3,6 +3,9 @@ module roomregistry
 import hashish.internal.contracts
 
 pub struct Entry {
+	// Tickets start over at one on every new registry. An entry is a
+	// process-local handle, never a reusable credential in serialized data.
+	instance string @[skip]
 pub:
 	owner  Owner
 	item   Item
@@ -31,7 +34,7 @@ fn compose(kind Kind, rows []Entry) !View {
 	mut view := View{}
 	match kind {
 		.server_runtime, .worker_runtime {
-			view.entries << Entry{Owner{'pi', ''}, Item{ reference: kind.str() }, 0, 0}
+			view.entries << Entry{ owner: Owner{'pi', ''}, item: Item{ reference: kind.str() } }
 		}
 		.worker_busy {
 			for row in rows {
@@ -85,7 +88,7 @@ fn compose(kind Kind, rows []Entry) !View {
 		.request_types { view.keyed(kind, local_records(rows)) }
 		.worker_refusals, .server_commands, .commands, .thing_pages, .workspace_pages,
 		.interface_headings, .request_views, .person_views, .group_views, .modal_routes,
-		.pi_settings, .make_elsewhere, .preference_views, .preference_sections, .profile_rows {
+		.pi_settings, .make_elsewhere, .preference_views, .preference_sections, .profile_rows, .page_apps {
 			view.keyed(kind, rows)
 		}
 	}

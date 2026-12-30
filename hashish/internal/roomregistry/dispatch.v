@@ -16,7 +16,8 @@ fn (mut c Core) permission(entry Entry, held ?Lease) !Lease {
 			break
 		}
 	}
-	if current == 0 { return error(refused) }
+	if !contracts.page_entry_live(entry.instance != '', entry.instance == c.instance,
+		entry.ticket, current) { return error(refused) }
 	check := Check{ ...c.scope, action: 'invoke', owner: entry.owner, items: copy_items([entry.item]) }
 	fresh := c.begin(check)!
 	prior := held or { fresh }

@@ -3686,3 +3686,51 @@ node test/integration/transcript-reader.mjs
 ```
 
 The registry supplies native composition and dispatch. Rendering every contributed panel, browser history across composed pages, remote deployment, other host adapters and the full plugin action and recovery matrix remain open. Phone-sized browser checks leave physical iPhone VoiceOver and Android TalkBack runs outstanding.
+
+## Product page selection and recovery
+
+Open a product on the map. Under **Overview**, choose **Open page** next to a published component. The inspector focuses its title and shows the other available pages as tiles. **Search apps** appears above seven or more alternatives. It matches prefixes of title words, ignoring case and accents. Page text and hidden components are excluded.
+
+Use **Back** or **Forward** to return to a page in this product. The browser keeps a bounded set of 96 temporary references per tab and puts an opaque reference in session history. Restoring a reference requests the current authorized map. Changing the account, product or read grant retires the old scope. When the app disappears but the product remains readable, **Open default view** replaces the missing page with the overview. A withdrawn title is never recovered from old page content. The local canvas keeps its root URL. These references expire on reload and cannot be shared as links.
+
+The [public V example](../../hashish/page_order_test.v) registers a native app for an authorized product and resolves its Settings path. Use `page_apps()` for a fresh ordered snapshot and `draw_app()` to invoke its selected entry. The [resolver](../../hashish/internal/roomregistry/app_order.v) honors explicit views, named apps and the nearest inherited app. An inert ancestor can affect the root without being read. Settings uses the registered path. A missing app discards its old segments. Hidden apps can be addressed explicitly when authorized and stay out of the switcher and automatic home selection.
+
+Each registry has a private random identity. A ticket is valid only within its issuing instance, even if another registry has an identical plugin, key, value, position and ticket. The host checks that identity, the winning entry and the active grant before invocation and before releasing a result. Host implementations remain responsible for checking side effects at commit time.
+
+| Check | Local result |
+| --- | --- |
+| Pinned app and view order | 27 original callbacks produced 45 app and 25 view decisions. Native V matched all 70. The browser module also matched 20 app and 22 view selections from the same fixture. |
+| Pinned React components | Eight original stand-in callbacks passed in offline Chromium. Compared 48 fallback and tile states, six menu sizes and 66 Unicode searches. The stand-in supplies synthetic locations, history and component primitives. |
+| Current registry | Twelve equal-ticket replays across accounts, products, rooms and reopened registries were refused for apps, session parts and composer controls. Invalid Settings paths, stale callbacks, withdrawal during a call and promotion of the next registered winner were also tested. |
+| Browser | Chromium 156, Firefox 153 and WebKit 26.5 passed desktop and 390-pixel touch history, revocation, account changes and title filtering. Chromium also passed two map regression scenarios. The phone recovery target measured at least 48 CSS pixels. |
+| V server | The live loopback suite withdrew an app while a draft was open, withheld its old content, rejected its old form, preserved the draft and returned to the default without a new history step. |
+| Focused proof run | 277 conditions in 26 functions, including the existing registry contracts. No failures, unknown results or skipped functions. The proof covers integer and Boolean decisions and sequences. Runtime tests cover DOM behavior, identity generation and host calls. |
+| Build | 4,214 bytes of page WebAssembly under an 8,192-byte limit. Generated assets matched. The 23 pane suites passed 113 tests. |
+| Platform scope | Native Linux x64. The page-order suite passed static V checks for Linux ARM64 and both AMD64 and ARM64 Windows and macOS. Those checks do not exercise native operating system behavior. |
+
+### Registry timing
+
+The [native benchmark](../../hashish/internal/roomregistry/registry_test.v) registers 24 contributors, reads the winning commands, removes the first contributor and reads the promoted winner. Each build ran six times in rotating order on a shared Linux x64 machine. Each run discarded three warm-ups and retained 30 samples. The table reports milliseconds over 180 samples per build using nearest-rank p95.
+
+| Operation | Previous median | Current median | Previous p95 | Current p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Open and register 24 contributors | 0.273 | 0.341 | 3.007 | 3.834 |
+| Read | 0.547 | 0.516 | 4.452 | 4.555 |
+| Remove and promote | 0.492 | 0.501 | 3.951 | 4.574 |
+| Close | 0.0014 | 0.0014 | 0.0027 | 0.0034 |
+
+The baseline is `fac01ff`. The first implementation copied even empty Settings paths during grant checks and measured a 1.045 ms median read. Detaching only populated paths reduced that to 0.516 ms. The current registration median increased by 0.068 ms against the baseline. High-percentile timings also increased in this run. Shared machine load can affect these measurements.
+
+Run the checks from the repository root with V, GCC, the pinned Pi checkout and browser dependencies available.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-order-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-app-fallback-conformance.mjs ../pi --check
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomregistry/page_order_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/page_order_test.v
+node test/integration/pane-product-pages.test.mjs
+node --experimental-sqlite --test --test-name-pattern='product page history' test/integration/canvas-ui.mjs
+npm run test:product-pages --prefix test/integration
+```
+
+For the four browser scenarios, set `HASHISH_PAGE_FIREFOX=1` or `HASHISH_ROOM_WEBKIT=1` individually. The history adapter operates on the local product inspector. Full cross-frame navigation, durable external addresses for all page types, remote deployments, broader plugin replay and physical mobile screen-reader checks remain open.

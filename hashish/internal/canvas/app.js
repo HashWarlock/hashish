@@ -16,6 +16,8 @@ let data, product, selected, target, mode = 'canvas', pane = 'overview', busy = 
 let active = {}, signature = '', facets = {}, draft = new Map(), generation = 0;
 let studio, panel = '', expanded = '';
 const vrooms = new Vrooms();
+const productPages = new ProductPages();
+window.addEventListener('popstate',event => productPages.back(event.state));
 const dashboardView = new NativeDashboard();
 const allow = name => product.permissions.includes(name);
 const productFor = id => data.products.find(p => p.id === id);
@@ -80,6 +82,7 @@ function lock(value) {
   $('#search-messages').disabled = $('#refresh').disabled = value;
 }
 function clearData() {
+  productPages.clear();
   if (dialog.open) dialog.close();
   studio?.destroy();
   studio = null;
@@ -515,6 +518,7 @@ async function applyLayout(args) {
   if (args.id && data) studio.focusProduct(args.id);
 }
 function paint() {
+  productPages.bind(product);
   globalThis.VroomFacets?.detach();
   const inRooms = mode === 'rooms' || mode === 'vroom';
   const inDashboard = mode === 'dashboard';

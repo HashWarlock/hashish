@@ -308,6 +308,24 @@ pub type VroomShortcutRecording = roomregistry.ShortcutRecording
 pub type VroomKeyChange = roomregistry.KeyChange
 pub type VroomKeyRules = roomregistry.KeyRules
 pub type VroomBindings = roomregistry.Bindings
+pub type VroomAppOptions = roomregistry.AppOptions
+pub type VroomAppSnapshot = roomregistry.AppSnapshot
+pub type VroomPageFace = roomregistry.PageFace
+pub type VroomPageRow = roomregistry.PageRow
+pub type VroomPageView = roomregistry.PageView
+pub type VroomPageViews = roomregistry.PageViews
+
+// Select from this user's current registration winners. A selected entry
+// must pass the live draw check before its implementation can run.
+pub fn (r VroomPluginRegistry) page_apps() !VroomAppSnapshot {
+	return VroomAppSnapshot(r.host.page_apps()!)
+}
+
+pub fn (r VroomPluginRegistry) draw_app(entry VroomRegistryEntry, run fn (VroomRegistryEntry) !json2.Any) !json2.Any {
+	return r.host.draw_app(roomregistry.Entry(entry), fn [run] (row roomregistry.Entry) !json2.Any {
+		return run(VroomRegistryEntry(row))
+	})
+}
 
 // One value type ties the panel parser to its formatter. A successful
 // parse retains inner segments. A malformed piece replaces history once.

@@ -565,6 +565,15 @@ main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(
 .room-preview .row { margin: 0 }
 .product-pages { display: grid; gap: 6px; min-width: 0 }
 .product-page { background: var(--paper); border-inline-start: 3px solid var(--path); padding: 8px 10px }
+.product-page .page-launch { font-size: 13px; margin-inline-end: 8px; padding: 5px 0 }
+.product-page .page-open + .page-launch { margin-inline-start: 14px }
+.product-pages :is(.page-default,.page-tile) { min-height: 38px; white-space: normal; overflow-wrap: anywhere }
+.page-options { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit,minmax(min(132px,100%),1fr)) }
+.product-pages .page-focus { overflow-wrap: anywhere }
+.room-preview .page-unavailable { padding: 10px; border-inline-start: 3px solid var(--path); background: var(--paper) }
+@media (max-width: 980px), (pointer: coarse) {
+  .room-preview .product-pages :is(.page-launch,.page-default,.page-tile,.page-open) { min-height: 48px }
+}
 .product-page h4, .product-page p { font-size: 13px; line-height: 1.45; margin: 0 }
 .product-page p { color: var(--soft); white-space: pre-wrap }
 .page-summary { font-size: 13px; line-height: 1.45; margin-top: 6px; white-space: pre-wrap }

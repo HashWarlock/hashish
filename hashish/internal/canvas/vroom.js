@@ -3350,6 +3350,136 @@ class RoomFollow {
   }
 }
 
+// History contains only per-tab opaque handles. Restore a page from the
+// latest authorized map response, never from cached component text or HTML.
+class ProductPages {
+  #scope;
+  #selected = '';
+  #routes = new Map();
+  #request = 0;
+
+  clear() {
+    this.#request++;
+    this.#routes.clear();
+    this.#selected = '';
+    this.#scope = undefined;
+    if (history.state?.productPage) history.replaceState(null,'','/');
+  }
+
+  bind(p) {
+    if (!this.#scope) return;
+    if (!this.display(p,true)) this.clear();
+  }
+
+  display(p,present) {
+    return VroomPageOrder.display(!!p?.user && p.user === this.#scope?.user,
+      !!p && p.id === this.#scope?.product,!!p && !!canReadRooms(p),present);
+  }
+
+  #focus() {
+    const focus = $('#inspector .page-focus') || $('#inspector .page-launch') || $('#overview');
+    focus?.focus({preventScroll:true});
+    focus?.scrollIntoView({block:'nearest'});
+  }
+
+  open(p,part,source) {
+    if (busy || dialog.open || product !== p || !source.isConnected || !this.display(p,true)) return;
+    if (part && !p.pageComponents?.includes(part)) return;
+    this.#request++;
+    if (part) {
+      const id = crypto.randomUUID();
+      this.#routes.set(id,part.plugin);
+      if (this.#routes.size > 96) this.#routes.delete(this.#routes.keys().next().value);
+      history.pushState({productPage:id},'','/');
+    }
+    // Resolve on the known product in place. The default is an explicit
+    // overview, so Back skips the unavailable screen after a replacement.
+    if (!part) history.replaceState(null,'','/');
+    this.#selected = part?.plugin || '';
+    paint();
+    this.#focus();
+  }
+
+  async back(state) {
+    const ticket = ++this.#request;
+    if (!this.#scope || !product) return;
+    const route = this.#routes.get(state?.productPage) || '';
+    if (busy || dialog.open || mode === 'dashboard' || mode === 'rooms' || mode === 'vroom' ||
+        pane !== 'overview' || $('aside').hidden) {
+      this.clear();
+      return;
+    }
+    this.#selected = '';
+    const products = await refresh();
+    if (ticket !== this.#request || !products || !this.display(product,true)) return;
+    this.#selected = route;
+    paint();
+    this.#focus();
+  }
+
+  render(p,items,renderPart) {
+    this.bind(p);
+    this.#scope ??= {product:p.id,user:p.user};
+    const pages = node('div','product-pages');
+    const chosen = items.find(item => item.plugin === this.#selected);
+    const display = this.display(p,!!chosen);
+    if (!display) return pages;
+    const action = (part,label,style) => {
+      const control = button(label,() => this.open(p,part,control),style);
+      return control;
+    };
+    if (!this.#selected) {
+      for (const item of items) {
+        const section = renderPart(item);
+        const open = action(item,'Open page','link page-launch');
+        open.setAttribute('aria-label','Open page · ' + item.title);
+        section.append(open);
+        pages.append(section);
+      }
+      return pages;
+    }
+    if (display === 2) {
+      const section = renderPart(chosen);
+      const title = section.querySelector('h4');
+      title.tabIndex = -1;
+      title.classList.add('page-focus');
+      pages.append(section);
+    } else {
+      const title = node('h3','page-focus',"This app can't show " + p.name + '.');
+      title.tabIndex = -1;
+      const status = node('div','page-unavailable',title);
+      status.setAttribute('role','status');
+      pages.append(status);
+    }
+    const fallback = VroomPageOrder.fallback(true,'view','workspace');
+    if (fallback === 2) pages.append(action(null,display === 2 ? 'All pages' : 'Open default view','page-default'));
+    const alternatives = node('div','page-options');
+    for (const item of items) {
+      if (!VroomPageOrder.tile(true,true,item.plugin === this.#selected)) continue;
+      alternatives.append(action(item,item.title,'page-tile'));
+    }
+    if (alternatives.childElementCount) {
+      alternatives.setAttribute('role','group');
+      alternatives.setAttribute('aria-label','Other apps for ' + p.name);
+      if (VroomPageOrder.searchable(alternatives.childElementCount)) {
+        const filter = node('input','page-search');
+        filter.type = 'search';
+        filter.autocomplete = 'off';
+        filter.placeholder = 'Search apps';
+        filter.setAttribute('aria-label','Search apps');
+        filter.oninput = () => {
+          for (const tile of alternatives.children) {
+            tile.hidden = !VroomPageOrder.matches(tile.textContent,filter.value);
+          }
+        };
+        pages.append(filter);
+      }
+      pages.append(alternatives);
+    }
+    return pages;
+  }
+}
+
 class Vrooms {
   current = null;
   follow = null;
@@ -4227,22 +4357,29 @@ class Vrooms {
     addPluginSettings(heading,p);
     if (p.permissions.includes('vroom.write')) heading.append(this.newButton(p));
     const list = node('section','room-preview',heading);
-    if (p.user && canReadRooms(p) && Array.isArray(p.pageComponents)) {
-      const pages = node('div','product-pages');
-      for (const part of p.pageComponents) {
-        if (typeof part?.plugin !== 'string' || typeof part.title !== 'string' ||
+    if (p.user && canReadRooms(p)) {
+      const items = [], seen = new Set();
+      for (const part of Array.isArray(p.pageComponents) ? p.pageComponents : []) {
+        if (typeof part?.plugin !== 'string' || !part.plugin || seen.has(part.plugin) || typeof part.title !== 'string' ||
             !Array.isArray(part.lines) || !part.lines.every(line => typeof line === 'string')) continue;
         if (part.plugin === 'pi.context' &&
             (!p.permissions.includes('vroom.context') || !pluginEnabled(p,'pi.context'))) continue;
+        items.push(part);
+        seen.add(part.plugin);
+      }
+      const pages = productPages.render(p,items,part => {
         const item = node('section','product-page',node('h4','',part.title));
         item.dataset.plugin = part.plugin;
         for (const line of part.lines) item.append(node('p','',line));
         if (part.form?.handle && p.permissions.includes('vroom.write')) {
           if (part.form.summary) item.append(node('div','page-summary',part.form.summary));
-          item.append(button(part.form.legend,() => this.editComponent(p,part),'link page-open'));
+          const edit = button(part.form.legend,() => {
+            if (edit.isConnected && !busy && p === product && p.pageComponents?.includes(part)) this.editComponent(p,part);
+          },'link page-open');
+          item.append(edit);
         }
-        pages.append(item);
-      }
+        return item;
+      });
       if (pages.childElementCount) list.append(pages);
     }
     const recent = rooms.filter(s => !s.archived).slice(0,2);

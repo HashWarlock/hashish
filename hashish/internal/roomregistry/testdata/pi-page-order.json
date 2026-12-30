@@ -1,0 +1,3369 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "checks": [
+    "takes each step over the ones after it",
+    "passes over an unregistered `?app=` as if absent",
+    "an Opens with naming an app on the target, or on an ancestor (holding below), an inert one counting",
+    "the deepest Opens with naming an app wins",
+    "passes over an Opens with naming an unregistered app, and never draws by a view Opens with",
+    "roots an app at the top of the run naming it: a view or an unregistered app passes, another app ends it",
+    "gives `?app=` the run's top where the path picks the same app, else none",
+    "waits for the apps",
+    "a workspace whose own Opens with names a registered app opens in that app",
+    "a workspace with none of its own stays in the drawing app, whatever its path inherits",
+    "an own Opens with naming a view or an unregistered app passes: the move stays",
+    "a thing stays in the drawing app, which shows it as it chooses",
+    "from an app: the place's own registered app, else the app it was made in",
+    "from an app no plugin registers: nothing named, the page resolving the target's defaults",
+    "a Settings face from an app: its declared Settings piece in it, else the generic face naming the app",
+    "an app outright with its piece where registered, else nothing named and no piece",
+    "a view, and nothing named, as they are, with their piece",
+    "takes `?app=`, then the install's default, then the first app, each where registered",
+    "waits for the install's default only without a registered `?app=`",
+    "takes each step over the ones after it",
+    "skips an asked id not offered here: not installed, or offered on other kinds only",
+    "keep its own and the all-workspace views it names that are offered on it, never one narrowed to other kinds",
+    "chooses no view of its own: the order falls back as with none chosen",
+    "skips a view that never nests at every step",
+    "offers its kind's own views, those offered on its kind, those on every kind, each id once",
+    "takes asked, Opens with, its kind's first, Settings",
+    "takes the asked one where registered, else the first, else none"
+  ],
+  "cases": [
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "app",
+        "id": "test.global",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "p3",
+          "app": ""
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "test.global",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "view",
+        "id": "pi.markdown-documents.document",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "p3",
+          "app": ""
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "p3",
+          "app": ""
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": "pi"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "f",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "app",
+        "id": "gone.app",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "p3",
+          "app": ""
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": "pi"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "f",
+          "app": "acme.board.app"
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": "f"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "acme.board.app"
+        },
+        {
+          "workspace": "f",
+          "app": ""
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": "pi"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "blog",
+          "app": "acme.board.app"
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": "blog"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": "pi"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "acme.board.app"
+        },
+        {
+          "workspace": "f",
+          "app": "gone.app"
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": "pi"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "f",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "f",
+          "app": ""
+        },
+        {
+          "workspace": "g",
+          "app": "gone.app"
+        },
+        {
+          "workspace": "w",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": "pi"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "f",
+          "app": "acme.board.app"
+        },
+        {
+          "workspace": "w",
+          "app": "pi.coding.app"
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": "w"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "p3",
+          "app": ""
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": "pi"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "blog",
+          "app": "acme.board.app"
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "blog",
+          "app": "acme.board.app"
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": "blog"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "app",
+        "id": "test.global",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "test.global",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "f",
+          "app": "gone.app"
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": "pi"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "f",
+          "app": "gone.app"
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": "pi"
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "pick",
+      "registry": {
+        "loading": true,
+        "entries": []
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": "pi.coding.app"
+        },
+        {
+          "workspace": "p3",
+          "app": ""
+        },
+        {
+          "workspace": "s",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "loading",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "link",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": ""
+      },
+      "target": "workspace",
+      "own": "acme.board.app",
+      "expected": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "link",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": ""
+      },
+      "target": "workspace",
+      "own": "",
+      "expected": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "link",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": ""
+      },
+      "target": "workspace",
+      "own": "",
+      "expected": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "link",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": ""
+      },
+      "target": "workspace",
+      "own": "gone.app",
+      "expected": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "link",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "face": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": ""
+      },
+      "target": "thing",
+      "own": "acme.board.app",
+      "expected": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "arrival",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.herd.app",
+            "settings": true,
+            "piece": [
+              "~settings"
+            ],
+            "listed": true
+          }
+        ]
+      },
+      "target": "workspace",
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "from": "pi.coding.app",
+      "piece": [],
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "lab",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": ""
+      },
+      "path": [
+        "pi",
+        "lab"
+      ],
+      "segments": []
+    },
+    {
+      "op": "arrival",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.herd.app",
+            "settings": true,
+            "piece": [
+              "~settings"
+            ],
+            "listed": true
+          }
+        ]
+      },
+      "target": "workspace",
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "from": "pi.coding.app",
+      "piece": [],
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "lab",
+          "app": "acme.board.app"
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": ""
+      },
+      "path": [
+        "pi",
+        "lab"
+      ],
+      "segments": []
+    },
+    {
+      "op": "arrival",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.herd.app",
+            "settings": true,
+            "piece": [
+              "~settings"
+            ],
+            "listed": true
+          }
+        ]
+      },
+      "target": "thing",
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "from": "pi.coding.app",
+      "piece": [],
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "lab",
+          "app": "acme.board.app"
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "pi.coding.app",
+        "from": "",
+        "root": ""
+      },
+      "path": [
+        "pi",
+        "lab"
+      ],
+      "segments": []
+    },
+    {
+      "op": "arrival",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.herd.app",
+            "settings": true,
+            "piece": [
+              "~settings"
+            ],
+            "listed": true
+          }
+        ]
+      },
+      "target": "workspace",
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "from": "gone.app",
+      "piece": [],
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "lab",
+          "app": "acme.board.app"
+        }
+      ],
+      "expected": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "path": [
+        "pi",
+        "lab"
+      ],
+      "segments": []
+    },
+    {
+      "op": "arrival",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.herd.app",
+            "settings": true,
+            "piece": [
+              "~settings"
+            ],
+            "listed": true
+          }
+        ]
+      },
+      "target": "workspace",
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "from": "acme.herd.app",
+      "piece": [],
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "lab",
+          "app": "acme.board.app"
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "acme.herd.app",
+        "from": "",
+        "root": ""
+      },
+      "path": [
+        "pi",
+        "lab"
+      ],
+      "segments": [
+        "~settings"
+      ]
+    },
+    {
+      "op": "arrival",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.herd.app",
+            "settings": true,
+            "piece": [
+              "~settings"
+            ],
+            "listed": true
+          }
+        ]
+      },
+      "target": "workspace",
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "from": "pi.coding.app",
+      "piece": [],
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "lab",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "settings",
+        "id": "",
+        "from": "pi.coding.app",
+        "root": ""
+      },
+      "path": [
+        "pi",
+        "lab"
+      ],
+      "segments": []
+    },
+    {
+      "op": "arrival",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.herd.app",
+            "settings": true,
+            "piece": [
+              "~settings"
+            ],
+            "listed": true
+          }
+        ]
+      },
+      "target": "workspace",
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "from": "gone.app",
+      "piece": [],
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "lab",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "settings",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "path": [
+        "pi",
+        "lab"
+      ],
+      "segments": []
+    },
+    {
+      "op": "arrival",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.herd.app",
+            "settings": true,
+            "piece": [
+              "~settings"
+            ],
+            "listed": true
+          }
+        ]
+      },
+      "target": "workspace",
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "piece": [],
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "lab",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "settings",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "path": [
+        "pi",
+        "lab"
+      ],
+      "segments": []
+    },
+    {
+      "op": "arrival",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.herd.app",
+            "settings": true,
+            "piece": [
+              "~settings"
+            ],
+            "listed": true
+          }
+        ]
+      },
+      "target": "workspace",
+      "face": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": ""
+      },
+      "piece": [
+        "x"
+      ],
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "lab",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "from": "",
+        "root": ""
+      },
+      "path": [
+        "pi",
+        "lab"
+      ],
+      "segments": [
+        "x"
+      ]
+    },
+    {
+      "op": "arrival",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.herd.app",
+            "settings": true,
+            "piece": [
+              "~settings"
+            ],
+            "listed": true
+          }
+        ]
+      },
+      "target": "workspace",
+      "face": {
+        "kind": "app",
+        "id": "gone.app",
+        "from": "",
+        "root": ""
+      },
+      "piece": [
+        "x"
+      ],
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "lab",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "path": [
+        "pi",
+        "lab"
+      ],
+      "segments": []
+    },
+    {
+      "op": "arrival",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.herd.app",
+            "settings": true,
+            "piece": [
+              "~settings"
+            ],
+            "listed": true
+          }
+        ]
+      },
+      "target": "workspace",
+      "face": {
+        "kind": "view",
+        "id": "pi.markdown-documents.document",
+        "from": "",
+        "root": ""
+      },
+      "piece": [
+        "n"
+      ],
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "lab",
+          "app": ""
+        }
+      ],
+      "expected": {
+        "kind": "view",
+        "id": "pi.markdown-documents.document",
+        "from": "",
+        "root": ""
+      },
+      "path": [
+        "pi",
+        "lab"
+      ],
+      "segments": [
+        "n"
+      ]
+    },
+    {
+      "op": "arrival",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.herd.app",
+            "settings": true,
+            "piece": [
+              "~settings"
+            ],
+            "listed": true
+          }
+        ]
+      },
+      "target": "workspace",
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "piece": [
+        "n"
+      ],
+      "rows": [
+        {
+          "workspace": "pi",
+          "app": ""
+        },
+        {
+          "workspace": "lab",
+          "app": "acme.board.app"
+        }
+      ],
+      "expected": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "path": [
+        "pi",
+        "lab"
+      ],
+      "segments": [
+        "n"
+      ]
+    },
+    {
+      "op": "home",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "asked": "test.launcher",
+      "preferred": "pi.coding.app",
+      "pending": false,
+      "expected": {
+        "kind": "app",
+        "id": "test.launcher",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "home",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "preferred": "test.launcher",
+      "pending": false,
+      "expected": {
+        "kind": "app",
+        "id": "test.launcher",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "home",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "asked": "gone.app",
+      "preferred": "gone.too",
+      "pending": false,
+      "expected": {
+        "kind": "app",
+        "id": "test.global",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "home",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "preferred": "",
+      "pending": false,
+      "expected": {
+        "kind": "app",
+        "id": "test.global",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "home",
+      "registry": {
+        "loading": false,
+        "entries": []
+      },
+      "preferred": "",
+      "pending": false,
+      "expected": {
+        "kind": "none",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "home",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "asked": "test.launcher",
+      "preferred": "",
+      "pending": true,
+      "expected": {
+        "kind": "app",
+        "id": "test.launcher",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "home",
+      "registry": {
+        "loading": false,
+        "entries": [
+          {
+            "id": "test.global",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "pi.coding.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "acme.board.app",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          },
+          {
+            "id": "test.launcher",
+            "settings": false,
+            "piece": [],
+            "listed": true
+          }
+        ]
+      },
+      "preferred": "",
+      "pending": true,
+      "expected": {
+        "kind": "loading",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    },
+    {
+      "op": "home",
+      "registry": {
+        "loading": true,
+        "entries": []
+      },
+      "preferred": "",
+      "pending": false,
+      "expected": {
+        "kind": "loading",
+        "id": "",
+        "from": "",
+        "root": ""
+      },
+      "path": [],
+      "segments": []
+    }
+  ],
+  "choices": [
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": false,
+        "asked": "test.wide",
+        "preferred": "test.solo",
+        "own": [
+          {
+            "id": "test.own",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.for-kind",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.kind"
+            ]
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          }
+        ]
+      },
+      "shown": [
+        "test.own",
+        "test.for-kind",
+        "test.solo",
+        "test.wide"
+      ],
+      "selection": "view",
+      "selected": "test.wide"
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": false,
+        "preferred": "test.solo",
+        "own": [
+          {
+            "id": "test.own",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.for-kind",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.kind"
+            ]
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          }
+        ]
+      },
+      "shown": [
+        "test.own",
+        "test.for-kind",
+        "test.solo",
+        "test.wide"
+      ],
+      "selection": "view",
+      "selected": "test.solo"
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": false,
+        "preferred": "",
+        "own": [
+          {
+            "id": "test.own",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.for-kind",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.kind"
+            ]
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          }
+        ]
+      },
+      "shown": [
+        "test.own",
+        "test.for-kind",
+        "test.solo",
+        "test.wide"
+      ],
+      "selection": "view",
+      "selected": "test.own"
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": false,
+        "preferred": "",
+        "own": [],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.for-kind",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.kind"
+            ]
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          }
+        ]
+      },
+      "shown": [
+        "test.for-kind",
+        "test.solo",
+        "test.wide"
+      ],
+      "selection": "view",
+      "selected": "test.for-kind"
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": false,
+        "preferred": "",
+        "own": [],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          }
+        ]
+      },
+      "shown": [
+        "test.solo",
+        "test.wide"
+      ],
+      "selection": "view",
+      "selected": "test.solo"
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": false,
+        "preferred": "",
+        "own": [],
+        "wide": []
+      },
+      "shown": [],
+      "selection": "settings",
+      "selected": ""
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": false,
+        "asked": "gone.view",
+        "preferred": "gone.too",
+        "own": [
+          {
+            "id": "test.own",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.for-kind",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.kind"
+            ]
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          }
+        ]
+      },
+      "shown": [
+        "test.own",
+        "test.for-kind",
+        "test.solo",
+        "test.wide"
+      ],
+      "selection": "view",
+      "selected": "test.own"
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": false,
+        "asked": "test.elsewhere",
+        "preferred": "",
+        "own": [
+          {
+            "id": "test.own",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.for-kind",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.kind"
+            ]
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          }
+        ]
+      },
+      "shown": [
+        "test.own",
+        "test.for-kind",
+        "test.solo",
+        "test.wide"
+      ],
+      "selection": "view",
+      "selected": "test.own"
+    },
+    {
+      "query": {
+        "target": "own",
+        "kind": "test.kind",
+        "own": [
+          {
+            "id": "test.own",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "named": true,
+            "id": "test.wide"
+          },
+          {
+            "named": true,
+            "id": "test.for-kind"
+          },
+          {
+            "named": true,
+            "id": "test.elsewhere"
+          },
+          {
+            "named": true,
+            "id": "test.none"
+          },
+          {
+            "named": true,
+            "id": "test.gone"
+          }
+        ],
+        "wide": [
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.for-kind",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.kind"
+            ]
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          },
+          {
+            "id": "test.none",
+            "nests": true,
+            "narrowed": true,
+            "kinds": []
+          }
+        ]
+      },
+      "shown": [
+        "test.own",
+        "test.wide",
+        "test.for-kind"
+      ]
+    },
+    {
+      "query": {
+        "target": "opening",
+        "asked": "app",
+        "preferred": "test.app"
+      },
+      "selected": ""
+    },
+    {
+      "query": {
+        "target": "opening",
+        "asked": "view",
+        "preferred": "test.solo"
+      },
+      "selected": "test.solo"
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": false,
+        "preferred": "",
+        "own": [
+          {
+            "id": "test.own",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.for-kind",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.kind"
+            ]
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          }
+        ]
+      },
+      "shown": [
+        "test.own",
+        "test.for-kind",
+        "test.solo",
+        "test.wide"
+      ],
+      "selection": "view",
+      "selected": "test.own"
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": false,
+        "preferred": "",
+        "own": [
+          {
+            "id": "test.own",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.for-kind",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.kind"
+            ]
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          }
+        ]
+      },
+      "shown": [
+        "test.own",
+        "test.for-kind",
+        "test.solo",
+        "test.wide"
+      ],
+      "selection": "view",
+      "selected": "test.own"
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": true,
+        "asked": "test.solo",
+        "preferred": "test.solo",
+        "own": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.own",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.for-kind",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.kind"
+            ]
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          }
+        ]
+      },
+      "shown": [
+        "test.own",
+        "test.for-kind",
+        "test.wide"
+      ],
+      "selection": "view",
+      "selected": "test.own"
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": true,
+        "preferred": "",
+        "own": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          }
+        ]
+      },
+      "shown": [],
+      "selection": "settings",
+      "selected": ""
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": false,
+        "preferred": "",
+        "own": [
+          {
+            "id": "test.own",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.for-kind",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.kind"
+            ]
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          }
+        ]
+      },
+      "shown": [
+        "test.own",
+        "test.wide",
+        "test.for-kind",
+        "test.solo"
+      ],
+      "selection": "view",
+      "selected": "test.own"
+    },
+    {
+      "query": {
+        "target": "workspace",
+        "kind": "test.kind",
+        "tab": true,
+        "preferred": "",
+        "own": [
+          {
+            "id": "test.own",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": [
+          {
+            "id": "test.solo",
+            "nests": false,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.wide",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "test.for-kind",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.kind"
+            ]
+          },
+          {
+            "id": "test.elsewhere",
+            "nests": true,
+            "narrowed": true,
+            "kinds": [
+              "test.other"
+            ]
+          }
+        ]
+      },
+      "shown": [
+        "test.own",
+        "test.for-kind",
+        "test.wide"
+      ],
+      "selection": "view",
+      "selected": "test.own"
+    },
+    {
+      "query": {
+        "target": "thing",
+        "tab": false,
+        "asked": "documents.full",
+        "preferred": "pi.markdown-documents.document",
+        "own": [
+          {
+            "id": "pi.markdown-documents.document",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "documents.full",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": []
+      },
+      "shown": [
+        "pi.markdown-documents.document",
+        "documents.full"
+      ],
+      "selection": "view",
+      "selected": "documents.full"
+    },
+    {
+      "query": {
+        "target": "thing",
+        "tab": false,
+        "preferred": "documents.full",
+        "own": [
+          {
+            "id": "pi.markdown-documents.document",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "documents.full",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": []
+      },
+      "shown": [
+        "pi.markdown-documents.document",
+        "documents.full"
+      ],
+      "selection": "view",
+      "selected": "documents.full"
+    },
+    {
+      "query": {
+        "target": "thing",
+        "tab": false,
+        "preferred": "",
+        "own": [
+          {
+            "id": "pi.markdown-documents.document",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "documents.full",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": []
+      },
+      "shown": [
+        "pi.markdown-documents.document",
+        "documents.full"
+      ],
+      "selection": "view",
+      "selected": "pi.markdown-documents.document"
+    },
+    {
+      "query": {
+        "target": "thing",
+        "tab": false,
+        "asked": "machines.status",
+        "preferred": "",
+        "own": [],
+        "wide": []
+      },
+      "shown": [],
+      "selection": "settings",
+      "selected": ""
+    },
+    {
+      "query": {
+        "target": "thing",
+        "tab": false,
+        "preferred": "",
+        "own": [],
+        "wide": []
+      },
+      "shown": [],
+      "selection": "settings",
+      "selected": ""
+    },
+    {
+      "query": {
+        "target": "person",
+        "tab": false,
+        "asked": "people.card",
+        "preferred": "",
+        "own": [
+          {
+            "id": "people.person",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "people.card",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": []
+      },
+      "shown": [
+        "people.person",
+        "people.card"
+      ],
+      "selection": "view",
+      "selected": "people.card"
+    },
+    {
+      "query": {
+        "target": "person",
+        "tab": false,
+        "asked": "gone",
+        "preferred": "",
+        "own": [
+          {
+            "id": "people.person",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          },
+          {
+            "id": "people.card",
+            "nests": true,
+            "narrowed": false,
+            "kinds": []
+          }
+        ],
+        "wide": []
+      },
+      "shown": [
+        "people.person",
+        "people.card"
+      ],
+      "selection": "view",
+      "selected": "people.person"
+    },
+    {
+      "query": {
+        "target": "person",
+        "tab": false,
+        "preferred": "",
+        "own": [],
+        "wide": []
+      },
+      "shown": [],
+      "selection": "none",
+      "selected": ""
+    }
+  ]
+}
