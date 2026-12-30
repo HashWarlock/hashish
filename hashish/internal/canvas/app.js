@@ -330,6 +330,12 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       if (!prior.pageComponents) continue;
       const nextCard = result.products.find(p => p.id === prior.id && p.user === prior.user);
       if (JSON.stringify(prior.pageComponents) !== JSON.stringify(nextCard?.pageComponents)) {
+        const editor = $('#content .page-editor');
+        if (editor?.dataset.product === prior.id &&
+            !nextCard?.pageComponents?.some(c => c.form?.handle === editor.dataset.handle)) {
+          editor.remove();
+          dialog.close();
+        }
         delete prior.pageComponents;
         signature = '';
         if (prior === product) document.querySelectorAll('.product-pages').forEach(el => el.remove());

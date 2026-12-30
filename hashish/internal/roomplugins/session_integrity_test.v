@@ -134,7 +134,7 @@ fn test_session_migrates_v2_and_rejects_corruption_before_resuming() ! {
 	old.start_worker('a')!.report(WorkReport{ whole: true, seq: 4, active: true })!
 	old.close()
 	mut db := storage.private_sqlite_writer(root, deployment_file)!
-	db.exec('DROP TABLE session_data; DROP TABLE session_links; DROP TABLE session_history; PRAGMA user_version=2;')!
+	db.exec('DROP TABLE web_forms; DROP TABLE session_data; DROP TABLE session_links; DROP TABLE session_history; PRAGMA user_version=2;')!
 	db.close()
 	next := host.deploy(root, 'payments')!
 	defer { next.close() }

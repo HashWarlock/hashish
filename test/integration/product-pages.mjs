@@ -62,7 +62,13 @@ try {
   const release = part('release'), context=part('pi.context');
   const title = text => release.getByRole('heading',{name:text,exact:true}).waitFor();
   const initial=(await request('map.view')).products[0];
-  assert.deepEqual(initial.pageComponents,[{plugin:'release',title:'Under review',lines:['Gateway <release> & API']}]);
+  const base = {plugin:'release',title:'Under review',lines:['Gateway <release> & API']};
+  assert.equal(initial.pageComponents.length,1);
+  const {form,...content}=initial.pageComponents[0];
+  assert.deepEqual(content,base);
+  assert.match(form.handle,/^[a-f0-9]{48}$/);
+  assert.equal(form.summary,'No review saved');
+  assert.deepEqual(form.buttons.map(b=>b.key),['save']);
   await page.goto(address.href);
   assert.equal(new URL(page.url()).hash,'');
   await page.locator('.product-node[data-product="dispatch"] .node-main').press('Enter');
@@ -70,6 +76,51 @@ try {
   assert.equal(await release.locator('release').count(),0);
   assert.equal(await release.locator('p').innerText(),'Gateway <release> & API');
   console.log('PASS signed-in product overview and text-only rendering');
+
+  const open = release.getByRole('button',{name:'Review release'});
+  const editor = page.locator('form.page-editor');
+  const note = editor.getByLabel('Review note');
+  const fields = {decision:'Approve',note:'<svg onload=alert(1)>',checked:'true'};
+  const args = {handle:form.handle,action:'save',fields};
+  const denied = await request('page.submit',{...args,action:'publish'},403);
+  assert.ok(!JSON.stringify(denied).includes(fields.note));
+  await request('page.submit',{...args,fields:{...fields,decision:'Bypass'}},403);
+  await request('page.submit',{...args,fields:{...fields,checked:true}},403);
+  await request('page.submit',{...args,fields:{...fields,extra:'yes'}},403);
+  const duplicate = JSON.stringify({tool:'page.submit',product:'dispatch',args})
+    .replace('"action":','"action":"publish","action":');
+  const rejected = await page.request.post(address.origin+'/api',{
+    headers:{Origin:address.origin,'X-Hashish-Map':address.hash.slice(1),'Content-Type':'application/json'},
+    data:duplicate
+  });
+  assert.equal(rejected.status(),403);
+  await open.press('Enter');
+  await editor.getByLabel('Decision').selectOption('Approve');
+  await note.fill(fields.note);
+  await poll();
+  assert.equal(await note.inputValue(),fields.note);
+  assert.ok(await note.evaluate(el=>el===document.activeElement));
+  const check = editor.getByLabel('I checked the release');
+  await check.press('Space');
+  assert.ok(await check.isChecked());
+  const save = editor.getByRole('button',{name:'Save review'});
+  await save.press('Enter');
+  await editor.waitFor({state:'detached'});
+  await release.getByText('Approve · '+fields.note,{exact:true}).waitFor();
+  assert.equal(await release.locator('svg').count(),0);
+  await request('page.submit',args,403);
+  const current = (await request('map.view')).products[0].pageComponents[0].form;
+  assert.notEqual(current.handle,form.handle);
+  await open.click();
+  assert.equal(await note.inputValue(),fields.note);
+  await note.fill('Unsaved note');
+  const peer = {...args,handle:current.handle,fields:{...fields,decision:'Hold',note:'Check gateway tests'}};
+  assert.equal(await request('page.submit',peer),true);
+  await poll();
+  await editor.waitFor({state:'detached'});
+  await release.getByText('Hold · Check gateway tests',{exact:true}).waitFor();
+  await request('page.submit',peer,403);
+  console.log('PASS keyboard review, escaped text, quiet poll, conflicting write, stale replay, forged and duplicate fields');
 
   const id=randomUUID();
   const write = (action,revision,fields)=>request('vroom.write',{action,revision,id,requestId:randomUUID(),...fields});
@@ -90,25 +141,35 @@ try {
   await title('Under review');
   console.log('PASS durable room and message counts, independent context switch');
 
+  const latest = (await request('map.view')).products[0].pageComponents[0].form;
+  await open.click();
+  await note.fill('Replace this release');
   signal('broken');
   await until(()=>applied.has('broken'),'Failed release');
   const retained=await poll();
   await until(()=>existsSync(join(dir,'reported')),'Owner report');
-  assert.deepEqual(retained.pageComponents,initial.pageComponents);
+  assert.deepEqual(retained.pageComponents,[base]);
+  await editor.waitFor({state:'detached'});
+  assert.equal(await open.count(),0);
+  await request('page.submit',{...args,handle:latest.handle},403);
   assert.ok(!JSON.stringify(retained).includes('Internal setup failure'));
   await title('Under review');
   signal('ready');
   await until(()=>applied.has('ready'),'Repaired release');
   await poll();
   await title('Approved');
+  await release.getByText('No review saved',{exact:true}).waitFor();
+  await request('page.submit',{...args,handle:latest.handle},403);
   console.log('PASS failed replacement retains approved content and reports only to owner, repaired release mounts');
 
   await page.locator('#inspector .new-vroom').click();
   const draft = page.getByLabel('Vroom title');
   await draft.fill('Keep this draft');
+  const approved = (await request('map.view')).products[0].pageComponents[0].form;
   signal('revoke');
   const revoked=await poll();
   assert.equal(revoked.pageComponents,undefined);
+  await request('page.submit',{...args,handle:approved.handle},403);
   await release.waitFor({state:'detached'});
   assert.equal(await draft.inputValue(),'Keep this draft');
   assert.ok(await draft.isVisible());

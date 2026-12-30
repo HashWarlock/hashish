@@ -15,6 +15,22 @@ The [map test](plugin-testing.md#test-a-product-page) uses a temporary catalog a
 | [Pinned Pi replay](../../scripts/vroom-page-plugins-conformance.mjs) | The separate fixture matched seven tests, 31 host states and four mounts or reloads against the pinned Pi source. These repeat existing comparisons. |
 | [Rules](../../hashish/internal/contracts/product_page.v) and [scenarios](../../test/verification/product_page_steps.v) | All 82 proof conditions passed for eight decision functions and 42 scenarios, with zero skips. The proof applies to the pure decisions. Runtime tests cover the browser and database. |
 
+### Interactive product pages
+
+The [release editor](plugins.md#collect-a-private-review) extends the product map with a private decision, note and confirmation. The V component supplies the controls and the proposed next state. The deployment host checks write permission, action grants, publication and stored revision before committing. An editor can save a personal answer. The example grants no permission to deploy a release.
+
+| Check | Local result on Linux x64 |
+| --- | --- |
+| [Form and recovery tests](../../hashish/internal/roomplugins/page_forms_test.v) | 24 tests across seven suites passed. A saved answer survived restart. Repeated and conflicting writes, stale grants, invalid fields, a close inside the reducer and a late denial left the accepted revision intact. Upgrades from journal versions 1, 2 and 3 retained checkpoints. A damaged answer failed closed. |
+| [Broker and browser](../../test/integration/product-pages.mjs) | A read-only role could see the title and could neither view the private answer nor reuse the writer’s handle. Chromium passed 12 checks covering the editor, component lifecycle and dashboard. A quiet poll preserved focus and text. Another save closed the stale editor. An unrelated Vroom draft survived revocation. |
+| [Signed-in fixtures](../../hashish/testing/page_actions_test.v) | Eight tests across three suites passed with synthetic clients. The host denied an issued token in both input and projection. An identical replacement during the reducer invalidated the event. |
+| [Pinned driver callbacks](../../scripts/vroom-browser-probes-conformance.mjs) | Six of six callbacks in the browser driver group passed in three consecutive runs on Chromium 156.0.8078.79. Both viewport sizes scrolled at all four corners. History, input, error capture and screenshot assertions passed. Each run released seven contexts and issued zero external requests. |
+| [Form decisions](../../hashish/internal/contracts/page_forms.v) and [browser decisions](../../hashish/internal/contracts/browser_controls.v) | V verified 262 conditions over 102 functions in the combined page, form, browser and scenario files. Zero unknown, disproved or skipped. The solver covers pure decisions. The runtime tests exercise callback ordering, SQLite transactions, the local broker and Chromium. |
+
+The [browser control suite](../../hashish/testing/browser_controls_test.v) passed all 12 tests, including a lost wheel acknowledgement and out-of-range history. The [form suite](../../hashish/internal/roomplugins/page_forms_test.v) also passed V type checks for Windows x64, Linux ARM64, macOS x64 and macOS ARM64. Native execution for those targets is tracked separately.
+
+These measurements use synthetic identities and an isolated loopback service. The browser comparison runs Pi’s driver assertions with a local probe fixture. It excludes the separate process-supervision group. Emulating a phone viewport leaves physical VoiceOver and TalkBack testing open.
+
 ### Local page timings
 
 Each row uses 100 measured calls after five warmups with V 0.5.3 `396bde5` on Linux x64 and GCC. [Raw samples](product-page-measurements.json) include scheduling delays during parallel verification. Use `HASHISH_PRODUCT_PAGE_BENCH=1` with each of the two roomplugins test files linked above to repeat the measurements. Neither timing includes the rest of the map request, the network or browser paint.

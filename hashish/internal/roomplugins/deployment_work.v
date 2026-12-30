@@ -35,7 +35,7 @@ fn (s &DeploymentState) read_work(db PreferenceQuery, id string) !SessionWork {
 }
 
 fn (s &DeploymentState) work_authority(db PreferenceQuery) ! {
-	if deployment_version(db)! != 3 || deployment_load(db)! != s.journal || !s.granted() {
+	if deployment_version(db)! != 4 || deployment_load(db)! != s.journal || !s.granted() {
 		return error(owner_forbidden)
 	}
 }

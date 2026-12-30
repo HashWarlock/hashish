@@ -138,7 +138,7 @@ fn (p ProductPage) publication() !(int, PageSet) {
 // channel. A reader sees only text from successful components.
 fn (p ProductPage) confirm(seq int, failed []FailedPlugin) ! {
 	state := p.mount
-	granted := state.page.authorized()
+	granted := state.page.forms_current()
 	person := state.viewer.live()
 	mut s := state.base
 	s.gate.lock()
@@ -164,6 +164,10 @@ pub struct ProductFrame {
 }
 
 pub fn (p ProductPage) render_frame() !ProductFrame {
+	return p.render_for(true)!
+}
+
+pub fn (p ProductPage) render_for(writable bool) !ProductFrame {
 	p.enter()!
 	defer { p.finish() }
 	mut accepted := false
@@ -177,7 +181,18 @@ pub fn (p ProductPage) render_frame() !ProductFrame {
 		return ProductFrame{state, state.serial, seq, []json2.Any{}}
 	}
 	frame := state.page.refresh(set)!
-	parts := frame.public_parts()!
+	mut parts := frame.public_parts()!
+	forms := state.page.publish_forms(i64(seq), writable, p.read_form)!
+	if forms.len > 0 {
+		for i, part in parts {
+			mut data := part.as_map().clone()
+			if form := forms[model.str_field(data, 'plugin')] {
+				data['form'] = form
+				parts[i] = data
+			}
+		}
+		if model.encode(parts).len > 65536 { return error(report_denied) }
+	}
 	p.confirm(seq, frame.failed)!
 	accepted = true
 	return ProductFrame{state, state.serial, seq, parts}

@@ -97,8 +97,9 @@ pub:
 
 pub struct PageComponent {
 pub:
-	view  fn () !ComponentView @[required]
-	close fn ()                @[required]
+	controls ?PageControls
+	view     fn () !ComponentView @[required]
+	close    fn ()                @[required]
 }
 
 // Failed loads return a public explanation. Raw exception messages never
@@ -134,6 +135,7 @@ mut:
 	open      bool = true
 	first     bool = true
 	installed []MountedComponent
+	offers    map[string]FormOffer
 }
 
 pub fn page_root(grant PageGrant, load ComponentLoader) PageRoot {
@@ -156,6 +158,7 @@ pub fn (mut root PageRoot) close() {
 	root.open = false
 	for kept in root.installed { kept.component.close() }
 	root.installed.clear()
+	root.offers.clear()
 }
 
 // Plain-text output is encoded in V. A checked component cannot smuggle

@@ -135,10 +135,16 @@ pub:
 	lines []string
 }
 
+pub type VroomPageField = roomplugins.PageField
+pub type VroomPageButton = roomplugins.PageButton
+pub type VroomPageForm = roomplugins.PageForm
+pub type VroomPageControls = roomplugins.PageControls
+
 pub struct VroomPageComponent {
 pub:
-	view  fn () !VroomPageContent @[required]
-	close fn ()                   @[required]
+	controls ?VroomPageControls
+	view     fn () !VroomPageContent @[required]
+	close    fn ()                   @[required]
 }
 
 pub fn mount_vroom_page(deployment VroomPluginDeployment, product string, principal string,
@@ -151,11 +157,16 @@ pub fn mount_vroom_page(deployment VroomPluginDeployment, product string, princi
 		}
 		return roomplugins.ComponentLoad{
 			component: roomplugins.PageComponent{
-				view:  fn [component] () !roomplugins.ComponentView {
+				controls: if controls := component.controls {
+					roomplugins.PageControls(controls)
+				} else {
+					none
+				}
+				view:     fn [component] () !roomplugins.ComponentView {
 					body := component.view()!
 					return roomplugins.ComponentView{body.title, body.lines}
 				}
-				close: component.close
+				close:    component.close
 			}
 		}
 	})!

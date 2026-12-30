@@ -2,6 +2,7 @@ module main
 
 import crypto.sha256
 import hashish
+import json2
 import os
 import rand
 
@@ -19,14 +20,47 @@ fn approve(name string, version string) i64 {
 	return 1
 }
 
+fn release_form() hashish.VroomPageControls {
+	return hashish.VroomPageControls{
+		initial:    'Review'
+		authorize:  fn (action string) i64 {
+			if action == 'save' { return 1 }
+			return 0
+		}
+		render:     fn (state string) !hashish.VroomPageForm {
+			return hashish.VroomPageForm{
+				legend:  'Review release'
+				summary: state
+				fields:  [hashish.VroomPageField{
+					key:     'decision'
+					label:   'Decision'
+					kind:    'select'
+					options: [
+						'Review',
+						'Approve',
+						'Hold',
+					]
+					value:   state
+				}]
+				buttons: [hashish.VroomPageButton{ key: 'save', label: 'Save review' }]
+			}
+		}
+		transition: fn (_ string, action string, fields map[string]string) !string {
+			if action != 'save' { return error('Unknown action') }
+			return fields['decision']
+		}
+	}
+}
+
 fn component(name string, version string) !hashish.VroomPageComponent {
 	if approve(name, version) == 0 { return error('Unknown component') }
 	state := if version == digest('ready') { 'Approved' } else { 'Under review' }
 	return hashish.VroomPageComponent{
-		view:  fn [state] () !hashish.VroomPageContent {
+		controls: release_form()
+		view:     fn [state] () !hashish.VroomPageContent {
 			return hashish.VroomPageContent{ title: 'Checkout API', lines: [state] }
 		}
-		close: fn () {}
+		close:    fn () {}
 	}
 }
 
@@ -64,6 +98,19 @@ fn run_demo() ! {
 		part := parts.first().as_map()
 		title := part['title'] or { return error('Missing title') }
 		lines := part['lines'] or { return error('Missing lines') }
+		form := part['form'] or { return error('Missing form') }
+		assert form.as_map()['summary']!.str() == 'Review'
+		if version == 'draft' {
+			page.submit({
+				'handle': form.as_map()['handle']!
+				'action': json2.Any('save')
+				'fields': json2.Any({
+					'decision': json2.Any('Hold')
+				})
+			}, fn () bool { return true })!
+			saved := page.refresh()!.first().as_map()['form']!
+			assert saved.as_map()['summary']!.str() == 'Hold'
+		}
 		println(title.str() + ' · ' + lines.as_array().first().str())
 	}
 	reader.grant = 0

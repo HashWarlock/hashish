@@ -55,7 +55,11 @@ pub fn (b Browser) box(selector string) !BrowserBox {
 }
 
 pub fn (b Browser) history() !BrowserHistory {
-	row := browser_object(b.call('history', '', '')!, 2, true)!
+	return browser_history_result(b.call('history', '', '')!)!
+}
+
+fn browser_history_result(text string) !BrowserHistory {
+	row := browser_object(text, 2, true)!
 	index := int(browser_number(row, 'index')!)
 	items := model.field(row, 'paths')
 	if items !is []json2.Any { return error(page_unavailable) }

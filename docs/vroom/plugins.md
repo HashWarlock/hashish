@@ -539,6 +539,19 @@ hashish.serve_vroom_pages(root, policy_path, [page])!
 
 The custom projection accepts up to 32 parts and 65,536 UTF-8 bytes in their combined names, titles and lines. The built-in `pi.context` card is separate. The launcher reserves that name. Reviewed native code supplies the display data. This surface does not execute downloaded web modules or accept HTML. See the [browser and recovery checks](plugin-testing.md#test-a-product-page).
 
+### Collect a private review
+
+The [example](../../examples/vroom/product-pages/main.v) adds a decision to a release card. The host registers the editor on the product’s approved V component. Select **Review release**, choose a decision and use **Save review**. The result is a personal review. It cannot approve a deployment, update a case or change the catalog.
+
+1. Supply `VroomPageControls` on the component. Its `render(state)` builds a `VroomPageForm` from the saved state or the initial value. Choose text, select and checkbox fields. Put any instructions in the field labels.
+2. Return a positive, non-recycled generation from `authorize(action)` for each approved button. Return zero to hide the action. The map requires `map.view`, `vroom.read` and `vroom.write`. A reader without write access sees only the component’s public title and lines.
+3. Implement `transition(state, action, fields)` as a pure function returning the proposed state. It runs before the final authorization and conflict checks. Keep side effects out of this function. The host validates the proposed projection before committing the state. Grant checks are read-only and must never reenter the host.
+4. Submit the exact listed fields. Checkbox values are `true` and `false` strings. A required checkbox must be checked. Select values must be listed options. A form allows eight fields, four buttons, 16 options per select and 256 Unicode code points per input. The host caps state at 4,096 bytes, one form at 8,192 bytes and the complete interactive projection at 65,536 bytes. Never put credentials in a form.
+
+The private deployment journal stores one revision per product, principal, plugin and release digest. Upgrading the journal to version four preserves existing worker checkpoints and session records. The journal holds up to 4,096 review records. A new release starts with its own initial state. A failed replacement can keep the previous text visible with its editor disabled.
+
+Identical polls preserve the active editor. A successful save consumes its handle even for an unchanged answer. A competing save or changed grant invalidates the old editor. On conflict, reopen the current form and review the saved answer before submitting again. The host never resends stale input automatically. See the [recovery and permission checks](quality.md#interactive-product-pages).
+
 ## Apply plugins across running hosts
 
 Use `hashish.open_vroom_plugin_deployment(root, product, principal, owner, mount, inventory)` on the trusted server. Open one base per private product directory. A new base for the same product takes over the journal and invalidates the previous server’s handles. Opening a base for a different product in the same directory fails. Use a new base when the server restarts. Keep it when reloading the control plugin.

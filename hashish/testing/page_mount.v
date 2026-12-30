@@ -14,10 +14,16 @@ pub:
 	lines []string
 }
 
+pub type WebField = roomplugins.PageField
+pub type WebButton = roomplugins.PageButton
+pub type WebForm = roomplugins.PageForm
+pub type WebControls = roomplugins.PageControls
+
 pub struct WebComponent {
 pub:
-	view  fn () !ComponentContent @[required]
-	close fn ()                   @[required]
+	controls ?WebControls
+	view     fn () !ComponentContent @[required]
+	close    fn ()                   @[required]
 }
 
 pub struct WebSetup {
@@ -35,6 +41,7 @@ pub:
 	attempts []string
 	failed   []PluginIssue
 	reported bool
+	forms    map[string]json2.Any
 }
 
 @[heap]
@@ -42,6 +49,7 @@ struct RootLease {
 	gate &sync.Mutex = sync.new_mutex()
 mut:
 	page   roomplugins.PageRoot
+	values map[string]roomplugins.PageValue
 	closed bool
 	busy   bool
 }
@@ -75,11 +83,16 @@ pub fn (t TestPagePlugins) mount(client LocalClient, allow WebAccess, load WebLo
 		if component := item.component {
 			return roomplugins.ComponentLoad{
 				component: roomplugins.PageComponent{
-					view:  fn [component] () !roomplugins.ComponentView {
+					controls: if controls := component.controls {
+						roomplugins.PageControls(controls)
+					} else {
+						none
+					}
+					view:     fn [component] () !roomplugins.ComponentView {
 						value := component.view()!
 						return roomplugins.ComponentView{value.title, value.lines}
 					}
-					close: component.close
+					close:    component.close
 				}
 				failed:    item.failed
 			}
@@ -158,6 +171,10 @@ pub fn (page MountedWeb) refresh() !WebFrame {
 	}
 	edition, set := page.plugins.catalog()!
 	frame := lease.page.refresh(set)!
+	forms := lease.page.publish_forms(edition, true, lease.read_value) or {
+		page.close()
+		return error(unavailable)
+	}
 	if !page.live(edition) {
 		page.close()
 		return error(unavailable)
@@ -165,7 +182,7 @@ pub fn (page MountedWeb) refresh() !WebFrame {
 	instance.gate.lock()
 	tokens := instance.issued.keys()
 	instance.gate.unlock()
-	if !public_text(frame.markup, tokens) || frame.failed.any(!public_text(it.plugin, tokens) || !public_text(it.lines.join('\n'), tokens)) {
+	if !public_text(model.encode(forms), tokens) || !public_text(frame.markup, tokens) || frame.failed.any(!public_text(it.plugin, tokens) || !public_text(it.lines.join('\n'), tokens)) {
 		page.close()
 		return error(unavailable)
 	}
@@ -174,9 +191,9 @@ pub fn (page MountedWeb) refresh() !WebFrame {
 		reported = true
 		page.report(frame.failed) or { reported = false }
 	}
-	if !lease.page.authorized() || !page.live(edition) {
+	if !lease.page.forms_current() || !page.live(edition) {
 		page.close()
 		return error(unavailable)
 	}
-	return WebFrame{frame.markup, frame.attempts, frame.failed.map(PluginIssue(it)), reported}
+	return WebFrame{frame.markup, frame.attempts, frame.failed.map(PluginIssue(it)), reported, forms}
 }

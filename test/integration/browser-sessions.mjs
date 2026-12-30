@@ -8,6 +8,7 @@ import {once} from 'node:events';
 import {createInterface} from 'node:readline';
 import {resolve,join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
 import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {choicePages} from './choice-fixture.mjs';
@@ -76,8 +77,8 @@ const server=createServer((req,res)=>{
     'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'"+wasm+"; style-src 'unsafe-inline'; base-uri 'none'"+connect}).end(pages.get(req.url));
 });
 const tmp=await mkdtemp(join(tmpdir(),'vroom-browser-'));
-const opened=new Map(),times=[];
-let origin,browser,worker,shots=0,denied=0,disposed=0;
+const opened=new Map(),times=[],closeSteps=[];
+let origin,browser,worker,shots=0,denied=0,disposed=0,probes=false;
 async function execute(q) {
   const {page:key,action,target,value,viewport:v,sequence:n}=q;
   assert.match(key,/^[a-f0-9-]{36}$/);
@@ -113,7 +114,9 @@ async function execute(q) {
   const {ctx,page,cookie,events,cdp,bars}=state;
   // The V bridge rejects exactly three attempts after revocation
   // (frames, attributes, probe) before dispatching the close.
-  if(world&&action==='close')assert.equal(n,state.n+4);
+  // Check these counts after V exits so an earlier failure can report
+  // its cause while the browser and loopback service still close.
+  if(world&&action==='close')closeSteps.push(n-state.n);
   else assert.equal(n,++state.n);
   let text='';
   switch(action) {
@@ -132,6 +135,11 @@ async function execute(q) {
     case 'open': assert.equal((await page.goto(origin+target)).status(),200);break;
     case 'ready': await page.locator(target).waitFor({state:'visible'});break;
     case 'text': text=await page.evaluate(q=>document.querySelector(q)?.textContent??'',target);break;
+    case 'mouse_wheel': {
+      const {x,y,dx,dy}=JSON.parse(value);
+      await cdp.send('Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:dx,deltaY:dy});
+      break;
+    }
     case 'insert_text': await page.keyboard.insertText(value);break;
     case 'key_down':case 'key_up':{
       const {key,code,virtual,modifiers,commands}=JSON.parse(value);
@@ -240,7 +248,7 @@ async function execute(q) {
       // launch viewport. Capture the current window as Pi does.
       const shot=await cdp.send('Page.captureScreenshot',{format:'png'});
       const data=Buffer.from(shot.data,'base64');
-      await writeFile(join(tmp,key+'-'+n+'.png'),data,{flag:'wx',mode:0o600});
+      await writeFile(join(tmp,probes?'browser-test-'+process.pid+'.png':key+'-'+n+'.png'),data,{flag:'wx',mode:0o600});
       assert.equal(data.readUInt32BE(16),v.width);
       assert.equal(data.readUInt32BE(20),v.height);
       shots++;
@@ -257,48 +265,92 @@ async function execute(q) {
   }
   return {text,events:events.splice(0)};
 }
-try {
-  server.listen(0,'127.0.0.1');
-  await once(server,'listening');
-  origin='http://127.0.0.1:'+server.address().port;
-  const blocked=await fetch(origin+'/w/pi');
-  assert.equal(blocked.status,403);
-  await blocked.text();
-  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
-  const file=resolve(process.argv[2]??'bin/browser-sessions');
-  worker=spawn(file,choices?['--choices',tmp]:world?['--world']:[],{stdio:['pipe','pipe','inherit'],timeout:choices?180000:90000});
-  const done=once(worker,'exit');
-  const lines=createInterface({input:worker.stdout,crlfDelay:Infinity});
-  for await(const line of lines) {
-    const q=JSON.parse(line);
-    if(choices&&!build){
-      pages=choicePages(q);
-      assert.equal(pages.size,6);
-      assert.equal((await fetch(origin+'/w/choice/0')).status,403);
-      build={compile_us:Number(q.compile_us),cache_us:Number(q.cache_us),bytes:Buffer.from(q.wasm,'base64').length};
-      continue;
-    }
-    const start=performance.now();
-    const result=await execute(q);
-    times.push([q.action,Math.round(1000*(performance.now()-start))]);
-    worker.stdin.write(JSON.stringify({page:q.page,sequence:q.sequence,ok:true,...result})+'\n');
+// The pinned suite supplies assertions and read-only observations. Use
+// the same isolated contexts and V dispatch path as the ordinary run.
+export async function runBrowserSessions(file, replay) {
+  probes=!!replay;
+  if(probes) {
+    const probe=html.replace('<body>','<body data-probe>')
+      .replace('id=path','data-probe-path id=path').replace('id=input','data-probe-input id=input')
+      .replace('id=echo','data-probe-echo id=echo').replace('id=next','data-probe-push id=next')
+      .replace('id=error','data-probe-error id=error').replace('fixture error','probe: an error');
+    pages=new Map([['/w/pi',probe],['/w/pi/next',probe]]);
   }
-  assert.deepEqual(await done,[0,null]);
-  const contexts=choices||world?2:3;
-  assert.equal(shots,world?0:choices?2:4);
-  assert.equal(used.size,contexts);
-  assert.equal(seen.size,contexts);
-  assert.equal(disposed,contexts);
-  assert.equal(browser.contexts().length,0);
-  assert.equal(issued.size+opened.size+denied,0);
-  console.log(world?'Vroom page worlds passed, editor and guest, 4 navigations, 18 frames, 14 holds, 6 attribute sets, 2 revocations, 0 external requests':
-    choices?'Vroom web facet passed, 25 desktop and 25 touch steps, 2 reloads, 0 external requests':
-    'Vroom signed-in browser checks passed, 3 contexts disposed, 4 screenshots, 0 external requests');
-  console.log(JSON.stringify({chromium:browser.version(),build,actions_us:times}));
-} finally {
-  if(worker && worker.exitCode===null)worker.kill();
-  await browser?.close();
-  server.closeAllConnections();
-  server.close();
-  await rm(tmp,{recursive:true,force:true});
+  try {
+    server.listen(0,'127.0.0.1');
+    await once(server,'listening');
+    origin='http://127.0.0.1:'+server.address().port;
+    const blocked=await fetch(origin+'/w/pi');
+    assert.equal(blocked.status,403);
+    await blocked.text();
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+    worker=spawn(file,probes?['--probes']:choices?['--choices',tmp]:world?['--world']:[],{stdio:['pipe','pipe','inherit'],timeout:choices?180000:90000});
+    const done=once(worker,'exit');
+    const lines=createInterface({input:worker.stdout,crlfDelay:Infinity});
+    if(probes) {
+      const stream=lines[Symbol.asyncIterator]();
+      const command=async request=>{
+        worker.stdin.write(JSON.stringify(request)+'\n');
+        for(;;){
+          const {value,done}=await stream.next();
+          assert.ok(!done,'V probe driver stopped before acknowledging '+request.op);
+          const q=JSON.parse(value);
+          if(q.complete)return q;
+          const result=await execute(q);
+          worker.stdin.write(JSON.stringify({page:q.page,sequence:q.sequence,ok:true,...result})+'\n');
+        }
+      };
+      const page=()=>{
+        assert.equal(opened.size,1);
+        return opened.values().next().value.page;
+      };
+      const errors=[];
+      server.on('clientError',(_err,socket)=>{errors.push('Client request failed');socket.destroy()});
+      await replay({origin,tmp,command,page,errors});
+      assert.deepEqual(errors,[]);
+      worker.stdin.write('{"op":"end"}\n');
+      assert.deepEqual(await done,[0,null]);
+      assert.deepEqual([shots,used.size,seen.size,disposed],[1,7,5,7]);
+      assert.equal(browser.contexts().length+issued.size+opened.size+denied,0);
+      console.log('Vroom browser probes passed, 7 contexts disposed, 1 screenshot, 0 external requests');
+      return;
+    }
+    for await(const line of lines) {
+      const q=JSON.parse(line);
+      if(choices&&!build){
+        pages=choicePages(q);
+        assert.equal(pages.size,6);
+        assert.equal((await fetch(origin+'/w/choice/0')).status,403);
+        build={compile_us:Number(q.compile_us),cache_us:Number(q.cache_us),bytes:Buffer.from(q.wasm,'base64').length};
+        continue;
+      }
+      const start=performance.now();
+      const result=await execute(q);
+      times.push([q.action,Math.round(1000*(performance.now()-start))]);
+      worker.stdin.write(JSON.stringify({page:q.page,sequence:q.sequence,ok:true,...result})+'\n');
+    }
+    assert.deepEqual(await done,[0,null]);
+    if(world)assert.deepEqual(closeSteps,[4,4]);
+    const contexts=choices||world?2:3;
+    assert.equal(shots,world?0:choices?2:4);
+    assert.equal(used.size,contexts);
+    assert.equal(seen.size,contexts);
+    assert.equal(disposed,contexts);
+    assert.equal(browser.contexts().length,0);
+    assert.equal(issued.size+opened.size+denied,0);
+    console.log(world?'Vroom page worlds passed, editor and guest, 4 navigations, 18 frames, 14 holds, 6 attribute sets, 2 revocations, 0 external requests':
+      choices?'Vroom web facet passed, 25 desktop and 25 touch steps, 2 reloads, 0 external requests':
+      'Vroom signed-in browser checks passed, 3 contexts disposed, 4 screenshots, 0 external requests');
+    console.log(JSON.stringify({chromium:browser.version(),build,actions_us:times}));
+  } finally {
+    if(worker && worker.exitCode===null)worker.kill();
+    await browser?.close();
+    server.closeAllConnections();
+    server.close();
+    await rm(tmp,{recursive:true,force:true});
+  }
+}
+
+if(resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+  await runBrowserSessions(resolve(process.argv[2]??'bin/browser-sessions'));
 }

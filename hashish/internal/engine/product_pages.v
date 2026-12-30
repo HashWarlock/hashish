@@ -8,7 +8,7 @@ import json2
 import os
 
 // The caller has already opened each deployment for its own product.
-// One read-only component root is shared by the signed-in map's tabs.
+// One component root is shared by the signed-in map's tabs.
 // No request can choose a mount, an identity, a release or a callback.
 struct ProductPages {
 	handler canvas.Handler
@@ -62,7 +62,33 @@ fn (app ProductPages) recheck_viewers(rendered []int) ! {
 	if denied { return error('Product page unavailable') }
 }
 
+fn (source MapSource) can_submit_page() bool {
+	access := source.host.call(source.root, Operation{
+		action:  'vroom.page.check'
+		request: {
+			'product': json2.Any(source.product)
+		}
+	}) or { return false }
+	return access == json2.Any(true)
+}
+
+fn (app ProductPages) submit_form(request map[string]json2.Any) !json2.Any {
+	product := str_field(request, 'product')
+	args := field(request, 'args')
+	if request.len != 3 || args !is map[string]json2.Any { return error('Review unavailable') }
+	page := app.pages[product] or { return error('Review unavailable') }
+	for source in app.session.sources {
+		if source.product != product || !page.matches(source.root, product, source.host.user) {
+			continue
+		}
+		page.submit(args.as_map(), source.can_submit_page) or { return error('Review unavailable') }
+		return json2.Any(true)
+	}
+	return error('Review unavailable')
+}
+
 fn (app ProductPages) handle(request map[string]json2.Any) !json2.Any {
+	if str_field(request, 'tool') == 'page.submit' { return app.submit_form(request)! }
 	if str_field(request, 'tool') != 'map.view' { return app.handler.handle(request)! }
 	result := app.handler.handle(request) or {
 		app.recheck_viewers([])!
@@ -82,7 +108,7 @@ fn (app ProductPages) handle(request map[string]json2.Any) !json2.Any {
 			page.close()
 			continue
 		}
-		frame := page.render_frame() or { continue }
+		frame := page.render_for('vroom.write' in permissions) or { continue }
 		frames[i] = frame
 	}
 	// A callback on another product may outlive any original grant.

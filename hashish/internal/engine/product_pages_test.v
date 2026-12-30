@@ -25,11 +25,12 @@ fn page_test_source(root string, product string) !MapSource {
 	policy['productId'] = product
 	mut agents := field(policy, 'agents').as_map().clone()
 	agents['viewer'] = strings_any(['map_view'])
+	agents['readonly'] = strings_any(['map_view', 'vroom_read'])
 	policy['agents'] = agents
 	user := page_test_user()!.principal()!
 	policy['principals'] = json2.Any({
 		user: json2.Any({
-			'agents': json2.Any(strings_any(['mapper', 'viewer']))
+			'agents': json2.Any(strings_any(['mapper', 'viewer', 'readonly']))
 			'audit':  false
 		})
 	})
@@ -64,6 +65,57 @@ fn page_test_deployment(source MapSource) !roomplugins.PluginDeployment {
 	return h
 }
 
+fn page_test_controls() roomplugins.PageControls {
+	return roomplugins.PageControls{
+		authorize:  fn (action string) i64 {
+			if action == 'save' { return 1 }
+			return 0
+		}
+		render:     fn (state string) !roomplugins.PageForm {
+			saved := if state == '' { map[string]json2.Any{} } else { parse_json(state)!.as_map() }
+			decision := if state == '' { 'Review' } else { str_field(saved, 'decision') }
+			note := str_field(saved, 'note')
+			return roomplugins.PageForm{
+				legend:  'Review release'
+				summary: if state == '' { 'No review saved' } else { decision + ' · ' + note }
+				fields:  [
+					roomplugins.PageField{
+						key:     'decision'
+						label:   'Decision'
+						kind:    'select'
+						options: [
+							'Review',
+							'Approve',
+							'Hold',
+						]
+						value:   decision
+					},
+					roomplugins.PageField{ key: 'note', label: 'Review note', value: note, required: true },
+					roomplugins.PageField{
+						key:      'checked'
+						label:    'I checked the release'
+						kind:     'checkbox'
+						value:    if state == '' {
+							'false'
+						} else {
+							'true'
+						}
+						required: true
+					},
+				]
+				buttons: [
+					roomplugins.PageButton{ key: 'save', label: 'Save review' },
+					roomplugins.PageButton{ key: 'publish', label: 'Publish release' },
+				]
+			}
+		}
+		transition: fn (_ string, action string, fields map[string]string) !string {
+			if action != 'save' { return error('Invalid action') }
+			return json2.encode(fields)
+		}
+	}
+}
+
 fn page_test_mount(h roomplugins.PluginDeployment, source MapSource, control string) !roomplugins.ProductPage {
 	return h.mount_page(source.product, source.host.user, fn () i64 { return 1 }, fn [control] (script roomplugins.PageScript) i64 {
 		if control != '' && os.is_file(os.join_path(control, 'revoke')) { return 0 }
@@ -78,10 +130,11 @@ fn page_test_mount(h roomplugins.PluginDeployment, source MapSource, control str
 		title := if script.digest == sha('ready') { 'Approved' } else { 'Under review' }
 		return roomplugins.ComponentLoad{
 			component: roomplugins.PageComponent{
-				view:  fn [title] () !roomplugins.ComponentView {
+				controls: page_test_controls()
+				view:     fn [title] () !roomplugins.ComponentView {
 					return roomplugins.ComponentView{title, ['Gateway <release> & API']}
 				}
-				close: fn () {}
+				close:    fn () {}
 			}
 		}
 	})!
@@ -163,7 +216,9 @@ fn test_portfolio_checks_group_access_on_secondary_and_recovers_the_saved_tree()
 	assert 'tabsDisabled' !in cards[0].as_map()
 	assert field(cards[1].as_map(), 'tabsDisabled') == json2.Any(true)
 	for denied in [read, edit] {
-		if _ := session.handle(denied) { assert false }
+		if _ := session.handle(denied) {
+			assert false
+		}
 	}
 	assert !encode(unrestricted.handle(read)!).contains('product:returns')
 	assert controls.replace(on, true)
@@ -227,4 +282,49 @@ fn test_live_product_page_server() ! {
 	if _ := page.refresh() {
 		assert false
 	}
+}
+
+fn test_product_control_requires_bound_person_and_current_write_grant() ! {
+	root := os.join_path(os.temp_dir(), 'vroom-review-map-' + rand.uuid_v4())
+	os.mkdir(root, mode: 0o700)!
+	defer { os.rmdir_all(root) or {} }
+	first := page_test_source(os.join_path(root, 'dispatch'), 'dispatch')!
+	h := page_test_deployment(first)!
+	defer { h.close() }
+	mount := page_test_mount(h, first, '')!
+	session := MapSession{[first]}
+	app := bind_map_pages(session, session, [mount])!
+	defer { app.close() }
+	read := parse_json('{"tool":"map.view","args":{}}')!.as_map()
+	card := field(app.handle(read)!.as_map(), 'products').as_array().first()
+	item := field(card.as_map(), 'pageComponents').as_array().first()
+	form := field(item.as_map(), 'form')
+	assert !encode(form).contains('Publish release')
+	handle := str_field(form.as_map(), 'handle')
+	assert handle.len == 48
+	save := parse_json('{"tool":"page.submit","product":"dispatch","args":{"handle":"HANDLE","action":"save","fields":{"decision":"Approve","note":"Ready","checked":"true"}}}'.replace('HANDLE', handle))!.as_map()
+	for raw in [encode(save).replace('dispatch', 'payments'),
+		encode(save).replace('"save"', '"publish"'),
+		encode(save).replace('"args":', '"user":"other","args":')] {
+		if _ := app.handle(parse_json(raw)!.as_map()) {
+			assert false
+		}
+	}
+	viewer := map_source(first.root, Host{ ...first.host, actor: 'readonly' })!
+	restricted := MapSession{[viewer]}
+	limited := bind_map_pages(restricted, restricted, [mount])!
+	if _ := limited.handle(save) {
+		assert false
+	}
+	assert app.handle(save)! == json2.Any(true)
+	if _ := app.handle(save) {
+		assert false
+	}
+	edited := field(app.handle(read)!.as_map(), 'products').as_array().first()
+	assert encode(field(edited.as_map(), 'pageComponents')).contains('Approve · Ready')
+	plain := field(limited.handle(read)!.as_map(), 'products').as_array().first()
+	components := field(plain.as_map(), 'pageComponents').as_array()
+	assert components.len == 1 && 'form' !in components.first().as_map()
+	assert !encode(plain).contains('Approve · Ready')
+	println('PASS read-only product view and independent broker check for submissions')
 }

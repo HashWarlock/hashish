@@ -38,10 +38,11 @@ fn deployment_version(db PreferenceQuery) !int {
 		WHEN type='index' AND name='session_machine' AND sql=? THEN 6
 		WHEN type='index' AND name='session_member' AND sql=? THEN 7
 		WHEN type='index' AND name='session_provider' AND sql=? THEN 8
-		WHEN type='table' AND name='session_work' AND sql=? THEN 9 ELSE 0 END
-		FROM sqlite_master ORDER BY name LIMIT 10", [deployment_schema, session_agent_schema,
+		WHEN type='table' AND name='session_work' AND sql=? THEN 9
+		WHEN type='table' AND name='web_forms' AND sql=? THEN 10 ELSE 0 END
+		FROM sqlite_master ORDER BY name LIMIT 11", [deployment_schema, session_agent_schema,
 		session_data_schema, session_history_schema, session_links_schema, session_machine_schema,
-		session_member_schema, session_provider_schema, deployment_work_schema])!
+		session_member_schema, session_provider_schema, deployment_work_schema, page_form_schema])!
 	if app == [['0']] && version == [['0']] && schema.len == 0 { return 0 }
 	if app != [['1213419656']] { return error(owner_unavailable) }
 	if version == [['1']] && schema == [['1']] { return 1 }
@@ -49,6 +50,10 @@ fn deployment_version(db PreferenceQuery) !int {
 	if version == [['3']] && schema == [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'],
 		['9']] {
 		return 3
+	}
+	if version == [['4']] && schema == [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'],
+		['9'], ['10']] {
+		return 4
 	}
 	return error(owner_unavailable)
 }
@@ -107,6 +112,10 @@ fn (s &DeploymentState) persist(boot bool, finish bool, seq int, record string) 
 			session_links_schema, session_machine_schema, session_member_schema,
 			session_provider_schema, 'PRAGMA user_version=3;'].join('; '))!
 	}
+	if version < 4 {
+		if !boot { return error(owner_unavailable) }
+		db.exec(page_form_schema + '; PRAGMA user_version=4;')!
+	}
 	mut next := DeploymentJournal{s.scope, old.term, seq, !finish, record}
 	if boot {
 		term := contracts.deployment_boot(s.granted(), old.scope == s.scope, old.term)
@@ -137,7 +146,7 @@ fn (s &DeploymentState) current() ! {
 	mut db := storage.private_sqlite_reader(s.root, deployment_file)!
 	defer { db.close() }
 	db.exec('BEGIN;')!
-	if deployment_version(db)! != 3 { return error(owner_unavailable) }
+	if deployment_version(db)! != 4 { return error(owner_unavailable) }
 	// Match the validated row in SQLite so a torn record cannot authorize
 	// dispatch by an otherwise current server. Compare the full SQLite
 	// term before narrowing it to a V int for the decision contract.

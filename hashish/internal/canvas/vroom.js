@@ -4132,6 +4132,57 @@ class Vrooms {
     return link;
   }
 
+  // Only render controls supplied by the V host. The handle identifies
+  // the current projection. No callback, HTML or path crosses the wire.
+  editComponent(p, part) {
+    const spec = part.form;
+    const form = node('form','form page-editor');
+    form.autocomplete = 'off';
+    form.dataset.product = p.id;
+    form.dataset.handle = spec.handle;
+    form.append(muted(p.name + ' · ' + part.title));
+    const inputs = new Map();
+    for (const field of spec.fields) {
+      const check = field.kind === 'checkbox';
+      const control = node(field.kind === 'select' ? 'select' : 'input');
+      if (field.kind === 'select') {
+        for (const value of field.options) control.append(new Option(value,value));
+      } else if (check) {
+        control.type = 'checkbox';
+        control.checked = field.value === 'true';
+      } else {
+        control.type = 'text';
+        control.maxLength = 256;
+      }
+      if (!check) control.value = field.value;
+      control.required = field.required;
+      inputs.set(field.key,control);
+      form.append(check ? node('label','page-check',control,field.label)
+        : node('label','',field.label,control));
+    }
+    const actions = node('div','row');
+    for (const item of spec.buttons) {
+      const submit = node('button',actions.childElementCount ? '' : 'primary',item.label);
+      submit.type = 'submit';
+      submit.disabled = item.disabled;
+      submit.value = item.key;
+      actions.append(submit);
+    }
+    form.append(actions);
+    form.onsubmit = event => {
+      event.preventDefault();
+      if (!event.submitter || busy || !dialog.open || !form.isConnected ||
+          product?.id !== p.id || product.user !== p.user) return;
+      const fields = Object.create(null);
+      for (const [key,input] of inputs) {
+        fields[key] = input.type === 'checkbox' ? String(input.checked) : input.value;
+      }
+      save('page.submit',{handle:spec.handle,action:event.submitter.value,fields});
+    };
+    modal(spec.legend,form);
+    form.querySelector('input,select,button:not(:disabled)')?.focus();
+  }
+
   preview(p) {
     const rooms = this.summaries(p);
     const heading = node('div','row',node('h3','','Vrooms · ' + rooms.length));
@@ -4148,6 +4199,10 @@ class Vrooms {
         const item = node('section','product-page',node('h4','',part.title));
         item.dataset.plugin = part.plugin;
         for (const line of part.lines) item.append(node('p','',line));
+        if (part.form?.handle && p.permissions.includes('vroom.write')) {
+          if (part.form.summary) item.append(node('div','page-summary',part.form.summary));
+          item.append(button(part.form.legend,() => this.editComponent(p,part),'link page-open'));
+        }
         pages.append(item);
       }
       if (pages.childElementCount) list.append(pages);

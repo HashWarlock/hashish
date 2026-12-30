@@ -131,7 +131,7 @@ fn (b Browser) begin_named(action string, valid bool, cost int, where fn () stri
 	p.lock.lock()
 	known := action in ['open', 'text', 'click', 'type', 'ready', 'back', 'forward', 'reload',
 		'enter', 'escape', 'screenshot', 'size', 'color_scheme', 'history', 'leave', 'settled',
-		'box', 'drag', 'swipe', 'tap', 'hover', 'press_mouse', 'press', 'insert_text', 'element',
+		'box', 'wheel', 'drag', 'swipe', 'tap', 'hover', 'press_mouse', 'press', 'insert_text', 'element',
 		'accessibility', 'probe', 'record_attribute', 'attribute_values', 'record_frames',
 		'sent_frames'] || (action == 'start' && p.number == 0)
 	if !contracts.browser_send(p.cases.active(), p.closed, p.busy, known, valid, p.number)
@@ -248,7 +248,23 @@ pub fn (b Browser) ready(selector string) ! {
 
 pub fn (b Browser) navigate(step string) ! {
 	if step !in ['back', 'forward', 'reload'] { return error(page_unavailable) }
-	b.call(step, '', '')!
+	if step == 'reload' {
+		b.call(step, '', '')!
+		return
+	}
+	// Keep the inspected history and the navigation in one turn. An
+	// absent entry leaves this signed-in browser usable.
+	t := b.begin(step, true, 2)!
+	mut sent := false
+	mut done := false
+	defer { t.end(sent, done) }
+	history := browser_history_result(t.send('history', '', '')!)!
+	if !contracts.browser_step(history.index, history.paths.len, step == 'forward') {
+		return error('no history entry')
+	}
+	sent = true
+	t.send(step, '', '')!
+	done = true
 }
 
 pub fn (b Browser) key(key string) ! {

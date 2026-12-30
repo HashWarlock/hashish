@@ -567,6 +567,11 @@ main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(
 .product-page { background: var(--paper); border-inline-start: 3px solid var(--path); padding: 8px 10px }
 .product-page h4, .product-page p { font-size: 13px; line-height: 1.45; margin: 0 }
 .product-page p { color: var(--soft); white-space: pre-wrap }
+.page-summary { font-size: 13px; line-height: 1.45; margin-top: 6px; white-space: pre-wrap }
+.product-page .page-open { font-size: 13px; padding: 5px 0; margin-top: 3px }
+.page-editor .page-check { display: flex; align-items: center; gap: 8px; cursor: pointer }
+.page-editor .page-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent) }
+.page-editor .row { flex-wrap: wrap; gap: 8px }
 .room-preview .link { justify-self: start }
 .room-preview h3 { font-size: 14px }
 .room-preview .new-vroom { padding: 6px 9px; font-size: 12px }

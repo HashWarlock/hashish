@@ -580,3 +580,49 @@ fn test_browser_uncertain_key_press_cannot_continue_and_taps_reserve_release() !
 		c.end(false)
 	}
 }
+
+fn test_browser_wheel_coordinates_and_stale_acknowledgement() ! {
+	cases := new_case_waits('wheel')
+	defer { cases.end(false) }
+	mut d := &Controls{}
+	b := d.browser(cases, new_page_errors(false, ''), Viewport{ width: 390, height: 844, phone: true })!
+	defer { b.close() or {} }
+	for bad in [[390, 843, 0, 100], [389, 844, 0, 100], [-1, 0, 1, 0], [0, 0, 0, 0], [0, 0, -4097,
+		0]] {
+		if _ := b.wheel(bad[0], bad[1], bad[2], bad[3]) {
+			assert false
+		}
+	}
+	assert d.seen.len == 1
+	b.wheel(389, 843, 0, -100)!
+	assert d.seen.last().action == 'mouse_wheel'
+	assert json2.decode[BrowserWheel](d.seen.last().value)! == BrowserWheel{389, 843, 0, -100}
+	d.fault = 'stale-mouse_wheel'
+	if _ := b.wheel(5, 5, 100, 0) {
+		assert false
+	}
+	assert d.seen.last().action == 'close'
+	if _ := b.text('#still') {
+		assert false
+	}
+}
+
+fn test_browser_navigation_checks_history_without_leaking_a_command() ! {
+	cases := new_case_waits('history')
+	defer { cases.end(false) }
+	mut d := &Controls{}
+	b := d.browser(cases, new_page_errors(false, ''), Viewport{})!
+	defer { b.close() or {} }
+	d.answers['history'] = '{"index":1,"paths":["/w/pi","/w/pi/next"]}'
+	if _ := b.navigate('forward') {
+		assert false
+	}
+	assert d.seen.map(it.action) == ['start', 'history']
+	b.navigate('back')!
+	assert d.seen.map(it.action) == ['start', 'history', 'history', 'back']
+	d.answers['history'] = '{"index":0,"paths":["https://example.invalid"]}'
+	if _ := b.navigate('back') {
+		assert false
+	}
+	assert d.seen.last().action == 'history'
+}
