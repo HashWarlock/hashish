@@ -48,9 +48,13 @@ fn (f ToolFamily) stored(db ToolQuery) !ToolRow {
 	if rows.len != 1 { return error(tool_denied) }
 	r := rows[0]
 	epoch := r[0].int()
-	lines := r[3].int()
+	// The family is part of the primary key. Context has one integer
+	// limit, so use the existing first numeric slot without a migration.
+	stored_limit := r[3].int()
+	lines := if f.scope.kind == context_family { 0 } else { stored_limit }
+	limit := if f.scope.kind == context_family { stored_limit } else { 0 }
 	bytes := r[4].int()
-	if epoch < 1 || epoch.str() != r[0] || r[1] !in ['0', '1'] || lines.str() != r[3]
+	if epoch < 1 || epoch.str() != r[0] || r[1] !in ['0', '1'] || stored_limit.str() != r[3] || !f.valid_search_limit(limit)
 		|| bytes.str() != r[4] || !contracts.tool_change_commit(true, false, false, f.coding(), lines, bytes) {
 		return error(tool_denied)
 	}
@@ -58,7 +62,7 @@ fn (f ToolFamily) stored(db ToolQuery) !ToolRow {
 	if json2.encode(names) != r[2] { return error(tool_denied) }
 	// Older rows may include retired names or duplicates. Never pass an
 	// unfamiliar name to a host callback or interpret it as a grant.
-	values := ToolSettings{r[1] == '1', f.ordered(names, true)!, lines, bytes}
+	values := ToolSettings{r[1] == '1', f.ordered(names, true)!, lines, bytes, limit}
 	if !values.present && values != f.defaults() { return error(tool_denied) }
 	return ToolRow{epoch, values}
 }
@@ -111,16 +115,27 @@ fn (f ToolFamily) write_row(c ToolChange) !ToolSettings {
 		stmt := db.prepare('INSERT OR REPLACE INTO agent_tools(scope,epoch,present,disabled,lines,bytes)
 			VALUES(?,?,?,?,?,?)')!
 		defer { stmt.close() }
+		stored_slot := if f.scope.kind == context_family {
+			next.search_limit
+		} else {
+			next.max_lines
+		}
 		stmt.insert_one([f.key, epoch.str(), int(next.present).str(), json2.encode(next.disabled),
-			next.max_lines.str(), next.max_bytes.str()], tool_denied)!
+			stored_slot.str(), next.max_bytes.str()], tool_denied)!
 		if f.stored(db)! != ToolRow{epoch, next} { return error(tool_denied) }
 	}
 	allowed, locked := f.access(c.op, c.action, c.name, managed, false)!
 	if f.scope.agent && c.expected != none {
-		permitted, _ := f.access(5, 'invoke', 'pi__model_tools__tools__switch', managed, false)!
+		method := if f.scope.kind == context_family {
+			context_prefix + c.action
+		} else {
+			'pi__model_tools__tools__switch'
+		}
+		permitted, _ := f.access(5, 'invoke', method, managed, false)!
 		if !permitted { return error(tool_denied) }
 	}
 	changed := before.settings.disabled != next.disabled || (before.settings.present && !next.present)
+		|| (f.scope.kind == context_family && before.settings != next)
 	if !contracts.tool_change_commit(allowed, locked, changed, f.coding(), next.max_lines, next.max_bytes) {
 		return error(tool_denied)
 	}

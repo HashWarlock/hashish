@@ -1517,6 +1517,23 @@ narrow.remove('tile')
 - Deliver changes synchronously on the test's event loop. Each list keeps the first callback for a given key. A registered `on_change` hook runs before the listener snapshot. The host allows 256 active lists and 256 listeners per list.
 - Call `end()` between pages. It drops the active listeners and their backing arrays. A new page can reuse an old query by subscribing again. [Replay tests](../../hashish/testing/page_media_test.v) check notification order, removal during delivery, separate hosts and the exact 48rem threshold. See the [measurements](quality.md#responsive-page-queries).
 
+## Test conversation context tools
+
+Use a trusted Pi checkout at the revision in [upstream.json](upstream.json). The comparison scripts take synthetic inputs. They need Node 24, the pinned [integration dependencies](../../test/integration/package-lock.json) and a Chromium executable in `CHROMIUM_PATH` for the page cases.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-context-tools-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-context-panel-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomcontext/context_test.v
+.tools/v/v -cc gcc hashish/internal/roomcontext/panel_test.v
+.tools/v/v -cc gcc hashish/internal/roomcontext/recovery_test.v
+.tools/v/v -cc gcc run examples/vroom/context-tools
+```
+
+The first comparison loads original Pi callbacks, the context worker, server settings methods, Chord schema constructors, Durable transaction code and a disposable SQLite index. It supplies the caller, model responses, plugin host, grants, compaction trigger and script environment. Only the pinned scripts run. Each V history replay loads the corresponding records into a private Chord store, closes it and then checks the complete text and structured reply. For the lagging index case, the V test supplies the empty result directly at the provider boundary. A missing worker has its own test.
+
+The second comparison runs Pi’s settings components, dropdown decisions and page callbacks with an isolated browser shell. It uses a test dropdown primitive, watch values, grants and a simulated phone reload. The V tests compare the visible count, pending state, selection, errors, disabled switches and outgoing edits. They also exercise real local settings writes and reopen the saved count. These fixtures do not run a device screen reader.
+
 ## Exercise Session Info
 
 The [V fixture](../../test/integration/session_pane/main.v) creates a private disposable Chord session. The [browser adapter](../../test/integration/session-info.mjs) drives the V form through intercepted navigations, with all network destinations blocked. It sends synthetic button commands over standard input. It also appends text that looks like markup and revokes Configure before delivery. A real host must authenticate the request and protect the form against cross-site requests.

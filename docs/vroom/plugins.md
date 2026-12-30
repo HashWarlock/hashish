@@ -462,6 +462,32 @@ Create one `hashish.new_vroom_preference_panel()` per visible setting. Supply th
 
 The [reconnect test](../../hashish/testing/personal_test.v) changes a setting from a second client while the first is disconnected. Rebinding shows the saved value without replaying an offline edit. [Native registries](plugin-registries.md) determine which component owns a setting, section or profile row.
 
+## Conversation context tools
+
+A host can give a product agent access to earlier messages in its own conversation. The [Billing example](../../examples/vroom/context-tools/main.v) closes a session, reopens it, searches invoices, reads the approved entry and withdraws read access while the agent is active.
+
+1. From the authenticated product session, create a tool family with `hashish.vroom_context_family`. Use the product, session, nearest settings ID and identity resolved by the host. A person with Edit can create the settings. The default search returns ten hits. A saved count or an explicit request may use any integer from 1 through 20.
+2. Attach `open_vroom_search` to the same open conversation with the worker identity. Call `hashish.vroom_context_tools(offer, session, room, worker)!` with a live agent offer. Passing `none` lets the agent read originals without a search provider.
+3. Give scripts only `pi__context__tools__search` and `pi__context__tools__read` when enabled. Use `vroom_history_section` with the final callable list after policy filtering. The history hint requires Code Mode and both tools.
+4. Register `vroom_context_handoff` as a direct tool only. Its host callback must check a current, explicit request from the person. The host controls when consent expires. The tool returns a control for the Durable turn runner. A card describes the attempt without exposing the note. Only the committed reset confirms a successful handoff.
+
+| Intent | Arguments | Result |
+| --- | --- | --- |
+| Search | `{"query":"invoice","limit":1}` | Matching messages owned by this conversation, with sender and coverage notes. An explicit `before` replaces the default exclusive context boundary. |
+| Quote originals | `{"mode":"items","entries":[9],"around":1}` | Ascending deduplicated entries with up to five neighbors per side. Missing IDs are reported without exposing another conversation. |
+| Continue reading | `{"mode":"range","from":8,"to":15,"limit":2}` | An inclusive page. Pass the returned `next` as `cursor`. It starts at the first omitted entry and carries the upper bound. |
+| Read before a reset | `{"mode":"tail","count":5}` | Entries before the active head, even if the marker was appended later. |
+
+Read pages charge up to 50,000 UTF-16 units for quoted lines. The V renderer keeps complete Unicode characters at the cut. A fork can read permitted history through its fork point. Indexed search covers its own messages. Loss of an ancestor grant denies the read. Bind new handles after reopening a session.
+
+### Context settings
+
+Use `hashish.vroom_context_form(target, overrides)!` to start a local override. Choose a count with `count` and stage switches with `pick`. Only `submit` writes the new settings. The source must be readable in the same product, session, identity and store. Closing the draft or replacing its source invalidates the submission.
+
+For live controls, `vroom_context_choice` offers 5, 10 and 20 plus the current count. Keep the saved count visible while a write is pending. Send only the limit to `context_limit` and finish the matching ticket after the reply. Use `replace` on external changes and loss of Edit. A late reply cannot overwrite the replacement. A shell can consume `restore_focus` once. `switch_tool` takes the short name `search`, `read`, `handoff` or `manage`. It leaves the saved count intact.
+
+See [comparison results and limits](quality.md#conversation-context-tools) and the [replay instructions](plugin-testing.md#test-conversation-context-tools).
+
 ## Session Info replay
 
 The [reader and pane checks](quality.md#session-info) compare the pinned debug plugin with native V values and controls. The [inventory](bundled-replay.md) counts distinct source citations separately from behavioral results.

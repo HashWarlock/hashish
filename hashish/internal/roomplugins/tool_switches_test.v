@@ -200,7 +200,7 @@ fn test_coding_and_model_switches_against_pi_stores_contracts_and_workers() ! {
 			}
 			assert refused == step.refused
 			stored := switch_subject(root, scope, 'viewer')!.read()!
-			assert stored == ToolSettings{step.present, step.off, step.max_lines, step.max_bytes}
+			assert stored == ToolSettings{step.present, step.off, step.max_lines, step.max_bytes, 0}
 			if !step.present {
 				if _ := agent.offer() {
 					assert false
@@ -267,7 +267,7 @@ fn test_switches_serialize_preserve_other_fields_and_reject_unknown_inputs() ! {
 			}
 		}
 	}
-	assert f.read()! == ToolSettings{true, f.switches(), 300, 8192}
+	assert f.read()! == ToolSettings{true, f.switches(), 300, 8192, 0}
 	agent := switch_subject(root, switch_scope(room, coding_family, true), 'admin')!
 	if _ := agent.switch_tool('manage', true) {
 		assert false
@@ -278,8 +278,9 @@ fn test_switches_serialize_preserve_other_fields_and_reject_unknown_inputs() ! {
 	f.switch_tool('manage', true)!
 	agent.switch_tool('read', true)!
 	assert agent.offer()!.tools() == ['read']
-	for other in [ToolScope{ ...scope, room: rand.uuid_v4() }, ToolScope{ ...scope, kind: model_family },
-		ToolScope{ ...scope, product: 'payments' }, ToolScope{ ...scope, thing: 'other' }] {
+	for other in [ToolScope{ ...scope, room: rand.uuid_v4() },
+		ToolScope{ ...scope, kind: model_family }, ToolScope{ ...scope, product: 'payments' },
+		ToolScope{ ...scope, thing: 'other' }] {
 		assert !switch_subject(root, other, 'viewer')!.read()!.present
 	}
 	models := switch_subject(root, ToolScope{ ...scope, kind: model_family }, 'editor')!

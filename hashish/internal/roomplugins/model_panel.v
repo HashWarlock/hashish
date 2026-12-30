@@ -59,7 +59,7 @@ const switch_lines = ['Returns a label, a score or a yes-or-no answer.',
 	'Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.']
 
 fn (f ToolFamily) panel_row(form bool) !ToolRow {
-	if f.coding() || f.scope.agent { return error(tool_denied) }
+	if f.scope.kind != model_family || f.scope.agent { return error(tool_denied) }
 	op := if form { 2 } else { 1 }
 	verb := if form { 'make' } else { 'read' }
 	f.require(op, verb, '', true)!

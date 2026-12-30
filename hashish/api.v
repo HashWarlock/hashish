@@ -14,6 +14,7 @@ import hashish.internal.pluginworker
 import hashish.internal.registryreader
 import hashish.internal.roombridge
 import hashish.internal.roomcoding
+import hashish.internal.roomcontext
 import hashish.internal.roomdebug
 import hashish.internal.roomenv
 import hashish.internal.roomfiles
@@ -499,6 +500,9 @@ pub fn open_vroom_conversations(root string, name string, mode string, owner str
 pub type VroomTurns = durable.TurnSession
 pub type VroomTurnHost = durable.TurnHost
 pub type VroomTurnTool = durable.TurnTool
+pub const vroom_context_family = roomplugins.context_family
+pub const vroom_context_search = roomplugins.context_search
+pub const vroom_context_read = roomplugins.context_read
 pub const vroom_coding_tools = roomplugins.coding_family
 pub const vroom_model_tools = roomplugins.model_family
 
@@ -658,6 +662,46 @@ pub fn vroom_tool_family(root string, scope VroomToolScope,
 		}
 	}
 	return VroomToolFamily(roomplugins.tool_family(root, roomplugins.ToolScope(scope), host)!)
+}
+
+// Bind history to one authorized conversation. Search is optional. Never
+// route a handoff through a script or accept a model-supplied consent flag.
+pub type VroomContextTools = roomcontext.Tools
+pub type VroomContextChoice = roomplugins.ContextChoice
+pub type VroomContextForm = roomplugins.ContextForm
+
+pub fn vroom_context_form(target VroomToolFamily, overrides ?VroomToolFamily) !VroomContextForm {
+	f := roomplugins.ToolFamily(target)
+	if origin := overrides {
+		return VroomContextForm(f.context_form(roomplugins.ToolFamily(origin))!)
+	}
+	return VroomContextForm(f.context_form(none)!)
+}
+
+pub fn vroom_context_tools(offer VroomToolOffer, session VroomConversations, room i64,
+	worker ?VroomHistoryWorker) !VroomContextTools {
+	o := roomplugins.ToolOffer(offer)
+	s := durable.ConversationSession(session)
+	if w := worker {
+		return VroomContextTools(roomcontext.open(o, s, room, roomsearch.HistoryWorker(w))!)
+	}
+	return VroomContextTools(roomcontext.open(o, s, room, none)!)
+}
+
+pub fn vroom_context_choice(limit int, edit bool) !VroomContextChoice {
+	return VroomContextChoice(roomplugins.context_choice(limit, edit)!)
+}
+
+pub fn vroom_context_handoff(offer VroomToolOffer, requested fn () bool) !VroomTurnTool {
+	return VroomTurnTool(roomcontext.handoff(roomplugins.ToolOffer(offer), requested)!)
+}
+
+pub fn vroom_context_card(name string, running bool) !json2.Any {
+	return roomcontext.card(name, running)!
+}
+
+pub fn vroom_history_section(code_mode bool, names []string) string {
+	return roomcontext.history_section(code_mode, names)
 }
 
 // No implementation arrives over the wire. Only the host can install a

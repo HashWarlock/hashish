@@ -8,6 +8,7 @@ import os
 const tool_denied = 'Vroom tools unavailable'
 const tool_invalid = 'Invalid Vroom tool settings'
 pub const coding_family = 'pi.tools.coding'
+pub const context_family = 'pi.context.tools'
 pub const model_family = 'pi.model-tools.tools'
 
 // The trusted host binds a principal and its agent session once. Rows are
@@ -63,10 +64,11 @@ pub:
 
 pub struct ToolSettings {
 pub:
-	present   bool
-	disabled  []string
-	max_lines int
-	max_bytes int
+	present      bool
+	disabled     []string
+	max_lines    int
+	max_bytes    int
+	search_limit int
 }
 
 pub struct ToolOffer {
@@ -91,7 +93,7 @@ pub fn (o ToolOffer) tools() []string {
 pub fn tool_family(root string, scope ToolScope, host ToolHost) !ToolFamily {
 	if root == '' || root.contains('\x00') || os.is_link(root) || !model.valid_principal(scope.principal)
 		|| !roomfs.valid_product(scope.product) || !roomfs.valid_room(scope.room)
-		|| scope.kind !in [coding_family, model_family] || scope.thing.len !in 1 .. 129
+		|| scope.kind !in [coding_family, model_family, context_family] || scope.thing.len !in 1 .. 129
 		|| !scope.thing.bytes().all(it.is_alnum() || it in [45, 46, 58, 95]) {
 		return error(tool_denied)
 	}
@@ -104,6 +106,7 @@ fn (f ToolFamily) coding() bool {
 }
 
 fn (f ToolFamily) switches() []string {
+	if f.scope.kind == context_family { return ['search', 'read', 'handoff', 'manage'] }
 	return if f.coding() {
 		['read', 'write', 'edit', 'bash', 'manage']
 	} else {
@@ -112,6 +115,7 @@ fn (f ToolFamily) switches() []string {
 }
 
 fn (f ToolFamily) defaults() ToolSettings {
+	if f.scope.kind == context_family { return ToolSettings{ search_limit: 10 } }
 	return if f.coding() {
 		ToolSettings{ max_lines: 2000, max_bytes: 51200 }
 	} else {
@@ -158,6 +162,16 @@ pub fn (f ToolFamily) read() !ToolSettings {
 // invocation. A stale offer cannot regain authority by recycling a thing ID.
 fn (f ToolFamily) enabled(row ToolRow, epoch int, name string, allowed bool) bool {
 	off := row.settings.disabled
+	if f.scope.kind == context_family {
+		key := match name {
+			context_search { 'search' }
+			context_read { 'read' }
+			'handoff' { 'handoff' }
+			else { '' }
+		}
+		return contracts.tool_switch_call(allowed, row.settings.present, epoch, row.epoch,
+			key != '', key !in off, false, false)
+	}
 	if f.coding() {
 		return contracts.tool_switch_call(allowed, row.settings.present, epoch, row.epoch,
 			name in ['read', 'write', 'edit', 'bash'], name !in off, false, false)
@@ -174,7 +188,9 @@ pub fn (f ToolFamily) offer() !ToolOffer {
 	f.require(5, 'offer', '', true)!
 	row := f.snapshot()!
 	if !row.settings.present { return error(tool_denied) }
-	tools := if f.coding() {
+	tools := if f.scope.kind == context_family {
+		[context_search, context_read, 'handoff']
+	} else if f.coding() {
 		['read', 'write', 'edit', 'bash']
 	} else {
 		['pi__model_tools__tools__models', 'pi__model_tools__tools__classify',
@@ -223,10 +239,12 @@ pub fn (o ToolOffer) model_management(name string) !ToolSettings {
 	f.require(5, 'invoke', name, true)!
 	row := f.snapshot()!
 	managed := 'manage' !in row.settings.disabled
-	f.require(op, ['','read','make','switch'][op], name, managed)!
+	f.require(op, ['', 'read', 'make', 'switch'][op], name, managed)!
 	allowed, _ := f.access(5, 'invoke', name, true, false)!
 	if !contracts.tool_switch_call(allowed, row.settings.present, o.epoch, row.epoch,
-		true, managed, false, false) { return error(tool_denied) }
+		true, managed, false, false) {
+		return error(tool_denied)
+	}
 	return row.settings
 }
 
@@ -237,14 +255,15 @@ pub fn (o ToolOffer) model_switch(name string, on bool) !ToolSettings {
 }
 
 struct ToolChange {
-	expected ?int
-	current  ?fn () bool
-	op       int
-	action   string
-	name     string
-	on       bool
-	disabled []string
-	limits   ToolLimits
+	search_limit ?int
+	expected     ?int
+	current      ?fn () bool
+	op           int
+	action       string
+	name         string
+	on           bool
+	disabled     []string
+	limits       ToolLimits
 }
 
 pub fn (f ToolFamily) make(disabled []string, limits ToolLimits) !ToolSettings {
@@ -292,5 +311,7 @@ fn (f ToolFamily) updated(before ToolSettings, c ToolChange) !ToolSettings {
 	if !contracts.tool_change_commit(true, false, false, f.coding(), lines, bytes) {
 		return error(tool_invalid)
 	}
-	return ToolSettings{true, disabled, lines, bytes}
+	search_limit := c.search_limit or { before.search_limit }
+	if !f.valid_search_limit(search_limit) { return error(tool_invalid) }
+	return ToolSettings{true, disabled, lines, bytes, search_limit}
 }

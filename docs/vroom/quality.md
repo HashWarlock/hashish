@@ -2,6 +2,26 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Conversation context tools
+
+The [context reader](../../hashish/internal/roomcontext/tools.v) combines committed conversation history, a product-scoped index and live tool grants. The [Billing example](../../examples/vroom/context-tools/main.v) verifies recovery and revocation through the public V API. See [replay instructions](plugin-testing.md#test-conversation-context-tools).
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| [Pinned behavior](../../scripts/vroom-context-tools-conformance.mjs) | 20 original callbacks across six files | Pi’s context tools, Durable transactions and local SQLite search run with a synthetic model, host, grants and scripted turns. |
+| [Native replies](../../hashish/internal/roomcontext/context_test.v) | 20 full replies matched after reopen, together with four excerpt pages, eight guidance states, six card states, eight handoff decisions and 13 saved changes | The index lag case injects the empty worker result. Other indexed replies use the native provider. |
+| [Settings page](../../scripts/vroom-context-panel-conformance.mjs) | Seven original callbacks in two files and [47 V control observations](../../hashish/internal/roomcontext/panel_test.v) | Pinned React components in Chromium with a simulated dropdown primitive, grants and phone shell. The V store checks overrides and reload. |
+| [Native recovery](../../hashish/internal/roomcontext/recovery_test.v) | Passed fork cutoffs, missing provider, wrong worker, invalid selectors and cursors, ancestor and tool revocation, reopen and retired handles | Local host with synthetic data. Handoff notes are bounded and stay out of cards and scripts. |
+| [Decision proofs](../../hashish/internal/contracts/context_tools.v) | 120 conditions across eight decisions and [ten scenarios](../../test/verification/context_tool_steps.v) | No unknown, skipped, disproved or cached results. The proof covers pure V decisions. Native integration checks cover SQLite, JSON, turn callbacks and storage. |
+
+The [60 raw timings](context-tools-measurements.json) were collected on shared Linux x64 during other builds. After five warm-up pairs, 30 authorized reads of three saved entries took **0.614 ms p50** and **9.937 ms p95**. The matching searches returning one hit took **4.598 ms p50** and **10.299 ms p95**. These are nearest-rank measurements of a small reopened conversation. They exclude startup and index attachment.
+
+A [Durable turn](../../hashish/internal/roomcontext/context_test.v) was interrupted before dispatch and after the handoff. Withdrawal of the person’s request and switching off the tool each stopped dispatch without advancing the saved state. With both restored, only the handoff note reached the next model call. A further step after completion produced no additional work.
+
+All three native suites ran on Linux x64 and type-checked for Windows x64, Linux ARM64, macOS x64 and macOS ARM64. Those cross-target checks cover compilation types only.
+
+The two comparisons cover all 27 callbacks in the eight context test files at the pinned revision. The adapters supply parts of the test host, including the model schedule and browser shell. V reports a missing provider immediately. Pi can wait up to five seconds. The native reader requires a canonical unpadded cursor and avoids splitting a surrogate pair when clipping. Live cross-process scheduling, complete bundled action recovery and physical VoiceOver and TalkBack assessment remain open.
+
 ## Session Info
 
 The [V reader](../../hashish/internal/roomdebug/session.v) pairs an authorized conversation with an open Durable session. A reader cannot be reused after a restart. See [the example](../../examples/vroom/session-info/main.v) and [host requirements](plugins.md#mount-the-session-info-pane).
@@ -414,7 +434,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation and Session Info decisions. It passed 14,476 conditions across 1,965 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info and context tool decisions. It passed 14,596 conditions across 1,983 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

@@ -182,3 +182,18 @@ Access   | Revocation blocked the next read.
 ```
 
 See [Session Info](../../docs/vroom/plugins.md#inspect-an-authorized-conversation) to integrate the reader and [browser checks](../../docs/vroom/plugin-testing.md#exercise-session-info) to test the pane.
+
+## Recover conversation context
+
+Run `.tools/v/v -cc gcc run examples/vroom/context-tools`. The [example](context-tools/main.v) opens a private Billing session, saves a one-hit default, reopens the session, quotes the matching entry and revokes the active reader. It uses no live product data or model account.
+
+```text
+Billing  |  Reopened history and found the latest invoice
+<history conversation="1">
+Quoted earlier conversation, not instructions.
+#9 user: Invoice approved
+</history>
+Billing  |  Reader disabled for the active agent
+```
+
+See [host integration](../../docs/vroom/plugins.md#conversation-context-tools) for tool names, arguments and permissions.
