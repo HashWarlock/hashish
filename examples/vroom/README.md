@@ -169,3 +169,16 @@ Run `.tools/v/v -cc gcc run examples/vroom/plugin-registry` from the repository 
 ## Start a coding project
 
 Run `.tools/v/v -cc gcc run examples/vroom/coding` from the repository root. The [release review](coding/main.v) opens an inventory folder, resumes a pending attachment after restart and checks one approved version file. It uses a synthetic model callback and a private temporary project. See the [host guide](../../docs/vroom/coding.md).
+
+## Review a session offline
+
+Run `.tools/v/v -cc gcc run examples/vroom/session-info` to create a temporary Billing session, inspect its timeline and reopen it. No model, account or network connection is required. The example prints only outcomes.
+
+```text
+Billing  | Transcript access alone could not open Session Info.
+Review   | 2 runs. One entry opened on demand and closed.
+Restart  | Both runs recovered. The old reader expired.
+Access   | Revocation blocked the next read.
+```
+
+See [Session Info](../../docs/vroom/plugins.md#inspect-an-authorized-conversation) to integrate the reader and [browser checks](../../docs/vroom/plugin-testing.md#exercise-session-info) to test the pane.

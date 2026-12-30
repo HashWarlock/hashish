@@ -14,6 +14,7 @@ import hashish.internal.pluginworker
 import hashish.internal.registryreader
 import hashish.internal.roombridge
 import hashish.internal.roomcoding
+import hashish.internal.roomdebug
 import hashish.internal.roomenv
 import hashish.internal.roomfiles
 import hashish.internal.roomfs
@@ -515,6 +516,17 @@ pub fn vroom_board_bounds(boxes []VroomBoardRect) !VroomBoardRect {
 
 pub type VroomWidgetBinding = roomplugins.WidgetBinding
 pub type VroomDebugRoute = roomplugins.DebugRoute
+pub type VroomSessionInfo = roomdebug.Reader
+pub type VroomInfoRefresh = roomdebug.Refresh
+
+// Session Info requires read and configure access along the visible lineage.
+pub fn vroom_session_info(session VroomConversations, conversation i64) !VroomSessionInfo {
+	return VroomSessionInfo(roomdebug.open(durable.ConversationSession(session), conversation)!)
+}
+
+pub fn vroom_prompt_change(message json2.Any) !string {
+	return roomdebug.prompt_change(message)!
+}
 
 pub fn vroom_widget_message(binding VroomWidgetBinding, source string, raw string) !json2.Any {
 	return roomplugins.widget_message(binding,source,raw)!

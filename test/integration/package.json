@@ -10,6 +10,7 @@
     "react-dom": "19.3.0"
   },
   "scripts": {
-    "test": "cd ../.. && node --experimental-sqlite --test --test-concurrency=1 test/integration/canvas-ui.mjs test/integration/dashboard-ui.mjs test/integration/pipeline-ui.mjs test/integration/indexeddb.mjs"
+    "test:session-info": "cd ../.. && .tools/v/v -cc gcc -cflags -pipe -o .tools/session-pane test/integration/session_pane && node test/integration/session-info.mjs .tools/session-pane",
+    "test": "npm run test:session-info && cd ../.. && node --experimental-sqlite --test --test-concurrency=1 test/integration/canvas-ui.mjs test/integration/dashboard-ui.mjs test/integration/pipeline-ui.mjs test/integration/indexeddb.mjs"
   }
 }

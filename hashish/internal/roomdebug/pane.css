@@ -1,0 +1,40 @@
+.vsi {
+  --ink:#191912; --line:#dfdfd8; --accent:#e5b323;
+  margin:auto; padding:clamp(14px,3vw,36px); max-width:1120px; text-align:left;
+  color:var(--ink); background:#fff; font:15px/1.45 system-ui,sans-serif;
+}
+.vsi *, .vsi {box-sizing:border-box}
+.vsi header {display:flex; align-items:center; justify-content:space-between; gap:1em}
+.vsi h2 {font-size:clamp(26px,4vw,36px); margin:0; letter-spacing:-.04em}
+.vsi h3 {font-size:18px; margin:.35em 0 .75em}
+.vsi small,.vsi dt {font-weight:650; font-size:12px; color:#615f55}
+.vsi header small {letter-spacing:.14em; text-transform:uppercase; color:var(--ink); border-left:8px solid var(--accent);padding-left:9px}
+.vsi button {font:inherit; font-weight:620; background:white; border:1px solid var(--line); border-radius:8px; color:inherit; max-width:100%; padding:10px 14px; min-height:44px; cursor:pointer; overflow-wrap:anywhere}
+.vsi button:hover {background:#fff7dc}
+.vsi button:focus-visible {outline:3px solid #865300; outline-offset:2px}
+.vsi nav {display:flex; flex-wrap:wrap; border-bottom:1px solid var(--line); gap:5px; padding:18px 0 16px; margin-bottom:18px}
+.vsi nav button {border-color:transparent; color:#58574f}
+.vsi nav button[aria-current], .vsi aside button {color:white; background:var(--ink)}
+.vsi dl {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr)); padding:15px 0; border:1px solid var(--line); border-radius:12px; margin:0 0 18px; row-gap:14px}
+.vsi dl div {padding:0 15px; border-left:1px solid var(--line)}
+.vsi dl div:first-child {border:0}
+.vsi dd {font-size:25px; font-weight:650; margin:0}
+.vsi-trace {display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:22px}
+.vsi article {display:grid; gap:4px; margin:0 0 14px; grid-template-columns:minmax(0,1fr)}
+.vsi article button {text-align:left; font-weight:540}
+.vsi [aria-pressed=true] {background:#fff5d4; border-color:#c4930e; box-shadow:inset 4px 0 var(--accent)}
+.vsi aside {border-radius:12px; background:#f7f7f3; padding:18px; min-width:0}
+.vsi aside button {margin-bottom:18px}
+.vsi dl.vsi-summary {grid-template-columns:repeat(2,minmax(0,1fr)); background:white}
+.vsi dl.vsi-summary div:nth-child(odd) {border:0}
+.vsi aside dd {overflow-wrap:anywhere}
+.vsi article button + button {margin-left:18px; font-size:14px; color:#514e41; border-left:3px solid var(--accent)}
+.vsi pre {border:1px solid var(--line); background:white; font:13px/1.6 ui-monospace,monospace; padding:14px; border-radius:8px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:50vh; overflow:auto}
+@media(max-width:720px){
+  .vsi-trace {display:flex; flex-direction:column; gap:0}
+  .vsi nav {display:grid; grid-template-columns:repeat(3,minmax(0,1fr))}
+  .vsi nav button {font-size:14px; padding:6px 2px}
+  .vsi dl {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vsi dl div:nth-child(odd) {border:0}
+}
+@media(forced-colors:active){.vsi button[aria-current],.vsi button[aria-pressed=true]{outline:3px solid Highlight}}

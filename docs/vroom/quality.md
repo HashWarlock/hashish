@@ -2,6 +2,32 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Session Info
+
+The [V reader](../../hashish/internal/roomdebug/session.v) pairs an authorized conversation with an open Durable session. A reader cannot be reused after a restart. See [the example](../../examples/vroom/session-info/main.v) and [host requirements](plugins.md#mount-the-session-info-pane).
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| [Upstream tests](../../scripts/vroom-session-info-conformance.mjs) | 15 Pi callbacks across four files, including two React cases in Chromium | Synthetic entries, reviewed stand-ins and pinned source. The [previous adapter](../../scripts/vroom-widget-debug-conformance.mjs) reran the other six callbacks for routes and raw JSON. |
+| [V projections](../../hashish/internal/roomdebug/session_info_test.v) | 20 step summaries, five traces and three prompt histories matched | Includes nested calls, errors, boundaries, costs, Unicode, omitted images and prompt changes. |
+| Worker reads | Nine calls for steps, entry lookup, conversation details, inspection and overview | The worker fixture compares full pages and entry results, including refusals. Inspection uses a synthetic record. Overview checks selected fields. The V scope is one authorized conversation. |
+| [Resolved context](../../hashish/internal/roomdebug/detail.v) | Six committed entries produced three active messages | The pinned Durable reducer excludes the error and orphaned tool results. The V test compares all projected context fields after normalizing IDs reserved by the local store. |
+| [History and recovery](../../hashish/internal/roomdebug/recovery_test.v) | Four queries over 450 committed entries and five timeline states matched all IDs and page flags | First load, previous pages, refresh and a new entry. A fork stopped at its cutoff. Permission loss, closure and Hide during authorization or lookup blocked delivery. |
+| [V pane](../../test/integration/session-info.mjs) | 18 views per browser size with keyboard at 1200 × 780 and emulated touch at 390 × 844 | Six sections. An expired control and a forged command failed. Only Show fetched the record. Markup stayed text. The host withdrew Configure before the final Show. All requests were intercepted locally. |
+
+### Session Info proofs and timings
+
+The [seven decision functions](../../hashish/internal/contracts/session_info.v) and [eight scenarios](../../test/verification/session_info_steps.v) passed 84 conditions in the focused run with V 0.5.3 `396bde5` and Z3 4.8.12. These cover access, page bounds, continuation, disclosure, refresh, trace boundaries and safe timestamps. The [sequence job](../../scripts/verify.sh) includes the same conditions. The solver covers decisions. Storage, JSON projection, concurrency and browser rendering rely on executable tests.
+
+The [raw samples](session-info-measurements.json) show reader latency on a shared Linux x64 host with other builds running. Each row uses the nearest ranks over 30 observations after five warm-ups. Trace includes the page read. The timings exclude network, rendering and process startup.
+
+| Entries | Read and summarize p50 | Read and summarize p95 | Trace p50 | Trace p95 |
+| ---: | ---: | ---: | ---: | ---: |
+| 20 | 332 µs | 1,413 µs | 501 µs | 2,206 µs |
+| 200 | 2,572 µs | 30,541 µs | 3,979 µs | 23,341 µs |
+
+The two native test files ran on Linux x64. Both also passed V type checks targeting Windows x64, Linux arm64 and macOS on x64 and arm64. The browser test used a V fixture over standard input. Production dashboard registration, automatic task following, worker process and storage details, and real mobile screen readers remain open. Comparisons apply to supported JSON inputs and whole millisecond clocks. They do not cover arbitrary JavaScript objects, invalid surrogate pairs or every possible transcript.
+
 ## Workspace item lists and the New menu
 
 The [four-file inventory](item-coverage.md) tracks **99 of 99 cases**. The list suite includes 22 item cases and 46 [sharing and invitation cases](#sharing-and-invitations). The [signed test API](plugin-testing.md#watch-workspace-items-and-find-shared-items) checks state after each commit. This pass covers the test host and presentation decisions. Native page hosts, browser rendering and assistive technology need separate checks.
@@ -388,7 +414,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing and invitation decisions. It passed 14,392 conditions across 1,950 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation and Session Info decisions. It passed 14,476 conditions across 1,965 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

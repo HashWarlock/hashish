@@ -29,6 +29,22 @@ Bind the current frame ID, grant and pending request ID in the host. Pass the ac
 
 Use `vroom_debug_route` to resolve session sections. Check access to that conversation before projecting an authorized JSON record with `vroom_debug_record`. The result replaces image bytes with Pi's size estimate and retains all other text, which may be sensitive. Keep it out of telemetry. The [comparison](../../scripts/vroom-widget-debug-conformance.mjs) uses synthetic inputs. V accepts JSON up to 8 MiB and 64 levels deep with unique keys. Runtime objects and cycles are outside the JSON API. The graphical canvas and iframe lifecycle are separate from these native functions.
 
+## Inspect an authorized conversation
+
+Open [Session Info](../../examples/vroom/session-info/main.v) with `hashish.vroom_session_info(session, conversation_id)`. The conversation host must authorize the session and grant both Read and Configure on the conversation and each ancestor. A fork respects its inherited cutoff. A reader expires when the session closes. On an access error remove the displayed data and open a new reader only after fresh authorization.
+
+- `steps(before, limit)` returns up to 200 summaries, oldest first. Pass zero to start at the newest page. Each subsequent boundary is exclusive.
+- `timeline()` creates a view with `refresh()`, `earlier()` and `close()`. A refresh reads through the last known ID and replaces the overlap. The view holds at most 4,096 summaries. Use individual pages to move through longer histories. Close the view when navigating away.
+- `conversation()` replays the resolved prompt, sections and tools, with sizes for the messages that reached model context. Failed responses and orphaned tool results can appear in the trace without reaching that context.
+- `overview()`, `tasks()` and `inspect()` are scoped to the conversation. The host can notify a `VroomInfoRefresh` of task changes in monotonic milliseconds. Check `due(now, manual)` for a manual refresh or 600 ms of quiet after a burst.
+- `panel()` separates selecting a summary from requesting its entry. Show checks the live grants again. Hide, a new selection or a closed session invalidates a pending reply. The raw JSON can contain sensitive text even after image bytes have been removed. Keep records and HTML out of telemetry, caches and logs.
+
+### Mount the Session Info pane
+
+Create one `reader.pane()` for one viewer and one conversation. Serve `pane.stylesheet()` locally and mount the HTML returned by `pane.render('')`. Post the selected button's `info` value to `pane.render(value)`. Replace the entire fragment after each action and clear it on failure. The pane accepts only controls issued on its latest page. Refresh and navigation hide a previously opened record. Call `pane.close()` on logout, revocation, session change or unmount.
+
+The embedding host owns authentication, CSRF protection, request serialization and private responses with `Cache-Control: no-store`. A control value cannot grant access. The [isolated browser test](../../test/integration/session-info.mjs) uses a local V process with synthetic data. Production dashboard registration, live task following and worker process metrics remain open.
+
 ## Open Home and resume an owner tour
 
 Use `hashish.vroom_home(items)!` with the host's ordered catalog. Mark only approved contributions as admitted. Mark provider-managed or unresolved MCP sources as managed. The empty cell ID is the provider slot. If a short first row also needs session defaults, V places them immediately before that slot. The pinned source overwrites the slot and returns an undefined item in 15 of the 257 layouts tested. The [fixture](../../scripts/vroom-home-conformance.mjs) retains those differences.
@@ -445,6 +461,10 @@ Create one `hashish.new_vroom_preference_panel()` per visible setting. Supply th
 - Call `panel.forget()` on sign-out or loss of access. This clears the value and setter across copies of the panel. A change of principal also clears the prior observation.
 
 The [reconnect test](../../hashish/testing/personal_test.v) changes a setting from a second client while the first is disconnected. Rebinding shows the saved value without replaying an offline edit. [Native registries](plugin-registries.md) determine which component owns a setting, section or profile row.
+
+## Session Info replay
+
+The [reader and pane checks](quality.md#session-info) compare the pinned debug plugin with native V values and controls. The [inventory](bundled-replay.md) counts distinct source citations separately from behavioral results.
 
 ## Track bundled behavior
 

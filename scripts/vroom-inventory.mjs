@@ -155,6 +155,11 @@ function checkPluginIndex() {
   const links=new Map([...source.matchAll(/^\[(pi-[^\]]+)\]: \S+?\/apps\/roam\/plugins\/([^/]+)\//gm)]
     .map(([,id,plugin])=>[id,plugin]));
   const linked=new Map(folders.map(name=>[name,new Set()]));
+  // Count one test file once even when several cases or generators cite it.
+  // A citation alone cannot establish that every callback ran.
+  const citations=new Set([...source.matchAll(/^\[pi-[^\]]+\]: \S+?\/apps\/roam\/plugins\/([^#\s]+\.(?:test|spec)\.tsx?)#L\d+$/gm)]
+    .map(m=>m[1]));
+  for(const path of citations)assert.ok(tests.includes(path),'Unrecognized plugin test '+path);
   for (const line of source.split(/\r?\n/).filter(row=>row.startsWith('| ['))) {
     const [,generator,refs]=line.split('|');
     for(const [,id] of refs.matchAll(/\]\[(pi-[^\]]+)\]/g)) {
@@ -169,13 +174,14 @@ function checkPluginIndex() {
     'The pinned checkout contains '+tests.length.toLocaleString('en-US')+' test files across '+folders.length+' plugins. '+
       (without.length ? (folders.length-without.length)+' plugins have direct source comparisons and '+without.length+' have none.' :
         'Each plugin now has at least one direct source comparison.')+
-      ' The counts describe files and links. See [comparisons](comparisons.md) for the V implementations and test cases.','',
+      ' The comparison ledger cites '+citations.size+' distinct test files directly. '+(tests.length-citations.size)+
+      ' have no direct citation. A citation identifies a source location. It does not certify that every test in the file passed. See [comparisons](comparisons.md) for the V implementations and test cases.','',
     'The [inventory check](../../scripts/vroom-inventory.mjs) validates the plugin names, upstream test counts and source references. Rebuild this page with `node scripts/vroom-inventory.mjs ../pi --write`.','',
     ...(without.length ? ['## Direct comparisons still needed','',
       without.map(name=>'`pi.'+name+'`').join(', ')+'.',''] : []),
     '## Pinned sources','',
-    '| Plugin | Pi test files | Direct comparison generators |',
-    '| --- | ---: | --- |',
+    '| Plugin | Pi test files | Cited | Uncited | Direct comparison generators |',
+    '| --- | ---: | ---: | ---: | --- |',
   ];
   const rows=folders.map(name=>{
     const item=catalog.get(name);
@@ -183,7 +189,9 @@ function checkPluginIndex() {
     const count=tests.filter(path=>path.startsWith(name+'/')).length;
     assert.equal(count,item.tests,'Stale test file count for '+name);
     const dest=inventory.repository+'/tree/'+revision+'/apps/roam/plugins/'+name;
-    return '| ['+item.name+']('+dest+') | '+count+' | '+([...linked.get(name)].join(', ')||'—')+' |';
+    const cited=[...citations].filter(path=>path.startsWith(name+'/')).length;
+    return '| ['+item.name+']('+dest+') | '+count+' | '+cited+' | '+(count-cited)+' | '+
+      ([...linked.get(name)].join(', ')||'—')+' |';
   });
   const body=[...header,...rows,''].join('\n');
   const page=new URL('bundled-replay.md',file);
@@ -192,5 +200,5 @@ function checkPluginIndex() {
     assert.equal(readFileSync(page,'utf8'),body,'Rebuild bundled-replay.md with --write');
     assert.deepEqual(without,[],'Each bundled plugin needs a direct comparison');
   }
-  console.log('Vroom bundled plugins',folders.length,'plugins,',tests.length,'test files,',without.length,'without direct comparisons');
+  console.log('Vroom bundled plugins',folders.length,'plugins,',tests.length,'test files,',citations.size,'cited,',without.length,'without direct comparisons');
 }

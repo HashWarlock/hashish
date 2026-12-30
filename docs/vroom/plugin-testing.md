@@ -1517,6 +1517,20 @@ narrow.remove('tile')
 - Deliver changes synchronously on the test's event loop. Each list keeps the first callback for a given key. A registered `on_change` hook runs before the listener snapshot. The host allows 256 active lists and 256 listeners per list.
 - Call `end()` between pages. It drops the active listeners and their backing arrays. A new page can reuse an old query by subscribing again. [Replay tests](../../hashish/testing/page_media_test.v) check notification order, removal during delivery, separate hosts and the exact 48rem threshold. See the [measurements](quality.md#responsive-page-queries).
 
+## Exercise Session Info
+
+The [V fixture](../../test/integration/session_pane/main.v) creates a private disposable Chord session. The [browser adapter](../../test/integration/session-info.mjs) drives the V form through intercepted navigations, with all network destinations blocked. It sends synthetic button commands over standard input. It also appends text that looks like markup and revokes Configure before delivery. A real host must authenticate the request and protect the form against cross-site requests.
+
+With the pinned integration dependencies and Chromium installed, run these commands from the repository root. The integration test command also runs this fixture. To capture screenshots, add `--` and an existing output directory to the first command.
+
+```sh
+npm --prefix test/integration run test:session-info
+.tools/v/v -cc gcc test hashish/internal/roomdebug
+node scripts/vroom-session-info-conformance.mjs ../pi --check
+```
+
+The [upstream adapter](../../scripts/vroom-session-info-conformance.mjs) runs Pi's React callbacks with stand-ins. The native fixture renders its own HTML, including the selected entry, entirely in V. See [results and limits](quality.md#session-info).
+
 ## Coverage against Pi
 
 [Acceptance item 06.12](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open. The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) executes Pi's test code with local stand-ins for the file system, transport, model, plugin loader and worker. The [V suite](../../hashish/testing/fixture_test.v) exercises the corresponding native behavior using real directories, Chord registries and Durable stores. The [interface comparison](../../scripts/vroom-interface-kits-conformance.mjs) runs the three Pi suites on synthetic adapters and records their case results for the [V tests](../../hashish/testing/kits_test.v). The [case wait comparison](../../scripts/vroom-case-waits-conformance.mjs) executes the pinned case hooks and page helpers with synthetic signals and messages. See the [source links](comparisons.md) and [wait measurements](quality.md#case-waits), [frame measurements](quality.md#page-frame-recording) and [plugin timings](quality.md#testing-plugins).
