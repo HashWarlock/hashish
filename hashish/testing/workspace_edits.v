@@ -4,7 +4,7 @@ import hashish.internal.model { field, str_field }
 import json2
 
 fn parse_workspace_intent(actor Actor, at string, method string, args map[string]json2.Any) !WorkspaceIntent {
-	if method in ['makeThing', 'makeWorkspace'] && ('key' in args || 'prepared' in args) {
+	if method in ['makeThing', 'makeWorkspace'] && ('key' in args || 'prepared' in args || 'fixed' in args || 'by' in args || 'caller' in args) {
 		return error('invalid/args')
 	}
 	keys := match method {

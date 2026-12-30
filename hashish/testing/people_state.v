@@ -4,6 +4,7 @@ import context
 import encoding.utf8
 import hashish.internal.chord
 import hashish.internal.contracts
+import hashish.internal.roomroles
 import hashish.internal.model { digest, encode, field, sha, str_field, valid_uuid }
 import json2
 import rand
@@ -24,6 +25,7 @@ struct PeopleView {
 	access_revision int
 	now             i64
 mut:
+	creators         map[string]roomroles.CreationKind
 	sources          map[string]RosterRegistration
 	retired          []string
 	setting          ?SettingCheck
@@ -149,7 +151,7 @@ fn (v &PeopleView) validate_role(name string, row map[string]json2.Any) ! {
 	by := thing_key(field(row, 'by'), false)!
 	if source.starts_with('system/') || by.starts_with('system/') {
 		if source == 'system/own-agents' {
-			if by != source || party != 'agent/' + at || role != 'editor' || str_field(v.workspace_row(at), 'kind') != 'test.session' {
+			if by != source || party != 'agent/' + at || role != 'editor' || (str_field(v.workspace_row(at), 'kind') != 'test.session' && field(v.workspace_row(at), 'agents') != json2.Any(true)) {
 				return error(unavailable)
 			}
 			return
@@ -349,7 +351,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 				turn.confirm_private(parent)!
 			}
 			if operation := workspace_intent {
-				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
+				turn := PeopleView{ creators: d.registered_choices(), config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
 				d.workspace_boundary(operation, turn, opened)!
 			}
 			if s := setting {

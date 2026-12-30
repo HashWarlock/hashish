@@ -152,6 +152,11 @@ fn (w HeldWorkspace) edit_with_receipt(method string, raw string, receipt string
 	intent := parse_workspace_intent(w.actor, w.at, method, args)!
 	mut creation := ?CreationTurn(none)
 	if method in ['makeThing', 'makeWorkspace'] {
+		permit := d.capture_creator(intent)!
+		if permit.version != 0 {
+			if receipt != '' { return error('invalid/args') }
+			return t.create_signed(permit, args, ctx)!
+		}
 		creation = w.prepare_creation(d, intent, ctx)!
 	}
 	mut host := d.host

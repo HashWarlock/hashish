@@ -25,15 +25,16 @@ struct ServerTurn {
 	prep       MakePreparation
 	plugin     string
 	runs       string
+	permit     CreatorPermit
 }
 
-fn (d &PeopleDirectory) server_plan(ticket MakeClaim, args ServerMake, ctx context.Context) !(int, ServerTurn) {
+fn (d &PeopleDirectory) server_plan(ticket MakeClaim, args ServerMake, permit CreatorPermit, ctx context.Context) !(int, ServerTurn) {
 	d.gate.lock()
 	defer { d.gate.unlock() }
 	owner := d.make_position(ticket, ctx)
 	if owner == 0 { return error(unavailable) }
 	if owner == 2 { return 3, ServerTurn{} }
-	v := d.question_snapshot()!
+	mut v := d.question_snapshot()!
 	id := ticket.id
 	home := v.item_home(id)
 	pending := make_pending_prefix + id
@@ -58,10 +59,15 @@ fn (d &PeopleDirectory) server_plan(ticket MakeClaim, args ServerMake, ctx conte
 		return error('invalid/args')
 	}
 	entry := v.make_catalog.kinds[args.kind] or { return error('invalid/makeKind') }
+	if permit.version != 0 && (!entry.kind.people || entry.registration != permit.version) {
+		return error('invalid/makeRefused')
+	}
 	input := thing_args(args.input)!
 	entry.full.validate('input', json2.Any(input)) or { return error('invalid/makeInput') }
-	p := MakePreparation{ thing: id, workspace: args.workspace, kind: args.kind, name: args.name, input: encode(json2.Any(input)) }
-	return 4, ServerTurn{ticket, entry.kind, v.make_catalog.generation, p, args.plugin, ''}
+	person := permit.intent.actor.id
+	if permit.version != 0 { d.check_creator(mut v, permit, directory_party(person), false)! }
+	p := MakePreparation{ thing: id, workspace: args.workspace, kind: args.kind, name: args.name, input: encode(json2.Any(input)), person: person }
+	return 4, ServerTurn{ticket, entry.kind, entry.registration, p, args.plugin, '', permit}
 }
 
 fn (turn ServerTurn) prepare(given string, ctx context.Context) !ServerTurn {
@@ -81,26 +87,39 @@ fn (d &PeopleDirectory) server_write(turn ServerTurn, final bool, ctx context.Co
 	id := p.thing
 	key := make_pending_prefix + id
 	mut settings := d.settings
-	journals := turn.kind.making != none && turn.kind.deleted != none
+	journals := contracts.composite_phase(false, turn.kind.making != none, turn.kind.deleted != none) == 2
+	current := contracts.composite_binding(turn.generation, v.make_catalog.kinds[p.kind].registration, p.kind in v.make_catalog.kinds)
 	owned := if final && journals {
 		key in settings.delivering && key in v.docs && str_field(v.row(key)!, 'kind') == p.kind
 	} else {
 		key !in settings.delivering && key !in v.docs
 	}
 	if !contracts.keyed_commit(d.make_position(turn.ticket, ctx) == 1, d.delivery_live(ctx),
-		turn.generation == v.make_catalog.generation && p.kind in v.make_catalog.kinds,
+		current,
 		turn.ticket.epoch == settings.restore_epoch && settings.request_restore == '',
 		v.live_place(p.workspace), 'thing/' + id !in v.docs && !v.known(id), owned, thing_cancelled(ctx)) {
-		if turn.generation != v.make_catalog.generation || p.kind !in v.make_catalog.kinds {
+		if !current {
 			return error('invalid/makeRefused')
 		}
 		if !v.live_place(p.workspace) { return error('invalid/args') }
 		return error(unavailable)
 	}
-	v.allow_run(p.kind, turn.runs, true)!
+	by := if turn.permit.version == 0 {
+		json2.Any({
+			'kind':   json2.Any('plugin')
+			'plugin': turn.plugin
+		})
+	} else {
+		directory_party(p.person)
+	}
+	d.check_creator(mut v, turn.permit, by, final)!
+	if final && turn.permit.version != 0 { d.confirm_offer(v, turn.permit.intent)! }
+	v.allow_run(p.kind, turn.runs, turn.permit.version == 0)!
 	if !final {
 		if !journals { return }
-		v.docs[key] = make_journal(id, p.kind)
+		mut journal := make_journal(id, p.kind).as_map().clone()
+		if turn.kind.deleted == none { journal['noCleanup'] = true }
+		v.docs[key] = json2.Any(journal)
 		v.validate()!
 		d.publish(v, ctx)!
 		settings.delivering[key] = true
@@ -113,10 +132,7 @@ fn (d &PeopleDirectory) server_write(turn ServerTurn, final bool, ctx context.Co
 		'workspace': p.workspace
 		'kind':      p.kind
 		'name':      p.name
-		'by':        json2.Any({
-			'kind':   json2.Any('plugin')
-			'plugin': turn.plugin
-		})
+		'by':        by
 		'madeAt':    v.now
 		'retire':    turn.kind.deleted != none
 	}
@@ -125,6 +141,7 @@ fn (d &PeopleDirectory) server_write(turn ServerTurn, final bool, ctx context.Co
 	if turn.kind.single { row['single'] = true }
 	if turn.runs != '' { row['runs'] = turn.runs }
 	v.docs['thing/' + id] = json2.Any(row)
+	if turn.permit.version != 0 { v.system_grant(id, 'person/' + p.person, by, 'admin', 'maker') }
 	if turn.kind.pending != none {
 		v.put_pending(id, p.workspace, '', p.kind, p.input)!
 	} else if turn.kind.made != none {
@@ -143,10 +160,12 @@ fn (t TestThings) execute_server_turn(turn ServerTurn, ctx context.Context) ! {
 	d.server_write(turn, false, ctx)!
 	mut committed := false
 	defer {
-		if turn.kind.making != none && turn.kind.deleted != none {
+		if turn.kind.making != none {
 			if !committed {
 				if cleanup := turn.kind.deleted {
 					d.retire_make(turn.prep.thing, turn.prep.kind, cleanup, context.background()) or {}
+				} else {
+					d.retire_make(turn.prep.thing, turn.prep.kind, fn (_ string, _ context.Context) ! {}, context.background()) or {}
 				}
 			}
 			d.release_server_make(turn.prep.thing, committed)
@@ -161,6 +180,10 @@ fn (t TestThings) execute_server_turn(turn ServerTurn, ctx context.Context) ! {
 // progress while a plugin or an earlier retirement is suspended.
 pub fn (t TestThings) make_registered(args ServerMake, ctx context.Context) !string {
 	if !make_kind_name(args.kind) || !label(args.plugin) { return error('invalid/args') }
+	return t.run_registered(args, CreatorPermit{}, ctx)!
+}
+
+fn (t TestThings) run_registered(args ServerMake, permit CreatorPermit, ctx context.Context) !string {
 	d := t.service.directory or { return error(unavailable) }
 	ticket := d.join_make(args, ctx)!
 	mut released := false
@@ -168,7 +191,7 @@ pub fn (t TestThings) make_registered(args ServerMake, ctx context.Context) !str
 		if !released { d.drop_make(ticket) }
 	}
 	for {
-		action, turn := d.server_plan(ticket, args, ctx)!
+		action, turn := d.server_plan(ticket, args, permit, ctx)!
 		if action == 1 { return ticket.id }
 		if action == 3 {
 			ticket.wait(ctx)!

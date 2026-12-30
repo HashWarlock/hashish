@@ -115,7 +115,23 @@ fn grant_step(host Host, t TestThings, method string, raw string, ctx context.Co
 			t.cut_workspace(at, ctx)!
 			return 'null'
 		}
-		'sweepCuts' { return t.sweep_workspace_cuts(ctx)!.str() }
+		'sweepCuts' {
+			// The Pi grant adapter counts detached elevations. The V sweep
+			// also removes child tombstones. Check both totals on disk.
+			before := chord.read(host.runtime.dirs.state, record_scope, directory_object)!
+			total := t.sweep_workspace_cuts(ctx)!
+			after := chord.read(host.runtime.dirs.state, record_scope, directory_object)!
+			removed := before.docs.keys().filter(it !in after.docs)
+			grants := removed.filter(it.starts_with('detached/'))
+			lines := removed.filter(it.starts_with('removed/'))
+			assert total == grants.len + lines.len
+			assert removed.len == grants.len + 2 * lines.len
+			for key in lines {
+				assert 'workspace/' + key.all_after('/') in removed
+			}
+			assert after.docs.keys().filter(it.starts_with('detached/')).len == 0
+			return grants.len.str()
+		}
 		'expire' { return t.expire_elevations(ctx)!.str() }
 		else { return t.call(method, raw, ctx)! }
 	}

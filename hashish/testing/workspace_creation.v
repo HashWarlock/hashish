@@ -67,18 +67,26 @@ fn (v &PeopleView) creation_input(at string, r WorkspaceReader) CreationInput {
 	for key, row in v.docs {
 		if !key.starts_with('thing/') || str_field(row.as_map(), 'workspace') != at { continue }
 		name := str_field(row.as_map(), 'kind')
-		if fixture_maker(name).single { occupied[name] = true }
+		if fixture_maker(name).single || v.creators[name].single { occupied[name] = true }
 	}
 	mut options := make_options.clone()
 	if v.config.making_rules {
 		options << making_items
 		options.sort()
 	}
+	for name, _ in v.creators {
+		if name !in options { options << name }
+	}
+	if v.creators.len > 0 { options.sort() }
 	mut kinds := []roomroles.CreationKind{}
 	mut limits := map[string]roomroles.CreationLimit{}
 	for name in options {
-		if !v.maker_installed(name) { continue }
-		kinds << fixture_maker(name)
+		if entry := v.creators[name] {
+			kinds << entry
+		} else {
+			if !v.maker_installed(name) { continue }
+			kinds << fixture_maker(name)
+		}
 		limit := v.make_limit(name)
 		if limit.code != 0 { limits[name] = limit }
 	}
@@ -106,7 +114,7 @@ fn (b CreationInput) permits(name string, workspace bool) bool {
 	if b.reason(name, workspace) != 0 { return false }
 	// The original fixture has three Editor-or-higher families. The
 	// optional catalog also has a Participant declaration.
-	if name in making_items { return true }
+	if name in making_items || name !in make_options { return true }
 	item := fixture_maker(name)
 	family := if workspace {
 		2

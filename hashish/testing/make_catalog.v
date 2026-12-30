@@ -26,6 +26,7 @@ pub:
 
 pub struct MakeKind {
 pub:
+	people             bool // Enable signed creation for people through the workspace editor.
 	name               string
 	at_least           string = 'editor'
 	input_schema       string = request_empty_schema
@@ -49,10 +50,11 @@ pub:
 }
 
 struct MakeEntry {
-	kind    MakeKind
-	full    durable.RequestSchema
-	partial durable.RequestSchema
-	minimum int
+	registration u64
+	kind         MakeKind
+	full         durable.RequestSchema
+	partial      durable.RequestSchema
+	minimum      int
 }
 
 struct MakeCatalog {
@@ -70,6 +72,16 @@ fn make_kind_name(name string) bool {
 // Install a complete snapshot. Replacing a hook during preparation
 // invalidates that preparation, even when its visible name is unchanged.
 pub fn (t TestThings) bind_make_kinds(kinds []MakeKind, interfaces []MakeInterface, ctx context.Context) ! {
+	t.install_make_kinds(kinds, interfaces, false, ctx)!
+}
+
+// Replace only this plugin declaration. Retain the identities of other
+// registrations, including ones currently running a preparation.
+pub fn (t TestThings) bind_make_kind(kind MakeKind, ctx context.Context) ! {
+	t.install_make_kinds([kind], [], true, ctx)!
+}
+
+fn (t TestThings) install_make_kinds(kinds []MakeKind, interfaces []MakeInterface, patch bool, ctx context.Context) ! {
 	d := t.service.directory or { return error(unavailable) }
 	if kinds.len > 512 || interfaces.len > 512 { return error('invalid/makeCatalog') }
 	mut faces := map[string]map[int]string{}
@@ -86,6 +98,9 @@ pub fn (t TestThings) bind_make_kinds(kinds []MakeKind, interfaces []MakeInterfa
 	for k in kinds {
 		rank := roomroles.ranks.index(k.at_least)
 		if !make_kind_name(k.name) || k.name in entries || rank < 1 || rank > 4
+			|| (k.people && (workspace_maker(k.name) || k.name in making_items
+				|| (k.name in make_options && (k.name != 'test.seeded' || rank != 3))
+				|| k.runs != none || k.made != none))
 			|| (k.implements_name != '' && (!make_kind_name(k.implements_name) || k.version < 1 || k.fingerprint == '')) {
 			return error('invalid/makeCatalog')
 		}
@@ -100,13 +115,26 @@ pub fn (t TestThings) bind_make_kinds(kinds []MakeKind, interfaces []MakeInterfa
 		full := durable.request_schema(json2.Any(schema))!
 		schema.delete('required')
 		partial := durable.request_schema(json2.Any(schema))!
-		entries[k.name] = MakeEntry{k, full, partial, rank}
+		entries[k.name] = MakeEntry{0, k, full, partial, rank}
 	}
 	d.gate.lock()
 	defer { d.gate.unlock() }
 	if !d.delivery_live(ctx) { return error(unavailable) }
 	mut settings := d.settings
-	settings.make_catalog = MakeCatalog{settings.make_catalog.generation + 1, entries, faces}
+	version := settings.make_catalog.generation + 1
+	mut installed := if patch {
+		settings.make_catalog.kinds.clone()
+	} else {
+		map[string]MakeEntry{}
+	}
+	for name, entry in entries {
+		if entry.kind.people && name in settings.jobs.spaces { return error('invalid/makeCatalog') }
+		installed[name] = MakeEntry{ ...entry, registration: version }
+	}
+	if installed.len > 512 { return error('invalid/makeCatalog') }
+	if patch { faces = settings.make_catalog.faces.clone() }
+	settings.make_catalog = MakeCatalog{version, installed, faces}
+	d.notify_workspace_catalog()
 	settings.jobs.signal()
 	settings.generation++
 }

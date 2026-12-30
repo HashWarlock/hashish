@@ -75,14 +75,17 @@ fn (d &PeopleDirectory) question_snapshot() !PeopleView {
 	machine := cache['machine'] or { return error(unavailable) }
 	if machine != field(head.docs, 'machine') { return error(unavailable) }
 	return PeopleView{
-		config:       d.config
-		now:          d.config.clock()!
-		machine:      str_field(machine.as_map(), 'person')
-		last:         d.settings.directory_last
-		declarations: d.settings.declarations
-		make_catalog: d.available_makers()
-		before:       chord.Snapshot{ id: directory_object, revision: head.revision, docs: cache }
-		docs:         cache.clone()
+		config:         d.config
+		now:            d.config.clock()!
+		machine:        str_field(machine.as_map(), 'person')
+		last:           d.settings.directory_last
+		declarations:   d.settings.declarations
+		boards_absent:  d.settings.boards_absent
+		extra_absent:   d.settings.extra_absent
+		session_absent: d.settings.session_absent
+		make_catalog:   d.available_makers()
+		before:         chord.Snapshot{ id: directory_object, revision: head.revision, docs: cache }
+		docs:           cache.clone()
 	}
 }
 

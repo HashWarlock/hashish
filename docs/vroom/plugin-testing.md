@@ -777,6 +777,30 @@ A workspace setup can supply up to 32 parts, each of a different kind. The host 
 
 See [permission checks and timings](quality.md#creation-permissions-and-visibility) and the [native replay](../../hashish/testing/making_rules_test.v).
 
+### Register a workspace with parts
+
+A trusted test plugin can register a workspace type with an initial set of items. Set `people: true` to let authorized people use the signed workspace editor. The default allows server setup only. This example assumes `store` is the test Things store and `parent` is a held workspace where the signed person is an Editor.
+
+```v
+store.bind_make_kind(testing.MakeKind{ name: 'demo.badge' }, ctx)!
+store.bind_pending_workspace(testing.PendingWorkspace{
+    name: 'demo.studio'
+    people: true
+    setup: testing.WorkspaceSetup{
+        prepare: fn (_ testing.MakePreparation, _ context.Context) ![]testing.WorkspacePart {
+            return [testing.WorkspacePart{ kind: 'demo.badge', name: 'Starter' }]
+        }
+    }
+}, ctx)!
+studio := parent.edit('makeWorkspace', '{"kind":"demo.studio","name":"Design","input":{}}', ctx)!
+```
+
+Use `bind_make_kind` or `bind_pending_workspace` to replace one registration. Their plural forms replace the corresponding registry. An operation keeps the registration it checked. Another kind's replacement leaves it valid. Use the optional `checkpoint` callback to test a change after the offer, after journal creation or just before commit. These callbacks run outside the directory lock.
+
+The editor derives the person from the signed hold. It rejects wire fields such as `by`, `caller`, `key`, `prepared` and `fixed`. Only trusted setup may mark a part as fixed. A `WorkspaceAppearance` callback can set privacy, hide inherited items with `quiet` and supply an opening target. The commit includes the workspace, parts, system grants and any pending notifications.
+
+Supply `deleted` when setup allocates resources. Make cleanup safe to repeat with the same ID. Workspace preparation with no cleanup skips the journal. Item preparation always journals its ID, even for a hook with no cleanup. The worker only delivers notifications for registered post-commit hooks. See the [creation replay and timings](quality.md#signed-creation-and-atomic-workspace-parts).
+
 ### Recover pending creation
 
 Use a `PendingHook` in the [local test host](../../hashish/testing/pending_worker.v) to exercise completion across a crash. Bind the local handlers again on each restart, then start the worker once per host.

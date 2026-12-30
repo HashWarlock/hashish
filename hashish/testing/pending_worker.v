@@ -8,15 +8,16 @@ import time
 
 pub struct PendingStats {
 pub mut:
-	tries       int
-	failures    int
-	waits       int
-	unreadable  int
-	interrupted int
-	abandoned   int
-	removals    int
-	removed     int
-	running     int
+	commit_offers int
+	tries         int
+	failures      int
+	waits         int
+	unreadable    int
+	interrupted   int
+	abandoned     int
+	removals      int
+	removed       int
+	running       int
 }
 
 struct RetryWindow {
@@ -148,7 +149,8 @@ fn (d &PeopleDirectory) pending_binding(v &PeopleView, call PendingCall) (?Pendi
 	if call.parent != '' {
 		version := d.settings.jobs.version
 		space := d.settings.jobs.spaces[call.kind] or { return none, false, version }
-		return space.hook, true, version
+		hook := space.hook or { return none, false, version }
+		return hook, true, version
 	}
 	version := v.make_catalog.generation
 	entry := v.make_catalog.kinds[call.kind] or { return none, false, version }

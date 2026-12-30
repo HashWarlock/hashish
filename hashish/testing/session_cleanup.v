@@ -7,7 +7,7 @@ import json2
 
 // Split a subtree removal at the sweep boundary for recovery tests.
 // A cut revokes access immediately. Detached session references and
-// tombstones for registered workspaces can wait for the explicit sweep.
+// tombstones for child workspaces can wait for the explicit sweep.
 // Ordinary removal completes both phases in the same transaction.
 pub fn (t TestThings) cut_workspace(workspace string, ctx context.Context) ! {
 	if t.request('cutWorkspace', encode({

@@ -12,7 +12,8 @@ const make_pending_prefix = 'preparing/'
 
 fn (mut v PeopleView) validate_preparation(key string, row map[string]json2.Any) ! {
 	id := str_field(row, 'thing')
-	if !item_id(id) || key != make_pending_prefix + id || row.len != 2 + int('space' in row) || 'thing/' + id in v.docs
+	if !item_id(id) || key != make_pending_prefix + id || row.len != 2 + int('space' in row) + int('noCleanup' in row)
+		|| ('noCleanup' in row && ('space' in row || field(row, 'noCleanup') != json2.Any(true))) || 'thing/' + id in v.docs
 		|| v.known(id) || ('space' in row && (field(row, 'space') != json2.Any(true) || !directory_id(id)))
 		|| !make_kind_name(str_field(row, 'kind')) {
 		return error(unavailable)
@@ -101,7 +102,9 @@ fn (d &PeopleDirectory) claim_preparation(id string, ctx context.Context) !MakeK
 	v := d.question_snapshot()!
 	kind := str_field(v.row(key)!, 'kind')
 	mut binding := MakeKind{}
-	if 'space' in v.row(key)! {
+	if 'noCleanup' in v.row(key)! {
+		binding = MakeKind{ name: kind, deleted: fn (_ string, _ context.Context) ! {} }
+	} else if 'space' in v.row(key)! {
 		entry := settings.jobs.spaces[kind] or { return error(unavailable) }
 		setup := entry.setup or { return error(unavailable) }
 		binding = MakeKind{ name: kind, deleted: setup.deleted }

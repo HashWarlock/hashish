@@ -26,20 +26,44 @@ pub:
 	failure string = 'made failed'
 }
 
+// Called outside the writer. Tests can pause creation to change a
+// registration or authorization, without modifying the pending rows.
+pub enum WorkspaceCheckpoint {
+	offer
+	journal
+	commit
+}
+
+pub struct WorkspaceAppearance {
+pub:
+	private    bool
+	quiet      bool
+	opens_with string
+}
+
 pub struct PendingWorkspace {
 pub:
 	name         string
 	leaf         bool
+	agents       bool
+	people       bool
+	checkpoint   ?fn (WorkspaceCheckpoint, context.Context)
+	appearance   ?fn (MakePreparation, context.Context) !WorkspaceAppearance
 	input_schema string = request_empty_schema
-	hook         PendingHook @[required]
+	hook         ?PendingHook
 	setup        ?WorkspaceSetup
 }
 
 struct WorkspaceHandler {
-	leaf   bool
-	schema durable.RequestSchema
-	hook   PendingHook
-	setup  ?WorkspaceSetup
+	registration u64
+	people       bool
+	checkpoint   ?fn (WorkspaceCheckpoint, context.Context)
+	appearance   ?fn (MakePreparation, context.Context) !WorkspaceAppearance
+	leaf         bool
+	agents       bool
+	schema       durable.RequestSchema
+	hook         ?PendingHook
+	setup        ?WorkspaceSetup
 }
 
 fn (t TestThings) registered_workspace(raw map[string]json2.Any) bool {
@@ -50,24 +74,54 @@ fn (t TestThings) registered_workspace(raw map[string]json2.Any) bool {
 }
 
 pub fn (t TestThings) bind_pending_workspaces(kinds []PendingWorkspace, ctx context.Context) ! {
+	t.install_workspaces(kinds, false, ctx)!
+}
+
+pub fn (t TestThings) bind_pending_workspace(kind PendingWorkspace, ctx context.Context) ! {
+	t.install_workspaces([kind], true, ctx)!
+}
+
+fn (t TestThings) install_workspaces(kinds []PendingWorkspace, patch bool, ctx context.Context) ! {
 	d := t.service.directory or { return error(unavailable) }
 	mut entries := map[string]WorkspaceHandler{}
 	if kinds.len > 128 { return error('invalid/makeCatalog') }
 	for k in kinds {
-		if !make_kind_name(k.name) || k.name in entries || workspace_maker(k.name)
-			|| !directory_name(k.hook.failure) {
+		if hook := k.hook {
+			if !directory_name(hook.failure) { return error('invalid/makeCatalog') }
+		}
+		session := k.name == 'test.session' && k.agents && k.leaf && !k.people
+		if !make_kind_name(k.name) || k.name in entries || (workspace_maker(k.name) && !session)
+			|| (k.people && (k.name in make_options || k.name in making_items)) {
 			return error('invalid/makeCatalog')
 		}
 		schema := thing_args(k.input_schema)!
 		if str_field(schema, 'type') != 'object' { return error('invalid/makeCatalog') }
-		entries[k.name] = WorkspaceHandler{k.leaf, durable.request_schema(json2.Any(schema))!, k.hook, k.setup}
+		entries[k.name] = WorkspaceHandler{
+			leaf:       k.leaf
+			agents:     k.agents
+			people:     k.people
+			schema:     durable.request_schema(json2.Any(schema))!
+			hook:       k.hook
+			setup:      k.setup
+			appearance: k.appearance
+			checkpoint: k.checkpoint
+		}
 	}
 	d.gate.lock()
 	defer { d.gate.unlock() }
 	if !d.delivery_live(ctx) { return error(unavailable) }
 	mut jobs := d.settings.jobs
-	jobs.spaces = entries
+	mut installed := if patch { jobs.spaces.clone() } else { map[string]WorkspaceHandler{} }
+	for name, entry in entries {
+		if name in d.settings.make_catalog.kinds && (entry.people || d.settings.make_catalog.kinds[name].kind.people) {
+			return error('invalid/makeCatalog')
+		}
+		installed[name] = WorkspaceHandler{ ...entry, registration: jobs.version + 1 }
+	}
+	if installed.len > 128 { return error('invalid/makeCatalog') }
+	jobs.spaces = installed
 	jobs.version++
+	d.notify_workspace_catalog()
 	jobs.signal()
 }
 

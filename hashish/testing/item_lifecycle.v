@@ -133,9 +133,9 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 		v.docs.delete('private/' + place)
 		v.docs.delete('hidden/' + place)
 		v.docs.delete('made/' + place)
-		// A staged cut can leave a registered child physically present
-		// until the sweep. The removal marker makes it unreachable.
-		retain := held && place != at && field(v.workspace_row(place), 'registered') == json2.Any(true)
+		// A child row may outlive a staged cut. The removal marker
+		// makes it unreachable until a sweep deletes both records.
+		retain := held && place != at && 'workspace/' + place in v.docs
 		if !retain { v.docs.delete('workspace/' + place) }
 		if !retain && place !in v.config.workspaces { continue }
 		v.docs['removed/' + place] = json2.Any({

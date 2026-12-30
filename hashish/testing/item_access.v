@@ -48,7 +48,7 @@ fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
 	}
 	registered := 'retire' in row
 	if !contracts.keyed_identity(directory_id(id), derived_thing(id), registered && derived_thing(id), maker.starts_with('plugin/'), requested)
-		|| (registered && (requested || !maker.starts_with('plugin/') || field(row, 'retire') !is bool || !make_kind_name(str_field(row, 'kind')))) {
+		|| (registered && (requested || (!maker.starts_with('plugin/') && !maker.starts_with('person/')) || field(row, 'retire') !is bool || !make_kind_name(str_field(row, 'kind')))) {
 		return error(unavailable)
 	}
 	v.check_item_rules(row, maker)!

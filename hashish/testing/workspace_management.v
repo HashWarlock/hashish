@@ -34,7 +34,7 @@ fn (w HeldWorkspace) read_workspace(ctx context.Context) !(PeopleView, Workspace
 	if d.registry.closed || !d.host.live() || !d.host.tree.intact() || thing_cancelled(ctx) {
 		return error(unavailable)
 	}
-	v := PeopleView{ config: d.config, now: d.config.clock()!, docs: d.settings.cache, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
+	v := PeopleView{ creators: d.registered_choices(), config: d.config, now: d.config.clock()!, docs: d.settings.cache, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
 	r := v.workspace_reader(w.actor, w.at)!
 	if !d.host.signed_action(w.actor, 'scopeAccess') { return error(unavailable) }
 	return v, r, d.start_read(v), d
@@ -97,7 +97,14 @@ pub fn (t TestThings) board_kinds(installed bool, ctx context.Context) ! {
 	if settings.boards_absent != installed { return }
 	settings.boards_absent = !installed
 	if 'test.board' in settings.make_catalog.kinds || 'test.guard' in settings.make_catalog.kinds {
-		settings.make_catalog = MakeCatalog{ ...settings.make_catalog, generation: settings.make_catalog.generation + 1 }
+		next := settings.make_catalog.generation + 1
+		mut changed := settings.make_catalog.kinds.clone()
+		for name in ['test.board', 'test.guard'] {
+			if old := changed[name] {
+				changed[name] = MakeEntry{ ...old, registration: next }
+			}
+		}
+		settings.make_catalog = MakeCatalog{ ...settings.make_catalog, kinds: changed, generation: next }
 	}
 	settings.generation++
 }

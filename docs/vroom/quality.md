@@ -2,16 +2,38 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
-## Creation permissions and visibility
+## Signed creation and atomic workspace parts
 
-The [creation inventory](creation-coverage.md) covers **87 of 109 core callbacks** and all eight Harness creation callbacks. The remaining 22 core cases concern creation and rollback in [make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts).
+The [creation inventory](creation-coverage.md) now covers **109 of 109 core callbacks** and eight separate Harness callbacks. The last 22 came from [make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts). The other six tests in that file belong to the [server comparison](../../scripts/vroom-server-make-conformance.mjs).
+
+The [Pi generator](../../scripts/vroom-composite-conformance.mjs) runs those 22 original callbacks and their assertions against pinned creation, permission, tree and role code. It provides local tables, schemas, registry replacement, watches and a job queue. The [native replay](../../hashish/testing/composite_test.v) checks **166 observations** against signed test identities, a Chord store on disk and the delivery worker. V stores the link in the item's workspace field. Each case checks its final row and link counts.
+
+- A Viewer could see the workspace. A request to create a seed failed before writing a journal. After promotion to Editor, the same caller could create it. Demotion during preparation blocked the write and triggered cleanup with the original ID.
+- Reloading a workspace or item registration invalidated its preparation, even with identical code. Replacing another registration left the operation valid. If the registry changed after journaling but before setup, neither the old setup nor the replacement cleanup ran.
+- The private room, its fixed item, their grants and the notification became visible in a single commit. A second Editor saw only the shared room and could neither hold the private room nor use the item. A starter badge could move twice and be removed.
+- A staged cut left a child row on disk with no authority. V refuses earlier than Pi in this case, before starting an item hook. The comparison covers the refusal and retained rows. The replay also requires an unchanged revision, followed by a successful sweep. Retirement observations compare the requested cleanup by kind. V additionally checks the identities of the hooks it invokes.
+
+The [contracts](../../hashish/internal/contracts/composite.v) and [sequence tests](../../test/verification/composite_steps.v) cover seven decisions and nine sequences for registration, authorization, phase selection, publication and cleanup. The focused solver run proved 116 conditions across 16 functions. The native test exercises the storage, thread and callback boundaries. This work covers the [test host](plugin-testing.md#register-a-workspace-with-parts). Production plugin hosts remain in [acceptance item 06.12](acceptance.md#06-plugin-lifecycle-and-toolkit).
+
+The suite ran on Linux x64 and type-checked for Windows x64, Linux ARM64 and both macOS architectures. Each of [two Linux runs](composite-measurements.json) recorded 30 pairs after five warm-ups. Both matched the same 166 observations. A signed Editor created one new room with a fixed item each time. The same store grew to 35 rooms. Delivery includes dispatch, durable acknowledgement and a one-millisecond polling interval. Other jobs shared the host. The table uses nearest ranks.
+
+| Run | Operation | Median µs | P95 µs | Maximum µs |
+| --- | --- | ---: | ---: | ---: |
+| First | Create workspace and item | 44,671 | 178,394 | 701,486 |
+| First | Deliver and acknowledge | 33,160 | 65,094 | 123,475 |
+| Repeat | Create workspace and item | 56,838 | 131,484 | 194,643 |
+| Repeat | Deliver and acknowledge | 30,189 | 145,818 | 683,464 |
+
+The largest delay occurred during creation on the first run and during acknowledgement on the second. These short runs establish a local baseline. They do not establish a latency guarantee.
+
+## Creation permissions and visibility
 
 The [Pi comparison](../../scripts/vroom-making-rules-conformance.mjs) and [V replay](../../hashish/testing/making_rules_test.v) matched **25 permission callbacks in 306 steps**. These include 25 menu checks, 26 item lists and 22 expected refusals. The two tests at line 263 cover fixed and starter items separately.
 
 - The [signed test host](plugin-testing.md#check-creation-permissions) checked creation by people and agents at different roles. A private workspace became visible to its creator in one commit and stayed hidden from another Editor.
 - Fixed items stayed in place. A leaf workspace rejected children and items that apply only to future children. A workspace group could keep a grant only within its subtree. A session with an outside grant stayed private, including after an archive and restore.
 - The replay checked exact refusal codes and unchanged revisions. For composite workspace failures it compared the entire document set instead, since preparing and retiring a journal can advance the revision. No partial workspace, item or notification remained.
-- Five additional probes exercised the [Pi preparation loop](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/things/make.ts#L410) and [V workspace setup](../../hashish/testing/creation_parts.v). When a second part was missing, duplicated, malformed or restricted to workspaces with children, no item hook started. V also checked that the workspace cleanup ran once and left no records behind. A valid pair prepared both items in order. These probes do not count toward the 22 open callbacks.
+- Five additional probes exercised the [Pi preparation loop](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/things/make.ts#L410) and [V workspace setup](../../hashish/testing/creation_parts.v). When a second part was missing, duplicated, malformed or restricted to workspaces with children, no item hook started. V also checked that the workspace cleanup ran once and left no records behind. A valid pair prepared both items in order. The inventory counts the original callbacks separately from these probes.
 - Separate native tests restarted a host without its plugin bindings, checked three independent override kinds and read 24 guides in root-to-child order. The held menu recomputed when a kind became occupied. The reads left the revision unchanged.
 
 The Pi adapter runs the pinned callbacks and permission, tree, archive and listing logic against local tables with synthetic identities, a limited registry and in-memory reloads. V uses signed test identities and Chord on disk. The listing checks cover the fixture kinds. Production plugin pages and arbitrary plugin code remain outside this comparison.
@@ -315,7 +337,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery and creation permission decisions. It passed 14,049 conditions across 1,891 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission and composite workspace decisions. It passed 14,165 conditions across 1,907 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|
