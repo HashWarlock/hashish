@@ -114,7 +114,7 @@ fn (v &PeopleView) agent_refusal(at string, r WorkspaceReader, name string, priv
 		if !v.maker_installed(here) {
 			return error(message + at + "'s kind " + agent_kind(here) + ' is not installed: it holds no workspaces')
 		}
-		if !v.holds_children(here) {
+		if !v.can_hold(at) {
 			return error(message + at + ' is a ' + here.all_after_last('.') + ', which holds no workspaces')
 		}
 	}

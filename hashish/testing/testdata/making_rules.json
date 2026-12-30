@@ -1,0 +1,2543 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 183,
+      "title": "1, 2: a board by an Editor (the maker Admin of it), not by a Participant (needs Editor)",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.board\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.board\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "places",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000006\"}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "grants",
+          "args": "{\"at\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "[{\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"admin\",\"source\":{\"kind\":\"system\",\"as\":\"maker\"}}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.board\"}",
+          "answer": "false",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.board\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"forbidden/needsEditor\"",
+          "minted": 6,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 199,
+      "title": "3: a thread by a Participant",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.thread\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.thread\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 204,
+      "title": "4, 5: a login by a person at Editor; never by the session's agents (people only)",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.login\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.login\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"kind\":\"test.login\"}",
+          "answer": "false",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.login\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"forbidden/makePeopleOnly\"",
+          "minted": 6,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 210,
+      "title": "6, 7, 8: Defaults (override) by an Editor where none lives; one here: no second; agents need Admin",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.defaults\",\"workspace\":\"pi\",\"name\":\"Pi's\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.defaults\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.defaults\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.defaults\"}",
+          "answer": "false",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.defaults\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"forbidden/oneHere\"",
+          "minted": 7,
+          "refused": true
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"kind\":\"test.defaults\"}",
+          "answer": "false",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.defaults\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"forbidden/needsAdmin\"",
+          "minted": 7,
+          "refused": true
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"kind\":\"test.defaults\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.defaults\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000008\"",
+          "minted": 8,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 223,
+      "title": "9: a kind with no `make` never (only its plugin makes it), the owner neither",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"pi\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"},\"kind\":\"test.tools\"}",
+          "answer": "false",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.tools\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"},\"workspace\":\"pi\"}",
+          "answer": "\"forbidden/mayNotMake\"",
+          "minted": 5,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 231,
+      "title": "10, 11: no workspace kind in a leaf (a session holds no workspaces); one where workspaces are",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.area\"}",
+          "answer": "false",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedWorkspace",
+          "args": "{\"kind\":\"test.area\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"forbidden/leafHoldsNoWorkspaces\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.area\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedWorkspace",
+          "args": "{\"kind\":\"test.area\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 240,
+      "title": "a kind that only shapes workspaces made below: never in a session (people, agents, server code); above it, yes",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.preset\"}",
+          "answer": "false",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.preset\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"forbidden/appliesOnlyBelow\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"kind\":\"test.preset\"}",
+          "answer": "false",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.preset\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"forbidden/appliesOnlyBelow\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.preset\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"invalid/appliesOnlyBelow\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.preset\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.preset\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 263,
+      "title": "a kind that only shapes workspaces made below: a leaf is never made with one (fixed)",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.room\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Room\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"parts\":[{\"kind\":\"test.preset\",\"name\":\"Preset\",\"fixed\":true}]}",
+          "answer": "\"invalid/appliesOnlyBelow\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "[{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 263,
+      "title": "a kind that only shapes workspaces made below: a leaf is never made with one (a starter)",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.room\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Room\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"parts\":[{\"kind\":\"test.preset\",\"name\":\"Preset\",\"fixed\":false}]}",
+          "answer": "\"invalid/appliesOnlyBelow\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "[{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 289,
+      "title": "a kind that only shapes workspaces made below: never moved into a session; into a place holding workspaces, yes",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.preset\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Preset\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "move",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"from\":\"00000000-0000-7000-8000-000000000003\",\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "\"invalid/appliesOnlyBelow\"",
+          "minted": 6,
+          "refused": true
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Q\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "move",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"from\":\"00000000-0000-7000-8000-000000000003\",\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "home",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "[{\"workspace\":\"00000000-0000-7000-8000-000000000007\"}]",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 304,
+      "title": "15: a kind giving agents no tick, never by agents, though their rung reaches its make",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"kind\":\"test.poster\"}",
+          "answer": "false",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.poster\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"forbidden/makeAgentsNoUse\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"kind\":\"test.thread\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.thread\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 309,
+      "title": "18: a fixed thing stays: removing or moving it is refused (`fixedStays`)",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.crew\",\"workspace\":\"pi\",\"name\":\"Crew\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"parts\":[{\"kind\":\"test.fixture\",\"name\":\"Board\",\"fixed\":true}]}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "places",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000007\"}]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "remove",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"thing\":\"00000000-0000-7000-8000-000000000007\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "\"invalid/fixedStays\"",
+          "minted": 7,
+          "refused": true
+        },
+        {
+          "method": "move",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"from\":\"00000000-0000-7000-8000-000000000006\",\"thing\":\"00000000-0000-7000-8000-000000000007\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "\"invalid/fixedStays\"",
+          "minted": 7,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 331,
+      "title": "21-23: a quiet place hides every thing from above, override kinds' too; its own stay; a shown override applies",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008",
+        "00000000-0000-7000-8000-000000000009",
+        "00000000-0000-7000-8000-00000000000a",
+        "00000000-0000-7000-8000-00000000000b"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.board\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Notes\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.defaults\",\"workspace\":\"pi\",\"name\":\"Pi's\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.tools\",\"workspace\":\"pi\",\"name\":\"Coding tools\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000008\"",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.crew\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Quiet\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"parts\":[{\"kind\":\"test.fixture\",\"name\":\"Board\",\"fixed\":true}]}",
+          "answer": "\"00000000-0000-7000-8000-000000000009\"",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "places",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000009\"}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-00000000000a\"}]",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "setDefaults",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000009\",\"showsThings\":false}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000009\",\"kind\":\"\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-00000000000a\",\"kind\":\"test.fixture\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":true},{\"thing\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.defaults\",\"hidden\":true},{\"thing\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.board\",\"hidden\":true}]",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "hideThing",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000009\",\"item\":{\"kind\":\"thing\",\"thing\":\"00000000-0000-7000-8000-000000000007\"},\"shown\":true,\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000009\",\"kind\":\"\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.defaults\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-00000000000a\",\"kind\":\"test.fixture\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":true},{\"thing\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.board\",\"hidden\":true}]",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.defaults\",\"workspace\":\"00000000-0000-7000-8000-000000000009\",\"name\":\"Own\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000000b\"",
+          "minted": 11,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000009\",\"kind\":\"\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.defaults\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-00000000000a\",\"kind\":\"test.fixture\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-00000000000b\",\"kind\":\"test.defaults\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":true},{\"thing\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.board\",\"hidden\":true}]",
+          "minted": 11,
+          "refused": false
+        },
+        {
+          "method": "hideThing",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"item\":{\"kind\":\"thing\",\"thing\":\"00000000-0000-7000-8000-000000000007\"},\"shown\":false,\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "null",
+          "minted": 11,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000009\",\"kind\":\"\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-00000000000a\",\"kind\":\"test.fixture\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-00000000000b\",\"kind\":\"test.defaults\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":true},{\"thing\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.board\",\"hidden\":true}]",
+          "minted": 11,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 437,
+      "title": "12: a seeded override thing stays in Pi: removing or moving it is refused (`fixedStays`)",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.switches\",\"from\":\"here\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "remove",
+          "args": "{\"workspace\":\"pi\",\"thing\":\"00000000-0000-7000-8000-000000000002\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "\"invalid/fixedStays\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "move",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"from\":\"pi\",\"thing\":\"00000000-0000-7000-8000-000000000002\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"}}",
+          "answer": "\"invalid/fixedStays\"",
+          "minted": 5,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 462,
+      "title": "13: Override here at P by an Editor: it applies at P and below; removing it brings Pi's back",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Q\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.switches\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.switches\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.switches\"}",
+          "answer": "false",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.switches\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"forbidden/oneHere\"",
+          "minted": 7,
+          "refused": true
+        },
+        {
+          "method": "remove",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"thing\":\"00000000-0000-7000-8000-000000000007\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 483,
+      "title": "13b: an override thing hidden at Q: none from above applies at Q and below, also after a restart",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Q\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"name\":\"Below\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.switches\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"P's\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000008\"",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "setSwitch",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"item\":{\"kind\":\"thing\",\"thing\":\"00000000-0000-7000-8000-000000000008\"},\"shown\":false}",
+          "answer": "null",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000008\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":true},{\"thing\":\"00000000-0000-7000-8000-000000000008\",\"kind\":\"test.switches\",\"hidden\":true}]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "restart",
+          "args": "{}",
+          "answer": "null",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000008\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":true},{\"thing\":\"00000000-0000-7000-8000-000000000008\",\"kind\":\"test.switches\",\"hidden\":true}]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "setSwitch",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"item\":{\"kind\":\"thing\",\"thing\":\"00000000-0000-7000-8000-000000000002\"},\"shown\":true}",
+          "answer": "null",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000008\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000008\",\"kind\":\"test.switches\",\"hidden\":true}]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "setSwitch",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"item\":{\"kind\":\"thing\",\"thing\":\"00000000-0000-7000-8000-000000000008\"},\"shown\":true}",
+          "answer": "null",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000008\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000008\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.switches\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.switches\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000008\",\"kind\":\"test.switches\",\"hidden\":false}]",
+          "minted": 8,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 513,
+      "title": "25: a private workspace is one commit: Leo, an Editor at P, never sees it",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Leo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.area\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "signedWorkspace",
+          "args": "{\"kind\":\"test.area\",\"input\":{\"private\":true},\"name\":\"New\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "private",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "[{\"private\":true}]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "present",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000006\"}}",
+          "answer": "false",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.area\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "signedWorkspace",
+          "args": "{\"kind\":\"test.area\",\"input\":{},\"name\":\"New\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000008\"",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "private",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "[{\"private\":false}]",
+          "minted": 8,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 548,
+      "title": "leave it shared when they make a thing in it, or get a row on a thing living there",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"kind\":\"test.thread\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.thread\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "private",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[{\"private\":false}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.thread\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"t\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"thing\":\"00000000-0000-7000-8000-000000000007\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "private",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[{\"private\":false}]",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 555,
+      "title": "make it Private by a row on a thing living elsewhere, which stays until that row is gone",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.thread\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"t\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"thing\":\"00000000-0000-7000-8000-000000000006\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "private",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[{\"private\":true}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setPrivate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"private\":false}",
+          "answer": "\"invalid/staysPrivate\"",
+          "minted": 6,
+          "refused": true
+        },
+        {
+          "method": "unsetRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"thing\":\"00000000-0000-7000-8000-000000000006\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "private",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[{\"private\":true}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setPrivate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"private\":false}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "private",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[{\"private\":false}]",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 568,
+      "title": "make it Private again when an archive brings an outside row of theirs back",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Q\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "private",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[{\"private\":true}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setPrivate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"private\":false}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "private",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[{\"private\":false}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"archived\":false}",
+          "answer": "{\"archived\":false}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "private",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[{\"private\":true}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setPrivate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"private\":false}",
+          "answer": "\"invalid/staysPrivate\"",
+          "minted": 6,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 580,
+      "title": "make it Private when a thing they have a row on moves out of it",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.thread\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"t\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"thing\":\"00000000-0000-7000-8000-000000000006\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "private",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[{\"private\":false}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "move",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"from\":\"00000000-0000-7000-8000-000000000004\",\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "private",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "[{\"private\":true}]",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 600,
+      "title": "is named only on a thing living at or below its workspace, wherever the row is set from",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspaceGroup",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Crew\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.thread\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"t\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"thing\":\"00000000-0000-7000-8000-000000000007\",\"party\":{\"kind\":\"group\",\"group\":\"00000000-0000-7000-8000-000000000006\"},\"role\":\"viewer\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"invalid/groupOutsideSubtree\"",
+          "minted": 7,
+          "refused": true
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.thread\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"t\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000008\"",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"thing\":\"00000000-0000-7000-8000-000000000008\",\"party\":{\"kind\":\"group\",\"group\":\"00000000-0000-7000-8000-000000000006\"},\"role\":\"viewer\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 8,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 610,
+      "title": "keeps a thing with such a row where the group may be named: a move out of its subtree is refused",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspaceGroup",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Crew\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.thread\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"t\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"thing\":\"00000000-0000-7000-8000-000000000007\",\"party\":{\"kind\":\"group\",\"group\":\"00000000-0000-7000-8000-000000000006\"},\"role\":\"viewer\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "move",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"from\":\"00000000-0000-7000-8000-000000000004\",\"thing\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "\"invalid/groupOutsideSubtree\"",
+          "minted": 7,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 627,
+      "title": "makes a second one in a place, still offered there, and moves one into a place that has one",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008",
+        "00000000-0000-7000-8000-000000000009"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.guide\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.guide\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.guide\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.guide\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "offered",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"kind\":\"test.guide\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "signedThing",
+          "args": "{\"kind\":\"test.guide\",\"name\":\"x\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000008\"",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.guide\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"g\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000009\"",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "move",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"from\":\"00000000-0000-7000-8000-000000000004\",\"thing\":\"00000000-0000-7000-8000-000000000009\"}",
+          "answer": "null",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "home",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000009\"}",
+          "answer": "[{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}]",
+          "minted": 9,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "file": "test/things/making-rules.test.ts",
+      "line": 641,
+      "title": "lists every one on the path, Pi's first and the nearest last; each hideable, all hidden by a quiet place",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008",
+        "00000000-0000-7000-8000-000000000009",
+        "00000000-0000-7000-8000-00000000000a"
+      ],
+      "steps": [
+        {
+          "method": "seed",
+          "args": "{}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "children",
+          "args": "{\"parent\":\"\"}",
+          "answer": "[{\"workspace\":\"pi\"}]",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Q\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.guide\",\"workspace\":\"pi\",\"name\":\"g\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.guide\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"g\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000008\"",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.guide\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"g\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000009\"",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.guide\",\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"name\":\"g\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-00000000000a\"",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.guide\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.guide\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000008\",\"kind\":\"test.guide\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000009\",\"kind\":\"test.guide\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-00000000000a\",\"kind\":\"test.guide\",\"hidden\":false}]",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "setSwitch",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"item\":{\"kind\":\"thing\",\"thing\":\"00000000-0000-7000-8000-000000000008\"},\"shown\":false}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.guide\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.guide\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000009\",\"kind\":\"test.guide\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-00000000000a\",\"kind\":\"test.guide\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000008\",\"kind\":\"test.guide\",\"hidden\":true}]",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "setDefaults",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"showsThings\":false}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "list",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.guide\",\"from\":\"\",\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-00000000000a\",\"kind\":\"test.guide\",\"hidden\":false},{\"thing\":\"00000000-0000-7000-8000-000000000007\",\"kind\":\"test.guide\",\"hidden\":true},{\"thing\":\"00000000-0000-7000-8000-000000000008\",\"kind\":\"test.guide\",\"hidden\":true},{\"thing\":\"00000000-0000-7000-8000-000000000009\",\"kind\":\"test.guide\",\"hidden\":true}]",
+          "minted": 10,
+          "refused": false
+        }
+      ]
+    }
+  ]
+}

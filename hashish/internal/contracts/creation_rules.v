@@ -29,11 +29,13 @@ pub fn creation_refusal(policy int, audience int, worker bool, rank int, needs i
 			|| (audience == 3 && worker)) && rank >= 1 && rank <= 4 && needs >= 1 && needs <= rank
 			&& (!worker || agent_tick) && (children || (!workspace && !below))
 			&& (workspace || !single || !occupied))
-		result != 6 || (worker && audience == 2)
+		(result == 6) == (policy == 0 && worker && audience == 2 && rank >= 1 && rank <= 4 && needs >= 1 && needs <= 4)
 		result != 7 || (worker && !agent_tick)
 		result != 8 || (workspace && !children)
 		result != 9 || (below && !workspace && !children)
-		result != 10 || rank < needs
+		(result == 10) == (policy == 0 && rank >= 1 && rank < needs && needs <= 4
+			&& (audience == 1 || (audience == 2 && !worker) || (audience == 3 && worker))
+			&& (!worker || agent_tick) && (children || (!workspace && !below)))
 		result != 11 || (!workspace && single && occupied && rank >= needs)
 {
 	if policy >= 1 && policy <= 4 { return policy }

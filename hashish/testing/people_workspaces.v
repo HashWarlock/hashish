@@ -55,7 +55,9 @@ fn (mut v PeopleView) set_private(args map[string]json2.Any) ! {
 			'workspace': json2.Any(at)
 		})
 	} else {
-		if v.outside_session(at)! { return error(unavailable) }
+		if contracts.making_privacy(key in v.docs, v.outside_session(at)!, true) == 0 {
+			return error('invalid/staysPrivate')
+		}
 		v.docs.delete(key)
 	}
 }

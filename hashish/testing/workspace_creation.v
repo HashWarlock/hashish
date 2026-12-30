@@ -9,6 +9,8 @@ import sync
 const make_options = ['pi.test-places.place', 'test.area', 'test.board', 'test.defaults', 'test.extra',
 	'test.guide', 'test.leaf', 'test.login', 'test.seeded', 'test.session']
 
+const making_items = ['test.poster', 'test.preset', 'test.switches', 'test.thread', 'test.tools']
+
 fn workspace_maker(name string) bool {
 	return name in ['pi.test-places.place', 'test.area', 'test.extra', 'test.leaf', 'test.session',
 		'test.chat']
@@ -18,29 +20,36 @@ fn fixture_maker(name string) roomroles.CreationKind {
 	workspace := workspace_maker(name)
 	return roomroles.CreationKind{
 		name:       name
-		audience:   if name !in make_options {
+		audience:   if (name !in make_options && name !in making_items) || name == 'test.tools' {
 			0
 		} else if name == 'test.login' {
 			2
 		} else {
 			1
 		}
-		people:     3
-		agents:     if name in ['test.defaults', 'test.guide'] { 4 } else { 3 }
-		agent_tick: true
+		people:     if name == 'test.thread' { 2 } else { 3 }
+		agents:     if name == 'test.thread' {
+			2
+		} else if name in ['test.defaults', 'test.guide', 'test.preset', 'test.switches'] {
+			4
+		} else {
+			3
+		}
+		agent_tick: name != 'test.poster'
 		workspace:  workspace
 		leaf:       name in ['test.session', 'test.leaf', 'test.chat']
 		session:    name == 'test.session'
-		single:     name == 'test.defaults'
+		below:      name == 'test.preset'
+		single:     name in ['test.defaults', 'test.preset', 'test.switches']
 	}
 }
 
 struct CreationInput {
-	rank          int
-	worker        bool
-	here          string
-	catalog       roomroles.CreationCatalog
-	local_default bool
+	rank     int
+	worker   bool
+	here     string
+	catalog  roomroles.CreationCatalog
+	occupied map[string]bool
 }
 
 fn (v &PeopleView) maker_installed(name string) bool {
@@ -49,22 +58,25 @@ fn (v &PeopleView) maker_installed(name string) bool {
 		'test.session' { !v.session_absent }
 		'test.board' { !v.boards_absent }
 		'pi.test-places.place' { v.config.places }
-		else { name in make_options }
+		else { name in make_options || (v.config.making_rules && name in making_items) }
 	}
 }
 
 fn (v &PeopleView) creation_input(at string, r WorkspaceReader) CreationInput {
-	mut occupied := false
+	mut occupied := map[string]bool{}
 	for key, row in v.docs {
-		if key.starts_with('thing/') && str_field(row.as_map(), 'kind') == 'test.defaults'
-			&& str_field(row.as_map(), 'workspace') == at {
-			occupied = true
-			break
-		}
+		if !key.starts_with('thing/') || str_field(row.as_map(), 'workspace') != at { continue }
+		name := str_field(row.as_map(), 'kind')
+		if fixture_maker(name).single { occupied[name] = true }
+	}
+	mut options := make_options.clone()
+	if v.config.making_rules {
+		options << making_items
+		options.sort()
 	}
 	mut kinds := []roomroles.CreationKind{}
 	mut limits := map[string]roomroles.CreationLimit{}
-	for name in make_options {
+	for name in options {
 		if !v.maker_installed(name) { continue }
 		kinds << fixture_maker(name)
 		limit := v.make_limit(name)
@@ -76,24 +88,45 @@ fn (v &PeopleView) creation_input(at string, r WorkspaceReader) CreationInput {
 	return CreationInput{r.rank, r.worker, v.row_kind(at), catalog, occupied}
 }
 
-fn (b CreationInput) permits(name string, workspace bool) bool {
-	if workspace != workspace_maker(name) { return false }
+// Keep the menu and the write on the same refusal ordering. Do not
+// disclose a role shortfall when the kind has no maker for this caller.
+fn (b CreationInput) reason(name string, workspace bool) int {
 	for item in b.catalog.kinds {
 		if item.name != name { continue }
 		holds := b.catalog.holds(b.here)
-		single := item.single && b.local_default
-		// Preserve the fixture's minimum, including separate worker ranks.
-		family := if workspace {
-			2
-		} else if item.agents == 4 {
-			3
-		} else {
-			1
-		}
-		return contracts.creation_offered(b.rank, b.worker, family, true, holds, single)
-			&& item.refusal(b.catalog.limits[name], b.rank, b.worker, holds, single) == 0
+		occupied := b.occupied[name]
+		code := item.refusal(b.catalog.limits[name], b.rank, b.worker, holds, occupied)
+		needs := if b.worker { item.agents } else { item.people }
+		return contracts.making_reason(code, needs, workspace == item.workspace)
 	}
-	return false
+	return 5
+}
+
+fn (b CreationInput) permits(name string, workspace bool) bool {
+	if b.reason(name, workspace) != 0 { return false }
+	// The original fixture has three Editor-or-higher families. The
+	// optional catalog also has a Participant declaration.
+	if name in making_items { return true }
+	item := fixture_maker(name)
+	family := if workspace {
+		2
+	} else if item.agents == 4 {
+		3
+	} else {
+		1
+	}
+	return contracts.creation_offered(b.rank, b.worker, family, true, b.catalog.holds(b.here), item.single && b.occupied[name])
+}
+
+fn (b CreationInput) refusal(name string, workspace bool) IError {
+	code := b.reason(name, workspace)
+	if code in [12, 13, 14, 15] {
+		return error('forbidden/needs' + roomroles.ranks[code - 11].capitalize())
+	}
+	if code in [1, 2, 3, 4, 5, 6, 7, 8, 9, 11] {
+		return error('forbidden/' + roomroles.creation_reasons[code])
+	}
+	return error('forbidden/notGiven')
 }
 
 pub struct CreationOptions {
@@ -132,10 +165,8 @@ pub fn (m CreationMenu) read(ctx context.Context) !CreationOptions {
 	b := v.creation_input(m.held.at, r)
 	changes := memo.basis.catalog.changes(b.catalog)
 	same := !changes.reload && changes.names.len == 0 && memo.basis.here == b.here
-	if contracts.creation_refresh(memo.value.computations > 0, memo.basis.rank == b.rank, same, memo.basis.local_default == b.local_default) {
-		kinds := b.catalog.offers(b.here, b.rank, b.worker, {
-			'test.defaults': b.local_default
-		})
+	if contracts.creation_refresh(memo.value.computations > 0, memo.basis.rank == b.rank, same, memo.basis.occupied == b.occupied) {
+		kinds := b.catalog.offers(b.here, b.rank, b.worker, b.occupied)
 		updates := memo.value.catalog_updates + int(!same && memo.value.computations > 0)
 		memo.value = CreationOptions{kinds, memo.value.computations + 1, updates}
 		memo.basis = b

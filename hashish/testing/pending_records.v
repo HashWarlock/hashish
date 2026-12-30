@@ -29,12 +29,14 @@ pub:
 pub struct PendingWorkspace {
 pub:
 	name         string
+	leaf         bool
 	input_schema string = request_empty_schema
 	hook         PendingHook @[required]
 	setup        ?WorkspaceSetup
 }
 
 struct WorkspaceHandler {
+	leaf   bool
 	schema durable.RequestSchema
 	hook   PendingHook
 	setup  ?WorkspaceSetup
@@ -58,7 +60,7 @@ pub fn (t TestThings) bind_pending_workspaces(kinds []PendingWorkspace, ctx cont
 		}
 		schema := thing_args(k.input_schema)!
 		if str_field(schema, 'type') != 'object' { return error('invalid/makeCatalog') }
-		entries[k.name] = WorkspaceHandler{durable.request_schema(json2.Any(schema))!, k.hook, k.setup}
+		entries[k.name] = WorkspaceHandler{k.leaf, durable.request_schema(json2.Any(schema))!, k.hook, k.setup}
 	}
 	d.gate.lock()
 	defer { d.gate.unlock() }

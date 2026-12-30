@@ -160,6 +160,7 @@ fn (d &PeopleDirectory) complete_make(turn MakeTurn, ctx context.Context) !strin
 		'madeAt':      v.now
 		'makeRequest': p.request
 	}
+	if turn.kind.applies_only_below { made['belowOnly'] = true }
 	if turn.kind.single { made['single'] = true }
 	if turn.runs != '' { made['runs'] = turn.runs }
 	if p.kind == 'test.guard' { made['placeAtLeast'] = 'admin' }

@@ -26,19 +26,20 @@ pub:
 
 pub struct MakeKind {
 pub:
-	name            string
-	at_least        string = 'editor'
-	input_schema    string = request_empty_schema
-	implements_name string
-	version         int = 1
-	fingerprint     string
-	single          bool
-	runs            ?URLPreparation
-	pending         ?PendingHook
-	workspace_gone  ?fn (string, context.Context) !
-	making          ?fn (MakePreparation, context.Context) !
-	deleted         ?fn (string, context.Context) !
-	made            ?fn (MadeTask, context.Context) !
+	name               string
+	at_least           string = 'editor'
+	input_schema       string = request_empty_schema
+	implements_name    string
+	version            int = 1
+	fingerprint        string
+	single             bool
+	applies_only_below bool
+	runs               ?URLPreparation
+	pending            ?PendingHook
+	workspace_gone     ?fn (string, context.Context) !
+	making             ?fn (MakePreparation, context.Context) !
+	deleted            ?fn (string, context.Context) !
+	made               ?fn (MadeTask, context.Context) !
 }
 
 pub struct MakeInterface {

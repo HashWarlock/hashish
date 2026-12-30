@@ -1,6 +1,7 @@
 module testing
 
 import context
+import hashish.internal.contracts
 import hashish.internal.model { encode, field, str_field }
 import json2
 
@@ -26,6 +27,7 @@ struct WorkspaceStart {
 	version u64
 	items   u64
 	epoch   u64
+	leaf    bool
 	setup   ?WorkspaceSetup
 }
 
@@ -62,7 +64,7 @@ fn (d &PeopleDirectory) begin_workspace(args map[string]json2.Any, ctx context.C
 	entry.schema.validate('input', field(args, 'input')) or { return error('invalid/makeInput') }
 	mut v := d.question_snapshot()!
 	if !v.live_place(at) || v.workspace_ids().len >= 128 { return error('invalid/args') }
-	if !v.holds_children(v.row_kind(at)) { return error('invalid/leafHoldsNoWorkspaces') }
+	if !v.can_hold(at) { return error('invalid/leafHoldsNoWorkspaces') }
 	id := v.new_id()!
 	if v.known(id) { return error(unavailable) }
 	if entry.setup != none {
@@ -71,7 +73,7 @@ fn (d &PeopleDirectory) begin_workspace(args map[string]json2.Any, ctx context.C
 		s.delivering[make_pending_prefix + id] = true
 	}
 	p := MakePreparation{ thing: id, workspace: at, kind: kind, name: str_field(args, 'name'), input: encode(field(args, 'input')) }
-	return WorkspaceStart{p, by, s.jobs.version, s.make_catalog.generation, s.restore_epoch, entry.setup}
+	return WorkspaceStart{p, by, s.jobs.version, s.make_catalog.generation, s.restore_epoch, entry.leaf, entry.setup}
 }
 
 fn (d &PeopleDirectory) part_commit_boundary(plan WorkspaceStart, ctx context.Context) !PeopleView {
@@ -84,35 +86,68 @@ fn (d &PeopleDirectory) part_commit_boundary(plan WorkspaceStart, ctx context.Co
 	}
 	v := d.question_snapshot()!
 	p := plan.prep
-	if !v.live_place(p.workspace) || !v.holds_children(v.row_kind(p.workspace)) || v.workspace_ids().len >= 128
+	if !v.live_place(p.workspace) || !v.can_hold(p.workspace) || v.workspace_ids().len >= 128
 		|| v.known(p.thing) || 'thing/' + p.thing in v.docs {
 		return error('invalid/args')
 	}
 	return v
 }
 
-fn (d &PeopleDirectory) begin_part(plan WorkspaceStart, part WorkspacePart, ctx context.Context) !StartedPart {
+// Capture and check the complete list before running the first item hook.
+// Rejecting a later part must not start an earlier part or its cleanup.
+struct ResolvedPart {
+	kind  MakeKind
+	name  string
+	input string
+	fixed bool
+}
+
+fn (d &PeopleDirectory) resolve_parts(plan WorkspaceStart, parts []WorkspacePart, ctx context.Context) ![]ResolvedPart {
+	if parts.len > 32 { return error('invalid/makePart') }
+	mut host := d.host
+	host.enter()!
+	defer { host.work.done() }
+	d.gate.lock()
+	defer { d.gate.unlock() }
+	v := d.part_commit_boundary(plan, ctx)!
+	mut seen := map[string]bool{}
+	mut resolved := []ResolvedPart{cap: parts.len}
+	for part in parts {
+		entry := v.make_catalog.kinds[part.kind] or { return error('invalid/makeKind') }
+		below := entry.kind.applies_only_below || (v.config.making_rules && part.kind == 'test.preset')
+		match contracts.making_location(false, below, !plan.leaf, part.kind in seen, false) {
+			2 { return error('invalid/appliesOnlyBelow') }
+			3 { return error('invalid/makePart') }
+			else {}
+		}
+		if !directory_name(part.name) || entry.kind.runs != none || entry.kind.made != none
+			|| entry.kind.making == none || entry.kind.deleted == none {
+			return error('invalid/makePart')
+		}
+		v.allow_run(part.kind, '', true)!
+		input := thing_args(part.input)!
+		entry.full.validate('input', json2.Any(input)) or { return error('invalid/makeInput') }
+		seen[part.kind] = true
+		resolved << ResolvedPart{entry.kind, part.name, encode(input), part.fixed}
+	}
+	return resolved
+}
+
+fn (d &PeopleDirectory) begin_part(plan WorkspaceStart, part ResolvedPart, ctx context.Context) !StartedPart {
 	mut host := d.host
 	host.enter()!
 	defer { host.work.done() }
 	d.gate.lock()
 	defer { d.gate.unlock() }
 	mut v := d.part_commit_boundary(plan, ctx)!
-	entry := v.make_catalog.kinds[part.kind] or { return error('invalid/makeKind') }
-	if !directory_name(part.name) || entry.kind.runs != none || entry.kind.made != none
-		|| entry.kind.making == none || entry.kind.deleted == none {
-		return error('invalid/makePart')
-	}
-	v.allow_run(part.kind, '', true)!
-	input := thing_args(part.input)!
-	entry.full.validate('input', json2.Any(input)) or { return error('invalid/makeInput') }
+	v.allow_run(part.kind.name, '', true)!
 	id := v.new_id()!
-	v.journal_part(id, part.kind, false)!
+	v.journal_part(id, part.kind.name, false)!
 	d.publish(v, ctx)!
 	mut s := d.settings
 	s.delivering[make_pending_prefix + id] = true
-	p := MakePreparation{ thing: id, workspace: plan.prep.thing, kind: part.kind, name: part.name, input: encode(input) }
-	return StartedPart{p, entry.kind, part.fixed}
+	p := MakePreparation{ thing: id, workspace: plan.prep.thing, kind: part.kind.name, name: part.name, input: part.input }
+	return StartedPart{p, part.kind, part.fixed}
 }
 
 fn (d &PeopleDirectory) consume_journal(mut v PeopleView, p MakePreparation, space bool) ! {
@@ -134,7 +169,7 @@ fn (d &PeopleDirectory) commit_workspace(plan WorkspaceStart, parts []StartedPar
 	mut v := d.part_commit_boundary(plan, ctx)!
 	p := plan.prep
 	if plan.setup != none { d.consume_journal(mut v, p, true)! }
-	v.docs['workspace/' + p.thing] = json2.Any({
+	mut workspace := {
 		'workspace':  json2.Any(p.thing)
 		'parent':     p.workspace
 		'name':       p.name
@@ -142,7 +177,9 @@ fn (d &PeopleDirectory) commit_workspace(plan WorkspaceStart, parts []StartedPar
 		'madeAt':     v.now
 		'madeBy':     plan.by
 		'registered': true
-	})
+	}
+	if plan.leaf { workspace['leaf'] = true }
+	v.docs['workspace/' + p.thing] = json2.Any(workspace)
 	v.put_pending(p.thing, p.thing, p.workspace, p.kind, '')!
 	for x in parts {
 		q := x.prep
@@ -158,6 +195,7 @@ fn (d &PeopleDirectory) commit_workspace(plan WorkspaceStart, parts []StartedPar
 			'retire':    true
 		}
 		if x.fixed { row['fixed'] = true }
+		if x.kind.applies_only_below { row['belowOnly'] = true }
 		if x.kind.single { row['single'] = true }
 		if q.kind == 'test.guard' { row['placeAtLeast'] = 'admin' }
 		v.docs['thing/' + q.thing] = json2.Any(row)
@@ -187,8 +225,8 @@ fn (t TestThings) make_pending_workspace(args map[string]json2.Any, ctx context.
 	}
 	if setup := plan.setup {
 		parts := setup.prepare(plan.prep, ctx)!
-		if parts.len > 32 { return error('invalid/makePart') }
-		for part in parts {
+		resolved := d.resolve_parts(plan, parts, ctx)!
+		for part in resolved {
 			x := d.begin_part(plan, part, ctx)!
 			started << x
 			if hook := x.kind.making { hook(x.prep, ctx)! }

@@ -47,7 +47,8 @@ fn (mut v PeopleView) validate_workspace(key string, row map[string]json2.Any) !
 	id := str_field(row, 'workspace')
 	registered := 'registered' in row
 	deferred_row := registered && directory_id(id) && 'removed/' + id in v.docs && id !in v.config.workspaces
-	if row.len != 6 + int(registered) || key != 'workspace/' + id || id == v.config.pi || (!deferred_row && !v.known(id))
+	if row.len != 6 + int(registered) + int('leaf' in row)
+		|| ('leaf' in row && (!registered || field(row, 'leaf') != json2.Any(true))) || key != 'workspace/' + id || id == v.config.pi || (!deferred_row && !v.known(id))
 		|| (deferred_row && ('made/' + id in v.docs || !label(str_field(row, 'parent')))) || (!deferred_row && !v.known(str_field(row, 'parent'))) || !directory_name(str_field(row, 'name'))
 		|| (registered && (field(row, 'registered') != json2.Any(true) || !make_kind_name(str_field(row, 'kind'))
 			|| workspace_maker(str_field(row, 'kind')) || !thing_key(field(row, 'madeBy'), false)!.starts_with('plugin/')))
@@ -84,7 +85,7 @@ fn (mut v PeopleView) make_workspace(args map[string]json2.Any) !json2.Any {
 	at := str_field(args, 'workspace')
 	kind := str_field(args, 'kind')
 	input := field(args, 'input')
-	if v.live_place(at) && !v.holds_children(v.row_kind(at)) {
+	if v.live_place(at) && !v.can_hold(at) {
 		return error('invalid/leafHoldsNoWorkspaces')
 	}
 	if args.len != 5 || !v.live_place(at)
@@ -199,7 +200,7 @@ fn (mut v PeopleView) move_workspace(args map[string]json2.Any, report bool) !js
 		return empty
 	}
 	if args.len != 3 || !contracts.session_move(at != v.config.pi && v.live_place(at), v.live_place(parent),
-		v.live_place(to) && v.holds_children(v.row_kind(to)), v.parent_of(at) != parent, v.below(to, at), to == parent) {
+		v.live_place(to) && v.can_hold(to), v.parent_of(at) != parent, v.below(to, at), to == parent) {
 		return error(unavailable)
 	}
 	mut proposed := PeopleView{ config: v.config, before: v.before, now: v.now, docs: v.docs.clone() }

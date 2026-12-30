@@ -117,6 +117,7 @@ fn (mut v PeopleView) bootstrap() ! {
 		}
 	})
 	v.owner_grant(v.machine)
+	if v.config.making_rules { v.install_making_seed()! }
 }
 
 fn (d &PeopleDirectory) load(opening bool) !PeopleView {
@@ -180,6 +181,7 @@ fn (mut v PeopleView) validate() ! {
 		|| !v.owner_flag(v.machine) {
 		return error(unavailable)
 	}
+	if v.config.making_rules && making_seed_key !in v.docs { return error(unavailable) }
 	v.validate_lines()!
 	mut roster_members := 0
 	mut slots := map[string]bool{}
@@ -269,7 +271,7 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_item(key, row)!
 			kind := str_field(row, 'kind')
 			slot := str_field(row, 'workspace') + '/' + kind
-			single := kind == 'test.defaults' || field(row, 'single') == json2.Any(true)
+			single := v.single_kind(kind) || field(row, 'single') == json2.Any(true)
 			if slot in slots && (single || slots[slot]) { return error('invalid/oneHere') }
 			slots[slot] = single
 		} else if key.starts_with('workspace/') {

@@ -120,7 +120,7 @@ fn (v &PeopleView) children_at(at string, p PeopleRoles, paths map[string]bool) 
 		status := contracts.session_visibility(true, seen, id in paths)
 		if status == 0 { continue }
 		kind := v.row_kind(id)
-		out << WorkspaceChild{id, kind, v.workspace_name(id), !v.holds_children(kind), v.child_presence(id, p, status == 2)!}
+		out << WorkspaceChild{id, kind, v.workspace_name(id), !v.can_hold(id), v.child_presence(id, p, status == 2)!}
 	}
 	return out
 }

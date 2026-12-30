@@ -112,8 +112,9 @@ fn (v &PeopleView) authorize_workspace(q WorkspaceIntent) ! {
 			if q.method == 'makeWorkspace' && !contracts.creation_private(r.worker, q.closed, r.rank) {
 				return error('forbidden/makePrivateNeedsAdmin')
 			}
-			if !v.creation_input(q.at, r).permits(q.kind, q.method == 'makeWorkspace') {
-				return error('forbidden/notGiven')
+			basis := v.creation_input(q.at, r)
+			if !basis.permits(q.kind, q.method == 'makeWorkspace') {
+				return basis.refusal(q.kind, q.method == 'makeWorkspace')
 			}
 		}
 		'setRole', 'unsetRole' { v.check_assignment(q, r)! }

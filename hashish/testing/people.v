@@ -9,6 +9,7 @@ import sync
 // paths or grants to a live product. The root is included automatically.
 pub struct PeopleConfig {
 pub:
+	making_rules  bool // Install the optional test-making declarations and the fixed root seed.
 	places        bool // Install the test Places workspace kind for agent tools.
 	request_forms map[string]RequestForm
 	user          string
@@ -146,7 +147,10 @@ fn people_service(s &Instance, config PeopleConfig) !ThingService {
 		directory: d
 		invoke:    fn [d] (request ThingRequest, ctx context.Context) !string {
 			return d.execute(Actor{ kind: 'server' }, request, ctx) or {
-				if err.msg() == 'invalid/leafHoldsNoWorkspaces' { return err }
+				if err.msg() in ['invalid/leafHoldsNoWorkspaces', 'invalid/appliesOnlyBelow',
+					'invalid/fixedStays', 'invalid/staysPrivate', 'invalid/groupOutsideSubtree'] {
+					return err
+				}
 				return error(unavailable)
 			}
 		}

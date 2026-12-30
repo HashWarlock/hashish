@@ -8,6 +8,7 @@ const fixtures = [
   {base:'testing', trace:'agent_creation', test:'agent_creation'},
   {base:'testing', trace:'server_make', test:'server_make'},
   {base:'testing', trace:'pending_makes', test:'pending_makes'},
+  {base:'testing', trace:'making_rules', test:'making_rules', suite:'test/things/making-rules.test.ts'},
 ];
 const read = path => readFileSync(new URL('../hashish/'+path,import.meta.url),'utf8');
 
@@ -37,9 +38,15 @@ export function creationCoverage({revision,git,ls}, load = read) {
     const replay = base+'/'+test+'_test.v';
     const fixture = JSON.parse(load(data));
     assert.equal(fixture.revision,revision);
-    assert.ok(load(replay).includes('testdata/'+trace+'.json'),replay);
+    const testSource=load(replay);
+    assert.ok(testSource.includes('testdata/'+trace+'.json'),replay);
     assert.ok(fixture.cases.length,trace);
-    for (const c of fixture.cases) {
+    for (const [index,c] of fixture.cases.entries()) {
+      if (trace==='making_rules') {
+        const suffix=c.line===263?(c.title.endsWith('(fixed)')?'_fixed':'_starter'):'';
+        const callback='fn test_making_'+c.line+suffix+'() ! {';
+        assert.ok(testSource.includes(callback+'\n\treplay_making(making_corpus()!.cases['+index+'])!\n}'),callback);
+      }
       const name = c.file ?? suite;
       if (suite) assert.equal(name,suite);
       const key = name+'#'+c.title;
@@ -80,7 +87,7 @@ export function checkCreationCoverage(options) {
   const lines = [
     '# Item and workspace creation coverage','',
     '**'+(n-core.reduce((v,r)=>v+r.open.length,0))+' of '+n+' core callbacks** have direct replays. The Harness plugin has a separate row. Each entry requires the pinned title, source line, a trace with steps and a V test that reads it. Related checks in other suites can exercise the same code.','',
-    'See [results and scope](quality.md#interrupted-creation-and-delivery) for executed tests. The [inventory](../../scripts/vroom-creation-coverage.mjs) checks coverage independently of execution. It counts both variants of the leaf rule.','',
+    'See [results and scope](quality.md#creation-permissions-and-visibility) for executed tests. The [inventory](../../scripts/vroom-creation-coverage.mjs) checks coverage independently of execution. It counts both variants of the leaf rule.','',
     '| Source file | Callbacks | In replay | Remaining | Evidence |',
     '| --- | ---: | ---: | ---: | --- |',
   ];

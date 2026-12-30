@@ -76,6 +76,9 @@ fn (mut v PeopleView) write_role(method string, args map[string]json2.Any, actor
 		&& !v.live_place(key.all_after('/')) {
 		return error(unavailable)
 	}
+	if server && key.starts_with('group/') && key in v.docs && !v.permitted_party(home, key) {
+		return error('invalid/groupOutsideSubtree')
+	}
 	protected := key.starts_with('person/') && v.owner_flag(key.all_after('/'))
 	if !contracts.people_role_write(server || (actor.kind == 'person' && v.owner_flag(actor.id)),
 		v.live_place(place), key in v.docs || (server && key.starts_with('agent/')), v.permitted_party(home, key), at == v.config.pi, protected) {

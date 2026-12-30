@@ -8,10 +8,11 @@ import json2
 // default. Explicit shows still win. Process each ancestor once so a
 // switch left behind by a move can only affect items still coming down.
 fn (v &PeopleView) available_default(at string, id string) bool {
+	kind := v.row_kind(id)
 	steps := v.walk(at) or { return false }
 	mut homes := map[string]string{}
 	for key, doc in v.docs {
-		if key.starts_with('thing/') && str_field(doc.as_map(), 'kind') == 'test.defaults' {
+		if key.starts_with('thing/') && str_field(doc.as_map(), 'kind') == kind {
 			homes[str_field(doc.as_map(), 'workspace')] = key.all_after('/')
 		}
 	}
@@ -19,10 +20,11 @@ fn (v &PeopleView) available_default(at string, id string) bool {
 	for i := steps.len - 1; i >= 0; i-- {
 		here := steps[i].at
 		prefix := 'switch/' + here + '/'
-		mut quiet := 'hidden/' + here in v.docs
+		quiet := 'hidden/' + here in v.docs
+		mut suppressed := false
 		for item in inherited {
 			if s := v.docs[prefix + item] {
-				if field(s.as_map(), 'shown') == json2.Any(false) { quiet = true }
+				if field(s.as_map(), 'shown') == json2.Any(false) { suppressed = true }
 			}
 		}
 		mut visible := []string{}
@@ -30,7 +32,9 @@ fn (v &PeopleView) available_default(at string, id string) bool {
 			entry := v.docs[prefix + item] or { json2.Any(json2.null) }
 			switched := prefix + item in v.docs
 			shown := switched && field(entry.as_map(), 'shown') == json2.Any(true)
-			if contracts.placement_visible(true, quiet, false, switched, shown) { visible << item }
+			if contracts.making_inherit(true, quiet, true, suppressed, switched, shown) {
+				visible << item
+			}
 		}
 		if local := homes[here] { visible << local }
 		inherited = visible.clone()
@@ -41,7 +45,7 @@ fn (v &PeopleView) available_default(at string, id string) bool {
 fn (v &PeopleView) available_item(at string, id string) bool {
 	home := v.item_home(id)
 	if !v.live_place(at) || !v.live_place(home) { return false }
-	if v.row_kind(id) == 'test.defaults' { return v.available_default(at, id) }
+	if v.single_kind(v.row_kind(id)) { return v.available_default(at, id) }
 	mut step := at
 	for depth := 0; depth <= 128; depth++ {
 		if step == home { return true }
@@ -115,12 +119,12 @@ fn (mut v PeopleView) item_edit(method string, args map[string]json2.Any) ! {
 		if args.len != 2 { return error(unavailable) }
 		row['name'] = field(args, 'name')
 	} else {
-		if 'fixed' in row { return error('invalid/fixedThing') }
 		dest := str_field(args, 'workspace')
 		if args.len != 3 || v.item_home(id) != str_field(args, 'from') || !v.live_place(dest)
 			|| dest == v.item_home(id) {
 			return error(unavailable)
 		}
+		v.check_item_destination(row, dest)!
 		row['workspace'] = dest
 		// Post-write validation also checks all group grants at the new home.
 		for name, doc in v.docs {
@@ -134,7 +138,10 @@ fn (mut v PeopleView) item_edit(method string, args map[string]json2.Any) ! {
 }
 
 fn (mut v PeopleView) close_session(session string, home string) ! {
-	if session == home || !v.known(session) { return }
+	if !v.known(session) || 'private/' + session in v.docs { return }
+	if contracts.making_privacy(false, session != home, false) != 1 {
+		return
+	}
 	v.set_private({
 		'workspace': json2.Any(session)
 		'private':   true

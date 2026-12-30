@@ -121,6 +121,7 @@ fn (d &PeopleDirectory) server_write(turn ServerTurn, final bool, ctx context.Co
 		'retire':    turn.kind.deleted != none
 	}
 	if p.kind == 'test.guard' { row['placeAtLeast'] = 'admin' }
+	if turn.kind.applies_only_below { row['belowOnly'] = true }
 	if turn.kind.single { row['single'] = true }
 	if turn.runs != '' { row['runs'] = turn.runs }
 	v.docs['thing/' + id] = json2.Any(row)

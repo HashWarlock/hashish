@@ -2,9 +2,30 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
-## Interrupted creation and delivery
+## Creation permissions and visibility
 
-The [creation inventory](creation-coverage.md) covers **62 of 109 core callbacks** and all eight Harness creation callbacks. The remaining 47 core cases cover permission checks (25) and creation or rollback (22).
+The [creation inventory](creation-coverage.md) covers **87 of 109 core callbacks** and all eight Harness creation callbacks. The remaining 22 core cases concern creation and rollback in [make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts).
+
+The [Pi comparison](../../scripts/vroom-making-rules-conformance.mjs) and [V replay](../../hashish/testing/making_rules_test.v) matched **25 permission callbacks in 306 steps**. These include 25 menu checks, 26 item lists and 22 expected refusals. The two tests at line 263 cover fixed and starter items separately.
+
+- The [signed test host](plugin-testing.md#check-creation-permissions) checked creation by people and agents at different roles. A private workspace became visible to its creator in one commit and stayed hidden from another Editor.
+- Fixed items stayed in place. A leaf workspace rejected children and items that apply only to future children. A workspace group could keep a grant only within its subtree. A session with an outside grant stayed private, including after an archive and restore.
+- The replay checked exact refusal codes and unchanged revisions. For composite workspace failures it compared the entire document set instead, since preparing and retiring a journal can advance the revision. No partial workspace, item or notification remained.
+- Five additional probes exercised the [Pi preparation loop](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/things/make.ts#L410) and [V workspace setup](../../hashish/testing/creation_parts.v). When a second part was missing, duplicated, malformed or restricted to workspaces with children, no item hook started. V also checked that the workspace cleanup ran once and left no records behind. A valid pair prepared both items in order. These probes do not count toward the 22 open callbacks.
+- Separate native tests restarted a host without its plugin bindings, checked three independent override kinds and read 24 guides in root-to-child order. The held menu recomputed when a kind became occupied. The reads left the revision unchanged.
+
+The Pi adapter runs the pinned callbacks and permission, tree, archive and listing logic against local tables with synthetic identities, a limited registry and in-memory reloads. V uses signed test identities and Chord on disk. The listing checks cover the fixture kinds. Production plugin pages and arbitrary plugin code remain outside this comparison.
+
+The [decision contracts](../../hashish/internal/contracts/making_rules.v) and [sequence checks](../../test/verification/making_rules_steps.v) add 116 proof conditions for six decisions and eleven sequences. The focused run, including dependencies, passed 371 conditions across 39 functions. The proofs cover refusal reasons, placement, fixed origins, inheritance, privacy and child eligibility. Runtime tests exercise the host and persistence. The suite ran on Linux x64 and passed V type checks for Windows x64, Linux ARM64, macOS x64 and macOS ARM64.
+
+The [30 measured pairs](making-rules-measurements.json) followed five warm-ups with other jobs sharing the Linux x64 host. Each pair read the held menu and listed eight guides from each of three levels. The table uses nearest ranks.
+
+| Signed owner read | Median µs | P95 µs | Maximum µs |
+| --- | ---: | ---: | ---: |
+| Cached creation menu | 111 | 205 | 522 |
+| List 24 guides | 1,709 | 10,232 | 18,182 |
+
+## Interrupted creation and delivery
 
 The [Pi comparison](../../scripts/vroom-pending-makes-conformance.mjs) and [V replay](../../hashish/testing/pending_makes_test.v) matched **all 28 pending creation callbacks in 163 observations**. These include 11 restarts, 34 deliveries, 13 failed attempts and 13 retry delays.
 
@@ -294,7 +315,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation and pending delivery decisions. It passed 13,933 conditions across 1,874 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery and creation permission decisions. It passed 14,049 conditions across 1,891 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

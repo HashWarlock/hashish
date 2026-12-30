@@ -51,9 +51,7 @@ fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
 		|| (registered && (requested || !maker.starts_with('plugin/') || field(row, 'retire') !is bool || !make_kind_name(str_field(row, 'kind')))) {
 		return error(unavailable)
 	}
-	if 'fixed' in row && (!registered || field(row, 'fixed') != json2.Any(true) || !v.known(str_field(row, 'workspace')) || field(v.workspace_row(str_field(row, 'workspace')), 'registered') != json2.Any(true)) {
-		return error(unavailable)
-	}
+	v.check_item_rules(row, maker)!
 	if 'single' in row && ((!registered && !requested) || field(row, 'single') != json2.Any(true)) {
 		return error(unavailable)
 	}
@@ -61,12 +59,20 @@ fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
 		if !registered && !requested { return error(unavailable) }
 		run_url(str_field(row, 'runs'))!
 	}
-	if row.len != 6 + int('view' in row) + int(guard) + int(requested) + int(registered) + int('fixed' in row) + int('single' in row) + int('runs' in row) || key != 'thing/' + id || id in v.config.workspaces
+	if row.len != 6 + int('view' in row) + int(guard) + int(requested) + int(registered) + int('fixed' in row) + int('belowOnly' in row) + int('single' in row) + int('runs' in row) || key != 'thing/' + id || id in v.config.workspaces
 		|| id == v.config.pi || 'group/' + id in v.docs || 'person/' + id in v.docs || 'invite/' + id in v.docs
 		|| !v.known(str_field(row, 'workspace')) || !directory_name(str_field(row, 'name'))
-		|| (!requested && !registered && str_field(row, 'kind') !in ['test.board', 'test.noted',
-			'test.one-waiting', 'test.guard', 'test.renamer', 'test.defaults', 'test.seeded',
-			'test.login', 'test.guide'])
+		|| (!requested && !registered && !(v.config.making_rules && str_field(row, 'kind') in making_items) && str_field(row, 'kind') !in [
+			'test.board',
+			'test.noted',
+			'test.one-waiting',
+			'test.guard',
+			'test.renamer',
+			'test.defaults',
+			'test.seeded',
+			'test.login',
+			'test.guide',
+		])
 		|| (!maker.starts_with('plugin/') && !maker.starts_with('thing/') && !maker.starts_with('person/') && !maker.starts_with('agent/')) {
 		return error(unavailable)
 	}
@@ -151,7 +157,7 @@ fn (mut v PeopleView) item_operation(method string, args map[string]json2.Any) !
 			if args.len != 2 || !v.live_place(at) || v.item_home(id) != at {
 				return error(unavailable)
 			}
-			if 'fixed' in v.row('thing/' + id)! { return error('invalid/fixedThing') }
+			if 'fixed' in v.row('thing/' + id)! { return error('invalid/fixedStays') }
 			v.erase_item(id)!
 		}
 		else { return error(unavailable) }

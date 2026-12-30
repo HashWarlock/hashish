@@ -1,8 +1,8 @@
 # Item and workspace creation coverage
 
-**62 of 109 core callbacks** have direct replays. The Harness plugin has a separate row. Each entry requires the pinned title, source line, a trace with steps and a V test that reads it. Related checks in other suites can exercise the same code.
+**87 of 109 core callbacks** have direct replays. The Harness plugin has a separate row. Each entry requires the pinned title, source line, a trace with steps and a V test that reads it. Related checks in other suites can exercise the same code.
 
-See [results and scope](quality.md#interrupted-creation-and-delivery) for executed tests. The [inventory](../../scripts/vroom-creation-coverage.mjs) checks coverage independently of execution. It counts both variants of the leaf rule.
+See [results and scope](quality.md#creation-permissions-and-visibility) for executed tests. The [inventory](../../scripts/vroom-creation-coverage.mjs) checks coverage independently of execution. It counts both variants of the leaf rule.
 
 | Source file | Callbacks | In replay | Remaining | Evidence |
 | --- | ---: | ---: | ---: | --- |
@@ -12,7 +12,7 @@ See [results and scope](quality.md#interrupted-creation-and-delivery) for execut
 | [test/things/make-workspace-tool.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make-workspace-tool.test.ts) | 2 | 2 | 0 | [V test](../../hashish/testing/agent_creation_test.v) · [trace](../../hashish/testing/testdata/agent_creation.json) |
 | [test/things/make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts) | 28 | 6 | 22 | [V test](../../hashish/testing/server_make_test.v) · [trace](../../hashish/testing/testdata/server_make.json) |
 | [test/things/makes.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/makes.test.ts) | 10 | 10 | 0 | [V test](../../hashish/internal/roomroles/creation_test.v) · [trace](../../hashish/internal/roomroles/testdata/creation_offers.json) |
-| [test/things/making-rules.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts) | 25 | 0 | 25 | Open |
+| [test/things/making-rules.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts) | 25 | 25 | 0 | [V test](../../hashish/testing/making_rules_test.v) · [trace](../../hashish/testing/testdata/making_rules.json) |
 | [test/things/pending-makes.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts) | 28 | 28 | 0 | [V test](../../hashish/testing/pending_makes_test.v) · [trace](../../hashish/testing/testdata/pending_makes.json) |
 | [plugins/harness/test/agent-make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/harness/test/agent-make.test.ts) | 8 | 8 | 0 | [V test](../../hashish/testing/agent_creation_test.v) · [trace](../../hashish/testing/testdata/agent_creation.json) |
 
@@ -42,31 +42,3 @@ See [results and scope](quality.md#interrupted-creation-and-delivery) for execut
 - [Line 923](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L923) a starter thing (`fixed: false`) is made in the workspace's commit, then an ordinary thing: moved, removed
 - [Line 950](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L950) only a workspace kind's `making` names them: the wire's makes take no `fixed`
 - [Line 968](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts#L968) a private make is one commit: Leo, present in Team, never sees the room or its fixed thing
-
-### making-rules.test.ts
-
-- [Line 183](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L183) 1, 2: a board by an Editor (the maker Admin of it), not by a Participant (needs Editor)
-- [Line 199](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L199) 3: a thread by a Participant
-- [Line 204](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L204) 4, 5: a login by a person at Editor; never by the session's agents (people only)
-- [Line 210](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L210) 6, 7, 8: Defaults (override) by an Editor where none lives; one here: no second; agents need Admin
-- [Line 223](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L223) 9: a kind with no `make` never (only its plugin makes it), the owner neither
-- [Line 231](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L231) 10, 11: no workspace kind in a leaf (a session holds no workspaces); one where workspaces are
-- [Line 240](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L240) a kind that only shapes workspaces made below: never in a session (people, agents, server code); above it, yes
-- [Line 263](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L263) a kind that only shapes workspaces made below: a leaf is never made with one (fixed)
-- [Line 263](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L263) a kind that only shapes workspaces made below: a leaf is never made with one (a starter)
-- [Line 289](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L289) a kind that only shapes workspaces made below: never moved into a session; into a place holding workspaces, yes
-- [Line 304](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L304) 15: a kind giving agents no tick, never by agents, though their rung reaches its make
-- [Line 309](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L309) 18: a fixed thing stays: removing or moving it is refused (`fixedStays`)
-- [Line 331](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L331) 21-23: a quiet place hides every thing from above, override kinds' too; its own stay; a shown override applies
-- [Line 437](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L437) 12: a seeded override thing stays in Pi: removing or moving it is refused (`fixedStays`)
-- [Line 462](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L462) 13: Override here at P by an Editor: it applies at P and below; removing it brings Pi's back
-- [Line 483](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L483) 13b: an override thing hidden at Q: none from above applies at Q and below, also after a restart
-- [Line 513](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L513) 25: a private workspace is one commit: Leo, an Editor at P, never sees it
-- [Line 548](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L548) leave it shared when they make a thing in it, or get a row on a thing living there
-- [Line 555](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L555) make it Private by a row on a thing living elsewhere, which stays until that row is gone
-- [Line 568](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L568) make it Private again when an archive brings an outside row of theirs back
-- [Line 580](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L580) make it Private when a thing they have a row on moves out of it
-- [Line 600](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L600) is named only on a thing living at or below its workspace, wherever the row is set from
-- [Line 610](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L610) keeps a thing with such a row where the group may be named: a move out of its subtree is refused
-- [Line 627](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L627) makes a second one in a place, still offered there, and moves one into a place that has one
-- [Line 641](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L641) lists every one on the path, Pi's first and the nearest last; each hideable, all hidden by a quiet place
