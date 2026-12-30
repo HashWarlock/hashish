@@ -1,6 +1,7 @@
 module testing
 
 import context
+import hashish.internal.contracts
 import hashish.internal.model { field, sorted_keys, str_field }
 import json2
 
@@ -11,7 +12,8 @@ const make_pending_prefix = 'preparing/'
 
 fn (mut v PeopleView) validate_preparation(key string, row map[string]json2.Any) ! {
 	id := str_field(row, 'thing')
-	if !item_id(id) || key != make_pending_prefix + id || row.len != 2 || 'thing/' + id in v.docs
+	if !item_id(id) || key != make_pending_prefix + id || row.len != 2 + int('space' in row) || 'thing/' + id in v.docs
+		|| v.known(id) || ('space' in row && (field(row, 'space') != json2.Any(true) || !directory_id(id)))
 		|| !make_kind_name(str_field(row, 'kind')) {
 		return error(unavailable)
 	}
@@ -54,7 +56,10 @@ fn (d &PeopleDirectory) release_server_make(id string, committed bool) {
 // A failed callback or interrupted acknowledgment keeps the same id for
 // retry. Plugins must deduplicate external effects by this id.
 fn (d &PeopleDirectory) retire_make(id string, kind string, hook fn (string, context.Context) !, ctx context.Context) ! {
-	if !d.host.live() || thing_cancelled(ctx) { return error(unavailable) }
+	d.gate.lock()
+	live := d.delivery_live(ctx) && make_pending_prefix + id in d.settings.delivering
+	d.gate.unlock()
+	if !live { return error(unavailable) }
 	hook(id, ctx) or { return error(unavailable) }
 	mut host := d.host
 	host.enter()!
@@ -95,10 +100,21 @@ fn (d &PeopleDirectory) claim_preparation(id string, ctx context.Context) !MakeK
 	}
 	v := d.question_snapshot()!
 	kind := str_field(v.row(key)!, 'kind')
-	entry := settings.make_catalog.kinds[kind] or { return error(unavailable) }
-	if entry.kind.deleted == none { return error(unavailable) }
+	mut binding := MakeKind{}
+	if 'space' in v.row(key)! {
+		entry := settings.jobs.spaces[kind] or { return error(unavailable) }
+		setup := entry.setup or { return error(unavailable) }
+		binding = MakeKind{ name: kind, deleted: setup.deleted }
+	} else {
+		entry := settings.make_catalog.kinds[kind] or { return error(unavailable) }
+		binding = entry.kind
+	}
+	if !contracts.pending_retire(d.delivery_live(ctx), key in v.docs, 'thing/' + id in v.docs || v.known(id),
+		key in settings.delivering || id in settings.delivering, binding.deleted != none, settings.request_restore != '') {
+		return error(unavailable)
+	}
 	settings.delivering[key] = true
-	return entry.kind
+	return binding
 }
 
 // Resolve the trusted hook locally after a cold start. Unknown kinds and

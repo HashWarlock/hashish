@@ -115,6 +115,9 @@ pub fn (t TestThings) call(method string, args string, ctx context.Context) !str
 		return error(unavailable)
 	}
 	input := thing_args(args)!
+	if method == 'makeWorkspace' && t.registered_workspace(input) {
+		return t.make_pending_workspace(input, ctx)!
+	}
 	if method == 'make' {
 		if d := t.service.directory {
 			if d.registered_kind(input) { return t.registered_args(input, ctx)! }

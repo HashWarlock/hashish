@@ -2,9 +2,27 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
-## Stable IDs and device policy
+## Interrupted creation and delivery
 
-The [creation inventory](creation-coverage.md) now has direct replays for **34 of 109 core callbacks** and all eight Harness creation callbacks. There are 75 open core cases. Of these, 28 concern interrupted work, 25 cover permission checks and 22 cover creation or rollback.
+The [creation inventory](creation-coverage.md) covers **62 of 109 core callbacks** and all eight Harness creation callbacks. The remaining 47 core cases cover permission checks (25) and creation or rollback (22).
+
+The [Pi comparison](../../scripts/vroom-pending-makes-conformance.mjs) and [V replay](../../hashish/testing/pending_makes_test.v) matched **all 28 pending creation callbacks in 163 observations**. These include 11 restarts, 34 deliveries, 13 failed attempts and 13 retry delays.
+
+- The [test host](plugin-testing.md#recover-pending-creation) retires abandoned preparations on restart. A committed row and its pending job survive together. The replay covers a workspace with a fixed item, a move before retry, missing handlers, incompatible input after reload and an interruption during delivery.
+- A successful callback can acknowledge only its own current job. Cancellation, removal, restore and a stale host can invalidate that acknowledgement. Removal cancels affected calls. If deletion races with a callback, cleanup runs again after it settles. Only a fixed public diagnostic can be stored for a failed attempt.
+- Separate V tests exercised nine retries with a 60 second cap, duplicate and manual delivery guards, restore exclusion, fixed placement and rollback when a part is unavailable. Starting the worker twice delivered 35 distinct items, with one notification per item and no pending acknowledgements at the end. After an interruption a hook can run again. It must tolerate repeated delivery.
+- The Pi adapter runs the original callbacks and pinned worker and retry logic with a local registry, controlled time, in-memory snapshots and simulated tree operations. The V replay uses Chord on disk and controls the scheduling of individual turns. The V worker test uses actual scheduling. V consumes preparation records in the commit. These checks compare observable behavior and leave Pi storage internals, external side effects and production plugin hosting outside their scope.
+
+The [V contracts](../../hashish/internal/contracts/pending_make.v) and [sequence tests](../../test/verification/pending_make_steps.v) passed 87 proof conditions across 20 functions. They cover retirement, dispatch, interruption counts, backoff, acknowledgement, record shape and removal decisions. Concurrency, storage and plugin code are exercised by tests. The suite ran on Linux x64 and passed V type checks for Windows x64, Linux ARM64, macOS x64 and macOS ARM64.
+
+The [30 measured pairs](pending-creation-measurements.json) followed five warm-ups with other jobs sharing the Linux x64 host. Both times start at the creation call. Settlement includes polling once per millisecond. The table uses nearest ranks.
+
+| Observed event | Median µs | P95 µs | Maximum µs |
+| --- | ---: | ---: | ---: |
+| Hook notification | 14,390 | 37,584 | 39,404 |
+| Worker idle | 32,295 | 71,745 | 74,736 |
+
+## Stable IDs and device policy
 
 The [Pi comparison](../../scripts/vroom-server-make-conformance.mjs) and [V replay](../../hashish/testing/server_make_test.v) agreed on **21 additional callbacks in 263 steps**, including 12 expected refusals. This covers all 11 keyed creation cases, all four device policy cases and six of 28 general creation cases.
 
@@ -276,7 +294,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization and stable creation decisions. It passed 13,846 conditions across 1,854 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation and pending delivery decisions. It passed 13,933 conditions across 1,874 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

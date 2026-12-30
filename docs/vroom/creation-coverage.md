@@ -1,8 +1,8 @@
 # Item and workspace creation coverage
 
-**34 of 109 core callbacks** have direct replays. The Harness plugin has a separate row. Each entry requires the pinned title, source line, a trace with steps and a V test that reads it. Related checks in other suites can exercise the same code.
+**62 of 109 core callbacks** have direct replays. The Harness plugin has a separate row. Each entry requires the pinned title, source line, a trace with steps and a V test that reads it. Related checks in other suites can exercise the same code.
 
-See [results and scope](quality.md#stable-ids-and-device-policy) for executed tests. The [inventory](../../scripts/vroom-creation-coverage.mjs) checks coverage independently of execution. It counts both variants of the leaf rule.
+See [results and scope](quality.md#interrupted-creation-and-delivery) for executed tests. The [inventory](../../scripts/vroom-creation-coverage.mjs) checks coverage independently of execution. It counts both variants of the leaf rule.
 
 | Source file | Callbacks | In replay | Remaining | Evidence |
 | --- | ---: | ---: | ---: | --- |
@@ -13,7 +13,7 @@ See [results and scope](quality.md#stable-ids-and-device-policy) for executed te
 | [test/things/make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts) | 28 | 6 | 22 | [V test](../../hashish/testing/server_make_test.v) · [trace](../../hashish/testing/testdata/server_make.json) |
 | [test/things/makes.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/makes.test.ts) | 10 | 10 | 0 | [V test](../../hashish/internal/roomroles/creation_test.v) · [trace](../../hashish/internal/roomroles/testdata/creation_offers.json) |
 | [test/things/making-rules.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts) | 25 | 0 | 25 | Open |
-| [test/things/pending-makes.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts) | 28 | 0 | 28 | Open |
+| [test/things/pending-makes.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts) | 28 | 28 | 0 | [V test](../../hashish/testing/pending_makes_test.v) · [trace](../../hashish/testing/testdata/pending_makes.json) |
 | [plugins/harness/test/agent-make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/harness/test/agent-make.test.ts) | 8 | 8 | 0 | [V test](../../hashish/testing/agent_creation_test.v) · [trace](../../hashish/testing/testdata/agent_creation.json) |
 
 ## Remaining callbacks
@@ -70,34 +70,3 @@ See [results and scope](quality.md#stable-ids-and-device-policy) for executed te
 - [Line 610](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L610) keeps a thing with such a row where the group may be named: a move out of its subtree is refused
 - [Line 627](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L627) makes a second one in a place, still offered there, and moves one into a place that has one
 - [Line 641](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/making-rules.test.ts#L641) lists every one on the path, Pi's first and the nearest last; each hideable, all hidden by a quiet place
-
-### pending-makes.test.ts
-
-- [Line 102](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L102) while `making` waited: the next start runs its kind's `deleted`, and its job settles
-- [Line 138](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L138) while a fixed thing's `making` waited: the next start runs its kind's `deleted` and the workspace kind's
-- [Line 183](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L183) a reload of the things plugin while `making` waits: the stopped make is cleaned up, and it makes nothing
-- [Line 208](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L208) right after the commit (its `making` job not settled yet): the next start runs `made`, no `deleted`
-- [Line 241](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L241) after the commit: the next start runs `made`
-- [Line 262](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L262) refused: the make throws, and the store object keeps nothing of it
-- [Line 286](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L286) five crashes in a row during `made`: it starts again, and in that incarnation waits for new code
-- [Line 359](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L359) is tried again with backoff until it succeeds, its attempts and last error kept meanwhile (slow)
-- [Line 403](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L403) waits while its kind's plugin is gone, and runs once it is back
-- [Line 418](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L418) reads the thing again after waiting for its plugin: removed meanwhile, its hook never starts
-- [Line 432](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L432) waiting for its plugin, ends when the thing is removed
-- [Line 443](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L443) a removal of many pending things aborts their `made` in one pass over the runs
-- [Line 469](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L469) never runs for a thing removed before it succeeded
-- [Line 487](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L487) is counted: the thing's `deleted` runs again after it settles, and what it wrote late goes
-- [Line 530](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L530) writes its thing's rows, and per-workspace rows only as updates: the gone workspace's row stays gone
-- [Line 594](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L594) waits, reported, while the kind's new code can't read its stored input; runs when code that can is back
-- [Line 663](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L663) runs after the commit, with the new workspace and its parent and no input
-- [Line 678](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L678) is tried again after a throw, its attempts kept meanwhile
-- [Line 697](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L697) runs again at the next start after a crash cut it off
-- [Line 719](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L719) never runs for a refused make
-- [Line 731](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L731) ends when the workspace is removed, and holds an archive of its subtree back until it ran
-- [Line 785](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L785) a removal answers after its workspace's running `made` was told: a hook that heeds its signal sends nothing
-- [Line 812](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L812) a `made` waiting for its plugin never starts for a workspace below a removed one, its line not swept yet
-- [Line 863](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L863) stores no workspace input; a thing kind of the same name never runs its `made`; the workspace kind's next code does
-- [Line 943](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L943) a `made` rerun at the next start never runs for a workspace below a removed one, its line not swept yet
-- [Line 993](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L993) a removal answers once the abort reached its workspace's running `made`, not when the hook's cleanup ends
-- [Line 1010](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L1010) removing an unrelated workspace never waits for another workspace's `made`
-- [Line 1029](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/pending-makes.test.ts#L1029) the store ending while an aborted `made` still runs reports both aborts (the cut's and the sweep's), none unhandled

@@ -115,6 +115,7 @@ fn (mut v PeopleView) item_edit(method string, args map[string]json2.Any) ! {
 		if args.len != 2 { return error(unavailable) }
 		row['name'] = field(args, 'name')
 	} else {
+		if 'fixed' in row { return error('invalid/fixedThing') }
 		dest := str_field(args, 'workspace')
 		if args.len != 3 || v.item_home(id) != str_field(args, 'from') || !v.live_place(dest)
 			|| dest == v.item_home(id) {

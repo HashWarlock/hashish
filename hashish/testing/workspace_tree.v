@@ -45,10 +45,14 @@ fn (v &PeopleView) workspace_row(at string) map[string]json2.Any {
 
 fn (mut v PeopleView) validate_workspace(key string, row map[string]json2.Any) ! {
 	id := str_field(row, 'workspace')
-	if row.len != 6 || key != 'workspace/' + id || id == v.config.pi || !v.known(id)
-		|| !v.known(str_field(row, 'parent')) || !directory_name(str_field(row, 'name'))
-		|| str_field(row, 'kind') !in ['test.area', 'test.session', 'test.chat', 'test.leaf',
-			'test.extra', 'pi.test-places.place']
+	registered := 'registered' in row
+	deferred_row := registered && directory_id(id) && 'removed/' + id in v.docs && id !in v.config.workspaces
+	if row.len != 6 + int(registered) || key != 'workspace/' + id || id == v.config.pi || (!deferred_row && !v.known(id))
+		|| (deferred_row && ('made/' + id in v.docs || !label(str_field(row, 'parent')))) || (!deferred_row && !v.known(str_field(row, 'parent'))) || !directory_name(str_field(row, 'name'))
+		|| (registered && (field(row, 'registered') != json2.Any(true) || !make_kind_name(str_field(row, 'kind'))
+			|| workspace_maker(str_field(row, 'kind')) || !thing_key(field(row, 'madeBy'), false)!.starts_with('plugin/')))
+		|| (!registered && str_field(row, 'kind') !in ['test.area', 'test.session', 'test.chat',
+			'test.leaf', 'test.extra', 'pi.test-places.place'])
 		|| (id !in v.config.workspaces && !directory_id(id)) || 'thing/' + id in v.docs
 		|| 'person/' + id in v.docs || 'group/' + id in v.docs || 'invite/' + id in v.docs {
 		return error(unavailable)

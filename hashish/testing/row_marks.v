@@ -18,6 +18,7 @@ mut:
 	ask_head        int
 	make_catalog    MakeCatalog
 	claims          MakeQueues
+	jobs            &MakeJobs = &MakeJobs{}
 	restore_epoch   u64
 	request_wake    chan bool = chan bool{cap: 1}
 	inbox_index     map[string][]InboxMembership

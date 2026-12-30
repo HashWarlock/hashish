@@ -16,6 +16,10 @@ pub:
 
 fn (v &PeopleView) made_task(key string) !MadeTask {
 	row := v.row(key)!
+	if 'of' in row {
+		call := v.pending_call(key, row)!
+		return MadeTask{call.thing, call.workspace, call.attempts}
+	}
 	id := str_field(row, 'thing')
 	at := str_field(row, 'workspace')
 	attempts := people_time(field(row, 'attempts'))!
@@ -35,7 +39,10 @@ fn (v &PeopleView) made_snapshot() !string {
 			'thing':    json2.Any(task.thing)
 			'attempts': task.attempts
 		}
-		if task.attempts > 0 { row['error'] = 'made failed' }
+		if task.attempts > 0 {
+			detail := str_field(v.row(key)!, 'error')
+			row['error'] = if detail == '' { 'made failed' } else { detail }
+		}
 		rows << json2.Any(row)
 	}
 	return json2.encode(rows)
@@ -51,6 +58,7 @@ fn (d &PeopleDirectory) claim_made(id string, ctx context.Context) !MadeTask {
 		return error(unavailable)
 	}
 	v := d.load(false)!
+	if 'of' in v.row(key)! { return error(unavailable) }
 	task := v.made_task(key)!
 	settings.delivering[id] = true
 	return task

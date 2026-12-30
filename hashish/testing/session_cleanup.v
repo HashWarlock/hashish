@@ -6,9 +6,9 @@ import hashish.internal.model { encode, field, str_field }
 import json2
 
 // Split a subtree removal at the sweep boundary for recovery tests.
-// All grants and names are removed in the cut. Only a non-authorizing
-// reference for a surviving session can wait for cleanup. Normal fixture
-// removal completes both phases in the same transaction.
+// A cut revokes access immediately. Detached session references and
+// tombstones for registered workspaces can wait for the explicit sweep.
+// Ordinary removal completes both phases in the same transaction.
 pub fn (t TestThings) cut_workspace(workspace string, ctx context.Context) ! {
 	if t.request('cutWorkspace', encode({
 		'workspace': json2.Any(workspace)
@@ -17,8 +17,8 @@ pub fn (t TestThings) cut_workspace(workspace string, ctx context.Context) ! {
 	}
 }
 
-// Drain at most one bounded batch. Opening the directory drains all
-// outstanding batches before handing out a test handle.
+// Drain at most one bounded batch. Startup drains detached sessions.
+// A registered workspace cut on its own waits for an explicit sweep.
 pub fn (t TestThings) sweep_workspace_cuts(ctx context.Context) !int {
 	return t.request('sweepCuts', '{}', ctx)!.int()
 }
@@ -26,7 +26,11 @@ pub fn (t TestThings) sweep_workspace_cuts(ctx context.Context) !int {
 fn (mut v PeopleView) sweep_cuts() int {
 	mut n := 0
 	for key in v.docs.keys() {
-		if !key.starts_with('detached/') { continue }
+		if key.starts_with('removed/') && key.all_after('/') !in v.config.workspaces {
+			v.docs.delete('workspace/' + key.all_after('/'))
+		} else if !key.starts_with('detached/') {
+			continue
+		}
 		v.docs.delete(key)
 		n++
 		if n == 128 { break }

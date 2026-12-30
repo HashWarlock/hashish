@@ -97,7 +97,7 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 	mut items := []string{}
 	for key, doc in v.docs {
 		row := doc.as_map()
-		if key.starts_with('thing/') && str_field(row, 'workspace') in cut {
+		if key.starts_with('thing/') && contracts.pending_cut(false, false, str_field(row, 'workspace') in cut) {
 			items << str_field(row, 'thing')
 		} else if key.starts_with('group/') && str_field(field(row, 'managedBy').as_map(), 'workspace') in cut {
 			groups << str_field(row, 'group')
@@ -132,8 +132,12 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 		v.docs.delete('archive/' + place)
 		v.docs.delete('private/' + place)
 		v.docs.delete('hidden/' + place)
-		v.docs.delete('workspace/' + place)
-		if place !in v.config.workspaces { continue }
+		v.docs.delete('made/' + place)
+		// A staged cut can leave a registered child physically present
+		// until the sweep. The removal marker makes it unreachable.
+		retain := held && place != at && field(v.workspace_row(place), 'registered') == json2.Any(true)
+		if !retain { v.docs.delete('workspace/' + place) }
+		if !retain && place !in v.config.workspaces { continue }
 		v.docs['removed/' + place] = json2.Any({
 			'workspace': json2.Any(place)
 		})

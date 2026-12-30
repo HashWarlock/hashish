@@ -124,7 +124,9 @@ fn (d &PeopleDirectory) server_write(turn ServerTurn, final bool, ctx context.Co
 	if turn.kind.single { row['single'] = true }
 	if turn.runs != '' { row['runs'] = turn.runs }
 	v.docs['thing/' + id] = json2.Any(row)
-	if turn.kind.made != none {
+	if turn.kind.pending != none {
+		v.put_pending(id, p.workspace, '', p.kind, p.input)!
+	} else if turn.kind.made != none {
 		v.docs['made/' + id] = json2.Any({
 			'thing':     json2.Any(id)
 			'workspace': p.workspace

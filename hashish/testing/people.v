@@ -158,6 +158,7 @@ fn people_service(s &Instance, config PeopleConfig) !ThingService {
 			d.gate.lock()
 			mut registry := d.registry
 			registry.closed = true
+			d.settings.jobs.stop()
 			d.settings.claims.wake_all()
 			d.close_activities()
 			d.end_workspace_observers()

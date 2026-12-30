@@ -417,9 +417,21 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	}
 	settings.cache = view.docs.clone()
 	settings.directory_last = view.last
+	settings.jobs.changed(put, remove)
 	for key in remove {
 		if key.starts_with('thing/') && make_pending_prefix + key.all_after('/') in settings.cache {
-			d.schedule_item_cleanup(key.all_after('/'))
+			id := key.all_after('/')
+			if id in settings.jobs.active {
+				d.clear_running_item(id)
+			} else {
+				d.schedule_item_cleanup(id)
+			}
+		} else if key.starts_with('workspace/') && 'removed/' + key.all_after('/') !in snapshot.docs {
+			for _, entry in settings.make_catalog.kinds {
+				if tell := entry.kind.workspace_gone {
+					spawn tell_removed_workspace(tell, key.all_after('/'))
+				}
+			}
 		}
 	}
 	if settings.request_running && (put.keys().any(it.starts_with('request/') || it.starts_with(end_prefix))

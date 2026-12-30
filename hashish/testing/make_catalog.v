@@ -10,8 +10,8 @@ import json2
 
 pub const make_request_type = 'pi.things.thing'
 
-// Trusted test-host registrations. Only the preparation hook sees input.
-// A failed or interrupted made notification is retryable by item id.
+// Only opt-in pending hooks retain nonsecret item input across restarts.
+// Legacy notifications receive IDs and attempt counts.
 pub struct MakePreparation {
 pub:
 	thing     string
@@ -34,6 +34,8 @@ pub:
 	fingerprint     string
 	single          bool
 	runs            ?URLPreparation
+	pending         ?PendingHook
+	workspace_gone  ?fn (string, context.Context) !
 	making          ?fn (MakePreparation, context.Context) !
 	deleted         ?fn (string, context.Context) !
 	made            ?fn (MadeTask, context.Context) !
@@ -86,6 +88,11 @@ pub fn (t TestThings) bind_make_kinds(kinds []MakeKind, interfaces []MakeInterfa
 			|| (k.implements_name != '' && (!make_kind_name(k.implements_name) || k.version < 1 || k.fingerprint == '')) {
 			return error('invalid/makeCatalog')
 		}
+		if hook := k.pending {
+			if k.made != none || !directory_name(hook.failure) {
+				return error('invalid/makeCatalog')
+			}
+		}
 		if run := k.runs { run_url(run.own_url)! }
 		mut schema := thing_args(k.input_schema)!
 		if str_field(schema, 'type') != 'object' { return error('invalid/makeCatalog') }
@@ -99,6 +106,7 @@ pub fn (t TestThings) bind_make_kinds(kinds []MakeKind, interfaces []MakeInterfa
 	if !d.delivery_live(ctx) { return error(unavailable) }
 	mut settings := d.settings
 	settings.make_catalog = MakeCatalog{settings.make_catalog.generation + 1, entries, faces}
+	settings.jobs.signal()
 	settings.generation++
 }
 

@@ -750,6 +750,39 @@ if 'test.board' in menu.read(ctx)!.kinds {
 
 See [comparison scope and timings](quality.md#workspace-archive-and-creation), [archive tests](../../hashish/testing/workspace_archive_test.v) and [creation tests](../../hashish/testing/workspace_creation_test.v).
 
+### Recover pending creation
+
+Use a `PendingHook` in the [local test host](../../hashish/testing/pending_worker.v) to exercise completion across a crash. Bind the local handlers again on each restart, then start the worker once per host.
+
+```v
+store := host.things_store(ctx)!
+received := chan string{cap: 8}
+store.bind_make_kinds([testing.MakeKind{
+    name: 'demo.dashboard'
+    pending: testing.PendingHook{
+        run: fn [received] (call testing.PendingCall, _ context.Context) ! {
+            received <- call.thing
+        }
+    }
+}], [], ctx)!
+store.start_pending_makes(ctx)!
+id := store.make_registered(testing.ServerMake{
+    kind: 'demo.dashboard'
+    plugin: 'demo'
+    workspace: project
+    name: 'Delivery'
+}, ctx)!
+delivered := <-received
+assert delivered == id
+```
+
+- Use only nonsecret fixture input. An item job retains its validated input until acknowledgement. The optional `failure` string is a fixed public message. The worker discards exceptions. Treat `call.thing` as an idempotency key and honor cancellation. A crash between a side effect and acknowledgement can repeat a call.
+- Use `bind_pending_workspaces` for registered workspace kinds. A workspace call receives its original parent and creator without the setup input. A `WorkspaceSetup` can request up to 32 fixed parts. The registered parts and workspace commit together. A missing part prevents the entire write.
+- Inspect `made_pending(ctx)!` and `pending_stats(ctx)!`. Missing handlers and unreadable input wait for compatible bindings. A failed attempt retries after one second, doubling to a minute. Retry deadlines are local to the worker. Five consecutive interruptions pause a job until the corresponding registry changes or the host restarts. A manual `deliver_made` cannot bypass the worker.
+- The worker attempts cleanup of abandoned preparations at startup. Inspect `pending_make_cleanup(ctx)!` and use `retry_make_cleanup(id, ctx)!` for failures. The bounded `pending_abort_reports(ctx)!` channel reports interrupted cancellations for the current host. A workspace removal notification is best effort.
+
+See [replay scope and timings](quality.md#interrupted-creation-and-delivery) and the [V tests](../../hashish/testing/pending_makes_test.v).
+
 ### Create a server item with a stable ID
 
 Use the [local server fixture](../../hashish/testing/server_make.v) when a plugin must find its own item after a retry, a move or a restart. Register a trusted implementation before making the first call.

@@ -7,6 +7,7 @@ const fixtures = [
   {base:'internal/roomroles', trace:'creation_offers', test:'creation', suite:'test/things/makes.test.ts'},
   {base:'testing', trace:'agent_creation', test:'agent_creation'},
   {base:'testing', trace:'server_make', test:'server_make'},
+  {base:'testing', trace:'pending_makes', test:'pending_makes'},
 ];
 const read = path => readFileSync(new URL('../hashish/'+path,import.meta.url),'utf8');
 
@@ -79,7 +80,7 @@ export function checkCreationCoverage(options) {
   const lines = [
     '# Item and workspace creation coverage','',
     '**'+(n-core.reduce((v,r)=>v+r.open.length,0))+' of '+n+' core callbacks** have direct replays. The Harness plugin has a separate row. Each entry requires the pinned title, source line, a trace with steps and a V test that reads it. Related checks in other suites can exercise the same code.','',
-    'See [results and scope](quality.md#stable-ids-and-device-policy) for executed tests. The [inventory](../../scripts/vroom-creation-coverage.mjs) checks coverage independently of execution. It counts both variants of the leaf rule.','',
+    'See [results and scope](quality.md#interrupted-creation-and-delivery) for executed tests. The [inventory](../../scripts/vroom-creation-coverage.mjs) checks coverage independently of execution. It counts both variants of the leaf rule.','',
     '| Source file | Callbacks | In replay | Remaining | Evidence |',
     '| --- | ---: | ---: | ---: | --- |',
   ];

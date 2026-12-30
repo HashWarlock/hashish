@@ -1,0 +1,853 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "while `making` waited: the next start runs its kind's `deleted`, and its job settles",
+      "line": 102,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "restart",
+          "value": "{}"
+        },
+        {
+          "op": "deleted",
+          "value": "\"id1\""
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "while a fixed thing's `making` waited: the next start runs its kind's `deleted` and the workspace kind's",
+      "line": 138,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.room\",\"name\":\"Room\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "part",
+          "value": "{\"thing\":\"id2\",\"workspace\":\"id1\",\"kind\":\"test.fixture\",\"name\":\"Agent\",\"input\":{\"text\":\"a\"},\"fixed\":true}"
+        },
+        {
+          "op": "restart",
+          "value": "{}"
+        },
+        {
+          "op": "deleted",
+          "value": "\"id1\""
+        },
+        {
+          "op": "deleted",
+          "value": "\"id2\""
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "a reload of the things plugin while `making` waits: the stopped make is cleaned up, and it makes nothing",
+      "line": 183,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"pi.things\"}"
+        },
+        {
+          "op": "deleted",
+          "value": "\"id1\""
+        },
+        {
+          "op": "refused",
+          "value": "{}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "right after the commit (its `making` job not settled yet): the next start runs `made`, no `deleted`",
+      "line": 208,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"pi\",\"input\":{\"text\":\"x\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "restart",
+          "value": "{}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"x\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "after the commit: the next start runs `made`",
+      "line": 241,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"pi\",\"input\":{\"text\":\"first\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"first\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":1,\"error\":\"the seed could not be made\"}"
+        },
+        {
+          "op": "delay",
+          "value": "1000"
+        },
+        {
+          "op": "restart",
+          "value": "{}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"first\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "refused: the make throws, and the store object keeps nothing of it",
+      "line": 262,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"pi\",\"input\":{\"text\":\"x\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "refused",
+          "value": "{}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "five crashes in a row during `made`: it starts again, and in that incarnation waits for new code",
+      "line": 286,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"pi\",\"input\":{\"text\":\"loop\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"loop\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "restart",
+          "value": "{}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"loop\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "restart",
+          "value": "{}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"loop\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "restart",
+          "value": "{}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"loop\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "restart",
+          "value": "{}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"loop\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "restart",
+          "value": "{}"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"roam-test-spaces\"}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"loop\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "is tried again with backoff until it succeeds, its attempts and last error kept meanwhile (slow)",
+      "line": 359,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":1,\"error\":\"the seed could not be made\"}"
+        },
+        {
+          "op": "delay",
+          "value": "1000"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":2,\"error\":\"the seed could not be made\"}"
+        },
+        {
+          "op": "delay",
+          "value": "2000"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "waits while its kind's plugin is gone, and runs once it is back",
+      "line": 403,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":1,\"error\":\"the seed could not be made\"}"
+        },
+        {
+          "op": "delay",
+          "value": "1000"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"roam-test-spaces\"}"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"roam-test-spaces\"}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "reads the thing again after waiting for its plugin: removed meanwhile, its hook never starts",
+      "line": 418,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":1,\"error\":\"the seed could not be made\"}"
+        },
+        {
+          "op": "delay",
+          "value": "1000"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"roam-test-spaces\"}"
+        },
+        {
+          "op": "remove",
+          "value": "{\"workspace\":\"pi\",\"thing\":\"id1\"}"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"roam-test-spaces\"}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "waiting for its plugin, ends when the thing is removed",
+      "line": 432,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":1,\"error\":\"the seed could not be made\"}"
+        },
+        {
+          "op": "delay",
+          "value": "1000"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"roam-test-spaces\"}"
+        },
+        {
+          "op": "remove",
+          "value": "{\"workspace\":\"pi\",\"thing\":\"id1\"}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "a removal of many pending things aborts their `made` in one pass over the runs",
+      "line": 443,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.area\",\"name\":\"T\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id2\",\"kind\":\"test.seeded\",\"name\":\"a\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id3\",\"kind\":\"test.seeded\",\"name\":\"b\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id4\",\"kind\":\"test.seeded\",\"name\":\"c\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "removeWorkspace",
+          "value": "{\"workspace\":\"id1\"}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "never runs for a thing removed before it succeeded",
+      "line": 469,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.seeded\",\"name\":\"s\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"text\":\"\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":1,\"error\":\"the seed could not be made\"}"
+        },
+        {
+          "op": "delay",
+          "value": "1000"
+        },
+        {
+          "op": "remove",
+          "value": "{\"workspace\":\"pi\",\"thing\":\"id1\"}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "is counted: the thing's `deleted` runs again after it settles, and what it wrote late goes",
+      "line": 487,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.slow\",\"name\":\"s\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "remove",
+          "value": "{\"workspace\":\"pi\",\"thing\":\"id1\"}"
+        },
+        {
+          "op": "deleted",
+          "value": "\"id1\""
+        },
+        {
+          "op": "deleted",
+          "value": "\"id1\""
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "writes its thing's rows, and per-workspace rows only as updates: the gone workspace's row stays gone",
+      "line": 530,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.area\",\"name\":\"Team\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id2\",\"kind\":\"test.mover\",\"name\":\"m\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id2\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "move",
+          "value": "{\"workspace\":\"pi\",\"from\":\"id1\",\"thing\":\"id2\"}"
+        },
+        {
+          "op": "removeWorkspace",
+          "value": "{\"workspace\":\"id1\"}"
+        },
+        {
+          "op": "gone",
+          "value": "\"id1\""
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":1,\"error\":\"try again\"}"
+        },
+        {
+          "op": "delay",
+          "value": "1000"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id2\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "waits, reported, while the kind's new code can't read its stored input; runs when code that can is back",
+      "line": 594,
+      "steps": [
+        {
+          "op": "make",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.upgraded\",\"name\":\"u\",\"workspace\":\"pi\",\"input\":{\"path\":\"/p\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"path\":\"/p\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":1,\"error\":\"not yet\"}"
+        },
+        {
+          "op": "delay",
+          "value": "1000"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"test-upgraded\"}"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"test-upgraded\"}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"pi\",\"input\":{\"path\":\"/p\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "runs after the commit, with the new workspace and its parent and no input",
+      "line": 663,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.studio\",\"name\":\"Studio\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"id1\",\"parent\":\"pi\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "is tried again after a throw, its attempts kept meanwhile",
+      "line": 678,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.studio\",\"name\":\"Studio\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"id1\",\"parent\":\"pi\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":1,\"error\":\"the studio's work after its make failed\"}"
+        },
+        {
+          "op": "delay",
+          "value": "1000"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"id1\",\"parent\":\"pi\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "runs again at the next start after a crash cut it off",
+      "line": 697,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.studio\",\"name\":\"Studio\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "restart",
+          "value": "{}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"id1\",\"parent\":\"pi\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "never runs for a refused make",
+      "line": 719,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.leaf\",\"name\":\"Leaf\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id2\",\"kind\":\"test.studio\",\"name\":\"Studio\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "refused",
+          "value": "{}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "ends when the workspace is removed, and holds an archive of its subtree back until it ran",
+      "line": 731,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.area\",\"name\":\"Team\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id2\",\"kind\":\"test.studio\",\"name\":\"Studio\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "archive",
+          "value": "{\"parent\":\"id1\",\"workspace\":\"id2\",\"archived\":true}"
+        },
+        {
+          "op": "archive",
+          "value": "{\"parent\":\"pi\",\"workspace\":\"id1\",\"archived\":true}"
+        },
+        {
+          "op": "removeWorkspace",
+          "value": "{\"workspace\":\"id2\"}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "a removal answers after its workspace's running `made` was told: a hook that heeds its signal sends nothing",
+      "line": 785,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.after\",\"name\":\"x\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"id1\",\"parent\":\"pi\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id2\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id3\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id4\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id5\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id6\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id7\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id8\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id9\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "removeWorkspace",
+          "value": "{\"workspace\":\"id1\"}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "a `made` waiting for its plugin never starts for a workspace below a removed one, its line not swept yet",
+      "line": 812,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id2\",\"kind\":\"test.after\",\"name\":\"x\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id2\",\"workspace\":\"id2\",\"parent\":\"id1\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":1,\"error\":\"tried again later\"}"
+        },
+        {
+          "op": "delay",
+          "value": "1000"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"test-after\"}"
+        },
+        {
+          "op": "removeWorkspace",
+          "value": "{\"workspace\":\"id1\"}"
+        },
+        {
+          "op": "deferred",
+          "value": "{}"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"test-after\"}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "stores no workspace input; a thing kind of the same name never runs its `made`; the workspace kind's next code does",
+      "line": 863,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.samename\",\"workspace\":\"pi\",\"name\":\"x\",\"input\":{\"address\":\"UNIQUE_INPUT_NOT_FOR_MADE\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"id1\",\"parent\":\"pi\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":1,\"error\":\"waits for the next registration\"}"
+        },
+        {
+          "op": "delay",
+          "value": "1000"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"test-samename\"}"
+        },
+        {
+          "op": "reload",
+          "value": "{\"name\":\"test-samename\"}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"id1\",\"parent\":\"pi\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "a `made` rerun at the next start never runs for a workspace below a removed one, its line not swept yet",
+      "line": 943,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id2\",\"kind\":\"test.after\",\"name\":\"x\",\"workspace\":\"id1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id2\",\"workspace\":\"id2\",\"parent\":\"id1\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "failure",
+          "value": "{\"attempts\":1,\"error\":\"tried again later\"}"
+        },
+        {
+          "op": "delay",
+          "value": "1000"
+        },
+        {
+          "op": "removeWorkspace",
+          "value": "{\"workspace\":\"id1\"}"
+        },
+        {
+          "op": "deferred",
+          "value": "{}"
+        },
+        {
+          "op": "restart",
+          "value": "{}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "a removal answers once the abort reached its workspace's running `made`, not when the hook's cleanup ends",
+      "line": 993,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.after\",\"name\":\"x\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id2\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"id1\",\"parent\":\"pi\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "removeWorkspace",
+          "value": "{\"workspace\":\"id1\"}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "removing an unrelated workspace never waits for another workspace's `made`",
+      "line": 1010,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.after\",\"name\":\"x\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id2\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"id1\",\"parent\":\"pi\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "removeWorkspace",
+          "value": "{\"workspace\":\"id1\"}"
+        },
+        {
+          "op": "removeWorkspace",
+          "value": "{\"workspace\":\"id2\"}"
+        }
+      ]
+    },
+    {
+      "file": "test/things/pending-makes.test.ts",
+      "title": "the store ending while an aborted `made` still runs reports both aborts (the cut's and the sweep's), none unhandled",
+      "line": 1029,
+      "steps": [
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id1\",\"kind\":\"test.after\",\"name\":\"x\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "workspace",
+          "value": "{\"thing\":\"id2\",\"kind\":\"test.area\",\"name\":\"x\",\"workspace\":\"pi\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "deliver",
+          "value": "{\"thing\":\"id1\",\"workspace\":\"id1\",\"parent\":\"pi\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}"
+        },
+        {
+          "op": "removeWorkspace",
+          "value": "{\"workspace\":\"id1\"}"
+        },
+        {
+          "op": "report",
+          "value": "{}"
+        },
+        {
+          "op": "report",
+          "value": "{}"
+        }
+      ]
+    }
+  ]
+}

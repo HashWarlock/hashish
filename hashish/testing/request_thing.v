@@ -165,7 +165,9 @@ fn (d &PeopleDirectory) complete_make(turn MakeTurn, ctx context.Context) !strin
 	if p.kind == 'test.guard' { made['placeAtLeast'] = 'admin' }
 	v.docs['thing/' + p.thing] = json2.Any(made)
 	v.system_grant(p.thing, 'person/' + p.person, by, 'admin', 'maker')
-	if turn.kind.made != none {
+	if turn.kind.pending != none {
+		v.put_pending(p.thing, p.workspace, '', p.kind, p.input)!
+	} else if turn.kind.made != none {
 		v.docs['made/' + p.thing] = json2.Any({
 			'thing':     json2.Any(p.thing)
 			'workspace': p.workspace
