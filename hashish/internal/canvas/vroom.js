@@ -4138,6 +4138,20 @@ class Vrooms {
     addPluginSettings(heading,p);
     if (p.permissions.includes('vroom.write')) heading.append(this.newButton(p));
     const list = node('section','room-preview',heading);
+    if (p.user && canReadRooms(p) && Array.isArray(p.pageComponents)) {
+      const pages = node('div','product-pages');
+      for (const part of p.pageComponents) {
+        if (typeof part?.plugin !== 'string' || typeof part.title !== 'string' ||
+            !Array.isArray(part.lines) || !part.lines.every(line => typeof line === 'string')) continue;
+        if (part.plugin === 'pi.context' &&
+            (!p.permissions.includes('vroom.context') || !pluginEnabled(p,'pi.context'))) continue;
+        const item = node('section','product-page',node('h4','',part.title));
+        item.dataset.plugin = part.plugin;
+        for (const line of part.lines) item.append(node('p','',line));
+        pages.append(item);
+      }
+      if (pages.childElementCount) list.append(pages);
+    }
     const recent = rooms.filter(s => !s.archived).slice(0,2);
     for (const s of recent) list.append(this.roomLink(p,s));
     if (!rooms.length) list.append(muted('No conversations yet for ' + p.name + '.'));

@@ -301,7 +301,7 @@ function updateFilters() {
 }
 function snapshotToken(result,next) {
   return JSON.stringify([next,result.index.root,result.layout,result.roomWorkers,result.personalDetail,result.presentation,...result.products.map(p =>
-    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user,p.vrooms,p.providers,p.plugins])]);
+    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user,p.vrooms,p.providers,p.plugins,p.pageComponents])]);
 }
 async function refresh(next = active, quiet = false, pick = null, openRoom = null) {
   if (busy || (dialog.open && !quiet)) return;
@@ -323,6 +323,17 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       if (mode === 'vroom' && !vrooms.worker) vrooms.syncWorker();
       vrooms.reader.resume();
       return result.products;
+    }
+    // A dialog or drag can defer the dashboard redraw. Withdraw changed
+    // component text immediately, including the in-memory copy used by tabs.
+    for (const prior of data?.products || []) {
+      if (!prior.pageComponents) continue;
+      const nextCard = result.products.find(p => p.id === prior.id && p.user === prior.user);
+      if (JSON.stringify(prior.pageComponents) !== JSON.stringify(nextCard?.pageComponents)) {
+        delete prior.pageComponents;
+        signature = '';
+        if (prior === product) document.querySelectorAll('.product-pages').forEach(el => el.remove());
+      }
     }
     const prior = selected, previous = product?.id;
     const destination = openRoom || vrooms.current;

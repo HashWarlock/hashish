@@ -44,6 +44,7 @@ mut:
 	server      DeploymentHost = DeploymentHost{ kind: 'server' }
 	web         DeploymentHost = DeploymentHost{ kind: 'web' }
 	workers     map[string]DeploymentHost
+	pages       []&ProductMount
 	sequence    i64
 	terms       map[string]i64
 	notified    map[string]i64
@@ -77,8 +78,11 @@ fn (s &DeploymentState) granted() bool {
 pub fn (h PluginDeployment) close() {
 	mut s := h.state
 	s.gate.lock()
-	defer { s.gate.unlock() }
 	s.closed = true
+	pages := s.pages.clone()
+	s.pages.clear()
+	s.gate.unlock()
+	for mount in pages { ProductPage{mount}.close() }
 }
 
 fn (mut s DeploymentState) advance() ! {

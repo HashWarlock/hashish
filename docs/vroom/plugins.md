@@ -473,7 +473,7 @@ The [search command](search.md#use-the-message-command) belongs to `pi.search`. 
 A host can give a product agent access to earlier messages in its own conversation. The [Billing example](../../examples/vroom/context-tools/main.v) closes a session, reopens it, searches invoices, reads the approved entry and withdraws read access while the agent is active.
 
 1. From the authenticated product session, create a tool family with `hashish.vroom_context_family`. Use the product, session, nearest settings ID and identity resolved by the host. A person with Edit can create the settings. The default search returns ten hits. A saved count or an explicit request may use any integer from 1 through 20.
-2. Attach `open_vroom_search` to the same open conversation with the worker identity. Call `hashish.vroom_context_tools(offer, session, room, worker)!` with a live agent offer. Passing `none` lets the agent read originals without a search provider.
+2. Attach `open_vroom_search` to the same open conversation with the worker identity. Call `hashish.vroom_context_tools(offer, session, room, worker)!` with a live agent offer. Passing `none` lets the agent read originals without a search provider. For a worker that is still starting, use the [bounded lookup](#wait-for-a-search-worker).
 3. Give scripts only `pi__context__tools__search` and `pi__context__tools__read` when enabled. Use `vroom_history_section` with the final callable list after policy filtering. The history hint requires Code Mode and both tools.
 4. Register `vroom_context_handoff` as a direct tool only. Its host callback must check a current, explicit request from the person. The host controls when consent expires. The tool returns a control for the Durable turn runner. A card describes the attempt without exposing the note. Only the committed reset confirms a successful handoff.
 
@@ -494,9 +494,50 @@ For live controls, `vroom_context_choice` offers 5, 10 and 20 plus the current c
 
 See [comparison results and limits](quality.md#conversation-context-tools) and the [replay instructions](plugin-testing.md#test-conversation-context-tools).
 
+### Wait for a search worker
+
+When search can come online during a request, bind the [context tools](../../examples/vroom/context-tools/main.v) with `hashish.vroom_context_tools_waiting(offer, session, room, lookup, cancelled)!`. Provide a nonblocking `lookup() ?hashish.VroomHistoryWorker` and a nonblocking `cancelled() bool` from the host. Keep the worker alive and revoke its grants when it is replaced. Model input cannot select an index or a deadline.
+
+Each search captures the conversation bounds and starts a fresh five-second budget. The lookup checks the registry at intervals of up to 25 ms. A late worker or reply produces the existing unavailable response. The person can still read messages. Cancellation, withdrawn authority or a foreign worker stop the request. The host rejects a late result from a native database call, which may finish after the deadline. The host lets SQLite finish any call already in progress.
+
+For an index that is already running, pass its worker directly to `hashish.vroom_context_tools`. Passing `none` explicitly declares search unavailable and returns read guidance immediately. See the [test map](context-replays.md) and [deadline checks](quality.md#conversation-context-tools).
+
 ## Session Info replay
 
 The [reader and pane checks](quality.md#session-info) compare the pinned debug plugin with native V values and controls. The [inventory](bundled-replay.md) counts distinct source citations separately from behavioral results.
+
+## Show components on a product
+
+Open a product on the map and select **Overview**. Above the room links, Vroom shows the active room count, message total and pin total. Archived rooms do not contribute. The card appears only for a signed-in viewer who can read the product’s Vrooms, use context and has the context plugin enabled. An empty catalog has no summary. Disabling context hides the summary on refresh and leaves the rooms unchanged.
+
+The [built-in summary](../../hashish/internal/roomplugins/page_parts.v) uses the counts in the existing map read. It never opens messages or pin bodies. The interactive map owns these components. CLI and MCP snapshots omit the private presentation data.
+
+### Register a compiled V component
+
+The [working example](../../examples/vroom/product-pages/main.v) runs a private deployment, updates the component and withdraws access. Run `.tools/v/v -cc gcc run examples/vroom/product-pages` from the repository root.
+
+```text
+Checkout API · Under review
+Checkout API · Approved
+Access revoked
+```
+
+To attach the component to a real product, use the [deployment](#apply-plugins-across-running-hosts) for that product directory. Set `principal` to the authenticated person’s principal digest. The map launcher checks it against the signed-in user for that root.
+
+```v
+base.start_web()!
+page := hashish.mount_vroom_page(base, product, principal, viewer, grant, load)!
+defer { page.close() }
+hashish.serve_vroom_pages(root, policy_path, [page])!
+```
+
+- Supply a read-only `viewer() i64` for the current user and `grant(plugin, digest) i64` for each exact script. Return zero to deny access. Use fresh positive generations when grants change. The host still needs its own current owner grant.
+- Resolve `load(plugin, digest) !hashish.VroomPageComponent` from reviewed code. Its `view` returns a `VroomPageContent` title and lines. Its `close` releases the instance. Omit credentials, private diagnostics and sensitive text. The browser displays plain text and cannot supply code, digests or paths.
+- Pass one mount per product. Use the existing portfolio environment variable for additional approved roots. Each launch shares its mounts across the signed-in session’s paired tabs. The launcher closes its pages on shutdown. The embedding host closes the deployments.
+- Keep both the previous and replacement digests authorized for the same grant generation if a failed setup should preserve the old component. An owner can inspect the normalized failure in the control panel. A reader cannot submit owner reports.
+- A refresh checks the product, identity, permissions, deployment journal and active grants before exposing text. The browser withdraws changed content on the next successful map refresh, including during a dialog. Failed map reads clear the view. Revoking a viewer, replacing the host or losing a grant during the final check can close a mount. Use a new mount for a new session.
+
+The custom projection accepts up to 32 parts and 65,536 UTF-8 bytes in their combined names, titles and lines. The built-in `pi.context` card is separate. The launcher reserves that name. Reviewed native code supplies the display data. This surface does not execute downloaded web modules or accept HTML. See the [browser and recovery checks](plugin-testing.md#test-a-product-page).
 
 ## Apply plugins across running hosts
 

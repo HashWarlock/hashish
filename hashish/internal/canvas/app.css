@@ -563,6 +563,10 @@ main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(
 .room-preview, .room-group, .room-task, .room-pin, .vroom-workspace { overflow-wrap: anywhere }
 .room-preview { background: var(--wash); padding: 12px; border-radius: 12px; display: grid; gap: 8px }
 .room-preview .row { margin: 0 }
+.product-pages { display: grid; gap: 6px; min-width: 0 }
+.product-page { background: var(--paper); border-inline-start: 3px solid var(--path); padding: 8px 10px }
+.product-page h4, .product-page p { font-size: 13px; line-height: 1.45; margin: 0 }
+.product-page p { color: var(--soft); white-space: pre-wrap }
 .room-preview .link { justify-self: start }
 .room-preview h3 { font-size: 14px }
 .room-preview .new-vroom { padding: 6px 9px; font-size: 12px }

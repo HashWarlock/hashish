@@ -19,6 +19,7 @@ pub struct Tools {
 	session durable.ConversationSession
 	room    i64
 	worker  ?roomsearch.HistoryWorker
+	pending ?IndexSource
 }
 
 pub fn open(offer roomplugins.ToolOffer, session durable.ConversationSession, room i64,
@@ -33,7 +34,7 @@ pub fn open(offer roomplugins.ToolOffer, session durable.ConversationSession, ro
 		}
 	}
 	session.history_bounds(room, 0) or { return error(refused) }
-	return Tools{offer, session, room, worker}
+	return Tools{offer, session, room, worker, none}
 }
 
 fn quoted(room i64, entries []json2.Any, key string, notes []string, empty string) string {
@@ -150,13 +151,12 @@ pub fn (t Tools) search(raw string) !json2.Any {
 	settings := t.offer.check(roomplugins.context_search)!
 	args := search_args(raw, settings.search_limit)!
 	bounds := t.session.history_bounds(t.room, args.before)!
-	w := t.worker or {
-		t.offer.check(roomplugins.context_search)!
-		return {
-			'output':  json2.Any(text_block(search_off))
-			'isError': json2.Any(true)
-		}
-	}
+	if pending := t.pending { return t.wait_for_search(pending, args, bounds)! }
+	w := t.worker or { return t.unavailable()! }
+	return t.query_worker(w, args, bounds)!
+}
+
+fn (t Tools) query_worker(w roomsearch.HistoryWorker, args Search, bounds durable.HistoryBounds) !json2.Any {
 	scope := t.offer.context_scope()!
 	if !w.bound_to(t.session, scope.product, scope.principal, scope.room, t.room) {
 		return error(refused)

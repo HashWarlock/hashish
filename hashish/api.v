@@ -121,6 +121,50 @@ pub fn open_vroom_plugin_deployment(root string, product string, principal strin
 		mount, inventory)!)
 }
 
+// A trusted application binds the signed-in viewer and resolves approved
+// plugin names and digests to compiled V components. Both grants must
+// return positive, non-recycled generations or zero to deny access.
+pub type VroomProductPage = roomplugins.ProductPage
+
+pub struct VroomPageContent {
+pub:
+	title string
+	lines []string
+}
+
+pub struct VroomPageComponent {
+pub:
+	view  fn () !VroomPageContent @[required]
+	close fn ()                   @[required]
+}
+
+pub fn mount_vroom_page(deployment VroomPluginDeployment, product string, principal string,
+	viewer fn () i64, grant fn (string, string) i64, load fn (string, string) !VroomPageComponent) !VroomProductPage {
+	page := deployment.mount_page(product, principal, viewer, fn [grant] (script roomplugins.PageScript) i64 {
+		return grant(script.plugin, script.digest)
+	}, fn [load] (script roomplugins.PageScript) roomplugins.ComponentLoad {
+		component := load(script.plugin, script.digest) or {
+			return roomplugins.ComponentLoad{ failed: ['Component unavailable'] }
+		}
+		return roomplugins.ComponentLoad{
+			component: roomplugins.PageComponent{
+				view:  fn [component] () !roomplugins.ComponentView {
+					body := component.view()!
+					return roomplugins.ComponentView{body.title, body.lines}
+				}
+				close: component.close
+			}
+		}
+	})!
+	return VroomProductPage(page)
+}
+
+// Run the normal signed-in map launcher with optional product components.
+// Mounts close with the session. The application still owns its deployments.
+pub fn serve_vroom_pages(root string, policy string, pages []VroomProductPage) ! {
+	engine.serve_map_pages(root, policy, pages.map(roomplugins.ProductPage(it)))!
+}
+
 // The authenticated worker host binds lease and identity on the server.
 // A caller can request a named tool but cannot inject a grant or token.
 pub type VroomControlWorker = roomplugins.ControlWorker
@@ -945,6 +989,17 @@ pub fn vroom_context_tools(offer VroomToolOffer, session VroomConversations, roo
 		return VroomContextTools(roomcontext.open(o, s, room, roomsearch.HistoryWorker(w))!)
 	}
 	return VroomContextTools(roomcontext.open(o, s, room, none)!)
+}
+
+// For an index that can still start, supply a nonblocking registry read.
+// A fixed, known-absent provider can use vroom_context_tools with none.
+pub fn vroom_context_tools_waiting(offer VroomToolOffer, session VroomConversations, room i64,
+	lookup fn () ?VroomHistoryWorker, cancelled fn () bool) !VroomContextTools {
+	return VroomContextTools(roomcontext.open_waiting(roomplugins.ToolOffer(offer),
+		durable.ConversationSession(session), room, fn [lookup] () ?roomsearch.HistoryWorker {
+			worker := lookup() or { return none }
+			return roomsearch.HistoryWorker(worker)
+		}, cancelled)!)
 }
 
 pub fn vroom_context_choice(limit int, edit bool) !VroomContextChoice {

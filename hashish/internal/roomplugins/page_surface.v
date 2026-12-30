@@ -113,6 +113,7 @@ pub type ComponentLoader = fn (PageScript) ComponentLoad
 
 struct MountedComponent {
 	script     PageScript
+	requested  PageScript
 	generation i64
 	component  PageComponent
 }
@@ -122,6 +123,7 @@ pub:
 	markup   string
 	failed   []FailedPlugin
 	attempts []string
+	parts    []PagePart
 }
 
 @[noinit]
@@ -142,7 +144,9 @@ pub fn page_root(grant PageGrant, load ComponentLoader) PageRoot {
 pub fn (root PageRoot) authorized() bool {
 	if !root.open { return false }
 	for item in root.installed {
-		if root.grant(item.script) != item.generation { return false }
+		if root.grant(item.script) != item.generation || (item.script != item.requested && root.grant(item.requested) != item.generation) {
+			return false
+		}
 	}
 	return true
 }
@@ -184,6 +188,7 @@ pub fn (mut root PageRoot) refresh(set PageSet) !PageResult {
 	if !root.open { return error(report_denied) }
 	mut next := []MountedComponent{}
 	mut visible := []string{}
+	mut parts := []PagePart{}
 	mut errors := []FailedPlugin{}
 	mut attempts := []string{}
 	mut reused := map[string]bool{}
@@ -249,8 +254,9 @@ pub fn (mut root PageRoot) refresh(set PageSet) !PageResult {
 				component.close()
 				continue
 			}
-			next << MountedComponent{actual, epoch, component}
+			next << MountedComponent{actual, script, epoch, component}
 			visible << html_text
+			parts << PagePart{actual.plugin, ComponentView{data.title, data.lines.clone()}}
 		}
 	}
 	for item in root.installed {
@@ -259,10 +265,10 @@ pub fn (mut root PageRoot) refresh(set PageSet) !PageResult {
 	root.installed = next.clone()
 	root.first = false
 	for item in next {
-		if root.grant(item.script) != item.generation {
+		if root.grant(item.script) != item.generation || (item.script != item.requested && root.grant(item.requested) != item.generation) {
 			root.close()
 			return error(report_denied)
 		}
 	}
-	return PageResult{visible.join(''), errors, attempts}
+	return PageResult{visible.join(''), errors, attempts, parts}
 }

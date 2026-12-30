@@ -2,7 +2,7 @@ module roomcontext
 
 import encoding.base64
 import hashish.internal.durable
-import hashish.internal.model { encode, field, sha, str_field }
+import hashish.internal.model { encode, field, parse_json, sha, str_field }
 import hashish.internal.roomplugins
 import hashish.internal.roomsearch
 import json2
@@ -298,4 +298,141 @@ fn test_requested_handoff_only() ! {
 		assert false
 	}
 	println('PASS direct requested handoff, malformed note, script exclusion and live revocation')
+}
+
+@[heap]
+struct PendingClock {
+mut:
+	tick       i64
+	polls      int
+	last_pause int
+	cancelled  bool
+}
+
+fn test_pending_provider_settles_within_its_budget_or_withholds_the_reply() ! {
+	root := private_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut gate := &Gate{}
+	name := rand.uuid_v4()
+	editor := family(root, name, false, mut gate)!
+	editor.make_context([], 2)!
+	agent := family(root, name, true, mut gate)!
+	s := source(root, name, 'create', mut gate)!
+	defer { s.close() }
+	room := s.root(durable.ConversationOptions{})!
+	entry := s.append(room, 'invoice one')!
+	fork := s.fork(room, entry, durable.ConversationOptions{})!
+	index := index_host(root, 'startup', mut gate)!
+	defer { index.close() }
+	identity := roomsearch.SearchIdentity{sha(name), 'worker', name}
+	worker := index.attach(identity, s, room)!
+	other := index.attach(identity, s, fork)!
+	offer := agent.offer()!
+	query := '{"query":"invoice"}'
+	local := open(offer, s, room, none)!
+	missing := local.search(query)!
+	assert field(missing.as_map(), 'isError').bool()
+	assert IndexSource{
+		lookup:    fn () ?roomsearch.HistoryWorker { return none }
+		cancelled: fn () bool { return false }
+		now:       fn () i64 { return 4999 }
+	}.remaining(0)! == 1
+	fixture := parse_json($embed_file('testdata/pi-context-wait.json').to_string())!.as_map()
+	assert str_field(fixture, 'revision') == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
+	cases := field(fixture, 'cases').as_array()
+	assert cases.len == 5
+	mut expected := map[string]json2.Any{}
+	for value in cases {
+		label := str_field(value.as_map(), 'name')
+		assert label !in expected
+		expected[label] = value
+	}
+	mut compared := 0
+	for kind in ['ready', 'foreign', 'timeout', 'edge', 'last', 'late', 'cancel', 'revoke', 'rewind',
+		'denied'] {
+		gate.live = true
+		gate.index = kind != 'denied'
+		mut outcome := 'refused'
+		mut clock := &PendingClock{}
+		pending := IndexSource{
+			lookup:    fn [worker, other, kind, mut clock] () ?roomsearch.HistoryWorker {
+				clock.polls++
+				if kind == 'foreign' { return other }
+				if kind == 'denied' { return worker }
+				if kind in ['edge', 'last'] {
+					clock.tick += 4999
+					if kind == 'edge' { return worker }
+					return none
+				}
+				if kind == 'timeout' { return none }
+				if kind == 'late' {
+					clock.tick += 5000
+					return worker
+				}
+				if clock.polls < 2 { return none }
+				return worker
+			}
+			cancelled: fn [clock] () bool { return clock.cancelled }
+			now:       fn [clock] () i64 { return clock.tick }
+			pause:     fn [mut clock, kind, mut gate] (ms int) {
+				assert ms > 0 && ms <= 25
+				clock.last_pause = ms
+				clock.tick += ms
+				if kind == 'cancel' {
+					clock.tick = 5000
+					clock.cancelled = true
+				}
+				if kind == 'revoke' { gate.live = false }
+				if kind == 'rewind' { clock.tick = -1 }
+			}
+		}
+		tools := Tools{ ...local, pending: pending }
+		if answer := tools.script(roomplugins.context_search, query) {
+			match kind {
+				'ready', 'edge' {
+					assert entry_ids(answer, 'hits') == [entry]
+					assert clock.polls == if kind == 'ready' { 2 } else { 1 }
+					outcome = 'reply'
+				}
+				'timeout', 'last', 'late' {
+					outcome = 'unavailable'
+					assert answer == missing
+					assert clock.tick == 5000
+					assert clock.polls == if kind == 'timeout' { 200 } else { 1 }
+					if kind == 'last' {
+						assert clock.last_pause == 1
+					}
+					assert entry_ids(tools.read('{"mode":"range","from":1}')!, 'entries') == [entry]
+				}
+				else {
+					assert false, 'Unexpected reply for ' + kind
+				}
+			}
+		} else {
+			assert kind in ['foreign', 'revoke', 'cancel', 'rewind', 'denied'], kind
+			assert clock.polls == 1
+		}
+		if item := expected[kind] {
+			row := item.as_map()
+			assert field(row, 'deadline').i64() == search_wait_ms
+			assert field(row, 'at').i64() == clock.tick
+			assert str_field(row, 'outcome') == outcome
+			compared++
+		}
+	}
+	assert compared == cases.len
+	gate.index = true
+	mut invalid := &PendingClock{}
+	waiting := open_waiting(offer, s, room, fn [mut invalid] () ?roomsearch.HistoryWorker {
+		invalid.polls++
+		return none
+	}, fn () bool { return true })!
+	if _ := waiting.search(query) {
+		assert false
+	}
+	if _ := waiting.search('{"query":"invoice","product":"other"}') {
+		assert false
+	}
+	assert invalid.polls == 0
+	println('PASS five pinned deadlines and five native cases including revocation, foreign worker and clock rollback')
 }

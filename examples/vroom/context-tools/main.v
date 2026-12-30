@@ -58,7 +58,14 @@ fn run() ! {
 		})!
 	defer { index.close() }
 	w := index.attach(hashish.VroomSearchIdentity{worker, 'worker', session}, source, room)!
-	tools := hashish.vroom_context_tools(agent.offer()!, source, room, w)!
+	// Simulate a registry warming up. A known-disabled index can pass
+	// none to vroom_context_tools and receive immediate read guidance.
+	mut checks := 0
+	tools := hashish.vroom_context_tools_waiting(agent.offer()!, source, room, fn [w, mut checks] () ?hashish.VroomHistoryWorker {
+		checks++
+		if checks == 1 { return none }
+		return w
+	}, fn () bool { return false })!
 	hits := tools.search('{"query":"invoice"}')!.as_map()['structuredOutput']!.as_map()['hits']!.as_array()
 	if hits.len != 1 || hits[0].as_map()['entry']!.i64() != record {
 		return error('Unexpected result')

@@ -21,6 +21,7 @@ const checks=[
   ['source-control',['Checkout | Review 2.0.0 is available.',
     'Restart  | The previous check was restored.',
     'Update   | The revision changed. Vroom refused the stale update.']],
+  ['product-pages',['Checkout API · Under review','Checkout API · Approved','Access revoked']],
   ['page-plugins',['Checkout | Release review opened.',
     'Update   | The previous view stayed available. The owner reported one failure.',
     'Recovery | The revised view opened. The failure cleared.',

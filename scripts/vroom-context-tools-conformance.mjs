@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {stripTypeScriptTypes} from 'node:module';
 import {source,evaluate,save,revision} from './lib-pinned-roam.mjs';
+import {checkContextReplays,checkSearchDeadline} from './lib-pinned-context-coverage.mjs';
 import {sessionReference} from './vroom-session-reference.mjs';
 import {pinnedDatabase} from './vroom-search-database.mjs';
 
@@ -60,7 +61,16 @@ for(const code of [false,true])for(const search of [false,true])for(const read o
   const agent={tools:code?[{name:mode}]:[],callable:names.map(name=>({name}))};
   sections.push({code,names,expected:tools.historySection()({agent})??''});
 }
-const tests=[],excerpts=[],cases=[],controls=[];
+const tests=[],excerpts=[],cases=[],controls=[],changes=[],traces=[];
+const observed={excerpts,cases,controls,changes};
+// The three history-read callbacks record their selectors first. The
+// bridge invokes them in order after constructing the durable conversation.
+const argumentsRead=[];
+function position(){
+  const counts=Object.fromEntries(Object.entries(observed).map(([key,rows])=>[key,rows.length]));
+  counts.cases+=argumentsRead.length;
+  return counts;
+}
 const ids=new Proxy({},{get:()=>s=>s}),fauxText=text=>({type:'text',text});
 let serial=0;
 const fauxToolCall=(name,args,options={})=>({type:'toolCall',name,arguments:args,id:'call-'+(++serial),...options});
@@ -74,14 +84,18 @@ async function run(file,imports={}){
   const body=plugin('test/'+file).replace(/const PLUGINS = \[[^;]+;/,'const PLUGINS=[];');
   evaluate(body,{...common,...imports,describe:(_,fn)=>fn(),it:(name,fn)=>pending.push({name,fn}),
     before:fn=>start.push(fn),after:fn=>end.push(fn),beforeEach:fn=>before.push(fn),afterEach:fn=>after.push(fn)});
+  const initial=position();
   for(const setup of start)await setup();
-  for(const {name,fn} of pending){
+  for(const [index,{name,fn}] of pending.entries()){
+    const begin=position();
+    const first=index===0?initial:begin;
     try{
       for(const setup of before)await setup();
       await fn({mock:{method:(obj,key,value)=>{obj[key]=value}}});
       tests.push({file,name});
     }catch(err){console.error(name,err.message.slice(0,180));throw err}
     finally{for(const finish of after)await finish()}
+    traces.push(Object.fromEntries(Object.entries(position()).map(([k,end])=>[k,[first[k],begin[k],end]])));
   }
   for(const close of end)await close();
 }
@@ -107,7 +121,6 @@ async function open(store){
   return {root:()=>root,api,rows,commit,createConversation:async o=>room((await commit(tx=>tx.createConversation(o))).id),
     close:()=>session.close(context)};
 }
-const argumentsRead=[];
 let current;
 await run('history-read.test.ts',{createModels(){},createRegistry(){},Harness:{open:async store=>current=await open(store)},
   rangeCursor:reads.rangeCursor,readEntries:async(tx,id,args)=>{
@@ -130,14 +143,16 @@ async function invoke(d,tool,args,ctx,limit=10,held=false){
   cases.push(structuredClone({name:tool.name,args,limit,held,rows:await d.rows(),expected}));
   return expected.structuredOutput;
 }
+assert.equal(cases.length,0);
 for(const args of argumentsRead)await invoke(current,tools.historyRead(),args,context);
+assert.equal(cases.length,argumentsRead.length);
+argumentsRead.length=0;
 await current.close();
 console.log('Pi Durable reads',cases.length);
 
 const ContextToolsKind={name:'pi.context.tools',contract:Symbol('context')};
 const CONTEXT_SWITCHES=['search','read','handoff','manage'],DEFAULT_SEARCH_LIMIT=10;
 let serverConfig,worker;
-const changes=[];
 function options(){
   let state,impl;
   // Record the transaction's own write. Both parallel flips can have
@@ -266,4 +281,6 @@ await run('switches.test.ts',adapters);
 const bundle={tests,cases,excerpts,controls,sections,cards,changes,unavailable:tools.unavailable()};
 const packed=JSON.stringify(bundle).replace(/([xab])\1{999,}/g,s=>'~repeat('+s[0]+','+s.length+')~');
 save('internal/roomcontext/testdata/pi-context-tools.json',JSON.parse(packed));
+checkContextReplays(traces);
+await checkSearchDeadline();
 console.log('Pi assertions',tests.length,'reads/searches',cases.length,'handoffs',controls.length,'settings',changes.length);

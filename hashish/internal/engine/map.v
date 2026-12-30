@@ -10,6 +10,7 @@ import hashish.internal.memory { memory_graph }
 import hashish.internal.model { Graph, LayoutConflict, field, sorted_keys, str_field, string_list, strings_any, valid_digest }
 import hashish.internal.productmap
 import hashish.internal.roomlocale
+import hashish.internal.roomplugins
 import hashish.internal.storage { read_object }
 import json2
 import os
@@ -83,7 +84,11 @@ fn (h Harness) map_snapshot(host Host, skills map[string]string, interactive boo
 		rooms := durable.list(h.root, product)!
 		if interactive {
 			entry['vrooms'] = h.viewer_rooms(host, rooms)
-			entry['plugins'] = h.plugin_settings(host, skills)
+			settings := h.plugin_settings(host, skills)
+			entry['plugins'] = settings
+			parts := roomplugins.context_page(product, rooms, settings, host.user != ''
+				&& 'map.view' in skills, 'vroom.context' in skills) or { []json2.Any{} }
+			if parts.len > 0 { entry['pageComponents'] = parts }
 		} else {
 			entry['vrooms'] = rooms
 		}
@@ -376,7 +381,7 @@ fn worker_inbox() ?chan ViewMessage {
 
 fn launch_map(session MapSession, control ?canvas.Lifecycle, workers ?chan ViewMessage) ! {
 	if inbox := workers {
-		return serve_worker_map(session, control, inbox)
+		return serve_worker_map(session, control, inbox, [])
 	}
 	serve_map_endpoints(session, session, control)!
 }

@@ -2,6 +2,30 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Product page checks
+
+The [map test](plugin-testing.md#test-a-product-page) uses a temporary catalog and a local user. The viewer created a Vroom and added a message. The product card showed one active Vroom, one message and zero pins. Disabling context removed only the count. A release that failed setup left the prior version visible. The owner received the error. A repaired release appeared on the next read. Revoking its grant removed the card while a new-room draft stayed open.
+
+| Check | Evidence |
+| --- | --- |
+| [Product permissions](../../hashish/internal/engine/product_pages_test.v) | A signed-in viewer saw the correct product’s component. A map-only role lost the component while another readable product remained available. Duplicate and foreign mounts were refused. |
+| [Lifecycle](../../hashish/internal/roomplugins/product_page_test.v) | An intervening paint, deployment, grant change or shutdown invalidated prior output. A close from a callback released the component once. An update in progress withheld output until the publication settled. |
+| [Projection](../../hashish/internal/roomplugins/page_parts_test.v) | Tests check disabled and unavailable settings, archived rooms, malformed counts, invalid text and total output limits. The map carries text, without HTML execution, message bodies or owner diagnostics. |
+| [Browser](../../test/integration/product-pages.mjs) | Four end-to-end scenarios passed on Linux x64 Chromium, plus 12 existing canvas cases covering settings, access, keyboard focus and drafts. The test uses local identity and release callbacks. |
+| [Pinned Pi replay](../../scripts/vroom-page-plugins-conformance.mjs) | The separate fixture matched seven tests, 31 host states and four mounts or reloads against the pinned Pi source. These repeat existing comparisons. |
+| [Rules](../../hashish/internal/contracts/product_page.v) and [scenarios](../../test/verification/product_page_steps.v) | All 82 proof conditions passed for eight decision functions and 42 scenarios, with zero skips. The proof applies to the pure decisions. Runtime tests cover the browser and database. |
+
+### Local page timings
+
+Each row uses 100 measured calls after five warmups with V 0.5.3 `396bde5` on Linux x64 and GCC. [Raw samples](product-page-measurements.json) include scheduling delays during parallel verification. Use `HASHISH_PRODUCT_PAGE_BENCH=1` with each of the two roomplugins test files linked above to repeat the measurements. Neither timing includes the rest of the map request, the network or browser paint.
+
+| Operation | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Summarize 100 active Vrooms | 0.057 ms | 0.325 ms | 1.982 ms | 12.263 ms |
+| Render one mounted component and recheck it for delivery, including three SQLite journal checks | 1.841 ms | 6.891 ms | 10.860 ms | 15.026 ms |
+
+Four suites passed 16 cross-target type checks for Windows x64, Linux ARM64 and both macOS architectures. Native execution of this change on those targets remains separate. The [acceptance matrix](acceptance.md) keeps interactive page parity, full plugin replay and physical mobile accessibility open.
+
 ## Plugin rollout recovery
 
 The [owner panel](plugins.md#apply-plugins-across-running-hosts) kept both rooms running when a reviewed release was missing. After repair, both rooms switched to the new release. Applying it again kept both worker IDs. A new [native host](../../test/integration/rollout_host/deployment.v) read the last rollout from the product directory.
@@ -276,6 +300,7 @@ The [context reader](../../hashish/internal/roomcontext/tools.v) combines commit
 | [Pinned behavior](../../scripts/vroom-context-tools-conformance.mjs) | 20 original callbacks across six files | Pi’s context tools, Durable transactions and local SQLite search run with a synthetic model, host, grants and scripted turns. |
 | [Native replies](../../hashish/internal/roomcontext/context_test.v) | 20 full replies matched after reopen, together with four excerpt pages, eight guidance states, six card states, eight handoff decisions and 13 saved changes | The index lag case injects the empty worker result. Other indexed replies use the native provider. |
 | [Settings page](../../scripts/vroom-context-panel-conformance.mjs) | Seven original callbacks in two files and [47 V control observations](../../hashish/internal/roomcontext/panel_test.v) | Pinned React components in Chromium with a simulated dropdown primitive, grants and phone shell. The V store checks overrides and reload. |
+| [Search wait](../../hashish/internal/roomcontext/search_wait.v) | Five [pinned results](../../hashish/internal/roomcontext/testdata/pi-context-wait.json) for replies at 25 and 4,999 ms, timeout at 5,000 ms, simultaneous caller cancellation and access denial | Controlled clocks and synthetic hosts exercise the pinned function and the V worker. The V tests also cover a final one-millisecond pause, late worker, wrong room, revocation and clock rollback. The [verified timer rule](../../hashish/internal/contracts/service.v) bounds acceptance. Native database work may finish later. |
 | [Native recovery](../../hashish/internal/roomcontext/recovery_test.v) | Passed fork cutoffs, missing provider, wrong worker, invalid selectors and cursors, ancestor and tool revocation, reopen and retired handles | Local host with synthetic data. Handoff notes are bounded and stay out of cards and scripts. |
 | [Decision proofs](../../hashish/internal/contracts/context_tools.v) | 120 conditions across eight decisions and [ten scenarios](../../test/verification/context_tool_steps.v) | No unknown, skipped, disproved or cached results. The proof covers pure V decisions. Native integration checks cover SQLite, JSON, turn callbacks and storage. |
 
@@ -285,7 +310,7 @@ A [Durable turn](../../hashish/internal/roomcontext/context_test.v) was interrup
 
 All three native suites ran on Linux x64 and type-checked for Windows x64, Linux ARM64, macOS x64 and macOS ARM64. Those cross-target checks cover compilation types only.
 
-The two comparisons cover all 27 callbacks in the eight context test files at the pinned revision. The adapters supply parts of the test host, including the model schedule and browser shell. V reports a missing provider immediately. Pi can wait up to five seconds. The native reader requires a canonical unpadded cursor and avoids splitting a surrogate pair when clipping. Live cross-process scheduling, complete bundled action recovery and physical VoiceOver and TalkBack assessment remain open.
+The [context test map](context-replays.md) links all 27 callbacks from the eight pinned files to the two comparisons. Shared card and guidance checks appear separately from per-callback inputs. The adapters supply parts of the test host, including the model schedule and browser shell. The [pending provider](plugins.md#wait-for-a-search-worker) waits up to five seconds. An explicitly absent provider returns immediately. The native reader requires a canonical unpadded cursor and avoids splitting a surrogate pair when clipping. Live cross-process scheduling, complete bundled action recovery and physical VoiceOver and TalkBack assessment remain open.
 
 ## Session Info
 
@@ -699,7 +724,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery, product board, board host, board worker, board page, plugin failure, source control, plugin publication, owner panel, agent control and deployment decisions. It passed 16,202 conditions across 2,376 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery, product board, board host, board worker, board page, plugin failure, source control, plugin publication, owner panel, agent control, deployment and product page decisions. It passed 16,284 conditions across 2,426 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|
