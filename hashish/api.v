@@ -473,6 +473,13 @@ pub type VroomSearchClient = roomsearch.SearchClient
 pub type VroomHistoryWorker = roomsearch.HistoryWorker
 pub type VroomSearchHit = roomsearch.SearchHit
 pub type VroomHistoryMatches = roomsearch.HistoryMatches
+pub type VroomSearchRecovery = roomsearch.SearchRecovery
+pub type VroomMessagePanel = roomsearch.MessagePanel
+pub type VroomMessageAction = roomsearch.MessageAction
+pub type VroomMessagePart = roomsearch.MessagePart
+pub type VroomMessageView = roomsearch.MessageView
+pub type VroomMessageRequest = roomsearch.MessageRequest
+pub type VroomMessageReply = roomsearch.MessageReply
 
 pub fn open_vroom_search(root string, product string, phase string,
 	access fn (string, string, string, i64, string) VroomSearchAccess) !VroomSessionSearch {

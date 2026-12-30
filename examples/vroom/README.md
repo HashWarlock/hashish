@@ -183,6 +183,19 @@ Access   | Revocation blocked the next read.
 
 See [Session Info](../../docs/vroom/plugins.md#inspect-an-authorized-conversation) to integrate the reader and [browser checks](../../docs/vroom/plugin-testing.md#exercise-session-info) to test the pane.
 
+## Search a saved decision
+
+Run `.tools/v/v -cc gcc run examples/vroom/search-delivery`. The [Billing example](search-delivery/main.v) saves an invoice decision, holds back an older response, selects the current result and checks for pending writes. It uses a private temporary directory and synthetic identities.
+
+```text
+Search messages for “invoice”
+Billing  |  Invoice matched
+Opened the original invoice decision
+No pending writes
+```
+
+See the [command and retry API](../../docs/vroom/search.md#retry-a-failed-write) for event-loop integration.
+
 ## Recover conversation context
 
 Run `.tools/v/v -cc gcc run examples/vroom/context-tools`. The [example](context-tools/main.v) opens a private Billing session, saves a one-hit default, reopens the session, quotes the matching entry and revokes the active reader. It uses no live product data or model account.

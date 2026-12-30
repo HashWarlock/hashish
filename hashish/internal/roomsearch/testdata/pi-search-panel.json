@@ -1,0 +1,564 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "title": "declares the command but offers no action without a transcript entry link provider",
+      "calls": [],
+      "steps": [
+        {
+          "action": "open",
+          "input": "",
+          "status": "",
+          "choices": [],
+          "chip": "",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "deploy",
+          "status": "",
+          "choices": [],
+          "chip": "",
+          "rows": []
+        }
+      ]
+    },
+    {
+      "title": "carries a typed query into message search only on pick, with a removable command chip",
+      "calls": [
+        {
+          "query": "deploy",
+          "limit": 36
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "input": "",
+          "status": "",
+          "choices": [
+            "Search messages…"
+          ],
+          "chip": "",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "deploy",
+          "status": "",
+          "choices": [
+            "Search messages for “deploy”"
+          ],
+          "chip": "",
+          "rows": []
+        },
+        {
+          "action": "click",
+          "input": "deploy",
+          "status": "Searching…",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "deploy",
+          "status": "1 result",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": [
+            {
+              "href": "/at/w/example-session/-/read/37/80?app=example.viewer",
+              "title": "Synthetic title · Synthetic project",
+              "snippet": "Deploy the fix",
+              "bold": [
+                "Deploy"
+              ]
+            }
+          ]
+        },
+        {
+          "action": "edit",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "key",
+          "input": "",
+          "status": "",
+          "choices": [
+            "Search messages…"
+          ],
+          "chip": "",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "search messages",
+          "status": "",
+          "choices": [
+            "Search messages…"
+          ],
+          "chip": "",
+          "rows": []
+        },
+        {
+          "action": "click",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        }
+      ]
+    },
+    {
+      "title": "bolds whole query words and phrases while rendering the snippet as text",
+      "calls": [
+        {
+          "query": "foo/bar cafe",
+          "limit": 36
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "input": "",
+          "status": "",
+          "choices": [
+            "Search messages…"
+          ],
+          "chip": "",
+          "rows": []
+        },
+        {
+          "action": "click",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "foo/bar cafe",
+          "status": "Searching…",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "foo/bar cafe",
+          "status": "1 result",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": [
+            {
+              "href": "/at/w/example-session/-/read/37/80?app=example.viewer",
+              "title": "Synthetic title · Synthetic project",
+              "snippet": "Keep the full opening sentence. Foo then bar. Foo-bar, CAFÉ, and Café, with no cafeteria. <b>literal</b>.",
+              "bold": [
+                "Foo-bar",
+                "CAFÉ",
+                "Café"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "drops an older query's success after a newer query returns",
+      "calls": [
+        {
+          "query": "older",
+          "limit": 36
+        },
+        {
+          "query": "newer",
+          "limit": 36
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "input": "",
+          "status": "",
+          "choices": [
+            "Search messages…"
+          ],
+          "chip": "",
+          "rows": []
+        },
+        {
+          "action": "click",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "  older  ",
+          "status": "Searching…",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "  older  ",
+          "status": "Searching…",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "newer",
+          "status": "Searching…",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "newer",
+          "status": "2 results shown",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": [
+            {
+              "href": "/at/w/example-session/-/read/37/80?app=example.viewer",
+              "title": "Synthetic title · Synthetic project",
+              "snippet": "Same text <strong>here</strong>",
+              "bold": []
+            },
+            {
+              "href": "/at/w/example-session/-/read/37/20?app=example.viewer",
+              "title": "Synthetic title · Synthetic project",
+              "snippet": "Same text <strong>here</strong>",
+              "bold": []
+            }
+          ]
+        },
+        {
+          "action": "click",
+          "input": "newer",
+          "status": "2 results shown",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": [
+            {
+              "href": "/at/w/example-session/-/read/37/80?app=example.viewer",
+              "title": "Synthetic title · Synthetic project",
+              "snippet": "Same text <strong>here</strong>",
+              "bold": []
+            },
+            {
+              "href": "/at/w/example-session/-/read/37/20?app=example.viewer",
+              "title": "Synthetic title · Synthetic project",
+              "snippet": "Same text <strong>here</strong>",
+              "bold": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "drops an older query's failure after a newer query returns",
+      "calls": [
+        {
+          "query": "older",
+          "limit": 36
+        },
+        {
+          "query": "newer",
+          "limit": 36
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "input": "",
+          "status": "",
+          "choices": [
+            "Search messages…"
+          ],
+          "chip": "",
+          "rows": []
+        },
+        {
+          "action": "click",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "  older  ",
+          "status": "Searching…",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "  older  ",
+          "status": "Searching…",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "newer",
+          "status": "Searching…",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "newer",
+          "status": "2 results shown",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": [
+            {
+              "href": "/at/w/example-session/-/read/37/80?app=example.viewer",
+              "title": "Synthetic title · Synthetic project",
+              "snippet": "Same text <strong>here</strong>",
+              "bold": []
+            },
+            {
+              "href": "/at/w/example-session/-/read/37/20?app=example.viewer",
+              "title": "Synthetic title · Synthetic project",
+              "snippet": "Same text <strong>here</strong>",
+              "bold": []
+            }
+          ]
+        },
+        {
+          "action": "click",
+          "input": "newer",
+          "status": "2 results shown",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": [
+            {
+              "href": "/at/w/example-session/-/read/37/80?app=example.viewer",
+              "title": "Synthetic title · Synthetic project",
+              "snippet": "Same text <strong>here</strong>",
+              "bold": []
+            },
+            {
+              "href": "/at/w/example-session/-/read/37/20?app=example.viewer",
+              "title": "Synthetic title · Synthetic project",
+              "snippet": "Same text <strong>here</strong>",
+              "bold": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "announces unavailable and empty separately, retries, and clears an in-flight query",
+      "calls": [
+        {
+          "query": "empty",
+          "limit": 36
+        },
+        {
+          "query": "empty",
+          "limit": 36
+        },
+        {
+          "query": "pending",
+          "limit": 36
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "input": "",
+          "status": "",
+          "choices": [
+            "Search messages…"
+          ],
+          "chip": "",
+          "rows": []
+        },
+        {
+          "action": "click",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "  ",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "  empty",
+          "status": "Searching…",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "  empty",
+          "status": "Message search is unavailable.",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "click",
+          "input": "  empty",
+          "status": "Searching…",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "  empty",
+          "status": "No matching messages.",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "pending",
+          "status": "Searching…",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "edit",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "key",
+          "input": "",
+          "status": "",
+          "choices": [],
+          "chip": "",
+          "rows": []
+        },
+        {
+          "action": "open",
+          "input": "",
+          "status": "",
+          "choices": [
+            "Search messages…"
+          ],
+          "chip": "",
+          "rows": []
+        },
+        {
+          "action": "click",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "show",
+          "input": "",
+          "status": "Search messages in all sessions",
+          "choices": [],
+          "chip": "Search messages",
+          "rows": []
+        },
+        {
+          "action": "click",
+          "input": "",
+          "status": "",
+          "choices": [],
+          "chip": "",
+          "rows": []
+        }
+      ]
+    }
+  ]
+}

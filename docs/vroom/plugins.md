@@ -462,6 +462,10 @@ Create one `hashish.new_vroom_preference_panel()` per visible setting. Supply th
 
 The [reconnect test](../../hashish/testing/personal_test.v) changes a setting from a second client while the first is disconnected. Rebinding shows the saved value without replaying an offline edit. [Native registries](plugin-registries.md) determine which component owns a setting, section or profile row.
 
+## Message search
+
+The [search command](search.md#use-the-message-command) belongs to `pi.search`. Bind the transcript entry provider per signed-in client. A worker receives a history handle scoped to its session and conversation. The host can opt into [delayed recovery](search.md#retry-a-failed-write) before attaching workers. See [replay instructions](plugin-testing.md#test-search-recovery-and-commands) and the [measured results](quality.md#search-delivery-and-commands).
+
 ## Conversation context tools
 
 A host can give a product agent access to earlier messages in its own conversation. The [Billing example](../../examples/vroom/context-tools/main.v) closes a session, reopens it, searches invoices, reads the approved entry and withdraws read access while the agent is active.

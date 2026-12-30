@@ -28,7 +28,7 @@ fn pi_range(index HistoryIndex, key HistoryKey, sample json2.Any, entries []json
 			marks << sha(id.str())
 		}
 	}
-	batch := history_batch(current, durable.LocalPage{ aligned: true, entries: records, marks: marks })
+	batch, _ := history_batch(current, durable.LocalPage{ aligned: true, entries: records, marks: marks }, 0)
 	assert batch.messages.map(it.entry) == field(data, 'entries').as_array().map(it.i64())
 	assert batch.through == field(data, 'through').i64()
 	return index.publish(key, batch)!

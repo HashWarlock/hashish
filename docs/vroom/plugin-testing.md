@@ -1517,6 +1517,24 @@ narrow.remove('tile')
 - Deliver changes synchronously on the test's event loop. Each list keeps the first callback for a given key. A registered `on_change` hook runs before the listener snapshot. The host allows 256 active lists and 256 listeners per list.
 - Call `end()` between pages. It drops the active listeners and their backing arrays. A new page can reuse an old query by subscribing again. [Replay tests](../../hashish/testing/page_media_test.v) check notification order, removal during delivery, separate hosts and the exact 48rem threshold. See the [measurements](quality.md#responsive-page-queries).
 
+## Test search recovery and commands
+
+Run these from the repository root with the [pinned Pi checkout](upstream.json), Node 24, the integration dependencies and `CHROMIUM_PATH` pointing to Chromium. Use a private temporary directory with SQLite FTS5 and ICU available. Only synthetic sessions enter the comparisons.
+
+```sh
+for suite in storage delivery panel; do
+  node --disable-warning=ExperimentalWarning "scripts/vroom-search-$suite-conformance.mjs" /path/to/pi --check || exit 1
+done
+.tools/v/v -cc gcc hashish/internal/roomsearch/search_storage_test.v
+HASHISH_SEARCH_DELIVERY_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomsearch/delivery_test.v
+.tools/v/v -cc gcc hashish/internal/roomsearch/message_panel_test.v
+.tools/v/v -cc gcc run examples/vroom/search-delivery
+```
+
+The [storage adapter](../../scripts/lib-pinned-search.mjs) runs Pi's database and server code with local grants and location data. The [worker fixture](../../scripts/vroom-search-delivery-conformance.mjs) invokes Pi's Indexer, Durable SessionImpl and memory storage. It uses real SQLite operations, the pinned Chord binary codec and a paired memory link to drop a committed reply. A host clock advances the retry test. The idle case uses a wall-clock timer. The model, workspace actions, operator of the worker lifetime and reload boundary are simulated.
+
+The [Chromium fixture](../../test/integration/search-panel-frame.tsx) supplies a command shell, controls and local permissions for Pi's original hook, results and callback assertions. The [native V replay](../../hashish/internal/roomsearch/message_panel_test.v) checks selected observations and live SQLite tickets. Native tests simulate reconnect by discarding a committed receipt and attaching afresh. They simulate reload by abandoning an unpublished read before reopening the index. These checks do not certify a production plugin process, remote network, device screen reader or native rendering.
+
 ## Test conversation context tools
 
 Use a trusted Pi checkout at the revision in [upstream.json](upstream.json). The comparison scripts take synthetic inputs. They need Node 24, the pinned [integration dependencies](../../test/integration/package-lock.json) and a Chromium executable in `CHROMIUM_PATH` for the page cases.

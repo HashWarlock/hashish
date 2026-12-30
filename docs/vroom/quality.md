@@ -2,6 +2,28 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Search delivery and commands
+
+The [replay](plugin-testing.md#test-search-recovery-and-commands) executes **32 original Pi search callbacks in nine files**. The native V tests exercise the matching decision points and selected recorded observations. These cover bounded cases on local adapters. Full plugin and device acceptance stays open.
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| [Storage](../../hashish/internal/roomsearch/search_storage_test.v) | 18 pinned callbacks, 131 operations and six query translations | SQLite transactions, overlapping reads, rollback, removal, restart, worker refusal and fresh metadata. The V rebuild requires a known schema and preserves tombstones. |
+| [Worker](../../hashish/internal/roomsearch/delivery_test.v) | Eight pinned callbacks, including 36 oversized messages in two buffered pages and a lost reply during a 201-entry scan | Native V reopens after a lost receipt, rechecks a restored prefix, lets a sibling advance and limits retries. The large-message check starts at the buffered page boundary. |
+| [Command](../../hashish/internal/roomsearch/message_panel_test.v) | Six pinned Chromium callbacks and 49 captured observations | V compares selected labels, snippets, links and decisions. It adds provider replacement, stale copies, revocation and a UTF-16 boundary. |
+| [Decision proofs](../../hashish/internal/contracts/search_delivery.v) | 114 new conditions across eight functions and [13 scenarios](../../test/verification/search_delivery_steps.v) | With the shared history contracts the focused run passed 141 conditions across 29 functions. No disproved, unknown, skipped or cached results. The proofs cover pure decisions. Host scheduling, SQLite and rendering use tests. |
+
+The [raw samples](search-delivery-measurements.json) cover one Billing conversation on a shared Linux x64 machine during other checks. Ten warm-ups preceded 100 timed pairs. Each iteration interrupts a cursor write, removes the fault, fires the pending callback, checks the saved position and runs a command against the growing transcript. Percentiles use nearest rank. Times exclude the one-second wait, 200 ms debounce, fault setup and visual rendering.
+
+| Operation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Retry from the saved bookmark | 10.958 ms | 25.671 ms | 58.789 ms |
+| Query, accept and revalidate up to 36 hits | 14.264 ms | 34.020 ms | 70.042 ms |
+
+These are the final build’s measurements. The earlier run before the copied-page fix is also in the raw data. It measured 4.603 ms and 7.120 ms at the median. Different concurrent workloads prevent isolating the effect of that change.
+
+The three new V suites ran natively on Linux x64. They also passed 12 type checks across Windows x64, Linux ARM64, macOS x64 and macOS ARM64. The command suite passed a second check on each target after the copied-page change. Native execution on those targets requires the corresponding CI runners.
+
 ## Conversation context tools
 
 The [context reader](../../hashish/internal/roomcontext/tools.v) combines committed conversation history, a product-scoped index and live tool grants. The [Billing example](../../examples/vroom/context-tools/main.v) verifies recovery and revocation through the public V API. See [replay instructions](plugin-testing.md#test-conversation-context-tools).
@@ -434,7 +456,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info and context tool decisions. It passed 14,596 conditions across 1,983 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool and search delivery decisions. It passed 14,710 conditions across 2,004 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

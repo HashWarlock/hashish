@@ -1,0 +1,3423 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "terms": [
+    {
+      "text": "tx.draft",
+      "match": "\"tx draft\""
+    },
+    {
+      "text": "next/diff.ts R6",
+      "match": "\"next diff ts\" AND \"R6\""
+    },
+    {
+      "text": "compac* reload",
+      "match": "\"compac\"* AND \"reload\""
+    },
+    {
+      "text": "\"exact phrase\" other",
+      "match": "\"exact phrase\" AND \"other\""
+    },
+    {
+      "text": "a OR b NEAR( \"c",
+      "match": "\"a\" AND \"OR\" AND \"b\" AND \"NEAR\" AND \"c\""
+    },
+    {
+      "text": "  ... --- ",
+      "match": ""
+    }
+  ],
+  "cases": [
+    {
+      "file": "history-query.test.ts",
+      "title": "requires all terms, interprets quoted phrases and prefixes, and never accepts raw MATCH syntax",
+      "steps": []
+    },
+    {
+      "file": "database.test.ts",
+      "title": "rejects gaps and advances overlapping scans without duplicating hits",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 1,
+            "through": 3,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon compass",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": []
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 3,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 3
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 3,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 3
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 4,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 4
+          }
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 4
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon compass",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "A zircon compass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "database.test.ts",
+      "title": "trims a recovered empty conversation only if its bookmark still matches",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 2,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 2
+          }
+        },
+        {
+          "op": "trim",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "through": 0,
+            "bookmark": {
+              "generation": 1,
+              "through": 0
+            }
+          },
+          "answer": null
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon compass",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "A zircon compass"
+            }
+          ]
+        },
+        {
+          "op": "trim",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "through": 0,
+            "bookmark": {
+              "generation": 1,
+              "through": 2
+            }
+          },
+          "answer": {
+            "generation": 2,
+            "through": 0
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon compass",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": []
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 2,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": null
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        }
+      ]
+    },
+    {
+      "file": "database.test.ts",
+      "title": "treats punctuated terms as phrases and does not interpret FTS syntax",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 3,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "Open auth.ts before editing"
+              },
+              {
+                "entry": 3,
+                "role": "user",
+                "messageAt": 100,
+                "text": "Use auth in the ts build"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 3
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "auth.ts",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "Open auth.ts before editing"
+            }
+          ]
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "auth ts",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "Open auth.ts before editing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 3,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "Use auth in the ts build"
+            }
+          ]
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "\"*",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": []
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "auth OR unseen",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": []
+        }
+      ]
+    },
+    {
+      "file": "database.test.ts",
+      "title": "treats a NUL in a query as a term separator",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 2,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 2
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon\u0000compass",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "A zircon compass"
+            }
+          ]
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon compass",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "A zircon compass"
+            }
+          ]
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon\u0000unseen",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": []
+        }
+      ]
+    },
+    {
+      "file": "database.test.ts",
+      "title": "keeps the whole snippet when the first match is late but the text fits",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 2,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "When preparing for the next expedition, remember to pack the zircon compass and spare batteries."
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 2
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon compass",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "When preparing for the next expedition, remember to pack the zircon compass and spare batteries."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "database.test.ts",
+      "title": "keeps a match after a long token in the bounded session snippet",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 2,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW zircon compass afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward "
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 2
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon compass",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "…WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW zircon compass afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward…"
+            }
+          ]
+        },
+        {
+          "op": "visibleMatches",
+          "input": {
+            "query": "zircon compass",
+            "sessions": [
+              "00000000-0000-4000-8000-000000000001"
+            ],
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "…WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW zircon compass afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward afterward…"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "database.test.ts",
+      "title": "tracks main, branch, and subagent scans independently and returns each exact target",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "11"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "11",
+            "generation": 1,
+            "after": 0,
+            "through": 13,
+            "messages": [
+              {
+                "entry": 13,
+                "role": "user",
+                "messageAt": 100,
+                "text": "The zircon compass needs calibration"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 13
+          }
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9",
+            "generation": 1,
+            "after": 0,
+            "through": 10,
+            "messages": [
+              {
+                "entry": 10,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A spare zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 10
+          }
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 2,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 2
+          }
+        },
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "11"
+          },
+          "answer": {
+            "generation": 2,
+            "through": 13
+          }
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9"
+          },
+          "answer": {
+            "generation": 2,
+            "through": 10
+          }
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 2,
+            "through": 2
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon compass",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "A zircon compass"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "9",
+              "entry": 10,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "A spare zircon compass"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "11",
+              "entry": 13,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "The zircon compass needs calibration"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "database.test.ts",
+      "title": "rejects a branch batch that duplicates an inherited entry without committing its new text or cursor",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 2,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 2
+          }
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9",
+            "generation": 1,
+            "after": 0,
+            "through": 10,
+            "messages": [
+              {
+                "entry": 10,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A spare zircon compass"
+              },
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "denied": true
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon compass",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "A zircon compass"
+            }
+          ]
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9",
+            "generation": 1,
+            "after": 0,
+            "through": 10,
+            "messages": [
+              {
+                "entry": 10,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A spare zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 10
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon compass",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "A zircon compass"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "9",
+              "entry": 10,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "A spare zircon compass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "database.test.ts",
+      "title": "purges the whole session and refuses late history even for conversations it hadn't indexed",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 2,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 2
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9",
+            "generation": 1,
+            "after": 0,
+            "through": 10,
+            "messages": [
+              {
+                "entry": 10,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 10
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000002",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 2,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 2
+          }
+        },
+        {
+          "op": "remove",
+          "input": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 2,
+            "messages": [
+              {
+                "entry": 2,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": null
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "11",
+            "generation": 1,
+            "after": 0,
+            "through": 13,
+            "messages": [
+              {
+                "entry": 13,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": null
+        },
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": null
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9"
+          },
+          "answer": null
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon compass",
+            "offset": 0,
+            "limit": 100
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "1",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "A zircon compass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "database.test.ts",
+      "title": "applies history session, conversation and entry bounds before ranking and the limit",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000002",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000002",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 5,
+            "messages": [
+              {
+                "entry": 5,
+                "role": "user",
+                "messageAt": 100,
+                "text": "needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle "
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 5
+          }
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "9",
+            "generation": 1,
+            "after": 0,
+            "through": 6,
+            "messages": [
+              {
+                "entry": 6,
+                "role": "user",
+                "messageAt": 100,
+                "text": "needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle "
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 6
+          }
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "generation": 1,
+            "after": 0,
+            "through": 50,
+            "messages": [
+              {
+                "entry": 3,
+                "role": "user",
+                "messageAt": 100,
+                "text": "needle here"
+              },
+              {
+                "entry": 4,
+                "role": "user",
+                "messageAt": 100,
+                "text": "needle two"
+              },
+              {
+                "entry": 50,
+                "role": "user",
+                "messageAt": 100,
+                "text": "needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle needle "
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 50
+          }
+        },
+        {
+          "op": "history",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "query": "needl*",
+            "before": 50,
+            "limit": 1
+          },
+          "answer": {
+            "hits": [
+              {
+                "entry": 4,
+                "role": "user",
+                "snippet": "needle two"
+              }
+            ],
+            "more": true,
+            "indexedThrough": 50
+          }
+        },
+        {
+          "op": "history",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "query": "needl*",
+            "before": 50,
+            "limit": 20
+          },
+          "answer": {
+            "hits": [
+              {
+                "entry": 4,
+                "role": "user",
+                "snippet": "needle two"
+              },
+              {
+                "entry": 3,
+                "role": "user",
+                "snippet": "needle here"
+              }
+            ],
+            "more": false,
+            "indexedThrough": 50
+          }
+        },
+        {
+          "op": "history",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "1",
+            "query": "...",
+            "before": 50,
+            "limit": 20
+          },
+          "answer": {
+            "hits": [],
+            "more": false,
+            "indexedThrough": 50
+          }
+        }
+      ]
+    },
+    {
+      "file": "database.test.ts",
+      "title": "leaves an incompatible index unchanged when opened after startup",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "incompatible"
+        },
+        {
+          "op": "open",
+          "phase": "running",
+          "denied": true
+        }
+      ]
+    },
+    {
+      "file": "server-install.test.ts",
+      "title": "leaves a missing index absent when search is first applied to a running server",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "running",
+          "denied": true
+        },
+        {
+          "op": "open",
+          "phase": "startup"
+        }
+      ]
+    },
+    {
+      "file": "server-reload.test.ts",
+      "title": "keeps hits and bookmarks on a live apply of the search facet",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "2"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "2",
+            "generation": 1,
+            "after": 0,
+            "through": 1,
+            "messages": [
+              {
+                "entry": 1,
+                "role": "user",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 1
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon",
+            "offset": 0,
+            "limit": 10
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "2",
+              "entry": 1,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "A zircon compass"
+            }
+          ]
+        },
+        {
+          "op": "open",
+          "phase": "running"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "2"
+          },
+          "answer": {
+            "generation": 2,
+            "through": 1
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon",
+            "offset": 0,
+            "limit": 10
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "2",
+              "entry": 1,
+              "role": "user",
+              "messageAt": 100,
+              "snippet": "A zircon compass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "server.test.ts",
+      "title": "keeps hits and bookmarks on a normal restart, and replaces an incompatible index before the first search",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "2"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "2",
+            "generation": 1,
+            "after": 0,
+            "through": 1,
+            "messages": [
+              {
+                "entry": 1,
+                "role": "assistant",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 1
+          }
+        },
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "2"
+          },
+          "answer": {
+            "generation": 2,
+            "through": 1
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "2",
+            "generation": 1,
+            "after": 0,
+            "through": 1,
+            "messages": [
+              {
+                "entry": 1,
+                "role": "assistant",
+                "messageAt": 100,
+                "text": "A zircon compass"
+              }
+            ]
+          },
+          "answer": null
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon",
+            "offset": 0,
+            "limit": 10
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "2",
+              "entry": 1,
+              "role": "assistant",
+              "messageAt": 100,
+              "snippet": "A zircon compass"
+            }
+          ]
+        },
+        {
+          "op": "incompatible"
+        },
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "2"
+          },
+          "answer": {
+            "generation": 3,
+            "through": 0
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "zircon",
+            "offset": 0,
+            "limit": 10
+          },
+          "answer": []
+        }
+      ]
+    },
+    {
+      "file": "session-search.test.ts",
+      "title": "does not count inaccessible hits ranked ahead of the visible limit, or search titles",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "2"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "2",
+            "generation": 1,
+            "through": 2,
+            "after": 0,
+            "messages": [
+              {
+                "entry": 1,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 100
+              },
+              {
+                "entry": 2,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 101
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 2
+          }
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000002",
+            "conversation": "2"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000002",
+            "conversation": "2",
+            "generation": 1,
+            "through": 110,
+            "after": 0,
+            "messages": [
+              {
+                "entry": 1,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1000
+              },
+              {
+                "entry": 2,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1001
+              },
+              {
+                "entry": 3,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1002
+              },
+              {
+                "entry": 4,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1003
+              },
+              {
+                "entry": 5,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1004
+              },
+              {
+                "entry": 6,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1005
+              },
+              {
+                "entry": 7,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1006
+              },
+              {
+                "entry": 8,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1007
+              },
+              {
+                "entry": 9,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1008
+              },
+              {
+                "entry": 10,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1009
+              },
+              {
+                "entry": 11,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1010
+              },
+              {
+                "entry": 12,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1011
+              },
+              {
+                "entry": 13,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1012
+              },
+              {
+                "entry": 14,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1013
+              },
+              {
+                "entry": 15,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1014
+              },
+              {
+                "entry": 16,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1015
+              },
+              {
+                "entry": 17,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1016
+              },
+              {
+                "entry": 18,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1017
+              },
+              {
+                "entry": 19,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1018
+              },
+              {
+                "entry": 20,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1019
+              },
+              {
+                "entry": 21,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1020
+              },
+              {
+                "entry": 22,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1021
+              },
+              {
+                "entry": 23,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1022
+              },
+              {
+                "entry": 24,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1023
+              },
+              {
+                "entry": 25,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1024
+              },
+              {
+                "entry": 26,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1025
+              },
+              {
+                "entry": 27,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1026
+              },
+              {
+                "entry": 28,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1027
+              },
+              {
+                "entry": 29,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1028
+              },
+              {
+                "entry": 30,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1029
+              },
+              {
+                "entry": 31,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1030
+              },
+              {
+                "entry": 32,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1031
+              },
+              {
+                "entry": 33,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1032
+              },
+              {
+                "entry": 34,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1033
+              },
+              {
+                "entry": 35,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1034
+              },
+              {
+                "entry": 36,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1035
+              },
+              {
+                "entry": 37,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1036
+              },
+              {
+                "entry": 38,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1037
+              },
+              {
+                "entry": 39,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1038
+              },
+              {
+                "entry": 40,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1039
+              },
+              {
+                "entry": 41,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1040
+              },
+              {
+                "entry": 42,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1041
+              },
+              {
+                "entry": 43,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1042
+              },
+              {
+                "entry": 44,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1043
+              },
+              {
+                "entry": 45,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1044
+              },
+              {
+                "entry": 46,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1045
+              },
+              {
+                "entry": 47,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1046
+              },
+              {
+                "entry": 48,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1047
+              },
+              {
+                "entry": 49,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1048
+              },
+              {
+                "entry": 50,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1049
+              },
+              {
+                "entry": 51,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1050
+              },
+              {
+                "entry": 52,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1051
+              },
+              {
+                "entry": 53,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1052
+              },
+              {
+                "entry": 54,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1053
+              },
+              {
+                "entry": 55,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1054
+              },
+              {
+                "entry": 56,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1055
+              },
+              {
+                "entry": 57,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1056
+              },
+              {
+                "entry": 58,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1057
+              },
+              {
+                "entry": 59,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1058
+              },
+              {
+                "entry": 60,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1059
+              },
+              {
+                "entry": 61,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1060
+              },
+              {
+                "entry": 62,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1061
+              },
+              {
+                "entry": 63,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1062
+              },
+              {
+                "entry": 64,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1063
+              },
+              {
+                "entry": 65,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1064
+              },
+              {
+                "entry": 66,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1065
+              },
+              {
+                "entry": 67,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1066
+              },
+              {
+                "entry": 68,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1067
+              },
+              {
+                "entry": 69,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1068
+              },
+              {
+                "entry": 70,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1069
+              },
+              {
+                "entry": 71,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1070
+              },
+              {
+                "entry": 72,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1071
+              },
+              {
+                "entry": 73,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1072
+              },
+              {
+                "entry": 74,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1073
+              },
+              {
+                "entry": 75,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1074
+              },
+              {
+                "entry": 76,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1075
+              },
+              {
+                "entry": 77,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1076
+              },
+              {
+                "entry": 78,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1077
+              },
+              {
+                "entry": 79,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1078
+              },
+              {
+                "entry": 80,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1079
+              },
+              {
+                "entry": 81,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1080
+              },
+              {
+                "entry": 82,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1081
+              },
+              {
+                "entry": 83,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1082
+              },
+              {
+                "entry": 84,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1083
+              },
+              {
+                "entry": 85,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1084
+              },
+              {
+                "entry": 86,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1085
+              },
+              {
+                "entry": 87,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1086
+              },
+              {
+                "entry": 88,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1087
+              },
+              {
+                "entry": 89,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1088
+              },
+              {
+                "entry": 90,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1089
+              },
+              {
+                "entry": 91,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1090
+              },
+              {
+                "entry": 92,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1091
+              },
+              {
+                "entry": 93,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1092
+              },
+              {
+                "entry": 94,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1093
+              },
+              {
+                "entry": 95,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1094
+              },
+              {
+                "entry": 96,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1095
+              },
+              {
+                "entry": 97,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1096
+              },
+              {
+                "entry": 98,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1097
+              },
+              {
+                "entry": 99,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1098
+              },
+              {
+                "entry": 100,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1099
+              },
+              {
+                "entry": 101,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1100
+              },
+              {
+                "entry": 102,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1101
+              },
+              {
+                "entry": 103,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1102
+              },
+              {
+                "entry": 104,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1103
+              },
+              {
+                "entry": 105,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1104
+              },
+              {
+                "entry": 106,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1105
+              },
+              {
+                "entry": 107,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1106
+              },
+              {
+                "entry": 108,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1107
+              },
+              {
+                "entry": 109,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1108
+              },
+              {
+                "entry": 110,
+                "role": "user",
+                "text": "a lapwing",
+                "messageAt": 1109
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 110
+          }
+        },
+        {
+          "op": "matches",
+          "input": {
+            "query": "lapwing",
+            "limit": 100,
+            "offset": 0
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 110,
+              "role": "user",
+              "messageAt": 1109,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 109,
+              "role": "user",
+              "messageAt": 1108,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 108,
+              "role": "user",
+              "messageAt": 1107,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 107,
+              "role": "user",
+              "messageAt": 1106,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 106,
+              "role": "user",
+              "messageAt": 1105,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 105,
+              "role": "user",
+              "messageAt": 1104,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 104,
+              "role": "user",
+              "messageAt": 1103,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 103,
+              "role": "user",
+              "messageAt": 1102,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 102,
+              "role": "user",
+              "messageAt": 1101,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 101,
+              "role": "user",
+              "messageAt": 1100,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 100,
+              "role": "user",
+              "messageAt": 1099,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 99,
+              "role": "user",
+              "messageAt": 1098,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 98,
+              "role": "user",
+              "messageAt": 1097,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 97,
+              "role": "user",
+              "messageAt": 1096,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 96,
+              "role": "user",
+              "messageAt": 1095,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 95,
+              "role": "user",
+              "messageAt": 1094,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 94,
+              "role": "user",
+              "messageAt": 1093,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 93,
+              "role": "user",
+              "messageAt": 1092,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 92,
+              "role": "user",
+              "messageAt": 1091,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 91,
+              "role": "user",
+              "messageAt": 1090,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 90,
+              "role": "user",
+              "messageAt": 1089,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 89,
+              "role": "user",
+              "messageAt": 1088,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 88,
+              "role": "user",
+              "messageAt": 1087,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 87,
+              "role": "user",
+              "messageAt": 1086,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 86,
+              "role": "user",
+              "messageAt": 1085,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 85,
+              "role": "user",
+              "messageAt": 1084,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 84,
+              "role": "user",
+              "messageAt": 1083,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 83,
+              "role": "user",
+              "messageAt": 1082,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 82,
+              "role": "user",
+              "messageAt": 1081,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 81,
+              "role": "user",
+              "messageAt": 1080,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 80,
+              "role": "user",
+              "messageAt": 1079,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 79,
+              "role": "user",
+              "messageAt": 1078,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 78,
+              "role": "user",
+              "messageAt": 1077,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 77,
+              "role": "user",
+              "messageAt": 1076,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 76,
+              "role": "user",
+              "messageAt": 1075,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 75,
+              "role": "user",
+              "messageAt": 1074,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 74,
+              "role": "user",
+              "messageAt": 1073,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 73,
+              "role": "user",
+              "messageAt": 1072,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 72,
+              "role": "user",
+              "messageAt": 1071,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 71,
+              "role": "user",
+              "messageAt": 1070,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 70,
+              "role": "user",
+              "messageAt": 1069,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 69,
+              "role": "user",
+              "messageAt": 1068,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 68,
+              "role": "user",
+              "messageAt": 1067,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 67,
+              "role": "user",
+              "messageAt": 1066,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 66,
+              "role": "user",
+              "messageAt": 1065,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 65,
+              "role": "user",
+              "messageAt": 1064,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 64,
+              "role": "user",
+              "messageAt": 1063,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 63,
+              "role": "user",
+              "messageAt": 1062,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 62,
+              "role": "user",
+              "messageAt": 1061,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 61,
+              "role": "user",
+              "messageAt": 1060,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 60,
+              "role": "user",
+              "messageAt": 1059,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 59,
+              "role": "user",
+              "messageAt": 1058,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 58,
+              "role": "user",
+              "messageAt": 1057,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 57,
+              "role": "user",
+              "messageAt": 1056,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 56,
+              "role": "user",
+              "messageAt": 1055,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 55,
+              "role": "user",
+              "messageAt": 1054,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 54,
+              "role": "user",
+              "messageAt": 1053,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 53,
+              "role": "user",
+              "messageAt": 1052,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 52,
+              "role": "user",
+              "messageAt": 1051,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 51,
+              "role": "user",
+              "messageAt": 1050,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 50,
+              "role": "user",
+              "messageAt": 1049,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 49,
+              "role": "user",
+              "messageAt": 1048,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 48,
+              "role": "user",
+              "messageAt": 1047,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 47,
+              "role": "user",
+              "messageAt": 1046,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 46,
+              "role": "user",
+              "messageAt": 1045,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 45,
+              "role": "user",
+              "messageAt": 1044,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 44,
+              "role": "user",
+              "messageAt": 1043,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 43,
+              "role": "user",
+              "messageAt": 1042,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 42,
+              "role": "user",
+              "messageAt": 1041,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 41,
+              "role": "user",
+              "messageAt": 1040,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 40,
+              "role": "user",
+              "messageAt": 1039,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 39,
+              "role": "user",
+              "messageAt": 1038,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 38,
+              "role": "user",
+              "messageAt": 1037,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 37,
+              "role": "user",
+              "messageAt": 1036,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 36,
+              "role": "user",
+              "messageAt": 1035,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 35,
+              "role": "user",
+              "messageAt": 1034,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 34,
+              "role": "user",
+              "messageAt": 1033,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 33,
+              "role": "user",
+              "messageAt": 1032,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 32,
+              "role": "user",
+              "messageAt": 1031,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 31,
+              "role": "user",
+              "messageAt": 1030,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 30,
+              "role": "user",
+              "messageAt": 1029,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 29,
+              "role": "user",
+              "messageAt": 1028,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 28,
+              "role": "user",
+              "messageAt": 1027,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 27,
+              "role": "user",
+              "messageAt": 1026,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 26,
+              "role": "user",
+              "messageAt": 1025,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 25,
+              "role": "user",
+              "messageAt": 1024,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 24,
+              "role": "user",
+              "messageAt": 1023,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 23,
+              "role": "user",
+              "messageAt": 1022,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 22,
+              "role": "user",
+              "messageAt": 1021,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 21,
+              "role": "user",
+              "messageAt": 1020,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 20,
+              "role": "user",
+              "messageAt": 1019,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 19,
+              "role": "user",
+              "messageAt": 1018,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 18,
+              "role": "user",
+              "messageAt": 1017,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 17,
+              "role": "user",
+              "messageAt": 1016,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 16,
+              "role": "user",
+              "messageAt": 1015,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 15,
+              "role": "user",
+              "messageAt": 1014,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 14,
+              "role": "user",
+              "messageAt": 1013,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 13,
+              "role": "user",
+              "messageAt": 1012,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 12,
+              "role": "user",
+              "messageAt": 1011,
+              "snippet": "a lapwing"
+            },
+            {
+              "session": "00000000-0000-4000-8000-000000000002",
+              "conversation": "2",
+              "entry": 11,
+              "role": "user",
+              "messageAt": 1010,
+              "snippet": "a lapwing"
+            }
+          ]
+        },
+        {
+          "op": "matchingSessions",
+          "input": "lapwing",
+          "answer": [
+            "00000000-0000-4000-8000-000000000001",
+            "00000000-0000-4000-8000-000000000002"
+          ]
+        },
+        {
+          "op": "visibleMatches",
+          "input": {
+            "query": "lapwing",
+            "sessions": [
+              "00000000-0000-4000-8000-000000000001"
+            ],
+            "limit": 1
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "2",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 101,
+              "snippet": "a lapwing"
+            }
+          ]
+        },
+        {
+          "op": "person",
+          "args": {
+            "query": "lapwing",
+            "limit": 1
+          },
+          "places": {
+            "00000000-0000-4000-8000-000000000001": {
+              "name": "Visible session",
+              "read": true
+            },
+            "00000000-0000-4000-8000-000000000002": {
+              "name": "Private session",
+              "read": false
+            }
+          },
+          "hits": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "2",
+              "entry": 2,
+              "role": "user",
+              "messageAt": 101,
+              "snippet": "a lapwing",
+              "place": {
+                "title": "Visible session",
+                "path": [],
+                "placement": {
+                  "kind": "live"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "op": "matchingSessions",
+          "input": "Visible session",
+          "answer": []
+        },
+        {
+          "op": "person",
+          "args": {
+            "query": "Visible session",
+            "limit": 10
+          },
+          "places": {
+            "00000000-0000-4000-8000-000000000001": {
+              "name": "Visible session",
+              "read": true
+            },
+            "00000000-0000-4000-8000-000000000002": {
+              "name": "Private session",
+              "read": false
+            }
+          },
+          "hits": []
+        }
+      ]
+    },
+    {
+      "file": "session-search.test.ts",
+      "title": "reads current metadata and revokes transcript access on the same search hold",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "bookmark",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "2"
+          },
+          "answer": {
+            "generation": 1,
+            "through": 0
+          }
+        },
+        {
+          "op": "index",
+          "input": {
+            "session": "00000000-0000-4000-8000-000000000001",
+            "conversation": "2",
+            "generation": 1,
+            "through": 1,
+            "after": 0,
+            "messages": [
+              {
+                "entry": 1,
+                "role": "user",
+                "text": "lapwing",
+                "messageAt": 1
+              }
+            ]
+          },
+          "answer": {
+            "generation": 1,
+            "through": 1
+          }
+        },
+        {
+          "op": "matchingSessions",
+          "input": "lapwing",
+          "answer": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "op": "visibleMatches",
+          "input": {
+            "query": "lapwing",
+            "sessions": [
+              "00000000-0000-4000-8000-000000000001"
+            ],
+            "limit": 10
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "2",
+              "entry": 1,
+              "role": "user",
+              "messageAt": 1,
+              "snippet": "lapwing"
+            }
+          ]
+        },
+        {
+          "op": "person",
+          "args": {
+            "query": "lapwing",
+            "limit": 10
+          },
+          "places": {
+            "00000000-0000-4000-8000-000000000001": {
+              "name": "Original",
+              "read": true
+            }
+          },
+          "hits": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "2",
+              "entry": 1,
+              "role": "user",
+              "messageAt": 1,
+              "snippet": "lapwing",
+              "place": {
+                "title": "Original",
+                "path": [],
+                "placement": {
+                  "kind": "live"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "op": "matchingSessions",
+          "input": "lapwing",
+          "answer": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "op": "visibleMatches",
+          "input": {
+            "query": "lapwing",
+            "sessions": [
+              "00000000-0000-4000-8000-000000000001"
+            ],
+            "limit": 10
+          },
+          "answer": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "2",
+              "entry": 1,
+              "role": "user",
+              "messageAt": 1,
+              "snippet": "lapwing"
+            }
+          ]
+        },
+        {
+          "op": "person",
+          "args": {
+            "query": "lapwing",
+            "limit": 10
+          },
+          "places": {
+            "00000000-0000-4000-8000-000000000001": {
+              "name": "Current title",
+              "read": true
+            }
+          },
+          "hits": [
+            {
+              "session": "00000000-0000-4000-8000-000000000001",
+              "conversation": "2",
+              "entry": 1,
+              "role": "user",
+              "messageAt": 1,
+              "snippet": "lapwing",
+              "place": {
+                "title": "Current title",
+                "path": [],
+                "placement": {
+                  "kind": "live"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "op": "matchingSessions",
+          "input": "lapwing",
+          "answer": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "op": "person",
+          "args": {
+            "query": "lapwing",
+            "limit": 10
+          },
+          "places": {
+            "00000000-0000-4000-8000-000000000001": {
+              "name": "Current title",
+              "read": false
+            }
+          },
+          "hits": []
+        }
+      ]
+    },
+    {
+      "file": "session-search.test.ts",
+      "title": "refuses a session worker's search hold",
+      "steps": [
+        {
+          "op": "open",
+          "phase": "startup"
+        },
+        {
+          "op": "refused",
+          "kind": "worker",
+          "session": "00000000-0000-4000-8000-000000000001"
+        }
+      ]
+    }
+  ]
+}

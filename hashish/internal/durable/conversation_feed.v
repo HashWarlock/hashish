@@ -128,3 +128,15 @@ pub fn (feed ConversationFeed) page(after i64, marker string) !LocalPage {
 	if !feed.active() { return error(agent_invalid) }
 	return LocalPage{ aligned: true, entries: rows, marks: feed.index.marks[lo..end].clone(), more: end < ids.len }
 }
+
+// A recovery attempt can compare a shorter source with a prior
+// committed checkpoint. Report the last local entry, never an inherited one.
+pub fn (feed ConversationFeed) local_boundary() !(i64, string) {
+	mut r := feed.runner
+	r.begin()!
+	defer { r.finish() }
+	if !feed.active() { return error(agent_invalid) }
+	ids := feed.index.ids
+	if ids.len == 0 { return i64(0), '' }
+	return ids.last(), feed.index.marks.last()
+}

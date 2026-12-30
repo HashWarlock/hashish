@@ -23,6 +23,7 @@ pub:
 struct SearchView {
 mut:
 	provider ?fn (string, i64, i64) !
+	panel    string
 	version  string
 	results  map[string]EntryTarget
 	closed   bool
@@ -53,6 +54,7 @@ pub fn (client SearchClient) register(provider fn (string, i64, i64) !) ! {
 	mut view := client.view
 	if view.closed { return error(search_error) }
 	view.results.clear()
+	view.panel = ''
 	view.provider = provider
 	view.version = rand.uuid_v4()
 }
@@ -60,6 +62,7 @@ pub fn (client SearchClient) register(provider fn (string, i64, i64) !) ! {
 pub fn (client SearchClient) unregister() {
 	mut view := client.view
 	view.results.clear()
+	view.panel = ''
 	view.provider = none
 	view.version = ''
 }
@@ -99,11 +102,17 @@ fn (client SearchClient) place(session string) SearchAccess {
 // Filter session ids before ranking. A denied high-scoring message must
 // never consume a visible slot. If a grant disappears, re-rank the rest.
 pub fn (client SearchClient) search(query string, limit int) ![]SearchHit {
+	return client.search_page(query, limit, '')!
+}
+
+fn (client SearchClient) search_page(query string, limit int, panel string) ![]SearchHit {
 	validate(query, false, 0, limit) or { return error(search_error) }
 	mut s := client.server.state
 	s.enter()!
 	defer { s.leave() }
 	mut view := client.view
+	if panel != '' && panel != view.panel { return error(search_error) }
+	view.panel = panel
 	view.results.clear()
 	version := view.version
 	if !client.command(version) { return error(search_error) }
@@ -141,7 +150,7 @@ pub fn (client SearchClient) search(query string, limit int) ![]SearchHit {
 			s.stop()
 			return error(search_error)
 		}
-		if !present { return error(search_error) }
+		if !present || panel != view.panel { return error(search_error) }
 		mut hits := []SearchHit{cap: rows.len}
 		for row in rows {
 			t := row.target
