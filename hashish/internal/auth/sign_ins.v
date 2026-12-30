@@ -73,6 +73,7 @@ struct SignInEntry {
 	issued    i64
 	stop      chan int = chan int{}
 mut:
+	page ProviderProgress
 	started  i64
 	done     bool
 	taken    bool
@@ -137,6 +138,7 @@ fn (s &SignInState) valid(entry &SignInEntry) bool {
 fn (mut s SignInState) remove(id string) {
 	mut entry := s.entries[id] or { return }
 	s.entries.delete(id)
+	entry.page = ProviderProgress{}
 	if s.current == id { s.current = '' }
 	if !entry.stop.closed { entry.stop.close() }
 	subtle.secure_zero(mut entry.verifier)
@@ -175,6 +177,13 @@ pub fn (host SignIns) cancel(id string) {
 }
 
 fn (host SignIns) create(flow string, method string, thing string, target string, held []u8) !string {
+	mut s := host.state
+	s.gate.lock()
+	defer {s.gate.unlock()}
+	return s.create_entry(flow, method, thing, target, held)!
+}
+
+fn (mut s SignInState) create_entry(flow string, method string, thing string, target string, held []u8) !string {
 	if !sign_in_name(flow) || !sign_in_name(method) || (thing != '' && !sign_in_name(thing))
 		|| (target != '' && (thing == '' || !sign_in_name(target))) {
 		return error(no_attempt)
@@ -182,9 +191,6 @@ fn (host SignIns) create(flow string, method string, thing string, target string
 	hold := held.len > 0
 	operation := if hold { 'hold' } else { 'start' }
 	id := secure.bytes(32)!.hex()
-	mut s := host.state
-	s.gate.lock()
-	defer { s.gate.unlock() }
 	if !s.open { return error(no_attempt) }
 	grant := s.grant(operation, flow, method, thing, target)
 	if grant <= 0 || id in s.entries { return error(no_attempt) }
@@ -224,10 +230,15 @@ pub fn (host SignIns) finish(id string, value []u8) ! {
 	mut s := host.state
 	s.gate.lock()
 	defer { s.gate.unlock() }
+	s.finish_entry(id,value)!
+}
+
+fn (mut s SignInState) finish_entry(id string, value []u8) ! {
 	s.sweep()
 	mut entry := s.entries[id] or { return error(no_attempt) }
 	if entry.done || entry.taken || s.current != id { return error(no_attempt) }
 	entry.value = value.clone()
+	entry.page = ProviderProgress{}
 	entry.done = true
 	entry.started = s.clock()
 	if !entry.stop.closed { entry.stop.close() }

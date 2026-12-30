@@ -47,13 +47,18 @@ pub fn (host SignIns) radius(returns OAuthReturns, page string, thing string, ga
 fn (host SignIns) begin_radius(returns OAuthReturns, page string, thing string, service RadiusService) !RadiusSignIn {
 	local, _ := caught_origin(page)
 	if !local { return error(credential_failed) }
+	id := host.start(radius_flow, 'oauth', thing, service.gateway)!
+	return host.prepare_radius(returns, page, id, service) or {
+		host.cancel(id)
+		return err
+	}
+}
+
+fn (host SignIns) prepare_radius(returns OAuthReturns, page string, id string, service RadiusService) !RadiusSignIn {
 	state := secure.bytes(32)!.hex()
 	mut verifier := secure.bytes(32)!.hex().bytes()
 	defer { subtle.secure_zero(mut verifier) }
 	challenge := base64.url_encode(sha256.sum(verifier)).trim_right('=')
-	id := host.start(radius_flow, 'oauth', thing, service.gateway)!
-	mut keep := false
-	defer { if !keep { host.cancel(id) } }
 	config := service.request(OAuthRequest{ url: service.gateway + '/v1/oauth' }) or { return error(credential_failed) }
 	endpoint := model.str_field(config.data, 'authorizationEndpoint')
 	discovered, _ := return_target(endpoint) or { return error(credential_failed) }
@@ -63,7 +68,6 @@ fn (host SignIns) begin_radius(returns OAuthReturns, page string, thing string, 
 	host.bind_verifier(id, verifier)!
 	url := endpoint + '?response_type=code&client_id=pi-gateway&redirect_uri=' + urllib.query_escape(redirect.uri) +
 		'&scope=gateway+offline_access&code_challenge=' + challenge + '&code_challenge_method=S256&handoff=url&state=' + state
-	keep = true
 	return RadiusSignIn{host, service, redirect, id, url}
 }
 
@@ -100,8 +104,13 @@ fn (login RadiusSignIn) verifier(reply AuthorizationCode) ![]u8 {
 // pending grant. A duplicate waiter cannot consume a successful login.
 pub fn (login RadiusSignIn) complete() ! {
 	reply, denied := login.redirect.attempt.take() or { return error(no_attempt) }
-	mut keep := false
-	defer { if !keep { login.host.cancel(login.attempt) } }
+	login.exchange_code(reply, denied) or {
+		login.host.cancel(login.attempt)
+		return err
+	}
+}
+
+fn (login RadiusSignIn) exchange_code(reply AuthorizationCode, denied bool) ! {
 	if denied { return error(credential_failed) }
 	mut verifier := login.verifier(reply)!
 	defer { subtle.secure_zero(mut verifier) }
@@ -113,7 +122,6 @@ pub fn (login RadiusSignIn) complete() ! {
 	mut raw := radius_tokens(login.service.gateway, result)!
 	defer { subtle.secure_zero(mut raw) }
 	login.host.finish(login.attempt, raw)!
-	keep = true
 }
 
 fn radius_tokens(gateway string, result OAuthResponse) ![]u8 {
@@ -140,4 +148,50 @@ fn radius_tokens(gateway string, result OAuthResponse) ![]u8 {
 		value['scope'] = scope
 	}
 	return model.encode(value).bytes()
+}
+
+// Mount the built-in Radius browser flow on an authorized product
+// page. The gateway is part of both the grant and the keyring identity.
+pub fn (host SignIns) radius_page(returns OAuthReturns, page string, thing string, gateway string, authority string) !ProviderPage {
+	for origin in [gateway, authority] {
+		_, tls := caught_origin(origin)
+		if !tls || !sign_in_name(origin) { return error(credential_failed) }
+	}
+	return host.radius_form(returns, page, thing, RadiusService{ gateway: gateway, authority: authority })!
+}
+
+fn (host SignIns) radius_form(returns OAuthReturns, page string, thing string, service RadiusService) !ProviderPage {
+	local, _ := caught_origin(page)
+	if !local || !sign_in_name(thing) { return error(credential_failed) }
+	return host.provider_page(ProviderForm{
+		page:    page
+		name:    'Radius'
+		flow:    radius_flow
+		thing:   thing
+		target:  service.gateway
+		methods: [ProviderMethod{'oauth', 'Sign in with your browser', true}]
+		origins: [service.authority]
+	}, fn [returns, service] (action ProviderAction) !ProviderStep {
+		login := action.host.prepare_radius(returns, action.page, action.attempt, service)!
+		spawn login.wait_for_page()
+		return ProviderStep{ url: login.url }
+	})!
+}
+
+fn (login RadiusSignIn) wait_for_page() {
+	reply, denied := login.redirect.attempt.take() or { return }
+	login.exchange_code(reply, denied) or {
+		mut s := login.host.state
+		s.gate.lock()
+		defer { s.gate.unlock() }
+		mut entry := s.entries[login.attempt] or { return }
+		if entry.done || entry.taken || !s.valid(entry) { return }
+		subtle.secure_zero(mut entry.verifier)
+		entry.verifier.clear()
+		entry.page = ProviderProgress{
+			failed:   true
+			refusal:  if denied { 'Radius sign-in was declined.' } else { 'Radius sign-in failed.' }
+			revision: entry.page.revision + 1
+		}
+	}
 }

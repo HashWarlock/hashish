@@ -98,6 +98,17 @@ For a loopback Vroom page, call `host.radius(returns, page, item, gateway, autho
 
 The [public API test](../../hashish/sign_in_test.v) shows a provider rejection and one-time adoption. The [comparison results](quality.md#provider-sign-in) describe the local Radius issuer, remaining browser work and platform limits.
 
+### Serve a provider form
+
+The [public API example](../../hashish/provider_page_test.v) creates a V form. For each authenticated product session, call `hashish.vroom_provider_page(host, config, handler)!`. Configure the exact origin, product item, target, approved HTTPS provider origins and offered methods on the server. Choose `button`, `card`, `row` or `choices`. Set `started_here` for a form that requires fresh consent.
+
+1. Keep the returned page with its session. After authenticating each connection, check request framing and route `hashish.vroom_provider_page_path` to `page.respond(request)`. Limit bodies to 32 KiB before reading. Preserve the host, origin and response security headers. Never log URLs, request bodies, form keys or response markup. A page disallows stale or unapproved actions. A changed grant requires a new page.
+2. The trusted V handler receives the method, selected alternative and any answer. Return a `VroomProviderStep` for a browser link, device code or question. A secret input is masked. Supply only public labels and notices. Treat `action.value` as borrowed bytes and stop background work when `action.stopped` closes. Never include a credential in a notice or link. After validating the response, call `action.finish(bytes)!` and clear your copy.
+3. For the built-in loopback Radius flow, use `host.radius_page(returns, origin, item, gateway, authority)!` with the callback route above. Keep the receiver and authenticated form bound to the same host.
+4. Read `page.completed()` on the server. The browser's `vroom-sign-in` event carries only an opaque attempt ID. Recheck the exact destination when calling `hashish.save_vroom_sign_in`. Only this save step writes the credential to the system keystore. Close the page on departure and keep running the host sweep.
+
+[V code](../../hashish/internal/auth/sign_in_page.v) chooses the controls, validates events and renders escaped markup. The [browser bridge](../../hashish/internal/auth/provider_page.js) handles focus, tabs, input, clipboard, polling and page exit. See the [comparison results](quality.md#provider-forms-and-messages) for scope and limits.
+
 ## Route an approved host
 
 Bind `hashish.vroom_addresses(root, other, authorize)!` from a trusted host. Each private server root owns a single address list. The callback resolves an authenticated principal's current role, liveness and approval. A viewer or higher can read the list. Only a live, approved admin can edit it. The server rechecks before returning a snapshot or committing a change. Never take a role from the request body.

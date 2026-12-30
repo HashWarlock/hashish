@@ -1,0 +1,4944 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "say auth/oauth/anthropic.ts's \"Select Anthropic login method:\" as chooseMethod",
+      "actions": [
+        {
+          "op": "questionOf",
+          "text": "Select Anthropic login method:",
+          "argument": "",
+          "expected": {
+            "key": "chooseMethod",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"Browser login (default)\" as withBrowser",
+      "actions": [
+        {
+          "op": "optionOf",
+          "text": "Browser login (default)",
+          "argument": "",
+          "expected": {
+            "key": "withBrowser",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"Copy code login (headless)\" as pasteCode",
+      "actions": [
+        {
+          "op": "optionOf",
+          "text": "Copy code login (headless)",
+          "argument": "",
+          "expected": {
+            "key": "pasteCode",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"Complete login in your browser. If the browser is on another machine, paste the final redirect URL here.\" as hidden",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Complete login in your browser. If the browser is on another machine, paste the final redirect URL here.",
+          "argument": "",
+          "expected": {
+            "key": "hidden",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"Complete login in your browser, or paste the authorization code / redirect URL here:\" as pasteAddress",
+      "actions": [
+        {
+          "op": "questionOf",
+          "text": "Complete login in your browser, or paste the authorization code / redirect URL here:",
+          "argument": "",
+          "expected": {
+            "key": "pasteAddress",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"Complete login in your browser, then copy the code Anthropic shows and paste it here.\" as hidden",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Complete login in your browser, then copy the code Anthropic shows and paste it here.",
+          "argument": "",
+          "expected": {
+            "key": "hidden",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"Paste the code Anthropic shows after you sign in:\" as pasteProviderCode",
+      "actions": [
+        {
+          "op": "questionOf",
+          "text": "Paste the code Anthropic shows after you sign in:",
+          "argument": "",
+          "expected": {
+            "key": "pasteProviderCode",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"Exchanging authorization code for tokens...\" as finishing",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Exchanging authorization code for tokens...",
+          "argument": "",
+          "expected": {
+            "key": "finishing",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"OAuth state mismatch\" as olderCode",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OAuth state mismatch",
+          "argument": "code",
+          "expected": {
+            "key": "olderCode",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"OAuth state mismatch\" as olderAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OAuth state mismatch",
+          "argument": "address",
+          "expected": {
+            "key": "olderAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"Missing authorization code\" as noCode",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "code",
+          "expected": {
+            "key": "noCode",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"Missing authorization code\" as noCodeInAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeInAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"Token exchange request failed. url=https://platform.claude.com/v1/oauth/token; redirect_uri=http://localhost:53692/callback; response_type=authorization_code; details=Error: HTTP request failed. status=400; body=tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Token exchange request failed. url=https://platform.claude.com/v1/oauth/token; redirect_uri=http://localhost:53692/callback; response_type=authorization_code; details=Error: HTTP request failed. status=400; body=tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Token exchange request failed."
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/anthropic.ts's \"Token exchange returned invalid JSON. url=https://platform.claude.com/v1/oauth/token; body=tok-SECRET; details=SyntaxError\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Token exchange returned invalid JSON. url=https://platform.claude.com/v1/oauth/token; body=tok-SECRET; details=SyntaxError",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Token exchange returned invalid JSON."
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/callback-server.ts's \"Anthropic authorization failed: tok-SECRET\" as refused",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Anthropic authorization failed: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "Anthropic authorization failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"Select OpenAI Codex login method:\" as chooseMethod",
+      "actions": [
+        {
+          "op": "questionOf",
+          "text": "Select OpenAI Codex login method:",
+          "argument": "",
+          "expected": {
+            "key": "chooseMethod",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"Browser login (default)\" as withBrowser",
+      "actions": [
+        {
+          "op": "optionOf",
+          "text": "Browser login (default)",
+          "argument": "",
+          "expected": {
+            "key": "withBrowser",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"Device code login (headless)\" as codeElsewhere",
+      "actions": [
+        {
+          "op": "optionOf",
+          "text": "Device code login (headless)",
+          "argument": "",
+          "expected": {
+            "key": "codeElsewhere",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"A browser window should open. Complete login to finish.\" as hidden",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "A browser window should open. Complete login to finish.",
+          "argument": "",
+          "expected": {
+            "key": "hidden",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"Complete login in your browser, or paste the authorization code / redirect URL here:\" as pasteAddress",
+      "actions": [
+        {
+          "op": "questionOf",
+          "text": "Complete login in your browser, or paste the authorization code / redirect URL here:",
+          "argument": "",
+          "expected": {
+            "key": "pasteAddress",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"State mismatch\" as olderAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "State mismatch",
+          "argument": "address",
+          "expected": {
+            "key": "olderAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"Missing authorization code\" as noCodeInAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeInAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"OpenAI Codex device code login is not enabled for this server. Use browser login or verify the server URL.\" as noCodeSignIn",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex device code login is not enabled for this server. Use browser login or verify the server URL.",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeSignIn",
+            "retry": "choose",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"OpenAI Codex device code request failed with status 500: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex device code request failed with status 500: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "OpenAI Codex device code request failed with status 500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"Invalid OpenAI Codex device code response: {\"user_code\":\"tok-SECRET\"}\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid OpenAI Codex device code response: {\"user_code\":\"tok-SECRET\"}",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid OpenAI Codex device code response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"Invalid OpenAI Codex device auth token response: {\"authorization_code\":\"tok-SECRET\"}\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid OpenAI Codex device auth token response: {\"authorization_code\":\"tok-SECRET\"}",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid OpenAI Codex device auth token response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"OpenAI Codex device auth failed with status 500: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex device auth failed with status 500: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "OpenAI Codex device auth failed with status 500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"OpenAI Codex token exchange failed (400): {\"access_token\":\"tok-SECRET\"}\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex token exchange failed (400): {\"access_token\":\"tok-SECRET\"}",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "OpenAI Codex token exchange failed (400)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"OpenAI Codex token exchange response missing fields: {\"access_token\":\"tok-SECRET\",\"refresh_token\":\"tok-SECRET\"}\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex token exchange response missing fields: {\"access_token\":\"tok-SECRET\",\"refresh_token\":\"tok-SECRET\"}",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI Codex token exchange response missing fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"Failed to extract accountId from token\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Failed to extract accountId from token",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Failed to extract accountId from token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-codex.ts's \"Login cancelled\" as cancelled",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/callback-server.ts's \"OpenAI authorization failed: access_denied\" as refused",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI authorization failed: access_denied",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "OpenAI authorization failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"Complete sign-in in your browser. If the callback does not complete, paste the final redirect URL here.\" as hidden",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Complete sign-in in your browser. If the callback does not complete, paste the final redirect URL here.",
+          "argument": "",
+          "expected": {
+            "key": "hidden",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"Complete login in your browser, or paste the final redirect URL here:\" as pasteAddress",
+      "actions": [
+        {
+          "op": "questionOf",
+          "text": "Complete login in your browser, or paste the final redirect URL here:",
+          "argument": "",
+          "expected": {
+            "key": "pasteAddress",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"Exchanging authorization code for tokens...\" as finishing",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Exchanging authorization code for tokens...",
+          "argument": "",
+          "expected": {
+            "key": "finishing",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"OAuth state mismatch\" as olderAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OAuth state mismatch",
+          "argument": "address",
+          "expected": {
+            "key": "olderAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"Missing authorization code\" as noCodeInAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeInAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"Missing OAuth state\" as wholeAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Missing OAuth state",
+          "argument": "address",
+          "expected": {
+            "key": "wholeAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"Paste the full callback URL from the browser\" as wholeAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Paste the full callback URL from the browser",
+          "argument": "address",
+          "expected": {
+            "key": "wholeAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"The pasted callback URL must start with http://127.0.0.1:1455/auth/callback\" as otherAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "The pasted callback URL must start with http://127.0.0.1:1455/auth/callback",
+          "argument": "address",
+          "expected": {
+            "key": "otherAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"ChatGPT authorization failed: access_denied\" as refused",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "ChatGPT authorization failed: access_denied",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "ChatGPT authorization failed: access_denied"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"ChatGPT authorization failed: access_denied\" as refused",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "ChatGPT authorization failed: access_denied",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "ChatGPT authorization failed: access_denied"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"Port 1455 is in use, probably by an unfinished login in another pi session or by the Codex CLI. Cancel that login and try again.\" as portTaken",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Port 1455 is in use, probably by an unfinished login in another pi session or by the Codex CLI. Cancel that login and try again.",
+          "argument": "address",
+          "expected": {
+            "key": "portTaken",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth token request failed (400): {\"access_token\":\"tok-SECRET\"}\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth token request failed (400): {\"access_token\":\"tok-SECRET\"}",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "OpenAI OAuth token request failed (400)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth token response must be an object\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth token response must be an object",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI OAuth token response must be an object"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth token response has invalid access_token\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth token response has invalid access_token",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI OAuth token response has invalid access_token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth token response has invalid expires_in\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth token response has invalid expires_in",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI OAuth token response has invalid expires_in"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth grant did not include api.connectors.invoke\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth grant did not include api.connectors.invoke",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI OAuth grant did not include api.connectors.invoke"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth token response did not contain an ID token\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth token response did not contain an ID token",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI OAuth token response did not contain an ID token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth registration callback did not contain an issued client ID\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth registration callback did not contain an issued client ID",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI OAuth registration callback did not contain an issued client ID"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openai-chatgpt.ts's \"Login cancelled\" as cancelled",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"GitHub Enterprise URL/domain (blank for github.com)\" as enterpriseAddress",
+      "actions": [
+        {
+          "op": "questionOf",
+          "text": "GitHub Enterprise URL/domain (blank for github.com)",
+          "argument": "",
+          "expected": {
+            "key": "enterpriseAddress",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Invalid GitHub Enterprise URL/domain\" as notEnterprise",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid GitHub Enterprise URL/domain",
+          "argument": "address",
+          "expected": {
+            "key": "notEnterprise",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Enabling models...\" as enablingModels",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Enabling models...",
+          "argument": "",
+          "expected": {
+            "key": "enablingModels",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Device flow failed: access_denied: The user has denied your application access.\" as declined",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Device flow failed: access_denied: The user has denied your application access.",
+          "argument": "address",
+          "expected": {
+            "key": "declined",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Device flow failed: expired_token\" as codeRanOut",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Device flow failed: expired_token",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Device flow failed: unsupported_grant_type: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Device flow failed: unsupported_grant_type: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Device flow failed: unsupported_grant_type"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"503 Service Unavailable: upstream sign-in timed out tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "503 Service Unavailable: upstream sign-in timed out tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "503"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"502 Bad Gateway: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "502 Bad Gateway: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "502"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Invalid Copilot models response\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid Copilot models response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid Copilot models response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Invalid device code response\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid device code response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid device code response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Invalid device code response fields\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid device code response fields",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid device code response fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Untrusted verification_uri in device code response\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Untrusted verification_uri in device code response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Untrusted verification_uri in device code response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Invalid device token response\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid device token response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid device token response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Invalid Copilot token response\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid Copilot token response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid Copilot token response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Invalid Copilot token response fields\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid Copilot token response fields",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid Copilot token response fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/github-copilot.ts's \"Login cancelled\" as cancelled",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/kimi-coding.ts's \"Kimi Code device authorization failed with status 500: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Kimi Code device authorization failed with status 500: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Kimi Code device authorization failed with status 500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/kimi-coding.ts's \"Invalid Kimi Code device authorization response: {\"x\":\"tok-SECRET\"}\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid Kimi Code device authorization response: {\"x\":\"tok-SECRET\"}",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid Kimi Code device authorization response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/kimi-coding.ts's \"Kimi Code token poll response missing fields: {\"access_token\":\"tok-SECRET\",\"refresh_token\":\"tok-SECRET\"}\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Kimi Code token poll response missing fields: {\"access_token\":\"tok-SECRET\",\"refresh_token\":\"tok-SECRET\"}",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Kimi Code token poll response missing fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/kimi-coding.ts's \"Kimi Code device token request failed with status 502: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Kimi Code device token request failed with status 502: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Kimi Code device token request failed with status 502"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/kimi-coding.ts's \"Kimi Code device token request failed (status 400): invalid_request: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Kimi Code device token request failed (status 400): invalid_request: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Kimi Code device token request failed (status 400)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/kimi-coding.ts's \"Kimi Code device authorization expired. Please restart login.\" as codeRanOut",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Kimi Code device authorization expired. Please restart login.",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/kimi-coding.ts's \"Kimi Code login was denied.\" as declined",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Kimi Code login was denied.",
+          "argument": "address",
+          "expected": {
+            "key": "declined",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/meta.ts's \"Meta device authorization failed with status 500: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Meta device authorization failed with status 500: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Meta device authorization failed with status 500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/meta.ts's \"Invalid Meta device authorization response: {\"x\":\"tok-SECRET\"}\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid Meta device authorization response: {\"x\":\"tok-SECRET\"}",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid Meta device authorization response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/meta.ts's \"Meta login was denied.\" as declined",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Meta login was denied.",
+          "argument": "address",
+          "expected": {
+            "key": "declined",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/meta.ts's \"Meta device authorization expired. Please restart login.\" as codeRanOut",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Meta device authorization expired. Please restart login.",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/meta.ts's \"Meta device token request failed with status 500: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Meta device token request failed with status 500: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Meta device token request failed with status 500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/meta.ts's \"Meta session expired (status 401). Run `/login meta` to sign in again.: tok-SECRET\" as notAccepted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Meta session expired (status 401). Run `/login meta` to sign in again.: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notAccepted",
+            "retry": "choose",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/meta.ts's \"Meta API key mint failed with status 500: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Meta API key mint failed with status 500: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Meta API key mint failed with status 500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/meta.ts's \"Meta did not issue an API key. Complete setup at https://developers.meta.com/setup\" as noApiKey",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Meta did not issue an API key. Complete setup at https://developers.meta.com/setup",
+          "argument": "address",
+          "expected": {
+            "key": "noApiKey",
+            "retry": "choose",
+            "detail": "Meta did not issue an API key. Complete setup at https://developers.meta.com/setup"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/meta.ts's \"Meta did not issue an API key.\" as noApiKey",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Meta did not issue an API key.",
+          "argument": "address",
+          "expected": {
+            "key": "noApiKey",
+            "retry": "choose",
+            "detail": "Meta did not issue an API key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/meta.ts's \"Enabling Meta Model API access...\" as enablingAccess",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Enabling Meta Model API access...",
+          "argument": "",
+          "expected": {
+            "key": "enablingAccess",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/meta.ts's \"Login cancelled\" as cancelled",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/xai.ts's \"xAI OAuth device authorization failed (HTTP 500): server_error: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "xAI OAuth device authorization failed (HTTP 500): server_error: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "xAI OAuth device authorization failed (HTTP 500)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/xai.ts's \"xAI OAuth device token polling failed (HTTP 500)\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "xAI OAuth device token polling failed (HTTP 500)",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "xAI OAuth device token polling failed (HTTP 500)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/xai.ts's \"Invalid xAI OAuth response field: user_code\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid xAI OAuth response field: user_code",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid xAI OAuth response field: user_code"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/xai.ts's \"Untrusted verification URI in xAI OAuth response\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Untrusted verification URI in xAI OAuth response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Untrusted verification URI in xAI OAuth response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/xai.ts's \"xAI OAuth returned invalid JSON (HTTP 502)\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "xAI OAuth returned invalid JSON (HTTP 502)",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "xAI OAuth returned invalid JSON (HTTP 502)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/xai.ts's \"xAI device authorization was denied\" as declined",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "xAI device authorization was denied",
+          "argument": "address",
+          "expected": {
+            "key": "declined",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/xai.ts's \"xAI device code expired\" as codeRanOut",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "xAI device code expired",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/xai.ts's \"Login cancelled\" as cancelled",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Sign in to Radius:\" as chooseMethod",
+      "actions": [
+        {
+          "op": "questionOf",
+          "text": "Sign in to Radius:",
+          "argument": "",
+          "expected": {
+            "key": "chooseMethod",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Sign in with browser (recommended)\" as withBrowser",
+      "actions": [
+        {
+          "op": "optionOf",
+          "text": "Sign in with browser (recommended)",
+          "argument": "",
+          "expected": {
+            "key": "withBrowser",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Sign in with device code (when signing in from another device)\" as codeElsewhere",
+      "actions": [
+        {
+          "op": "optionOf",
+          "text": "Sign in with device code (when signing in from another device)",
+          "argument": "",
+          "expected": {
+            "key": "codeElsewhere",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Listening for OAuth callback on http://127.0.0.1:1456/oauth/callback\" as waitingForYou",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Listening for OAuth callback on http://127.0.0.1:1456/oauth/callback",
+          "argument": "",
+          "expected": {
+            "key": "waitingForYou",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Continue in your browser.\" as hidden",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Continue in your browser.",
+          "argument": "",
+          "expected": {
+            "key": "hidden",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Continue in your browser. If the browser is on another machine, paste the final address from its address bar here:\" as pasteAddress",
+      "actions": [
+        {
+          "op": "questionOf",
+          "text": "Continue in your browser. If the browser is on another machine, paste the final address from its address bar here:",
+          "argument": "",
+          "expected": {
+            "key": "pasteAddress",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/callback-server.ts's \"Expected the full address from the browser's address bar\" as wholeAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Expected the full address from the browser's address bar",
+          "argument": "address",
+          "expected": {
+            "key": "wholeAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/callback-server.ts's \"State mismatch\" as olderAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "State mismatch",
+          "argument": "address",
+          "expected": {
+            "key": "olderAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/callback-server.ts's \"Missing authorization code\" as noCodeInAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeInAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Radius OAuth token request failed: invalid_grant: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Radius OAuth token request failed: invalid_grant: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Radius OAuth token request failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Radius OAuth device authorization failed: tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Radius OAuth device authorization failed: tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Radius OAuth device authorization failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Could not load Radius OAuth config from https://radius.example: 503 tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Could not load Radius OAuth config from https://radius.example: 503 tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Could not load Radius OAuth config from https://radius.example: 503"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Invalid Radius OAuth config from https://radius.example\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Invalid Radius OAuth config from https://radius.example",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid Radius OAuth config from https://radius.example"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Radius OAuth device authorization response is missing required fields\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Radius OAuth device authorization response is missing required fields",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Radius OAuth device authorization response is missing required fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Untrusted verification_uri in Radius OAuth device authorization response\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Untrusted verification_uri in Radius OAuth device authorization response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Untrusted verification_uri in Radius OAuth device authorization response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Device authorization expired.\" as codeRanOut",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Device authorization expired.",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Device authorization was denied.\" as declined",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Device authorization was denied.",
+          "argument": "address",
+          "expected": {
+            "key": "declined",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/radius.ts's \"Login cancelled\" as cancelled",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/callback-server.ts's \"Radius authorization failed: access_denied\" as refused",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Radius authorization failed: access_denied",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "Radius authorization failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openrouter.ts's \"Listening for OpenRouter OAuth callback on http://127.0.0.1:41234/callback\" as waitingForYou",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Listening for OpenRouter OAuth callback on http://127.0.0.1:41234/callback",
+          "argument": "",
+          "expected": {
+            "key": "waitingForYou",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openrouter.ts's \"Complete sign-in in your browser. If the browser is on another machine, paste the final redirect URL here.\" as hidden",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Complete sign-in in your browser. If the browser is on another machine, paste the final redirect URL here.",
+          "argument": "",
+          "expected": {
+            "key": "hidden",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openrouter.ts's \"Complete sign-in in your browser, or paste the authorization code / redirect URL here:\" as pasteAddress",
+      "actions": [
+        {
+          "op": "questionOf",
+          "text": "Complete sign-in in your browser, or paste the authorization code / redirect URL here:",
+          "argument": "",
+          "expected": {
+            "key": "pasteAddress",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openrouter.ts's \"Missing authorization code\" as noCodeInAddress",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeInAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openrouter.ts's \"Exchanging authorization code for an API key...\" as finishing",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Exchanging authorization code for an API key...",
+          "argument": "",
+          "expected": {
+            "key": "finishing",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openrouter.ts's \"OpenRouter OAuth key exchange failed (HTTP 400): tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenRouter OAuth key exchange failed (HTTP 400): tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "OpenRouter OAuth key exchange failed (HTTP 400)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openrouter.ts's \"OpenRouter OAuth returned invalid JSON\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenRouter OAuth returned invalid JSON",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenRouter OAuth returned invalid JSON"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openrouter.ts's \"OpenRouter OAuth response carries no \"key\"\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenRouter OAuth response carries no \"key\"",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenRouter OAuth response carries no \"key\""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openrouter.ts's \"OpenRouter OAuth token exchange timed out\" as slowAnswer",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenRouter OAuth token exchange timed out",
+          "argument": "address",
+          "expected": {
+            "key": "slowAnswer",
+            "retry": "choose",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/openrouter.ts's \"Login cancelled\" as cancelled",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/callback-server.ts's \"OpenRouter sign-in timed out\" as slowAnswer",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenRouter sign-in timed out",
+          "argument": "address",
+          "expected": {
+            "key": "slowAnswer",
+            "retry": "choose",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/callback-server.ts's \"OpenRouter authorization failed: access_denied\" as refused",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenRouter authorization failed: access_denied",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "OpenRouter authorization failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/google-ai-ultra.ts's \"Continue with Google in your browser. If the browser is on another machine, paste the final URL from its address bar here:\" as pasteAddress",
+      "actions": [
+        {
+          "op": "questionOf",
+          "text": "Continue with Google in your browser. If the browser is on another machine, paste the final URL from its address bar here:",
+          "argument": "",
+          "expected": {
+            "key": "pasteAddress",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/google-ai-ultra.ts's \"Finishing sign-in...\" as finishing",
+      "actions": [
+        {
+          "op": "noteOf",
+          "text": "Finishing sign-in...",
+          "argument": "",
+          "expected": {
+            "key": "finishing",
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/google-ai-ultra.ts's \"Google sign-in failed: 400 invalid_grant tok-SECRET\" as notCompleted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Google sign-in failed: 400 invalid_grant tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Google sign-in failed: 400"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/google-ai-ultra.ts's \"Google did not grant access to the Google AI Ultra plan. Try signing in again.\" as notAccepted",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Google did not grant access to the Google AI Ultra plan. Try signing in again.",
+          "argument": "address",
+          "expected": {
+            "key": "notAccepted",
+            "retry": "choose",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/google-ai-ultra.ts's \"Google sign-in returned no ID token\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Google sign-in returned no ID token",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Google sign-in returned no ID token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/google-ai-ultra.ts's \"Google sign-in returned an ID token that failed validation\" as notUnderstood",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Google sign-in returned an ID token that failed validation",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Google sign-in returned an ID token that failed validation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/callback-server.ts's \"Google AI Ultra plan authorization failed: access_denied\" as refused",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Google AI Ultra plan authorization failed: access_denied",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "Google AI Ultra plan authorization failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/device-code.ts's \"Device flow timed out\" as codeRanOut",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Device flow timed out",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/device-code.ts's \"Device flow timed out after one or more slow_down responses. This is often caused by clock drift in WSL or VM environments. Please sync or restart the VM clock and try again.\" as clockDrift",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Device flow timed out after one or more slow_down responses. This is often caused by clock drift in WSL or VM environments. Please sync or restart the VM clock and try again.",
+          "argument": "address",
+          "expected": {
+            "key": "clockDrift",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/device-code.ts's \"Login cancelled\" as cancelled",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say auth/oauth/callback-server.ts's \"Login cancelled\" as cancelled",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "say \"fetch failed\", from outside pi-ai's source, as unreachable",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "fetch failed",
+          "argument": "address",
+          "expected": {
+            "key": "unreachable",
+            "retry": "choose",
+            "detail": "fetch failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "say \"HTTP 418\", from outside pi-ai's source, as failedTo",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "HTTP 418",
+          "argument": "address",
+          "expected": {
+            "key": "failedTo",
+            "retry": "choose",
+            "detail": "HTTP 418"
+          }
+        }
+      ]
+    },
+    {
+      "name": "leave a text no table lists as the flow said it (the MCP server's own)",
+      "actions": [
+        {
+          "op": "questionOf",
+          "text": "Paste the address your browser ended on.",
+          "argument": "",
+          "expected": {
+            "key": "",
+            "value": "Paste the address your browser ended on."
+          }
+        },
+        {
+          "op": "optionOf",
+          "text": "Bearer token",
+          "argument": "",
+          "expected": {
+            "key": "",
+            "value": "Bearer token"
+          }
+        },
+        {
+          "op": "noteOf",
+          "text": "Finishing the sign-in…",
+          "argument": "",
+          "expected": {
+            "key": "",
+            "value": "Finishing the sign-in…"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Pi couldn't complete the server's sign-in. A pasted address must be the whole address.",
+          "argument": "address",
+          "expected": {
+            "key": "",
+            "retry": "",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "leave out pi-ai's technical placeholders, keep an example the person reads",
+      "actions": [
+        {
+          "op": "placeholderOf",
+          "text": "Paste the code Anthropic shows after you sign in:",
+          "argument": "code#state",
+          "expected": {
+            "value": ""
+          }
+        },
+        {
+          "op": "placeholderOf",
+          "text": "Complete login in your browser, or paste the final redirect URL here:",
+          "argument": "http://127.0.0.1:1455/auth/callback",
+          "expected": {
+            "value": ""
+          }
+        },
+        {
+          "op": "placeholderOf",
+          "text": "GitHub Enterprise URL/domain (blank for github.com)",
+          "argument": "company.ghe.com",
+          "expected": {
+            "value": "company.ghe.com"
+          }
+        },
+        {
+          "op": "placeholderOf",
+          "text": "Paste the address your browser ended on.",
+          "argument": "https://…",
+          "expected": {
+            "value": "https://…"
+          }
+        }
+      ]
+    },
+    {
+      "name": "is a code alone after Anthropic's copy-code note, an address after any other",
+      "actions": [
+        {
+          "op": "pastedOf",
+          "notes": [
+            "Complete login in your browser, then copy the code Anthropic shows and paste it here."
+          ],
+          "expected": {
+            "value": "code"
+          }
+        },
+        {
+          "op": "pastedOf",
+          "notes": [
+            "Complete login in your browser. If the browser is on another machine, paste the final redirect URL here."
+          ],
+          "expected": {
+            "value": "address"
+          }
+        },
+        {
+          "op": "pastedOf",
+          "notes": [
+            "Complete sign-in in your browser. If the callback does not complete, paste the final redirect URL here."
+          ],
+          "expected": {
+            "value": "address"
+          }
+        },
+        {
+          "op": "pastedOf",
+          "notes": [
+            "Complete sign-in in your browser. If the browser is on another machine, paste the final redirect URL here."
+          ],
+          "expected": {
+            "value": "address"
+          }
+        },
+        {
+          "op": "pastedOf",
+          "notes": [],
+          "expected": {
+            "value": "address"
+          }
+        }
+      ]
+    },
+    {
+      "name": "says ChatGPT's old or code-less return address in address words, never to paste a code (Astra)",
+      "actions": [
+        {
+          "op": "pastedOf",
+          "notes": [
+            "Complete sign-in in your browser. If the callback does not complete, paste the final redirect URL here."
+          ],
+          "expected": {
+            "value": "address"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OAuth state mismatch",
+          "argument": "address",
+          "expected": {
+            "key": "olderAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeInAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Paste the full callback URL from the browser",
+          "argument": "address",
+          "expected": {
+            "key": "wholeAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "says Anthropic's copy-code failures in code words",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OAuth state mismatch",
+          "argument": "code",
+          "expected": {
+            "key": "olderCode",
+            "retry": "same",
+            "detail": ""
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "code",
+          "expected": {
+            "key": "noCode",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/anthropic.ts's \"OAuth state mismatch\" without a server's answer, still said as olderCode",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OAuth state mismatch",
+          "argument": "",
+          "expected": {
+            "value": "OAuth state mismatch"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OAuth state mismatch",
+          "argument": "code",
+          "expected": {
+            "key": "olderCode",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/anthropic.ts's \"OAuth state mismatch\" without a server's answer, still said as olderAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OAuth state mismatch",
+          "argument": "",
+          "expected": {
+            "value": "OAuth state mismatch"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OAuth state mismatch",
+          "argument": "address",
+          "expected": {
+            "key": "olderAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/anthropic.ts's \"Missing authorization code\" without a server's answer, still said as noCode",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Missing authorization code",
+          "argument": "",
+          "expected": {
+            "value": "Missing authorization code"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "code",
+          "expected": {
+            "key": "noCode",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/anthropic.ts's \"Missing authorization code\" without a server's answer, still said as noCodeInAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Missing authorization code",
+          "argument": "",
+          "expected": {
+            "value": "Missing authorization code"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeInAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/anthropic.ts's \"Token exchange request failed. url=https://platform.claude.com/v1/oauth/token; redirect_uri=http://localhost:53692/callback; response_type=authorization_code; details=Error: HTTP request failed. status=400; body=tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Token exchange request failed. url=https://platform.claude.com/v1/oauth/token; redirect_uri=http://localhost:53692/callback; response_type=authorization_code; details=Error: HTTP request failed. status=400; body=tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Token exchange request failed."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Token exchange request failed.",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Token exchange request failed."
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/anthropic.ts's \"Token exchange returned invalid JSON. url=https://platform.claude.com/v1/oauth/token; body=tok-SECRET; details=SyntaxError\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Token exchange returned invalid JSON. url=https://platform.claude.com/v1/oauth/token; body=tok-SECRET; details=SyntaxError",
+          "argument": "",
+          "expected": {
+            "value": "Token exchange returned invalid JSON."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Token exchange returned invalid JSON.",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Token exchange returned invalid JSON."
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/callback-server.ts's \"Anthropic authorization failed: tok-SECRET\" without a server's answer, still said as refused",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Anthropic authorization failed: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Anthropic authorization failed"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Anthropic authorization failed",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "Anthropic authorization failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-codex.ts's \"State mismatch\" without a server's answer, still said as olderAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "State mismatch",
+          "argument": "",
+          "expected": {
+            "value": "State mismatch"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "State mismatch",
+          "argument": "address",
+          "expected": {
+            "key": "olderAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-codex.ts's \"Missing authorization code\" without a server's answer, still said as noCodeInAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Missing authorization code",
+          "argument": "",
+          "expected": {
+            "value": "Missing authorization code"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeInAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-codex.ts's \"OpenAI Codex device code login is not enabled for this server. Use browser login or verify the server URL.\" without a server's answer, still said as noCodeSignIn",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI Codex device code login is not enabled for this server. Use browser login or verify the server URL.",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI Codex device code login is not enabled for this server. Use browser login or verify the server URL."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex device code login is not enabled for this server. Use browser login or verify the server URL.",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeSignIn",
+            "retry": "choose",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-codex.ts's \"OpenAI Codex device code request failed with status 500: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI Codex device code request failed with status 500: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI Codex device code request failed with status 500"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex device code request failed with status 500",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "OpenAI Codex device code request failed with status 500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-codex.ts's \"Invalid OpenAI Codex device code response: {\"user_code\":\"tok-SECRET\"}\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid OpenAI Codex device code response: {\"user_code\":\"tok-SECRET\"}",
+          "argument": "",
+          "expected": {
+            "value": "Invalid OpenAI Codex device code response"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid OpenAI Codex device code response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid OpenAI Codex device code response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-codex.ts's \"Invalid OpenAI Codex device auth token response: {\"authorization_code\":\"tok-SECRET\"}\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid OpenAI Codex device auth token response: {\"authorization_code\":\"tok-SECRET\"}",
+          "argument": "",
+          "expected": {
+            "value": "Invalid OpenAI Codex device auth token response"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid OpenAI Codex device auth token response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid OpenAI Codex device auth token response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-codex.ts's \"OpenAI Codex device auth failed with status 500: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI Codex device auth failed with status 500: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI Codex device auth failed with status 500"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex device auth failed with status 500",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "OpenAI Codex device auth failed with status 500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-codex.ts's \"OpenAI Codex token exchange failed (400): {\"access_token\":\"tok-SECRET\"}\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI Codex token exchange failed (400): {\"access_token\":\"tok-SECRET\"}",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI Codex token exchange failed (400)"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex token exchange failed (400)",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "OpenAI Codex token exchange failed (400)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-codex.ts's \"OpenAI Codex token exchange response missing fields: {\"access_token\":\"tok-SECRET\",\"refresh_token\":\"tok-SECRET\"}\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI Codex token exchange response missing fields: {\"access_token\":\"tok-SECRET\",\"refresh_token\":\"tok-SECRET\"}",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI Codex token exchange response missing fields"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex token exchange response missing fields",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI Codex token exchange response missing fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-codex.ts's \"Failed to extract accountId from token\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Failed to extract accountId from token",
+          "argument": "",
+          "expected": {
+            "value": "Failed to extract accountId from token"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Failed to extract accountId from token",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Failed to extract accountId from token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-codex.ts's \"Login cancelled\" without a server's answer, still said as cancelled",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Login cancelled",
+          "argument": "",
+          "expected": {
+            "value": "Login cancelled"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/callback-server.ts's \"OpenAI authorization failed: access_denied\" without a server's answer, still said as refused",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI authorization failed: access_denied",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI authorization failed"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI authorization failed",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "OpenAI authorization failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"OAuth state mismatch\" without a server's answer, still said as olderAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OAuth state mismatch",
+          "argument": "",
+          "expected": {
+            "value": "OAuth state mismatch"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OAuth state mismatch",
+          "argument": "address",
+          "expected": {
+            "key": "olderAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"Missing authorization code\" without a server's answer, still said as noCodeInAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Missing authorization code",
+          "argument": "",
+          "expected": {
+            "value": "Missing authorization code"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeInAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"Missing OAuth state\" without a server's answer, still said as wholeAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Missing OAuth state",
+          "argument": "",
+          "expected": {
+            "value": "Missing OAuth state"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Missing OAuth state",
+          "argument": "address",
+          "expected": {
+            "key": "wholeAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"Paste the full callback URL from the browser\" without a server's answer, still said as wholeAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Paste the full callback URL from the browser",
+          "argument": "",
+          "expected": {
+            "value": "Paste the full callback URL from the browser"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Paste the full callback URL from the browser",
+          "argument": "address",
+          "expected": {
+            "key": "wholeAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"The pasted callback URL must start with http://127.0.0.1:1455/auth/callback\" without a server's answer, still said as otherAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "The pasted callback URL must start with http://127.0.0.1:1455/auth/callback",
+          "argument": "",
+          "expected": {
+            "value": "The pasted callback URL must start with http://127.0.0.1:1455/auth/callback"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "The pasted callback URL must start with http://127.0.0.1:1455/auth/callback",
+          "argument": "address",
+          "expected": {
+            "key": "otherAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"ChatGPT authorization failed: access_denied\" without a server's answer, still said as refused",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "ChatGPT authorization failed: access_denied",
+          "argument": "",
+          "expected": {
+            "value": "ChatGPT authorization failed: access_denied"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "ChatGPT authorization failed: access_denied",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "ChatGPT authorization failed: access_denied"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"ChatGPT authorization failed: access_denied\" without a server's answer, still said as refused",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "ChatGPT authorization failed: access_denied",
+          "argument": "",
+          "expected": {
+            "value": "ChatGPT authorization failed: access_denied"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "ChatGPT authorization failed: access_denied",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "ChatGPT authorization failed: access_denied"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"Port 1455 is in use, probably by an unfinished login in another pi session or by the Codex CLI. Cancel that login and try again.\" without a server's answer, still said as portTaken",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Port 1455 is in use, probably by an unfinished login in another pi session or by the Codex CLI. Cancel that login and try again.",
+          "argument": "",
+          "expected": {
+            "value": "Port 1455 is in use, probably by an unfinished login in another pi session or by the Codex CLI."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Port 1455 is in use, probably by an unfinished login in another pi session or by the Codex CLI.",
+          "argument": "address",
+          "expected": {
+            "key": "portTaken",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth token request failed (400): {\"access_token\":\"tok-SECRET\"}\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI OAuth token request failed (400): {\"access_token\":\"tok-SECRET\"}",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI OAuth token request failed (400)"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth token request failed (400)",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "OpenAI OAuth token request failed (400)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth token response must be an object\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI OAuth token response must be an object",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI OAuth token response must be an object"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth token response must be an object",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI OAuth token response must be an object"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth token response has invalid access_token\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI OAuth token response has invalid access_token",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI OAuth token response has invalid access_token"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth token response has invalid access_token",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI OAuth token response has invalid access_token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth token response has invalid expires_in\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI OAuth token response has invalid expires_in",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI OAuth token response has invalid expires_in"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth token response has invalid expires_in",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI OAuth token response has invalid expires_in"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth grant did not include api.connectors.invoke\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI OAuth grant did not include api.connectors.invoke",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI OAuth grant did not include api.connectors.invoke"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth grant did not include api.connectors.invoke",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI OAuth grant did not include api.connectors.invoke"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth token response did not contain an ID token\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI OAuth token response did not contain an ID token",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI OAuth token response did not contain an ID token"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth token response did not contain an ID token",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI OAuth token response did not contain an ID token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"OpenAI OAuth registration callback did not contain an issued client ID\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI OAuth registration callback did not contain an issued client ID",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI OAuth registration callback did not contain an issued client ID"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI OAuth registration callback did not contain an issued client ID",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI OAuth registration callback did not contain an issued client ID"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openai-chatgpt.ts's \"Login cancelled\" without a server's answer, still said as cancelled",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Login cancelled",
+          "argument": "",
+          "expected": {
+            "value": "Login cancelled"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"Invalid GitHub Enterprise URL/domain\" without a server's answer, still said as notEnterprise",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid GitHub Enterprise URL/domain",
+          "argument": "",
+          "expected": {
+            "value": "Invalid GitHub Enterprise URL/domain"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid GitHub Enterprise URL/domain",
+          "argument": "address",
+          "expected": {
+            "key": "notEnterprise",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"Device flow failed: access_denied: The user has denied your application access.\" without a server's answer, still said as declined",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Device flow failed: access_denied: The user has denied your application access.",
+          "argument": "",
+          "expected": {
+            "value": "Device flow failed: access_denied"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Device flow failed: access_denied",
+          "argument": "address",
+          "expected": {
+            "key": "declined",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"Device flow failed: expired_token\" without a server's answer, still said as codeRanOut",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Device flow failed: expired_token",
+          "argument": "",
+          "expected": {
+            "value": "Device flow failed: expired_token"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Device flow failed: expired_token",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"Device flow failed: unsupported_grant_type: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Device flow failed: unsupported_grant_type: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Device flow failed: unsupported_grant_type"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Device flow failed: unsupported_grant_type",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Device flow failed: unsupported_grant_type"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"503 Service Unavailable: upstream sign-in timed out tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "503 Service Unavailable: upstream sign-in timed out tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "503"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "503",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "503"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"502 Bad Gateway: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "502 Bad Gateway: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "502"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "502",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "502"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"Invalid Copilot models response\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid Copilot models response",
+          "argument": "",
+          "expected": {
+            "value": "Invalid Copilot models response"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid Copilot models response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid Copilot models response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"Invalid device code response\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid device code response",
+          "argument": "",
+          "expected": {
+            "value": "Invalid device code response"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid device code response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid device code response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"Invalid device code response fields\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid device code response fields",
+          "argument": "",
+          "expected": {
+            "value": "Invalid device code response fields"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid device code response fields",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid device code response fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"Untrusted verification_uri in device code response\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Untrusted verification_uri in device code response",
+          "argument": "",
+          "expected": {
+            "value": "Untrusted verification_uri in device code response"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Untrusted verification_uri in device code response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Untrusted verification_uri in device code response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"Invalid device token response\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid device token response",
+          "argument": "",
+          "expected": {
+            "value": "Invalid device token response"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid device token response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid device token response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"Invalid Copilot token response\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid Copilot token response",
+          "argument": "",
+          "expected": {
+            "value": "Invalid Copilot token response"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid Copilot token response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid Copilot token response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"Invalid Copilot token response fields\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid Copilot token response fields",
+          "argument": "",
+          "expected": {
+            "value": "Invalid Copilot token response fields"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid Copilot token response fields",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid Copilot token response fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/github-copilot.ts's \"Login cancelled\" without a server's answer, still said as cancelled",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Login cancelled",
+          "argument": "",
+          "expected": {
+            "value": "Login cancelled"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/kimi-coding.ts's \"Kimi Code device authorization failed with status 500: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Kimi Code device authorization failed with status 500: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Kimi Code device authorization failed with status 500"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Kimi Code device authorization failed with status 500",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Kimi Code device authorization failed with status 500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/kimi-coding.ts's \"Invalid Kimi Code device authorization response: {\"x\":\"tok-SECRET\"}\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid Kimi Code device authorization response: {\"x\":\"tok-SECRET\"}",
+          "argument": "",
+          "expected": {
+            "value": "Invalid Kimi Code device authorization response"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid Kimi Code device authorization response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid Kimi Code device authorization response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/kimi-coding.ts's \"Kimi Code token poll response missing fields: {\"access_token\":\"tok-SECRET\",\"refresh_token\":\"tok-SECRET\"}\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Kimi Code token poll response missing fields: {\"access_token\":\"tok-SECRET\",\"refresh_token\":\"tok-SECRET\"}",
+          "argument": "",
+          "expected": {
+            "value": "Kimi Code token poll response missing fields"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Kimi Code token poll response missing fields",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Kimi Code token poll response missing fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/kimi-coding.ts's \"Kimi Code device token request failed with status 502: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Kimi Code device token request failed with status 502: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Kimi Code device token request failed with status 502"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Kimi Code device token request failed with status 502",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Kimi Code device token request failed with status 502"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/kimi-coding.ts's \"Kimi Code device token request failed (status 400): invalid_request: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Kimi Code device token request failed (status 400): invalid_request: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Kimi Code device token request failed (status 400)"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Kimi Code device token request failed (status 400)",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Kimi Code device token request failed (status 400)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/kimi-coding.ts's \"Kimi Code device authorization expired. Please restart login.\" without a server's answer, still said as codeRanOut",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Kimi Code device authorization expired. Please restart login.",
+          "argument": "",
+          "expected": {
+            "value": "Kimi Code device authorization expired. Please restart login."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Kimi Code device authorization expired. Please restart login.",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/kimi-coding.ts's \"Kimi Code login was denied.\" without a server's answer, still said as declined",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Kimi Code login was denied.",
+          "argument": "",
+          "expected": {
+            "value": "Kimi Code login was denied."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Kimi Code login was denied.",
+          "argument": "address",
+          "expected": {
+            "key": "declined",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/meta.ts's \"Meta device authorization failed with status 500: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Meta device authorization failed with status 500: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Meta device authorization failed with status 500"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Meta device authorization failed with status 500",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Meta device authorization failed with status 500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/meta.ts's \"Invalid Meta device authorization response: {\"x\":\"tok-SECRET\"}\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid Meta device authorization response: {\"x\":\"tok-SECRET\"}",
+          "argument": "",
+          "expected": {
+            "value": "Invalid Meta device authorization response"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid Meta device authorization response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid Meta device authorization response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/meta.ts's \"Meta login was denied.\" without a server's answer, still said as declined",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Meta login was denied.",
+          "argument": "",
+          "expected": {
+            "value": "Meta login was denied."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Meta login was denied.",
+          "argument": "address",
+          "expected": {
+            "key": "declined",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/meta.ts's \"Meta device authorization expired. Please restart login.\" without a server's answer, still said as codeRanOut",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Meta device authorization expired. Please restart login.",
+          "argument": "",
+          "expected": {
+            "value": "Meta device authorization expired. Please restart login."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Meta device authorization expired. Please restart login.",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/meta.ts's \"Meta device token request failed with status 500: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Meta device token request failed with status 500: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Meta device token request failed with status 500"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Meta device token request failed with status 500",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Meta device token request failed with status 500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/meta.ts's \"Meta session expired (status 401). Run `/login meta` to sign in again.: tok-SECRET\" without a server's answer, still said as notAccepted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Meta session expired (status 401). Run `/login meta` to sign in again.: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Meta session expired (status 401)."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Meta session expired (status 401).",
+          "argument": "address",
+          "expected": {
+            "key": "notAccepted",
+            "retry": "choose",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/meta.ts's \"Meta API key mint failed with status 500: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Meta API key mint failed with status 500: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Meta API key mint failed with status 500"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Meta API key mint failed with status 500",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Meta API key mint failed with status 500"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/meta.ts's \"Meta did not issue an API key. Complete setup at https://developers.meta.com/setup\" without a server's answer, still said as noApiKey",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Meta did not issue an API key. Complete setup at https://developers.meta.com/setup",
+          "argument": "",
+          "expected": {
+            "value": "Meta did not issue an API key. Complete setup at https://developers.meta.com/setup"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Meta did not issue an API key. Complete setup at https://developers.meta.com/setup",
+          "argument": "address",
+          "expected": {
+            "key": "noApiKey",
+            "retry": "choose",
+            "detail": "Meta did not issue an API key. Complete setup at https://developers.meta.com/setup"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/meta.ts's \"Meta did not issue an API key.\" without a server's answer, still said as noApiKey",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Meta did not issue an API key.",
+          "argument": "",
+          "expected": {
+            "value": "Meta did not issue an API key."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Meta did not issue an API key.",
+          "argument": "address",
+          "expected": {
+            "key": "noApiKey",
+            "retry": "choose",
+            "detail": "Meta did not issue an API key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/meta.ts's \"Login cancelled\" without a server's answer, still said as cancelled",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Login cancelled",
+          "argument": "",
+          "expected": {
+            "value": "Login cancelled"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/xai.ts's \"xAI OAuth device authorization failed (HTTP 500): server_error: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "xAI OAuth device authorization failed (HTTP 500): server_error: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "xAI OAuth device authorization failed (HTTP 500)"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "xAI OAuth device authorization failed (HTTP 500)",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "xAI OAuth device authorization failed (HTTP 500)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/xai.ts's \"xAI OAuth device token polling failed (HTTP 500)\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "xAI OAuth device token polling failed (HTTP 500)",
+          "argument": "",
+          "expected": {
+            "value": "xAI OAuth device token polling failed (HTTP 500)"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "xAI OAuth device token polling failed (HTTP 500)",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "xAI OAuth device token polling failed (HTTP 500)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/xai.ts's \"Invalid xAI OAuth response field: user_code\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid xAI OAuth response field: user_code",
+          "argument": "",
+          "expected": {
+            "value": "Invalid xAI OAuth response field: user_code"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid xAI OAuth response field: user_code",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid xAI OAuth response field: user_code"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/xai.ts's \"Untrusted verification URI in xAI OAuth response\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Untrusted verification URI in xAI OAuth response",
+          "argument": "",
+          "expected": {
+            "value": "Untrusted verification URI in xAI OAuth response"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Untrusted verification URI in xAI OAuth response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Untrusted verification URI in xAI OAuth response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/xai.ts's \"xAI OAuth returned invalid JSON (HTTP 502)\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "xAI OAuth returned invalid JSON (HTTP 502)",
+          "argument": "",
+          "expected": {
+            "value": "xAI OAuth returned invalid JSON (HTTP 502)"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "xAI OAuth returned invalid JSON (HTTP 502)",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "xAI OAuth returned invalid JSON (HTTP 502)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/xai.ts's \"xAI device authorization was denied\" without a server's answer, still said as declined",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "xAI device authorization was denied",
+          "argument": "",
+          "expected": {
+            "value": "xAI device authorization was denied"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "xAI device authorization was denied",
+          "argument": "address",
+          "expected": {
+            "key": "declined",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/xai.ts's \"xAI device code expired\" without a server's answer, still said as codeRanOut",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "xAI device code expired",
+          "argument": "",
+          "expected": {
+            "value": "xAI device code expired"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "xAI device code expired",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/xai.ts's \"Login cancelled\" without a server's answer, still said as cancelled",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Login cancelled",
+          "argument": "",
+          "expected": {
+            "value": "Login cancelled"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/callback-server.ts's \"Expected the full address from the browser's address bar\" without a server's answer, still said as wholeAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Expected the full address from the browser's address bar",
+          "argument": "",
+          "expected": {
+            "value": "Expected the full address from the browser's address bar"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Expected the full address from the browser's address bar",
+          "argument": "address",
+          "expected": {
+            "key": "wholeAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/callback-server.ts's \"State mismatch\" without a server's answer, still said as olderAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "State mismatch",
+          "argument": "",
+          "expected": {
+            "value": "State mismatch"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "State mismatch",
+          "argument": "address",
+          "expected": {
+            "key": "olderAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/callback-server.ts's \"Missing authorization code\" without a server's answer, still said as noCodeInAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Missing authorization code",
+          "argument": "",
+          "expected": {
+            "value": "Missing authorization code"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeInAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/radius.ts's \"Radius OAuth token request failed: invalid_grant: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Radius OAuth token request failed: invalid_grant: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Radius OAuth token request failed"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Radius OAuth token request failed",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Radius OAuth token request failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/radius.ts's \"Radius OAuth device authorization failed: tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Radius OAuth device authorization failed: tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Radius OAuth device authorization failed"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Radius OAuth device authorization failed",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Radius OAuth device authorization failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/radius.ts's \"Could not load Radius OAuth config from https://radius.example: 503 tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Could not load Radius OAuth config from https://radius.example: 503 tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Could not load Radius OAuth config from https://radius.example: 503"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Could not load Radius OAuth config from https://radius.example: 503",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Could not load Radius OAuth config from https://radius.example: 503"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/radius.ts's \"Invalid Radius OAuth config from https://radius.example\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Invalid Radius OAuth config from https://radius.example",
+          "argument": "",
+          "expected": {
+            "value": "Invalid Radius OAuth config from https://radius.example"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Invalid Radius OAuth config from https://radius.example",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Invalid Radius OAuth config from https://radius.example"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/radius.ts's \"Radius OAuth device authorization response is missing required fields\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Radius OAuth device authorization response is missing required fields",
+          "argument": "",
+          "expected": {
+            "value": "Radius OAuth device authorization response is missing required fields"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Radius OAuth device authorization response is missing required fields",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Radius OAuth device authorization response is missing required fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/radius.ts's \"Untrusted verification_uri in Radius OAuth device authorization response\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Untrusted verification_uri in Radius OAuth device authorization response",
+          "argument": "",
+          "expected": {
+            "value": "Untrusted verification_uri in Radius OAuth device authorization response"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Untrusted verification_uri in Radius OAuth device authorization response",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Untrusted verification_uri in Radius OAuth device authorization response"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/radius.ts's \"Device authorization expired.\" without a server's answer, still said as codeRanOut",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Device authorization expired.",
+          "argument": "",
+          "expected": {
+            "value": "Device authorization expired."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Device authorization expired.",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/radius.ts's \"Device authorization was denied.\" without a server's answer, still said as declined",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Device authorization was denied.",
+          "argument": "",
+          "expected": {
+            "value": "Device authorization was denied."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Device authorization was denied.",
+          "argument": "address",
+          "expected": {
+            "key": "declined",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/radius.ts's \"Login cancelled\" without a server's answer, still said as cancelled",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Login cancelled",
+          "argument": "",
+          "expected": {
+            "value": "Login cancelled"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/callback-server.ts's \"Radius authorization failed: access_denied\" without a server's answer, still said as refused",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Radius authorization failed: access_denied",
+          "argument": "",
+          "expected": {
+            "value": "Radius authorization failed"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Radius authorization failed",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "Radius authorization failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openrouter.ts's \"Missing authorization code\" without a server's answer, still said as noCodeInAddress",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Missing authorization code",
+          "argument": "",
+          "expected": {
+            "value": "Missing authorization code"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeInAddress",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openrouter.ts's \"OpenRouter OAuth key exchange failed (HTTP 400): tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenRouter OAuth key exchange failed (HTTP 400): tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "OpenRouter OAuth key exchange failed (HTTP 400)"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenRouter OAuth key exchange failed (HTTP 400)",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "OpenRouter OAuth key exchange failed (HTTP 400)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openrouter.ts's \"OpenRouter OAuth returned invalid JSON\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenRouter OAuth returned invalid JSON",
+          "argument": "",
+          "expected": {
+            "value": "OpenRouter OAuth returned invalid JSON"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenRouter OAuth returned invalid JSON",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenRouter OAuth returned invalid JSON"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openrouter.ts's \"OpenRouter OAuth response carries no \"key\"\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenRouter OAuth response carries no \"key\"",
+          "argument": "",
+          "expected": {
+            "value": "OpenRouter OAuth response carries no \"key\""
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenRouter OAuth response carries no \"key\"",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenRouter OAuth response carries no \"key\""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openrouter.ts's \"OpenRouter OAuth token exchange timed out\" without a server's answer, still said as slowAnswer",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenRouter OAuth token exchange timed out",
+          "argument": "",
+          "expected": {
+            "value": "OpenRouter OAuth token exchange timed out"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenRouter OAuth token exchange timed out",
+          "argument": "address",
+          "expected": {
+            "key": "slowAnswer",
+            "retry": "choose",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/openrouter.ts's \"Login cancelled\" without a server's answer, still said as cancelled",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Login cancelled",
+          "argument": "",
+          "expected": {
+            "value": "Login cancelled"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/callback-server.ts's \"OpenRouter sign-in timed out\" without a server's answer, still said as slowAnswer",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenRouter sign-in timed out",
+          "argument": "",
+          "expected": {
+            "value": "OpenRouter sign-in timed out"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenRouter sign-in timed out",
+          "argument": "address",
+          "expected": {
+            "key": "slowAnswer",
+            "retry": "choose",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/callback-server.ts's \"OpenRouter authorization failed: access_denied\" without a server's answer, still said as refused",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenRouter authorization failed: access_denied",
+          "argument": "",
+          "expected": {
+            "value": "OpenRouter authorization failed"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenRouter authorization failed",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "OpenRouter authorization failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/google-ai-ultra.ts's \"Google sign-in failed: 400 invalid_grant tok-SECRET\" without a server's answer, still said as notCompleted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Google sign-in failed: 400 invalid_grant tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "Google sign-in failed: 400"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Google sign-in failed: 400",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "Google sign-in failed: 400"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/google-ai-ultra.ts's \"Google did not grant access to the Google AI Ultra plan. Try signing in again.\" without a server's answer, still said as notAccepted",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Google did not grant access to the Google AI Ultra plan. Try signing in again.",
+          "argument": "",
+          "expected": {
+            "value": "Google did not grant access to the Google AI Ultra plan. Try signing in again."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Google did not grant access to the Google AI Ultra plan. Try signing in again.",
+          "argument": "address",
+          "expected": {
+            "key": "notAccepted",
+            "retry": "choose",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/google-ai-ultra.ts's \"Google sign-in returned no ID token\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Google sign-in returned no ID token",
+          "argument": "",
+          "expected": {
+            "value": "Google sign-in returned no ID token"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Google sign-in returned no ID token",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Google sign-in returned no ID token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/google-ai-ultra.ts's \"Google sign-in returned an ID token that failed validation\" without a server's answer, still said as notUnderstood",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Google sign-in returned an ID token that failed validation",
+          "argument": "",
+          "expected": {
+            "value": "Google sign-in returned an ID token that failed validation"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Google sign-in returned an ID token that failed validation",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Google sign-in returned an ID token that failed validation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/callback-server.ts's \"Google AI Ultra plan authorization failed: access_denied\" without a server's answer, still said as refused",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Google AI Ultra plan authorization failed: access_denied",
+          "argument": "",
+          "expected": {
+            "value": "Google AI Ultra plan authorization failed"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Google AI Ultra plan authorization failed",
+          "argument": "address",
+          "expected": {
+            "key": "refused",
+            "retry": "choose",
+            "detail": "Google AI Ultra plan authorization failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/device-code.ts's \"Device flow timed out\" without a server's answer, still said as codeRanOut",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Device flow timed out",
+          "argument": "",
+          "expected": {
+            "value": "Device flow timed out"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Device flow timed out",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/device-code.ts's \"Device flow timed out after one or more slow_down responses. This is often caused by clock drift in WSL or VM environments. Please sync or restart the VM clock and try again.\" without a server's answer, still said as clockDrift",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Device flow timed out after one or more slow_down responses. This is often caused by clock drift in WSL or VM environments. Please sync or restart the VM clock and try again.",
+          "argument": "",
+          "expected": {
+            "value": "Device flow timed out after one or more slow_down responses. This is often caused by clock drift in WSL or VM environments. Please sync or restart the VM clock and try again."
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Device flow timed out after one or more slow_down responses. This is often caused by clock drift in WSL or VM environments. Please sync or restart the VM clock and try again.",
+          "argument": "address",
+          "expected": {
+            "key": "clockDrift",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/device-code.ts's \"Login cancelled\" without a server's answer, still said as cancelled",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Login cancelled",
+          "argument": "",
+          "expected": {
+            "value": "Login cancelled"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "passes on auth/oauth/callback-server.ts's \"Login cancelled\" without a server's answer, still said as cancelled",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Login cancelled",
+          "argument": "",
+          "expected": {
+            "value": "Login cancelled"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "address",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "keeps a token endpoint's serialized response on the server (Astra: Codex's missing fields)",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "OpenAI Codex token exchange response missing fields: {}",
+          "argument": "",
+          "expected": {
+            "value": "OpenAI Codex token exchange response missing fields"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex token exchange response missing fields: {}",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "OpenAI Codex token exchange response missing fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "keeps Kimi's sign-in poll's serialized answer on the server (Astra: the poll, not the exchange)",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Kimi Code token poll response missing fields: {}",
+          "argument": "",
+          "expected": {
+            "value": "Kimi Code token poll response missing fields"
+          }
+        },
+        {
+          "op": "publicText",
+          "text": "Kimi Code token poll response missing fields: {}",
+          "argument": "",
+          "expected": {
+            "value": "Kimi Code token poll response missing fields"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Kimi Code token poll response missing fields",
+          "argument": "address",
+          "expected": {
+            "key": "notUnderstood",
+            "retry": "choose",
+            "detail": "Kimi Code token poll response missing fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "keeps GitHub's status whatever its reason phrase, never what follows (Astra: a teapot)",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "418 I'm a teapot: {}",
+          "argument": "",
+          "expected": {
+            "value": "418"
+          }
+        },
+        {
+          "op": "publicText",
+          "text": "418 I'm a teapot: {}",
+          "argument": "",
+          "expected": {
+            "value": "418"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "418",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "418"
+          }
+        }
+      ]
+    },
+    {
+      "name": "is general words with at most the status it held, never its text (Astra)",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "418 I'm a teapot tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "HTTP 418"
+          }
+        },
+        {
+          "op": "publicText",
+          "text": "Something failed. status=502; body=tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "HTTP 502"
+          }
+        },
+        {
+          "op": "publicText",
+          "text": "Something failed (HTTP 503): tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "HTTP 503"
+          }
+        },
+        {
+          "op": "publicText",
+          "text": "Something failed (status 400): tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "HTTP 400"
+          }
+        },
+        {
+          "op": "publicText",
+          "text": "Unexpected end of JSON input",
+          "argument": "",
+          "expected": {
+            "value": ""
+          }
+        },
+        {
+          "op": "publicText",
+          "text": "Token tok-SECRET is 12345 long",
+          "argument": "",
+          "expected": {
+            "value": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "says a status alone as signing in to the provider failing, the status its detail",
+      "actions": [
+        {
+          "op": "piAiFailure",
+          "text": "Something failed (HTTP 503): tok-SECRET",
+          "argument": "address",
+          "expected": {
+            "key": "failedTo",
+            "retry": "choose",
+            "detail": "HTTP 503"
+          }
+        }
+      ]
+    },
+    {
+      "name": "says one without a status as signing in to the provider failing, nothing of its text kept",
+      "actions": [
+        {
+          "op": "piAiFailure",
+          "text": "Unexpected end of JSON input",
+          "argument": "address",
+          "expected": {
+            "key": "failedTo",
+            "retry": "choose",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "repeats the person's way after a wrong or old paste or the moment's",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OAuth state mismatch",
+          "argument": "code",
+          "expected": {
+            "key": "olderCode",
+            "retry": "same",
+            "detail": ""
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Missing authorization code",
+          "argument": "code",
+          "expected": {
+            "key": "noCode",
+            "retry": "same",
+            "detail": ""
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Device flow timed out",
+          "argument": "code",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Login cancelled",
+          "argument": "code",
+          "expected": {
+            "key": "cancelled",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "asks again when the way itself failed or another way may work (Astra: Codex's device code not enabled)",
+      "actions": [
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex device code login is not enabled for this server. Use browser login or verify the server URL.",
+          "argument": "address",
+          "expected": {
+            "key": "noCodeSignIn",
+            "retry": "choose",
+            "detail": ""
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenRouter sign-in timed out",
+          "argument": "address",
+          "expected": {
+            "key": "slowAnswer",
+            "retry": "choose",
+            "detail": ""
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "OpenAI Codex device code request failed with status 500",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "OpenAI Codex device code request failed with status 500"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "fetch failed",
+          "argument": "address",
+          "expected": {
+            "key": "unreachable",
+            "retry": "choose",
+            "detail": "fetch failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "says a denied device code as declined (Astra)",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Device flow failed: access_denied",
+          "argument": "",
+          "expected": {
+            "value": "Device flow failed: access_denied"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Device flow failed: access_denied",
+          "argument": "address",
+          "expected": {
+            "key": "declined",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "says an expired device code as run out (Astra)",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "Device flow failed: expired_token",
+          "argument": "",
+          "expected": {
+            "value": "Device flow failed: expired_token"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "Device flow failed: expired_token",
+          "argument": "address",
+          "expected": {
+            "key": "codeRanOut",
+            "retry": "same",
+            "detail": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "keeps GitHub's status, never its body, and the body never decides the failure (Astra: a 503)",
+      "actions": [
+        {
+          "op": "publicText",
+          "text": "503 Service Unavailable: upstream sign-in timed out tok-SECRET",
+          "argument": "",
+          "expected": {
+            "value": "503"
+          }
+        },
+        {
+          "op": "failureOf",
+          "text": "503",
+          "argument": "address",
+          "expected": {
+            "key": "notCompleted",
+            "retry": "choose",
+            "detail": "503"
+          }
+        }
+      ]
+    }
+  ]
+}

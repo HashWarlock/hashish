@@ -1822,3 +1822,20 @@ pub fn save_vroom_sign_in(host VroomSignIns, dest VroomSignInDestination, prepar
 pub fn vroom_sign_in_need(page string, working bool, waiting bool, prompt string, address string, alternate bool, others []string) !VroomSignInNeed {
 	return VroomSignInNeed(auth.sign_in_need(page, working, waiting, prompt, address, alternate, others)!)
 }
+
+pub type VroomProviderPage = auth.ProviderPage
+pub type VroomProviderAction = auth.ProviderAction
+pub type VroomProviderMethod = auth.ProviderMethod
+pub type VroomProviderOption = auth.ProviderOption
+pub type VroomProviderForm = auth.ProviderForm
+pub type VroomProviderStep = auth.ProviderStep
+
+pub const vroom_provider_page_path = auth.provider_page_path
+
+// The host owns the authenticated session and chooses a compiled provider.
+// A browser may only select options offered by that provider.
+pub fn vroom_provider_page(host VroomSignIns, config VroomProviderForm, handler fn (VroomProviderAction) !VroomProviderStep) !VroomProviderPage {
+	return VroomProviderPage(host.provider_page(auth.ProviderForm(config), fn [handler] (action auth.ProviderAction) !auth.ProviderStep {
+		return auth.ProviderStep(handler(VroomProviderAction(action))!)
+	})!)
+}
