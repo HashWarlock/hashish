@@ -13,12 +13,14 @@ const part=(start,end) => {
   assert.ok(i>0 && j>i);
   return file.slice(i,j);
 };
-export const routes=evaluate([
+const routeParts=[
   ...constants,
   part('export function modalRouteOf(', '/** The modal route\'s part'),
   part('export function pageOf(', 'export function navigate('),
   part('function addressParts(', '/** The field of '),
-].join('\n'),
+].join('\n');
+export const routeSource='const VIEW_ID_PATTERN='+pattern[1]+';\n'+routeParts.replace(/^export /gm,'');
+export const routes=evaluate(routeParts,
 {VIEW_ID_PATTERN:JSON.parse(pattern[1])},
 '({routeOf,pageOf,modalRouteOf,modalRoutePath,homePath,atPath,targetPath,VIEW_ID,RESERVED_SEGMENTS})');
 

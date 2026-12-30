@@ -197,3 +197,47 @@ fn test_original_page_follow_sequences() ! {
 	assert observations == 14
 	println('PASS 14 history observations from all five pinned Pi page-follow callbacks')
 }
+
+fn test_links_use_the_originating_history_entry() ! {
+	r := history_fixture()!
+	defer { r.close() or {} }
+	start := '/w/pi/work/child?app=roam-test-app.app'
+	mut state := &Placement{ path: ['pi', 'work', 'child'] }
+	host := r.page_host(state.lookup)!
+	defer { host.close() or {} }
+	binding := PageBinding(host)
+	mut w := recorded_window([PageLocation{ path: start, state: '{"id":1}' }], 0)!
+	first := w.current()!
+	frame := w.resolve_page(binding, '', false)!
+	links := host.links(roomregistry.PageFrame(frame))!
+	target := roomregistry.PageTarget{ kind: 'workspace', workspace: 'other' }
+	dest := roomregistry.PageDestination{}
+	local := links.move(target, dest, roomregistry.PageOptions{ provider: true, replace: true })!
+	w.apply_move(first, PageMove(local))!
+	assert w.calls().len == 0
+	open := links.move(target, dest, roomregistry.PageOptions{})!
+	w.apply_move(first, PageMove(open))!
+	assert w.current()!.location.path == '/at/w/other?from=roam-test-app.app'
+	if _ := w.apply_move(first, PageMove(open)) {
+		assert false
+	}
+	active := w.resolve_page(binding, '', false)!
+	assert active.display.kind == 'app' && w.calls() == ['pushState', 'replaceState']
+	assert w.current()!.location.path == '/w/pi/work/other?app=roam-test-app.app'
+	w.traverse(-1, false)
+	assert w.current()! == first
+	fresh := w.resolve_page(binding, '', false)!
+	again := host.links(roomregistry.PageFrame(fresh))!
+	to := roomregistry.PageTarget{ kind: 'workspace', workspace: 'private' }
+	denied := again.move(to, dest, roomregistry.PageOptions{})!
+	w.apply_move(first, PageMove(denied))!
+	assert w.resolve_page(binding, '', false)!.display.kind == 'unavailable'
+	assert w.current()!.location.path == '/at/w/private?from=roam-test-app.app'
+	w.traverse(-1, false)
+	assert w.current()! == first && w.resolve_page(binding, '', false)!.display.kind == 'app'
+	if _ := w.apply_move(first, PageMove{ kind: 'push', path: '/w/pi?token=private' }) {
+		assert false
+	}
+	assert w.current()! == first
+	println('PASS provider, source slot, push and correction, denial, Back and private query rejection')
+}

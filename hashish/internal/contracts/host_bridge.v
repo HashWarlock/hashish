@@ -128,3 +128,26 @@ pub fn bridge_recover(recovered bool, crashed bool, browser_gone bool) int
 	if crashed { return 2 }
 	return 1
 }
+
+// A hello always starts a new two-frame wait. Only freshly applied
+// values can delay an outstanding ready on a page that consumes them.
+pub fn bridge_settle(hello bool, owed bool, apply bool, metrics bool) bool
+	ensures
+		result == (hello || (owed && apply && metrics))
+{
+	return hello || (owed && apply && metrics)
+}
+
+pub fn bridge_preference(visible bool, answered bool, changed bool) bool
+	ensures
+		result == (visible && answered && changed)
+{
+	return visible && answered && changed
+}
+
+pub fn bridge_capability(visible bool, answered bool, known bool) bool
+	ensures
+		result == (visible && answered && known)
+{
+	return visible && answered && known
+}

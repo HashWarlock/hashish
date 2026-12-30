@@ -93,7 +93,7 @@ fn wasm_binary(dir string, limit int, with_retry bool) []u8 {
 		mut contracts := if indexed {
 			['indexeddb', 'memory', 'jsonl_history', 'jsonl_scan']
 		} else if apps {
-			['page_order']
+			['page_order', 'page_links']
 		} else if reader {
 			['transcript_live']
 		} else { ['thinking'] }

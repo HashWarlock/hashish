@@ -3781,3 +3781,46 @@ proof_dir=$(mktemp -d)
 cp hashish/internal/contracts/page_host.v test/verification/page_host_steps.v "$proof_dir/"
 .tools/v/v verify --resource-limit 2000000 "$proof_dir/"*.v
 ```
+
+## Framed links and visit recovery
+
+A product list can link to another workspace without reading its contents. The [V page host](plugin-testing.md#open-links-from-a-hosted-view) resolves an address directly when the workspace is on the visible path and the named apps are present. Otherwise it sends an arrival address for the receiving page to resolve. Access loss retires the previous handler. Back can return to the original product after a refused visit.
+
+These comparisons run against the [pinned source](upstream.json). The three groups cover **93 distinct upstream test callbacks**. Repeating a callback in another browser adds evidence for the same behavior.
+
+| Check | Local evidence |
+| --- | --- |
+| [Destinations and moves](../../scripts/lib-pinned-page-links.mjs) | 42 URL and five destination cases, plus ten view-host callbacks. V matched 42 address results, 12 arrivals, 45 generated links, 27 screen pairs and 18 moves. The hooks use synthetic registry, history and placement data. |
+| [Clicks and providers](../../scripts/vroom-frame-links-conformance.mjs) | All 23 original link callbacks and the pane-provider callback passed for both the Pi listener and the V WebAssembly adapter in Chromium, Firefox and WebKit on Linux x64. A second set of probes covered shadow DOM, reactivation, path boundaries, a base change, access withdrawal and cleanup. |
+| [Visit recovery](../../scripts/vroom-page-visits-conformance.mjs) | Pi's 12 handshake callbacks used its fake page and frame scheduler. V matched 106 events, 28 replies and 45 ordered hook deliveries in 13 sessions, including a restarted bridge, stale hello, hidden visit and final stop. |
+| [Access checks](../../hashish/internal/roomregistry/page_links_test.v) | Refused a different principal, product, room, origin or frame. Tested withdrawn approval, expired connection, changed prefix, reconnect, sign-out, stale target generation and invalid addresses. The [history tests](../../hashish/testing/page_history_test.v) reject writes from an older slot. |
+| [Formal checks](../../test/verification/page_link_steps.v) | 193 proof obligations across 34 functions covering the link decisions, host bridge policies and their sequences. Zero unknown, disproved or skipped. The proof scope excludes browser behavior, the native authorization callbacks and transport implementations. |
+
+The browser suite uses two synthetic origins and real embedded documents. It runs the pinned React probes and router, a small menu substitute, isolated page data and a test history adapter. On browsers without the Navigation API a pushState observer records pushes. The live canvas retains its opaque room history. Remote deployment, integration with every plugin host, native platform runs and physical phone accessibility remain separate acceptance work.
+
+### Time to build 50 links
+
+Local Linux x64, V 0.5.3 and GCC, one registered app, one authenticated frame, and 50 synthetic thing identifiers with the same destination. Each of four runs discarded ten warm-ups and measured 100 pairs in the same process. Each pair generated the individual links first, then the batch. The test asserted identical addresses and zero target lookups. The batch checks the binding once before releasing all results. Timings include address construction and the in-memory authorization callbacks.
+
+| Method | Samples | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| Individual | 400 | 2.186 ms | 5.571 ms | 6.966 ms |
+| Batch | 400 | 0.163 ms | 1.673 ms | 2.842 ms |
+
+To reproduce, install the integration dependencies from the lockfile, set `CHROMIUM_PATH` and use a local checkout at the pinned Pi commit. The optional `HASHISH_FRAME_ENGINE` values `firefox` and `webkit` use installed Playwright browsers.
+
+```sh
+for name in page-host frame-links page-visits host-bridge; do
+  node --disable-warning=ExperimentalWarning "scripts/vroom-$name-conformance.mjs" ../pi --check
+done
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roombridge/page_visit_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roombridge/host_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/testing/page_history_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/page_host_test.v
+for run in 1 2 3 4; do
+  HASHISH_LINK_BENCH=1 .tools/v/v -cc gcc -cflags -pipe hashish/internal/roomregistry/page_links_test.v
+done
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/page_links.v hashish/internal/contracts/host_bridge.v test/verification/page_link_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir/"*.v
+```

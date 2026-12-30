@@ -33,7 +33,47 @@ fn test_public_product_page_host() ! {
 		return json2.Any(e.item.reference + ' ' + view.target.workspace)
 	})!
 	assert value.str() == 'orders fulfillment'
+	links := host.links(frame)!
+	item := VroomPageTarget{ kind: 'thing', workspace: 'fulfillment', id: 'order-42' }
+	detail := VroomPageDestination{ kind: 'piece', piece: ['summary'] }
+	assert links.href(item, detail)! == '/at/w/fulfillment/t/order-42/-/summary?app=delivery.orders'
+	assert links.hrefs([item], detail)! == [links.href(item, detail)!]
+	binding := VroomBridgeBinding{
+		principal: 'sha256:' + 'e'.repeat(64)
+		product:   'fulfillment'
+		room:      '00000000-0000-0000-0000-000000000002'
+		origin:    'https://shell.test'
+		authorize: fn (_ string, _ string, _ string, _ string) i64 {
+			return time.now().unix_milli() + 60000
+		}
+	}
+	bridge := new_vroom_page_bridge(binding)!
+	bridge.arrive('system')!
+	hello := '{"channel":"pi-host","message":{"version":1,"kind":"hello","sequence":1,"capabilities":["route"],"values":{"linkBase":"https://shell.test/products/fulfillment","insets":{"top":0,"bottom":0,"left":0,"right":0},"regions":[],"titlebarArea":{"x":0,"y":0,"width":0,"height":0}}}}'
+	assert bridge.receive(binding.origin, true, hello)!.answered
+	bridge.frame(true)!
+	bridge.frame(true)!
+	framed := host.framed_links(frame, bridge)!
+	assert framed.href(item, detail)! == 'https://shell.test/products/fulfillment' + links.href(item, detail)!
+	bridge.hide()!
+	if _ := framed.href(item, detail) {
+		assert false
+	}
+	bridge.restore()!
+	bridge.stop()!
+	signal := new_vroom_signal_page(binding)!
+	assert signal.arrive('system')!.contains('hello')
+	signal.stop()!
+	here := links.move(item, detail, VroomPageOptions{})!
+	assert here.kind == 'push' && here.path == '/w/fulfillment/t/order-42/-/summary?app=delivery.orders'
+	pane := links.move(item, detail, VroomPageOptions{ provider: true, replace: true })!
+	assert pane.kind == 'open' && pane.target == item && pane.destination == detail
+	click := links.follow('https://orders.test', address, 'https://orders.test/w/fulfillment', VroomPageClick{})!
+	assert click.kind == 'push' && click.path == '/w/fulfillment'
 	handle.remove()!
+	if _ := links.move(item, detail, VroomPageOptions{}) {
+		assert false
+	}
 	if _ := host.step(frame, [], false) {
 		assert false
 	}
@@ -47,5 +87,5 @@ fn test_public_product_page_host() ! {
 	if _ := host.page(address, '', false) {
 		assert false
 	}
-	println('PASS public V page host, app dispatch, modal, withdrawal, view fallback, tab and closure')
+	println('PASS public V page host, app dispatch, frame links, pane, modal, withdrawal, view fallback, tab and closure')
 }

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {source,evaluate,save} from './lib-pinned-roam.mjs';
 import {routes,format} from './lib-pinned-page.mjs';
 import {pageMoves} from './lib-pinned-page-moves.mjs';
+import {linkCases,viewMoves} from "./lib-pinned-page-links.mjs";
 
 const appOrder=evaluate(source('src/things/app-order.ts'),{},'({appNamed,arrivalOf,pickApp,pickHomeApp})');
 const viewOrder=evaluate(source('src/things/view-order.ts'),{},'({orderWorkspace,orderThing,orderParty})');
@@ -163,3 +164,16 @@ const moves=await pageMoves((address,rows,entries,fresh)=>{
 save('internal/roomregistry/testdata/pi-page-follow.json',moves);
 console.log('PASS',moves.traces.length,'Pi page-follow callbacks on stand-ins,',
   moves.traces.reduce((n,t)=>n+t.steps.length,0),'history observations');
+
+const links=await linkCases();
+const views=await viewMoves((address,rows,apps,own)=>{
+  requested=routes.routeOf(address);
+  registered=apps;
+  query={read:{state:rows.length?'ready':'unavailable',rows,views:{own}}};
+  memory=shown();
+  walk=undefined;
+  return host.useDecided();
+});
+save('internal/roomregistry/testdata/pi-frame-links.json',{...links,views});
+console.log('PASS',links.checks.length,'Pi link and destination callbacks,',
+  views.checks.length,'view-host callbacks on stand-ins,',views.moves.length,'moves');

@@ -1948,3 +1948,18 @@ Use one [page host](../../hashish/page_host_test.v) per document or embedded tab
 For an isolated test, [RecordedWindow.resolve_page](../../hashish/testing/page_history.v) runs a single correction in memory. The [move suite](../../hashish/testing/page_history_test.v) changes the location behind an open page, checks that Back still works and starts a fresh host to verify an old path is rejected. The recorded window accepts local routes with the four defined page fields. The network browser still restricts navigation to its existing allowed paths.
 
 See [comparison results and limits](quality.md#page-moves-and-embedded-views).
+
+## Open links from a hosted view
+
+Start with the [public example](../../hashish/page_host_test.v). Bind one `host.links(frame)!` for a page or tab. For a cross-origin parent, use `host.framed_links(frame, bridge)!` after the authorized bridge has sent its ready frame. The bridge and registry must agree on principal, product and room. Supply the origin from trusted browser metadata. Keep each bridge on its owner loop.
+
+- Build one address with `links.href(target, destination)!` or a whole list with `links.hrefs(targets, destination)!`. Pass only identifiers the reader may see. Build these outside the render callback. The list operation checks the current authorization before releasing the result and never loads the target records.
+- Use `auto` for the drawing app, `default` for the target's defaults, `settings` for its settings, or `piece` for a section of the current app. An explicit `app` or `view` also needs an ID. The native modal link builder writes only the typed page route and modal. Unrelated query fields stay in the source document.
+- Call `links.move(target, destination, options)!` from an event. An `open` result belongs to the nearest pane provider, including when the caller requested replacement. A `push` creates a history entry. A `replace` reuses the current entry. For an arrival path, resolve it with the destination reader's page host. The receiving host checks access even when the sender already knows the full path.
+- For a click, supply the document's HTTPS origin, current local address, browser-resolved absolute URL and event fields to `links.follow`. Only `browser` delegates to the browser. A `reactivate` renews the current screen and `close` dismisses its modal. Discard a refused action. In tests, pass the originating history slot and the result to `RecordedWindow.apply_move` before calling `resolve_page`.
+
+For an embedded browser document the [DOM adapter](../../cmd/vroom_apps/loader.js) exposes `VroomPageOrder.follow(document, router)`. The host supplies `pageOf`, `routeOf`, `sameTarget` and `current()`. The last function must return the authorized base, navigate and reactivate callbacks for the current grant, or null after withdrawal. Call the returned disposer on unmount. The browser listener classifies clicks. It grants no access to data or native handlers.
+
+On a cached page hide, call `bridge.hide()!` and suspend delivery. On restore, send the greeting from `bridge.restore()!`, pass each new host message to `receive` and forward any `outbound` appearance reply. Call `frame` on each paint tick. Rebind after readiness. The last accepted sequence survives a hide. A repeated hello refreshes capabilities and invalidates old handlers even if its values are stale. `new_vroom_signal_page` is for pages that consume no layout metrics and share no link base. `stop` sends the final goodbye once.
+
+See [frame test results and limits](quality.md#framed-links-and-visit-recovery).

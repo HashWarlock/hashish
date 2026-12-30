@@ -322,6 +322,11 @@ pub type VroomPageParts = roomregistry.PageParts
 pub type VroomPageRead = roomregistry.PageRead
 pub type VroomPageDisplay = roomregistry.PageDisplay
 pub type VroomPageHost = roomregistry.PageHost
+pub type VroomPageLinks = roomregistry.PageLinks
+pub type VroomPageDestination = roomregistry.PageDestination
+pub type VroomPageMove = roomregistry.PageMove
+pub type VroomPageOptions = roomregistry.PageOptions
+pub type VroomPageClick = roomregistry.PageClick
 
 // A page address is data only. Use a separate host for every document
 // and embedded tab. The lookup must check this reader at the target.
@@ -1597,6 +1602,10 @@ pub type VroomPageBatch = roombridge.PageBatch
 
 pub fn new_vroom_host_bridge(binding VroomBridgeBinding, route string) !VroomHostBridge {
 	return VroomHostBridge(roombridge.new_host(roombridge.Binding(binding), route)!)
+}
+
+pub fn new_vroom_signal_page(binding VroomBridgeBinding) !VroomPageBridge {
+	return VroomPageBridge(roombridge.new_signal_page(roombridge.Binding(binding))!)
 }
 
 pub fn new_vroom_page_bridge(binding VroomBridgeBinding) !VroomPageBridge {

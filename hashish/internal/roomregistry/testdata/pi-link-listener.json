@@ -1,0 +1,56 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "checks": [
+    "follows a plain click on a link to the page's own address in place, with no load",
+    "follows a link under the link base to the address after the base",
+    "follows Enter on a focused link",
+    "follows a click dispatched by script",
+    "follows a link whose target is _SELF",
+    "follows a menu's link item that closes the menu on the click",
+    "follows a link its own handler removed before the listener ran, once",
+    "leaves a click with Ctrl to the browser",
+    "leaves a click with Cmd to the browser",
+    "leaves a click with Shift to the browser",
+    "leaves a click with Alt to the browser",
+    "leaves a click with the middle button to the browser",
+    "leaves a click it can't cancel to the browser",
+    "leaves a link with target _blank to the browser",
+    "leaves a link with target _top to the browser",
+    "leaves a download link to the browser",
+    "leaves an editable link to the browser",
+    "leaves a fragment of this page to the browser",
+    "leaves a link to another origin to the browser",
+    "leaves a link to a plugin's route to the browser",
+    "leaves a link to the base's route to the browser",
+    "follows a link to a modal route over the page shown, a step, also at an address the router does not read",
+    "leaves a click a handler prevented as it is",
+    "gets the call of a part below it, a replace as its open, and the address stays"
+  ],
+  "shadow": [
+    [
+      true,
+      "/w/pi?app=lab.app",
+      1
+    ],
+    [
+      false,
+      "/w/pi?app=lab.app",
+      1
+    ],
+    [
+      true,
+      "/w/other",
+      1
+    ],
+    [
+      true,
+      "/w/other",
+      1
+    ],
+    [
+      false,
+      "/w/other",
+      1
+    ]
+  ]
+}

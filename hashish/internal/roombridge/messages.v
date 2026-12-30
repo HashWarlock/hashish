@@ -201,5 +201,11 @@ fn same_base(metrics json2.Any, origin string) bool {
 	link := str_field(metrics, 'linkBase')
 	if link == origin { return true }
 	if !link.starts_with(origin + '/') || link.contains('?') { return false }
-	return route_key(link[origin.len..])
+	path := link[origin.len..]
+	if !route_key(path) || path.contains(' ') { return false }
+	for part in path.split('/') {
+		decoded := urllib.path_unescape(part) or { return false }
+		if decoded.contains('/') || decoded.bytes().any(it < 32 || it == 127) { return false }
+	}
+	return true
 }

@@ -26,6 +26,8 @@ struct BoundPage {
 	entry   Entry
 	version i64
 	frame   PageFrame
+	rows    []PageRow
+	apps    PageApps
 }
 
 @[heap]
@@ -290,7 +292,7 @@ fn (mut doc Document) recheck(frame PageFrame, correcting bool, dispatch bool, p
 	}
 	if correcting && before.version != read.version { return error(refused) }
 	approved = true
-	return before, checked
+	return BoundPage{ ...before, rows: read.rows, apps: apps.apps }, checked
 }
 
 pub fn (h PageHost) draw(frame PageFrame, render fn (PageFrame, Entry) !json2.Any) !json2.Any {

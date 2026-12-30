@@ -33,3 +33,25 @@ pub fn (mut w RecordedWindow) resolve_page(host PageBinding, home string, pendin
 	w.replace_state(next, slot.location.state)!
 	return PageResult(host.page(next, home, pending)!)
 }
+
+// Apply one checked page move to the slot that issued it. Embedded
+// providers and browser-owned actions do not write page history.
+pub type PageMove = roomregistry.PageMove
+
+pub fn (mut w RecordedWindow) apply_move(source HistorySlot, move PageMove) ! {
+	if w.closed || w.pending || w.current()! != source { return error('Page moved') }
+	if move.kind in ['open', 'browser'] { return }
+	if move.path == '' || !recorded_page(move.path) { return error('Invalid test page address') }
+	match move.kind {
+		'push', 'reactivate' { w.push_state(move.path, 'null')! }
+		'replace' { w.replace_state(move.path, source.location.state)! }
+		'close' {
+			if w.position > 0 && w.slots[w.position - 1].location.path == move.path {
+				w.traverse(-1, false)
+			} else {
+				w.replace_state(move.path, source.location.state)!
+			}
+		}
+		else { return error('Invalid page move') }
+	}
+}
