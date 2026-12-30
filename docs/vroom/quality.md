@@ -2,6 +2,33 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Agent plugin controls
+
+The [Checkout example](../../examples/vroom/plugin-sources/main.v) gives a session worker read access to two plugins. It lists them, tries to change a switch and is refused. The owner reopens the catalog with both settings unchanged. See [how to bind the session](plugins.md#give-agents-plugin-controls) and [replay the tests](plugin-testing.md#replay-agent-controls).
+
+| Check | Result |
+| --- | --- |
+| [Pinned cases](../../hashish/internal/roomplugins/testdata/pi-agent-control.json) and [V bridge](../../hashish/internal/roomplugins/agent_bridge_test.v) | Fourteen Pi callbacks made 36 tool calls. One worker was stopped after a switch changed. Its replacement reported an interrupted call. Two concurrent workers also tried to apply the same change and the runtime recorded one dispatch. |
+| [Browser activity](../../hashish/internal/roomplugins/agent_activity_test.v) | Two more Pi callbacks exercised apply and restart in Chromium. After the V worker changed, each transcript showed one call. The restart needed a matching receipt from the replacement server. |
+| [Access](../../hashish/internal/roomplugins/agent_access_test.v) and [recovery](../../hashish/internal/roomplugins/agent_recovery_test.v) | The tests checked permissions for all 13 tools, revoked grants, stale leases, mismatched receipts, the two-minute deadline and a damaged, missing or empty database. Restore the initialization marker with the database. Losing both removes the evidence of prior calls. |
+| [Starter](../../hashish/internal/roomplugins/agent_kit_test.v) | The 14 generated files include two V tests. Both passed separately. The compiled worker returned counts of 0, 1, 2 and 2 and rejected a malformed payload. |
+| [Decision contracts](../../hashish/internal/contracts/plugin_agent.v) and [scenarios](../../test/verification/plugin_agent_steps.v) | Nine rules and 42 scenarios passed 196 proof conditions across 51 functions. The proofs cover decision logic. Tests exercise the database, adapters and browser. |
+
+All five suites and both publication regressions passed on Linux x64. The five suites passed 20 type checks targeting Windows x64, Linux ARM64 and macOS on Intel and Apple silicon. Native execution on those targets still needs separate evidence. The browser checks use synthetic sessions, a local supervisor and V activity markup. Production sign-in, process restarts and the full plugin host still need integration tests.
+
+### Agent restart timings
+
+The [raw results](agent-control-measurements.json) include two runs of 100 pairs on the same Linux x64 runner. Each run followed five warmup pairs. The first operation checks a local supervisor, records a new claim and saves the pending state to private SQLite storage with full synchronization. The second polls that state on the same server. Both exclude network traffic, process launch and actual service restart time.
+
+The verifier ran throughout. The busier sample also ran alongside builds and browser tests. These observations show the spread on a shared machine. Values are milliseconds using nearest rank.
+
+| Workload | Operation | Median | p95 | p99 | Maximum |
+| --- | --- | ---: | ---: | ---: | ---: |
+| After builds | Record restart request | 3.831 | 7.802 | 9.580 | 10.415 |
+| After builds | Poll pending request | 0.323 | 0.552 | 0.932 | 1.077 |
+| Concurrent builds | Record restart request | 17.225 | 115.277 | 211.674 | 760.366 |
+| Concurrent builds | Poll pending request | 0.447 | 4.517 | 19.401 | 26.568 |
+
 ## Owner plugin controls
 
 The [Checkout example](../../examples/vroom/plugin-sources/main.v) shows how an authenticated owner can disable a plugin and its dependent together. The [catalog](plugins.md#manage-plugins-as-an-owner) saves the selection for the next owner. It leaves runtime confirmation pending. A production supervisor must confirm activation separately.
@@ -73,7 +100,7 @@ V 0.5.3 and GCC 14.2 on Linux x64 produced [100 paired samples](source-control-m
 
 ## Page plugins and failure recovery
 
-The [V page host](plugin-testing.md#mount-a-reviewed-page-plugin) and the two [source comparisons](comparisons.md) cover **32 pinned Pi callbacks** across six files. Two of the six belong to the bundled control plugin. With the source, publication and owner checks, ten of its fourteen test files have direct citations. This is partial evidence for acceptance checks 06.12 and 06.13.
+The [V page host](plugin-testing.md#mount-a-reviewed-page-plugin) and the two [source comparisons](comparisons.md) cover **32 pinned Pi callbacks** across six files. Two of the six belong to the bundled control plugin. With the source, publication, owner and agent checks, thirteen of its fourteen test files have direct citations. This is partial evidence for acceptance checks 06.12 and 06.13.
 
 | Check | Observed behavior |
 | --- | --- |
@@ -636,7 +663,7 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 
 See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery, product board, board host, board worker, board page, plugin failure, source control, plugin publication and owner panel decisions. It passed 15,889 conditions across 2,271 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery, product board, board host, board worker, board page, plugin failure, source control, plugin publication, owner panel and agent control decisions. It passed 16,085 conditions across 2,322 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

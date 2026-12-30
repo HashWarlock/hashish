@@ -1,0 +1,360 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "group": "the agents' apply, restart and config",
+      "title": "applies an edited plugin and answers the record, a failure with its located lines",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__apply",
+          "status": "ok",
+          "kind": "applied"
+        },
+        {
+          "tool": "pi__control__plugins__apply",
+          "status": "error",
+          "kind": "applied"
+        },
+        {
+          "tool": "pi__control__plugins__apply",
+          "status": "ok",
+          "kind": "applied"
+        }
+      ],
+      "effects": [
+        "apply",
+        "apply",
+        "apply"
+      ],
+      "events": []
+    },
+    {
+      "group": "the agents' apply, restart and config",
+      "title": "answers a web facet importing a name its host package lacks as the page's build failure, file, line and name",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__apply",
+          "status": "error",
+          "kind": "applied"
+        },
+        {
+          "tool": "pi__control__plugins__apply",
+          "status": "ok",
+          "kind": "applied"
+        }
+      ],
+      "effects": [
+        "apply",
+        "apply"
+      ],
+      "events": []
+    },
+    {
+      "group": "the agents' apply, restart and config",
+      "title": "reads the errors pages hit, the newest first, one plugin's when named; an apply names the plugins it touched with some",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__errors",
+          "status": "ok",
+          "kind": null
+        },
+        {
+          "tool": "pi__control__plugins__errors",
+          "status": "ok",
+          "kind": null
+        },
+        {
+          "tool": "pi__control__plugins__apply",
+          "status": "ok",
+          "kind": "applied"
+        }
+      ],
+      "effects": [
+        "apply"
+      ],
+      "events": []
+    },
+    {
+      "group": "the agents' apply, restart and config",
+      "title": "refuses apply and restart while the agents hold no Work on This device, saying so",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__apply",
+          "status": "denied"
+        },
+        {
+          "tool": "pi__control__plugins__restart",
+          "status": "denied"
+        },
+        {
+          "tool": "pi__control__plugins__config",
+          "status": "denied"
+        },
+        {
+          "tool": "pi__control__plugins__list",
+          "status": "denied"
+        },
+        {
+          "tool": "pi__control__plugins__switch",
+          "status": "denied"
+        },
+        {
+          "tool": "pi__control__plugins__sources",
+          "status": "denied"
+        },
+        {
+          "tool": "pi__control__plugins__install",
+          "status": "denied"
+        },
+        {
+          "tool": "pi__control__plugins__new",
+          "status": "denied"
+        },
+        {
+          "tool": "pi__control__plugins__errors",
+          "status": "denied"
+        }
+      ],
+      "effects": [],
+      "events": [
+        "work revoked",
+        "work granted"
+      ]
+    },
+    {
+      "group": "the agents' apply, restart and config",
+      "title": "installs a folder plugin source and lists it; a removal of a source not listed is an error result",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__install",
+          "status": "ok",
+          "kind": "installed"
+        },
+        {
+          "tool": "pi__control__plugins__sources",
+          "status": "ok",
+          "kind": null
+        },
+        {
+          "tool": "pi__control__plugins__remove",
+          "status": "error",
+          "kind": null
+        }
+      ],
+      "effects": [
+        "rollout"
+      ],
+      "events": []
+    },
+    {
+      "group": "the agents' apply, restart and config",
+      "title": "makes a new plugin in a new folder and installs it as a folder source; refuses a taken folder, name or plugin root",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__new",
+          "status": "ok",
+          "kind": "made"
+        },
+        {
+          "tool": "pi__control__plugins__list",
+          "status": "ok",
+          "kind": null
+        },
+        {
+          "tool": "pi__control__plugins__new",
+          "status": "error",
+          "kind": null
+        },
+        {
+          "tool": "pi__control__plugins__new",
+          "status": "error",
+          "kind": null
+        },
+        {
+          "tool": "pi__control__plugins__new",
+          "status": "error",
+          "kind": null
+        },
+        {
+          "tool": "pi__control__plugins__new",
+          "status": "error",
+          "kind": null
+        }
+      ],
+      "effects": [
+        "rollout"
+      ],
+      "events": [
+        "14 V starter files published"
+      ]
+    },
+    {
+      "group": "the agents' apply, restart and config",
+      "title": "refuses a restart in a subagent's conversation: the main agent's only (scope main)",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__restart",
+          "status": "denied"
+        }
+      ],
+      "effects": [],
+      "events": []
+    },
+    {
+      "group": "the agents' apply, restart and config",
+      "title": "reads the config files, checked, showing nothing of a value its file doesn't let show",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__config",
+          "status": "ok",
+          "kind": null
+        }
+      ],
+      "effects": [
+        "config"
+      ],
+      "events": []
+    },
+    {
+      "group": "the agents' apply, restart and config",
+      "title": "reads this Pi's mcp.json through its display: each server's name present, the keeper's records value-free",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__config",
+          "status": "ok",
+          "kind": null
+        }
+      ],
+      "effects": [
+        "config"
+      ],
+      "events": []
+    },
+    {
+      "group": "the agents' apply, restart and config",
+      "title": "refuses a restart where no supervisor runs the server, saying why",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__restart",
+          "status": "error",
+          "kind": null
+        }
+      ],
+      "effects": [
+        "startCheck"
+      ],
+      "events": []
+    },
+    {
+      "group": "the agents' list and switch",
+      "title": "lists a plugin with its switch and state, turns it off and on again",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__list",
+          "status": "ok",
+          "kind": null
+        },
+        {
+          "tool": "pi__control__plugins__switch",
+          "status": "ok",
+          "kind": "delivered"
+        },
+        {
+          "tool": "pi__control__plugins__switch",
+          "status": "ok",
+          "kind": "delivered"
+        }
+      ],
+      "effects": [
+        "switch",
+        "switch"
+      ],
+      "events": []
+    },
+    {
+      "group": "the agents' list and switch",
+      "title": "answers a refused switch as an error result, its refusal the value",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__switch",
+          "status": "error",
+          "kind": "refused"
+        }
+      ],
+      "effects": [],
+      "events": []
+    },
+    {
+      "group": "an agent turning off the harness it runs on",
+      "title": "ends its call interrupted, never run again and claiming nothing; the owner's plugin-list says off",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__switch",
+          "status": "interrupted",
+          "kind": null
+        }
+      ],
+      "effects": [
+        "switch",
+        "switch"
+      ],
+      "events": [
+        "worker replaced before acknowledgement",
+        "owner restored harness"
+      ]
+    },
+    {
+      "group": "the agents' apply reloading the control plugin itself",
+      "title": "says its answer was lost, as no failure, and the apply goes on to its record",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__apply",
+          "status": "ok",
+          "kind": "replaced"
+        }
+      ],
+      "effects": [
+        "apply"
+      ],
+      "events": []
+    }
+  ],
+  "sessions": [
+    {
+      "title": "applies a plugin edited in the user root from a session's script; its own worker reloads meanwhile",
+      "group": "the agents' apply and restart in a real session",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__apply",
+          "status": "ok",
+          "kind": "applied"
+        }
+      ],
+      "effects": [
+        "apply"
+      ],
+      "events": [
+        "new V process before display"
+      ]
+    },
+    {
+      "title": "restarts a supervised server from a session's script, and the run goes on after it",
+      "group": "the agents' apply and restart in a real session",
+      "calls": [
+        {
+          "tool": "pi__control__plugins__restart",
+          "status": "ok",
+          "kind": "restarted"
+        }
+      ],
+      "effects": [
+        "startCheck",
+        "restart",
+        "howStarted"
+      ],
+      "events": [
+        "new V process before display"
+      ]
+    }
+  ]
+}

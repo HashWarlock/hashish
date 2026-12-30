@@ -498,6 +498,53 @@ See [comparison results and limits](quality.md#conversation-context-tools) and t
 
 The [reader and pane checks](quality.md#session-info) compare the pinned debug plugin with native V values and controls. The [inventory](bundled-replay.md) counts distinct source citations separately from behavioral results.
 
+## Give agents plugin controls
+
+The [Checkout example](../../examples/vroom/plugin-sources/main.v) gives a worker permission to list the product catalog. Its switch request is denied, and reopening the product shows the same settings. An agent never receives a person’s owner view.
+
+### Bind the session
+
+Call `hashish.open_vroom_agent_control(root, worker, runtime)` on the trusted server. Use a private absolute product root. Bind the worker to a product ID, stable session ID, authenticated principal digest, positive worker lease and server start time in Unix milliseconds. Change the lease when the worker is replaced. Keep the same start time when only a plugin reloads.
+
+Call `agent.call(conversation, request, tool, text)` with the durable conversation and call IDs from the host. IDs are at most 128 ASCII letters, digits, dots, underscores or hyphens. Use a unique call ID per session and reuse it on recovery. The model supplies only a registered tool name and its JSON arguments. Keep the host bindings out of the prompt.
+
+The runtime supplies the following callbacks and settings.
+
+| Field | Responsibility |
+| --- | --- |
+| `authorize` | Resolve the authenticated worker and conversation. Check the product, session, principal and lease, device Work role, broker approval and effective tool switch. Return the current positive grant generation. Change it when access changes. Only a primary conversation can restart a server. |
+| `clock` | Return the current Unix time in milliseconds. A regressing clock cannot confirm a restart. |
+| `base` | Handle only the operations below. Recheck the lease, grant, operation, product and any expected revision at the point of mutation. Return bounded public projections. Bind acknowledgements to the receipt in the invocation. |
+| `review` | Resolve a source to an independently approved manifest and artifact using the [publication rules](#publish-reviewed-plugins). Deny when no review exists. An agent creating a folder does not authorize its installation. |
+| `workspace` and `protected` | Use host-selected roots for new plugins. Leave the workspace empty to disable authoring. |
+| `catalog_only` | Use the saved catalog for listing and switching. Skip runtime rollout. Apply, restart and page errors are unavailable in this mode. Saved changes may still await activation. |
+
+These callbacks are synchronous. Grant lookup can run while a database writer holds a lock. Avoid reentering the service from a callback.
+
+### Connect the runtime
+
+Use the names from `hashish.vroom_control_tool_names()`. The prefix is `pi__control__plugins__`. All 13 tools require Work on the device. The [V adapter](../../hashish/internal/roomplugins/agent_bridge_test.v) illustrates the test exchange. It is restricted to local fixtures.
+
+| Tools | Runtime behavior |
+| --- | --- |
+| `list`, `switch` | Read a [snapshot](#provide-a-live-plugin-base). Apply the switch atomically against its revision. The worker checks locks, required dependencies and the returned states. It reports a saved, undelivered change as `owed`. |
+| `apply` | Read the current snapshot, then call `apply` with its revision. Return `record` and `steps` with reloaded hosts and their added, changed and removed plugins. The next snapshot must show the same record with a higher sequence. Return only `{"kind":"released"}` when the serving object was replaced. An unknown transport error cannot substitute for release. |
+| `errors` | Supply `pageErrors.errors` in arrival order and `pageErrors.dropped` on the authorized snapshot. The tool returns the newest 20 per plugin, optionally filtered by declared name. Page text is untrusted user content. |
+| `config` | Return a file display with `checked`, `files`, layers, leaves and entry statuses. The worker projects a leaf to its path and presence. Only a boolean lock at `/kinds/<name>/lock` in pi.json can expose its value. MCP reports omit server values, headers, URLs and entry text. Keep actual secrets in the system keystore. |
+| `sources`, `install`, `remove`, `retry`, `update`, `check_updates` | Use the reviewed product catalog. For an installed source or a change, a live host also receives `rollout`. Return `kind` equal to `applied`, the matching `receipt` and the public apply record or null. Unconfirmed rollout remains pending. |
+| `new` | Publish a [V counter starter](../../hashish/internal/roomplugins/agent_starter.v) into a new private directory. The 14 files include a manifest, worker, text view, tests and build notes. Installation is reviewed separately. The folder survives a refusal. |
+| `restart` | Return `{"kind":"ready","supervised":true}` from `startCheck` only when safe. For policy and build refusals supply `kind`, `supervised` and public `problems`. A restart is submitted once. The supervisor must retain the receipt and the originating process time. |
+
+### Recover a call
+
+A result has `status`, a structured JSON `body` and display `lines`. Render an individual apply or restart with `hashish.render_vroom_control_activity(key, tool, result)`. Use a distinct plan ID as the DOM key. Bind `data-open-plugins` to the authorized Plugins route.
+
+- For `ok` and `error`, store the actual result in the session transcript. A failed build still returns its record. A replaced apply says `replaced` and directs the reader to the owner’s record.
+- For `interrupted`, inspect the current state. The call may have committed. Never assign a fresh ID automatically.
+- For a `waiting` restart, resume with the same call ID, arguments, principal and grant. The same server can only wait or time out. A new worker on a later server asks `howStarted` for the matching `receipt`, `from`, `started`, `failedStarts` and public `log`. The new server must have started within two minutes of the request. A late poll can still confirm a timely start. A confirmed replay cannot trigger another restart.
+
+Keep `.hashstack/plugin-agent.sqlite` and `.hashstack/plugin-agent.initialized` together in a consistent backup. The database records digests, phase and timestamps. It stores no arguments or transcript bodies. A missing, empty or damaged database with a marker blocks changes. Restore the pair before resuming. Losing both files removes local replay protection, so reconcile outstanding calls before recreating a product root. See [the recovery checks](plugin-testing.md#replay-agent-controls).
+
 ## Manage plugins as an owner
 
 The [Checkout example](../../examples/vroom/plugin-sources/main.v) opens `host.owner_panel()` on a reviewed product catalog. A worker cannot hold the panel. Turning off Base would affect Review, so the panel asks the owner to include Review. Selecting both saves the new settings in one transaction. Another owner sees both after reopening the product.

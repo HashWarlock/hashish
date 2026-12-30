@@ -1601,6 +1601,27 @@ node --disable-warning=ExperimentalWarning scripts/vroom-page-plugins-conformanc
 
 The comparison runs the original callbacks with local fixture services. Chromium loads the pinned Chord host and facets on the Pi side. On the V side the same pinned module supplies a load outcome to the test process. V manages publication, retries, teardown, authorization, rendering and reporting over local Chord. The example uses only compiled V callbacks. These checks cover the [page and report lifecycle](quality.md#page-plugins-and-failure-recovery). Production routing and the full Pi browser shell remain outside this fixture.
 
+## Replay agent controls
+
+Set `PI` to the [pinned Pi checkout](comparisons.md) and `CHROMIUM_PATH` to an installed Chromium executable. Run these commands from Hashish with Node 24, GCC and the pinned V toolchain.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+node --disable-warning=ExperimentalWarning scripts/vroom-agent-control-conformance.mjs "$PI" --check
+.tools/v/v -cc gcc hashish/internal/roomplugins/agent_bridge_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/agent_access_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/agent_recovery_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/agent_activity_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/agent_kit_test.v
+.tools/v/v -cc gcc run examples/vroom/plugin-sources
+```
+
+The comparison compiles a V worker unless `HASHISH_AGENT_DRIVER` selects a local test binary. It runs the original 13 tool callbacks and the released-apply callback using synthetic identities, an isolated session and a local runtime. Only pinned scripts execute. The fixture checks temporary plugin files with esbuild and tracks their command declarations. It does not load a user plugin. The interrupted switch test terminates a V process after the test runtime records the change. A new process opens the same SQLite ledger and resumes the same call ID. A separate contention test holds an apply open while a second process requests it.
+
+The two browser callbacks retain Pi’s script, assertions, status polling and transcript clicks. The launcher, production sign-in, plugin host and supervisor are local adapters. Chromium displays the V activity markup in a test session. The adapter replaces the V endpoint, checks the new process ID and resumes a restart with the original receipt. Set `HASHISH_AGENT_SHOTS` to an existing test output directory to retain the two captures.
+
+Set `HASHISH_AGENT_BENCH=1` for [receipt timings](quality.md#agent-plugin-controls). With `HASHISH_KIT_INSPECT=1`, the starter test prints the generated files as a JSON object. To test an independently reviewed starter, put the Hashish checkout on the V module path, run both generated V tests and compile its directory. The worker accepts `status` and `increment` with an empty JSON object.
+
 ## Replay owner controls
 
 With `PI` pointing at the [pinned checkout](comparisons.md), run these commands from Hashish. Leave `HASHISH_OWNER_DRIVER` unset to compile a fresh bridge.

@@ -82,4 +82,42 @@ fn main() {
 	settings := reopened.status()!
 	assert settings.contains('"team.base":false') && settings.contains('"team.review":false')
 	println('Catalog  | Both switches saved. Runtime confirmation pending.')
+	agent_id := 'sha256:' + sha256.hexhash('checkout-agent')
+	worker := hashish.VroomControlWorker{
+		product:   'checkout'
+		session:   'demo'
+		principal: agent_id
+		lease:     1
+		started:   100
+	}
+	// The broker approves only list for this session. No worker receives
+	// an owner view, arbitrary file access or authority to publish.
+	agent := hashish.open_vroom_agent_control(root, worker, hashish.VroomControlRuntime{
+		catalog_only: true
+		clock:        fn () i64 { return 1000 }
+		authorize:    fn [agent_id] (c hashish.VroomControlCheck) hashish.VroomControlGrant {
+			return hashish.VroomControlGrant{
+				kind:       'worker'
+				session:    'demo'
+				principal:  agent_id
+				lease:      1
+				generation: 1
+				approved:   c.tool == 'pi__control__plugins__list'
+				enabled:    true
+				work:       true
+				primary:    true
+			}
+		}
+		base:         fn (_ hashish.VroomControlInvocation) !string { return error('Offline') }
+		review:       fn (_ string, _ string) !hashish.VroomSourceReview {
+			return error('Read access only')
+		}
+	})!
+	visible := agent.call('main', 'read', 'pi__control__plugins__list', '{}')!
+	assert visible.status == 'ok' && visible.body.contains('team.review')
+	if _ := agent.call('main', 'edit', 'pi__control__plugins__switch', '{"plugins":["team.base"],"on":true}') {
+		panic('An unauthorized change was allowed')
+	}
+	assert reopened.status()! == settings
+	println('Agent    | Listed the catalog. Switch denied. No change saved.')
 }

@@ -152,7 +152,7 @@ Run `.tools/v/v -cc gcc run examples/vroom/plugin-testing` from the repository r
 
 ## Install a reviewed plugin
 
-Run `.tools/v/v -cc gcc run examples/vroom/plugin-sources`. The [Checkout example](plugin-sources/main.v) rejects a stale preview, enables a dependency with a fresh install and reopens the product as a second owner. The [owner panel](../../docs/vroom/plugins.md#manage-plugins-as-an-owner) refuses a worker and saves a grouped switch while runtime delivery remains pending. It uses local test data and removes its private directory on exit. See the [publication guide](../../docs/vroom/plugins.md#publish-reviewed-plugins).
+Run `.tools/v/v -cc gcc run examples/vroom/plugin-sources`. The [Checkout example](plugin-sources/main.v) rejects a stale preview, enables a dependency with a fresh install and reopens the product as a second owner. The [owner panel](../../docs/vroom/plugins.md#manage-plugins-as-an-owner) refuses a worker and saves a grouped switch while runtime delivery remains pending. A [read-only agent](../../docs/vroom/plugins.md#give-agents-plugin-controls) then lists the catalog and fails to change it. The example uses local test data and removes its private directory on exit. See the [publication guide](../../docs/vroom/plugins.md#publish-reviewed-plugins).
 
 ## Refuse a stale package update
 

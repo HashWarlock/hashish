@@ -109,6 +109,51 @@ pub fn open_vroom_plugin_panel(root string, principal string, owner fn () i64,
 	return VroomOwnerPanel(roomplugins.owner_panel(root, principal, owner, base)!)
 }
 
+// The authenticated worker host binds lease and identity on the server.
+// A caller can request a named tool but cannot inject a grant or token.
+pub type VroomControlWorker = roomplugins.ControlWorker
+pub type VroomControlCheck = roomplugins.ControlCheck
+pub type VroomControlGrant = roomplugins.ControlGrant
+pub type VroomControlInvocation = roomplugins.ControlInvocation
+pub type VroomAgentControl = roomplugins.AgentControl
+pub type VroomControlResult = roomplugins.ControlResult
+
+pub struct VroomControlRuntime {
+pub:
+	clock        fn () i64 @[required]
+	authorize    fn (VroomControlCheck) VroomControlGrant @[required]
+	base         fn (VroomControlInvocation) !string      @[required]
+	review       fn (string, string) !VroomSourceReview   @[required]
+	workspace    string
+	protected    []string
+	catalog_only bool
+}
+
+pub fn open_vroom_agent_control(root string, worker VroomControlWorker,
+	runtime VroomControlRuntime) !VroomAgentControl {
+	adapter := roomplugins.ControlRuntime{
+		clock:        runtime.clock
+		authorize:    fn [runtime] (check roomplugins.ControlCheck) roomplugins.ControlGrant {
+			return roomplugins.ControlGrant(runtime.authorize(VroomControlCheck(check)))
+		}
+		base:         fn [runtime] (request roomplugins.ControlInvocation) !string {
+			return runtime.base(VroomControlInvocation(request))!
+		}
+		review:       fn [runtime] (source string, target string) !roomplugins.SourceReview {
+			return roomplugins.SourceReview(runtime.review(source, target)!)
+		}
+		workspace:    runtime.workspace
+		protected:    runtime.protected.clone()
+		catalog_only: runtime.catalog_only
+	}
+	return VroomAgentControl(roomplugins.agent_control(root, roomplugins.ControlWorker(worker),
+		adapter)!)
+}
+
+pub fn render_vroom_control_activity(key string, tool string, result VroomControlResult) !string {
+	return roomplugins.control_activity(key, tool, roomplugins.ControlResult(result))!
+}
+
 // Format already authorized control data. These functions hold no
 // handles and cannot request, install or invoke the named tools.
 pub type VroomControlAnswer = roomplugins.ControlAnswer

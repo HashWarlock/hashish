@@ -68,7 +68,7 @@ fn publication_inside(path string, root string) bool {
 	return value == base || value.starts_with(base + os.path_separator)
 }
 
-fn (s &PublicationHost) make_source(args json2.Any, workspace string, protected []string) !MadeSource {
+fn (s &PublicationHost) make_source(args json2.Any, workspace string, protected []string, kit bool) !MadeSource {
 	manifest := creation_manifest(args)!
 	typed := source_text(args, 'folder')
 	if !source_safe_text(typed) || (!os.is_abs_path(typed) && !typed.starts_with('~/'))
@@ -86,6 +86,7 @@ fn (s &PublicationHost) make_source(args json2.Any, workspace string, protected 
 	if !target.starts_with(workspace + os.path_separator) || os.file_name(target) != leaf {
 		return error(source_invalid)
 	}
+	if kit && (os.exists(target) || os.is_link(target)) { return error('Target already exists') }
 	mut avoid := protected.clone()
 	for key in ['plugins', 'plugin-sources', 'plugin-copies', '.git', '.hashstack'] {
 		avoid << os.join_path(s.root, key)
@@ -105,6 +106,15 @@ fn (s &PublicationHost) make_source(args json2.Any, workspace string, protected 
 	}
 	guard := fn [s] () bool {
 		return s.authorized()
+	}
+	if kit {
+		files := agent_starter(manifest, source_text(args, 'name'))
+		storage.create_plugin_kit(parent, leaf, files, guard) or {
+			return error('Cannot confirm plugin creation. Inspect the requested folder.')
+		}
+		mut names := files.keys()
+		names.sort()
+		return MadeSource{target, names}
 	}
 	code := starter_server.replace('@NAME@', source_text(args, 'name'))
 	storage.create_plugin_folder(parent, leaf, manifest, code, guard) or {
@@ -165,7 +175,7 @@ fn (host SourceHost) create_checked(args json2.Any, workspace string, protected 
 		s.stop()
 		return error(publication_unavailable)
 	}
-	return s.make_source(args, workspace, protected)!
+	return s.make_source(args, workspace, protected, false)!
 }
 
 // Trusted workspace and protected roots must be fixed by the host. Never
