@@ -584,6 +584,39 @@ pub fn (h VroomPageHost) render(frame VroomPageFrame,
 		})!
 }
 
+pub type VroomPageLocation = roomregistry.PageLocation
+pub type VroomPagePiece = roomregistry.PagePiece
+pub type VroomPageProps = roomregistry.PageProps
+pub type VroomPageCommit = roomregistry.PageCommit
+
+pub struct VroomPagePainter {
+pub:
+	revision i64
+	location fn () !VroomPageLocation @[required]
+	parse    ?fn (VroomPageFrame, []string) !VroomPagePiece
+	render   fn (VroomPageProps, VroomRegistryEntry) !json2.Any @[required]
+}
+
+// A renderer computes a value. Apply the output and any address repair
+// only after paint succeeds and while the returned location is current.
+pub fn (h VroomPageHost) paint(frame VroomPageFrame, painter VroomPagePainter) !VroomPageCommit {
+	return VroomPageCommit(roomregistry.PageHost(h).paint(roomregistry.PageFrame(frame), roomregistry.PagePainter{
+		revision: painter.revision
+		location: fn [painter] () !roomregistry.PageLocation {
+			return roomregistry.PageLocation(painter.location()!)
+		}
+		parse:    fn [painter] (f roomregistry.PageFrame, segments []string) !roomregistry.PagePiece {
+			if parse := painter.parse {
+				return roomregistry.PagePiece(parse(VroomPageFrame(f), segments)!)
+			}
+			return roomregistry.PagePiece{ valid: segments.len == 0 }
+		}
+		render:   fn [painter] (props roomregistry.PageProps, entry roomregistry.Entry) !json2.Any {
+			return painter.render(VroomPageProps(props), VroomRegistryEntry(entry))!
+		}
+	})!)
+}
+
 // Select from this user's current registration winners. A selected entry
 // must pass the live draw check before its implementation can run.
 pub fn (r VroomPluginRegistry) page_apps() !VroomAppSnapshot {

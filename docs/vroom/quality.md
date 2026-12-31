@@ -4015,3 +4015,70 @@ Four processes each discarded ten warm-up views and measured the next 100 calls 
 | Operation | Samples | Median | p95 | p99 | Maximum |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Live picker view | 400 | 4.1171 ms | 11.6271 ms | 31.0425 ms | 74.9097 ms |
+
+## Hosted page rendering
+
+The [Chromium comparison](../../scripts/vroom-page-paint-conformance.mjs) compiles Pi's PageView component, hosted-route hook, history callback and two probe route parsers from the [pinned source](upstream.json). A [small React host](../../test/integration/pi-page-paint.tsx) supplies registration, component output and a history recorder. The [V replay](../../hashish/internal/roomregistry/page_paint_test.v) compares drawing app, root, focus presence, route value, remaining segments, mount continuity, component renders and address replacements. The 27 updates across eight traces yielded 18 component renders and six corrections.
+
+The [V renderer](../../hashish/internal/roomregistry/page_paint.v) rechecks the page, app and invocation grant around callbacks. Linux tests exercise late replies after history movement, a new entry at the same address, access loss during parsing or drawing, malformed starts, active overlays, changed component revisions and separate Settings targets. The [window tests](../../hashish/testing/page_paint_test.v) exercise path visibility, openers, history state, revoked targets, nested sheets and tab routes.
+
+A combined Linux x64 build ran 27 test functions across the eight internal page suites, including the opt-in benchmark. The public host tests exercised a catalog route. Six window tests ran against in-memory history. Opening a target with no view retired the previous component even when the same app reopened next. Static checks on the renderer tests passed for Linux ARM64 and for macOS and Windows on x64 and ARM64. Native runs on those five targets are pending. The module boundary scan covered 1,258 sources.
+
+The [seven decision functions](../../hashish/internal/contracts/page_paint.v) and [eight scenarios](../../test/verification/page_paint_steps.v) proved 40 conditions with no skipped, unknown or disproved results. These proofs cover the pure decisions. They do not prove the behavior of an arbitrary component, native binding or browser.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-paint-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomregistry/page_paint_test.v
+.tools/v/v -cc gcc hashish/page_host_test.v
+.tools/v/v -cc gcc hashish/testing/page_paint_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/page_paint.v test/verification/page_paint_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_PAINT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/page_paint_test.v
+```
+
+### Original page suites
+
+These results cover Pi's own test runner separately from the comparison above. Each case in the [fixture](../../hashish/internal/roomregistry/testdata/pi-page-paint.json) has a source path, line and title. The [results checker](../../scripts/vroom-page-paint-results.mjs) verifies the titles and totals against spec reporter logs. A fixture entry alone gives no execution credit. Pi's full world includes its own server, browser and test plugins. Passing a Pi test does not establish that V implements every behavior it asserts.
+
+Use a clean checkout of the exact revision in `docs/vroom/upstream.json`, Node 26.15.1, its locked packages and Chromium. The test runner uses source conditions but needs compiled workspace imports. This run used the revision in Pi's `nix/model-catalog.json`, verified the catalog bytes against that revision, hydrated the checkout with `packages/ai/scripts/hydrate-model-catalog.ts` and compiled the local packages with their build configurations. Use a short private cache path on Linux to accommodate the supervisor socket. Run the following from Hashish after preparing the checkout.
+
+```sh
+logs=$(mktemp -d)
+cache=$(mktemp -d)
+(
+  cd ../pi/apps/roam
+  XDG_CACHE_HOME="$cache" PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=/usr/bin/chromium \
+    node --disable-warning=ExperimentalWarning scripts/test.ts --serial --ungrouped \
+    --file-timeout 3600 --node-arg=--test-timeout=300000 --logs "$logs" \
+    plugins/things/test/page-view.stand-ins.test.tsx \
+    plugins/things/test/page-hosting.test.ts plugins/things/test/page-view.test.ts
+)
+node scripts/vroom-page-paint-results.mjs "$logs"
+```
+
+The 50 Pi cases passed across three suites, with 9 stand-in, 12 hosting and 29 page-view cases. The first page-view attempt recorded 20 passes. One wrong-path case exceeded its 120-second limit and the file reached 900 seconds before eight more cases finished. Rerunning only those nine cases with the limits above passed, including the wrong-path check in 168 seconds. The phone cases use browser viewports. Physical screen-reader checks remain open.
+
+For a partial run, keep the interrupted log in a separate directory and use Pi's `--name` filter for every case without a pass. Give the checker the completed suites and filtered retry logs in `$logs` and the partial file in `$prior`. It requires a disjoint set of named passes, validates groups and titles against the pin, and requires a clean summary for every final log. This accounts for Pi running both home tests at each viewport before switching to the next one.
+
+```sh
+node scripts/vroom-page-paint-results.mjs "$logs" --resume-from="$prior"
+```
+
+### Hosted page timing
+
+We measured `PageHost.paint` on Linux x64 with V 0.5.3 and GCC. Each of two processes discarded ten warm-up pairs and recorded 200 pairs. Each pair switches the route and paints the same frame again, checking the redraw flag and mount identity. Timing starts after page resolution and includes the local permission checks, test component and history decisions. It excludes DOM updates, network requests and persistent writes. Percentiles use nearest rank. The two runs show how scheduling affects the slowest samples on this machine.
+
+After the browser exited
+
+| Operation | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Changed route | 400 | 0.1139 ms | 1.4928 ms | 3.4308 ms | 9.1707 ms |
+| Retained route | 400 | 0.0800 ms | 0.5247 ms | 4.2778 ms | 10.7746 ms |
+
+During the concurrent Pi browser run
+
+| Operation | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Changed route | 400 | 0.1727 ms | 11.0663 ms | 23.4178 ms | 137.9217 ms |
+| Retained route | 400 | 0.1115 ms | 5.1973 ms | 10.4923 ms | 17.3135 ms |

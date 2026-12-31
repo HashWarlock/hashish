@@ -168,3 +168,44 @@ fn test_public_product_page_host() ! {
 	}
 	println('PASS public V page host, app dispatch, frame links, pane, modal, withdrawal, view fallback, tab and closure')
 }
+
+fn test_public_catalog_paint() ! {
+	r := open_vroom_registry('sha256:' + 'e'.repeat(64), 'fulfillment',
+		'00000000-0000-0000-0000-000000000002', .page_apps, fn (_ VroomRegistryCheck) VroomRegistryGrant {
+			return VroomRegistryGrant{true, true, true, 1, time.now().unix_milli() + 60000}
+		})!
+	defer { r.close() or {} }
+	r.register(VroomRegistryOwner{ plugin: 'delivery' }, [VroomRegistryItem{ key: 'delivery.orders', reference: 'catalog' }])!
+	host := r.page_host(fn (t VroomPageTarget) VroomPageRead {
+		if t.workspace != 'orders' { return VroomPageRead{} }
+		return VroomPageRead{
+			state:   'ready'
+			version: 1
+			rows:    [VroomPageRow{ workspace: 'pi', app: 'delivery.orders' },
+				VroomPageRow{ workspace: 'orders' }]
+		}
+	})!
+	defer { host.close() or {} }
+	at := '/w/pi/orders/-/bad?app=delivery.orders'
+	frame := host.page(at, '', false)!
+	painter := VroomPagePainter{
+		revision: 1
+		location: fn [at] () !VroomPageLocation {
+			return VroomPageLocation{ slot: 1, address: at, current: true }
+		}
+		parse:    fn (_ VroomPageFrame, p []string) !VroomPagePiece {
+			if p.len > 0 && p[0] != 'plans' { return VroomPagePiece{} }
+			return VroomPagePiece{ valid: true, value: 'plans', canonical: ['plans'] }
+		}
+		render:   fn (props VroomPageProps, entry VroomRegistryEntry) !json2.Any {
+			assert props.drawing == 'delivery.orders' && props.root == 'pi' && props.focus.workspace == 'orders'
+			return json2.Any(entry.item.reference + '/' + props.value)
+		}
+	}
+	first := host.paint(VroomPageFrame(frame), painter)!
+	assert first.redraw && first.output == json2.Any('catalog/plans')
+	assert first.replacement == '/w/pi/orders/-/plans?app=delivery.orders'
+	next := host.paint(VroomPageFrame(frame), painter)!
+	assert first.mount == next.mount && !next.redraw && next.replacement == ''
+	println('PASS public V product renderer, typed route fallback, retained component and one history correction')
+}

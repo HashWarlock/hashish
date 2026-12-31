@@ -27,6 +27,7 @@ struct BoundPage {
 	version i64
 	frame   PageFrame
 	rows    []PageRow
+	inert   []string
 	apps    PageApps
 }
 
@@ -40,6 +41,8 @@ mut:
 	closed       bool
 	generation   i64
 	previous     BoundPage
+	paint        PagePaintState
+	mounts       i64
 	panels       ?&CommandState
 	apps         []Entry
 	shown        []string
@@ -76,6 +79,7 @@ fn (mut doc Document) leave() {
 fn (mut doc Document) retire_frame() {
 	doc.retire_sheets()
 	doc.previous = BoundPage{}
+	doc.paint = PagePaintState{}
 }
 
 fn (mut doc Document) clear() {
@@ -231,6 +235,11 @@ fn (mut doc Document) refresh(route PageRoute, address string, tab bool, home st
 	}
 	doc.retire_sheets()
 	doc.previous = next
+	// A target can be authorized but have no view. Its neutral face
+	// has no component and must not preserve the prior app's state.
+	if tab || next.frame.display.kind !in ['app', 'view', 'settings'] {
+		doc.paint = PagePaintState{}
+	}
 	doc.apps = apps.entries.clone()
 	committed = true
 	return detached_frame(next.frame)
@@ -299,7 +308,7 @@ fn (mut doc Document) recheck(frame PageFrame, correcting bool, dispatch bool, p
 	}
 	if correcting && before.version != read.version { return error(refused) }
 	approved = true
-	return BoundPage{ ...before, rows: read.rows, apps: apps.apps }, checked
+	return BoundPage{ ...before, rows: read.rows, inert: read.inert.clone(), apps: apps.apps }, checked
 }
 
 pub fn (h PageHost) draw(frame PageFrame, render fn (PageFrame, Entry) !json2.Any) !json2.Any {

@@ -10,6 +10,7 @@ pub:
 	state   string = 'unavailable' // ready, unavailable, loading, failed
 	version i64 // current target access generation, positive when ready
 	rows    []PageRow
+	inert   []string // path entries only, never a workspace grant
 	views   PageViews
 	parts   PageParts
 	order   string // unavailable, loading or failed while resolving views
@@ -41,8 +42,19 @@ struct PageDecision {
 }
 
 fn (read PageRead) visible(target PageTarget) bool {
-	return read.state == 'ready' && read.rows.len in 1 .. 510
-		&& read.rows.last().workspace == target.workspace
+	if read.state != 'ready' || read.rows.len !in 1 .. 510 || read.rows.last().workspace != target.workspace
+		|| read.inert.len > read.rows.len {
+		return false
+	}
+	if read.inert.len == 0 { return true }
+	// An item may be directly visible inside an inert workspace. The
+	// workspace itself must never be opened on the strength of that path.
+	if target.kind == 'workspace' && target.workspace in read.inert { return false }
+	mut pos := 0
+	for row in read.rows {
+		if pos < read.inert.len && row.workspace == read.inert[pos] { pos++ }
+	}
+	return pos == read.inert.len
 }
 
 fn (read PageRead) status(state string) PageDisplay {

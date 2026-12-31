@@ -73,7 +73,7 @@ fn (current BoundPage) same_props(last BoundPage) bool {
 	return current.frame.display.mountable() && current.frame.display == last.frame.display
 		&& current.frame.embedded == last.frame.embedded && current.frame.mount == last.frame.mount
 		&& current.request.path == last.request.path && current.version == last.version
-		&& current.entry == last.entry
+		&& current.entry == last.entry && current.inert == last.inert
 }
 
 // Call after a typed route parse on each commit. A held page defers its

@@ -1,0 +1,690 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "traces": [
+    {
+      "id": "roam-piece-probe.app",
+      "home": false,
+      "frames": [
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": true,
+          "redraw": true,
+          "kept": false,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "/w/pi?app=roam-piece-probe.app",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": true,
+          "redraw": false,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [],
+          "current": true,
+          "redraw": true,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        }
+      ]
+    },
+    {
+      "id": "roam-piece-probe.app",
+      "home": false,
+      "frames": [
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": false,
+          "redraw": true,
+          "kept": false,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": false,
+          "redraw": false,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": true,
+          "redraw": false,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "/w/pi?app=roam-piece-probe.app",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": true,
+          "redraw": false,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        }
+      ]
+    },
+    {
+      "id": "roam-piece-probe.app",
+      "home": false,
+      "frames": [
+        {
+          "piece": [
+            "ok"
+          ],
+          "current": false,
+          "redraw": true,
+          "kept": false,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "ok",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": true,
+          "redraw": true,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "/w/pi?app=roam-piece-probe.app",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [],
+          "current": true,
+          "redraw": true,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        }
+      ]
+    },
+    {
+      "id": "roam-piece-probe.app",
+      "home": false,
+      "frames": [
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": false,
+          "redraw": true,
+          "kept": false,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": false,
+          "redraw": false,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        }
+      ]
+    },
+    {
+      "id": "roam-piece-probe.app",
+      "home": false,
+      "frames": [
+        {
+          "piece": [],
+          "current": true,
+          "redraw": true,
+          "kept": false,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [],
+          "current": true,
+          "redraw": false,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [],
+          "current": true,
+          "redraw": false,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [],
+          "current": true,
+          "redraw": false,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [
+            "ok"
+          ],
+          "current": true,
+          "redraw": true,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "ok",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        }
+      ]
+    },
+    {
+      "id": "roam-gear-probe.app",
+      "home": false,
+      "frames": [
+        {
+          "piece": [],
+          "current": true,
+          "redraw": true,
+          "kept": false,
+          "drawing": "roam-gear-probe.app",
+          "replacement": "",
+          "value": "main",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [
+            "~settings"
+          ],
+          "current": true,
+          "redraw": true,
+          "kept": true,
+          "drawing": "roam-gear-probe.app",
+          "replacement": "",
+          "value": "settings",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [
+            "~settings",
+            "team"
+          ],
+          "current": true,
+          "redraw": true,
+          "kept": true,
+          "drawing": "roam-gear-probe.app",
+          "replacement": "",
+          "value": "settings",
+          "inner": [
+            "team"
+          ],
+          "focused": false,
+          "root": "pi"
+        },
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": true,
+          "redraw": true,
+          "kept": true,
+          "drawing": "roam-gear-probe.app",
+          "replacement": "/w/pi?app=roam-gear-probe.app",
+          "value": "main",
+          "inner": [],
+          "focused": false,
+          "root": "pi"
+        }
+      ]
+    },
+    {
+      "id": "roam-gear-probe.app",
+      "home": true,
+      "frames": [
+        {
+          "piece": [
+            "~settings",
+            "prefs"
+          ],
+          "current": true,
+          "redraw": true,
+          "kept": false,
+          "drawing": "roam-gear-probe.app",
+          "replacement": "",
+          "value": "settings",
+          "inner": [
+            "prefs"
+          ],
+          "focused": false,
+          "root": ""
+        },
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": false,
+          "redraw": true,
+          "kept": true,
+          "drawing": "roam-gear-probe.app",
+          "replacement": "",
+          "value": "main",
+          "inner": [],
+          "focused": false,
+          "root": ""
+        },
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": true,
+          "redraw": false,
+          "kept": true,
+          "drawing": "roam-gear-probe.app",
+          "replacement": "/?app=roam-gear-probe.app",
+          "value": "main",
+          "inner": [],
+          "focused": false,
+          "root": ""
+        }
+      ]
+    },
+    {
+      "id": "roam-piece-probe.app",
+      "home": true,
+      "frames": [
+        {
+          "piece": [
+            "ok"
+          ],
+          "current": true,
+          "redraw": true,
+          "kept": false,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "ok",
+          "inner": [],
+          "focused": false,
+          "root": ""
+        },
+        {
+          "piece": [
+            "bad"
+          ],
+          "current": true,
+          "redraw": true,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "/?app=roam-piece-probe.app",
+          "value": "",
+          "inner": [],
+          "focused": false,
+          "root": ""
+        },
+        {
+          "piece": [
+            "ok"
+          ],
+          "current": true,
+          "redraw": true,
+          "kept": true,
+          "drawing": "roam-piece-probe.app",
+          "replacement": "",
+          "value": "ok",
+          "inner": [],
+          "focused": false,
+          "root": ""
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "path": "plugins/things/test/page-view.stand-ins.test.tsx",
+      "cases": [
+        {
+          "group": "PageView's props",
+          "line": 172,
+          "title": "take whether the page is the decided one, never left out"
+        },
+        {
+          "group": "a piece's correction",
+          "line": 187,
+          "title": "replaces the address from the page decided for it"
+        },
+        {
+          "group": "a piece's correction",
+          "line": 200,
+          "title": "asks the correction again once the page still drawn turns current, the app kept mounted"
+        },
+        {
+          "group": "a piece's correction",
+          "line": 221,
+          "title": "asks once when its piece turns unreadable in the very render the page turns current"
+        },
+        {
+          "group": "a piece's correction",
+          "line": 235,
+          "title": "leaves the address alone from a page only still drawn"
+        },
+        {
+          "group": "the app's renders",
+          "line": 255,
+          "title": "render it again only for its props, not at the frame's own renders"
+        },
+        {
+          "group": "the app's renders",
+          "line": 268,
+          "title": "tell its subtree it is the app drawing it, by its id, across a move inside it"
+        },
+        {
+          "group": "an open from inside an app",
+          "line": 287,
+          "title": "goes to the app's Settings piece, also on its first render"
+        },
+        {
+          "group": "an arrival address",
+          "line": 324,
+          "title": "of a thing's Settings face is replaced in place by its full address"
+        }
+      ]
+    },
+    {
+      "path": "plugins/things/test/page-hosting.test.ts",
+      "cases": [
+        {
+          "group": "all-workspace views",
+          "line": 82,
+          "title": "are offered on a workspace of a kind installed later, whose look isn't on the page"
+        },
+        {
+          "group": "all-workspace views",
+          "line": 100,
+          "title": "with `kinds`, are offered on those workspace kinds only, after the kind's own views"
+        },
+        {
+          "group": "apps on the page",
+          "line": 112,
+          "title": "a guest whose path runs through inert ancestors never holds them: no frame the page sends names them"
+        },
+        {
+          "group": "apps on the page",
+          "line": 140,
+          "title": "an app installed and removed while it draws re-decides the address live, in place"
+        },
+        {
+          "group": "apps on the page",
+          "line": 165,
+          "title": "a guest taken out of the focus is denied, live"
+        },
+        {
+          "group": "a target denied to the reader",
+          "line": 178,
+          "title": "is denied in its Settings face as in its view: both deep links show Not available"
+        },
+        {
+          "group": "HostedView in the tabs host",
+          "line": 197,
+          "title": "shows \"Not available\", naming nothing, for a target not let in, a view that never nests, one not registered"
+        },
+        {
+          "group": "HostedView in the tabs host",
+          "line": 217,
+          "title": "closing a tab goes back onto the entry under it, which shows the rest: Back goes to the one before"
+        },
+        {
+          "group": "HostedView in the tabs host",
+          "line": 236,
+          "title": "on a phone: a chip switch pushes, and a swipe changes only the innermost grid"
+        },
+        {
+          "group": "sheets through the page host",
+          "line": 267,
+          "title": "the open sheets are one entry: an inner close closes only it, Back both; a pick takes their entry; a reload or Forward never reopens one"
+        },
+        {
+          "group": "person, group and thing targets",
+          "line": 316,
+          "title": "a person and a group render from Locate's row, with their view written in; their row unset, the page goes up"
+        },
+        {
+          "group": "person, group and thing targets",
+          "line": 335,
+          "title": "a thing renders from Locate's row (hidden for a Hide holder too); a bare row opens its Settings; neither: denied"
+        }
+      ]
+    },
+    {
+      "path": "plugins/things/test/page-view.test.ts",
+      "cases": [
+        {
+          "group": "the page host",
+          "line": 64,
+          "title": "shows an address naming another path than the target's real one as Not available, for a member and a guest"
+        },
+        {
+          "group": "the page host",
+          "line": 83,
+          "title": "draws the app a place opens with for a member and for a guest whose root is inert, with its props"
+        },
+        {
+          "group": "the page host",
+          "line": 97,
+          "title": "shows the app's inert root as Not available to a guest present only below it"
+        },
+        {
+          "group": "the page host",
+          "line": 108,
+          "title": "shows Not available at a workspace the reader holds inert, on the way to where they are present"
+        },
+        {
+          "group": "the page host",
+          "line": 125,
+          "title": "reads a person's Settings address as no address, never a blank page"
+        },
+        {
+          "group": "the page host",
+          "line": 134,
+          "title": "a thing's link naming its view, to a reader not let in: Not available, nothing of the view shown"
+        },
+        {
+          "group": "the page host",
+          "line": 161,
+          "title": "a path Locate rejects lets go of the address's own objects: they linger, the cap releases them"
+        },
+        {
+          "group": "the page host",
+          "line": 204,
+          "title": "a stale view id is replaced keeping the piece its view accepts: nothing commits before Locate"
+        },
+        {
+          "group": "the page host",
+          "line": 220,
+          "title": "takes the deepest place's app on the path"
+        },
+        {
+          "group": "the page host",
+          "line": 229,
+          "title": "draws the global app `?app=` names on the same path, and no app for `?view=`"
+        },
+        {
+          "group": "the page host",
+          "line": 245,
+          "title": "writes what draws into an address lacking it in place, the piece kept, no Back step"
+        },
+        {
+          "group": "the page host",
+          "line": 255,
+          "title": "gives the app's start no focus"
+        },
+        {
+          "group": "the page host",
+          "line": 264,
+          "title": "steps through the app's piece after `-` with Back"
+        },
+        {
+          "group": "the page host",
+          "line": 279,
+          "title": "replaces a Settings face's stray piece and choice away"
+        },
+        {
+          "group": "a thing whose kind has no view",
+          "line": 300,
+          "title": "opens in its Settings face, by its address and from its workspace's Settings, Back as for any page (phone, light)"
+        },
+        {
+          "group": "a thing whose kind has no view",
+          "line": 300,
+          "title": "opens in its Settings face, by its address and from its workspace's Settings, Back as for any page (phone, dark)"
+        },
+        {
+          "group": "a thing whose kind has no view",
+          "line": 300,
+          "title": "opens in its Settings face, by its address and from its workspace's Settings, Back as for any page (desktop, light)"
+        },
+        {
+          "group": "a thing whose kind has no view",
+          "line": 300,
+          "title": "opens in its Settings face, by its address and from its workspace's Settings, Back as for any page (desktop, dark)"
+        },
+        {
+          "group": "home",
+          "line": 362,
+          "title": "pins the first app by plugin name in place, a stale one replaced and the piece kept (phone, light)"
+        },
+        {
+          "group": "home",
+          "line": 362,
+          "title": "pins the first app by plugin name in place, a stale one replaced and the piece kept (phone, dark)"
+        },
+        {
+          "group": "home",
+          "line": 362,
+          "title": "pins the first app by plugin name in place, a stale one replaced and the piece kept (desktop, light)"
+        },
+        {
+          "group": "home",
+          "line": 362,
+          "title": "pins the first app by plugin name in place, a stale one replaced and the piece kept (desktop, dark)"
+        },
+        {
+          "group": "home",
+          "line": 381,
+          "title": "takes the install's default over the first, and the address's app over the default (phone, light)"
+        },
+        {
+          "group": "home",
+          "line": 381,
+          "title": "takes the install's default over the first, and the address's app over the default (phone, dark)"
+        },
+        {
+          "group": "home",
+          "line": 381,
+          "title": "takes the install's default over the first, and the address's app over the default (desktop, light)"
+        },
+        {
+          "group": "home",
+          "line": 381,
+          "title": "takes the install's default over the first, and the address's app over the default (desktop, dark)"
+        },
+        {
+          "group": "the tabs host",
+          "line": 421,
+          "title": "keeps the focused tab's piece in the address and the others' in storage, a reload restoring them"
+        },
+        {
+          "group": "the tabs host",
+          "line": 434,
+          "title": "shows chips in a grid narrower than 48rem, on a phone"
+        },
+        {
+          "group": "a target turning unreadable while shown",
+          "line": 451,
+          "title": "goes up to its parent in the app it was drawn in, in place; Back to its Settings face goes up too"
+        }
+      ]
+    }
+  ]
+}
