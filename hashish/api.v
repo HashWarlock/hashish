@@ -2039,6 +2039,44 @@ pub fn vroom_terminal_socket(address string, host string, secure bool) !string {
 	return roomterminal.terminal_socket(address, host, secure)!
 }
 
+// A trusted adapter owns the synchronized pi-env connection, Vroom
+// grants and enrolled stores. Expose only the projected updates to users.
+pub type VroomKeptCheck = roomterminal.KeptCheck
+pub type VroomKeptGrant = roomterminal.KeptGrant
+pub type VroomKeptHost = roomterminal.KeptHost
+pub type VroomKeptReader = roomterminal.KeptReader
+pub type VroomKeptUpdate = roomterminal.KeptUpdate
+pub type VroomKeptChange = roomterminal.KeptChange
+pub type VroomKeptReplay = roomterminal.KeptReplay
+
+pub struct VroomKeptConfig {
+pub:
+	product   string
+	workspace string
+	machine   string
+	home      string
+	exchange  fn ([]u8) ![]u8                    @[required]
+	authorize fn (VroomKeptCheck) VroomKeptGrant @[required]
+	live      fn (string) !bool                  @[required]
+	name      fn (string, string) !string        @[required]
+}
+
+pub fn vroom_kept_host(config VroomKeptConfig, stores []VroomTerminalStore) !VroomKeptHost {
+	allow := config.authorize
+	return VroomKeptHost(roomterminal.kept_host(roomterminal.KeptHostConfig{
+		product:   config.product
+		workspace: config.workspace
+		machine:   config.machine
+		home:      config.home
+		exchange:  config.exchange
+		authorize: fn [allow] (c roomterminal.KeptCheck) roomterminal.KeptGrant {
+			return roomterminal.KeptGrant(allow(VroomKeptCheck(c)))
+		}
+		live:      config.live
+		name:      config.name
+	}, stores.map(roomterminal.TerminalStore(it)))!)
+}
+
 // Localized terminal cards and machine controls for a single authorized view.
 pub type VroomTerminalMessages = roomterminal.TerminalMessages
 pub type VroomCardDiagnostic = roomterminal.CardDiagnostic

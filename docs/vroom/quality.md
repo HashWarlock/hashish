@@ -4171,7 +4171,7 @@ During concurrent browser and compiler work
 
 ## Terminal screen rendering
 
-The [terminal host guide](terminal-tools.md#render-a-terminal) describes the view lifetime and [machine controls](terminal-tools.md#show-tools-and-machine-settings). The [coverage table](terminal-tools.md#evidence) now records direct comparisons for selected behavior in 19 of Pi's 41 terminal suites, corresponding V tests in ten and narrower evidence in twelve. These classifications describe the evidence available for each suite. The 239 original Pi test results above belong to the earlier reference run.
+The [terminal host guide](terminal-tools.md#render-a-terminal) describes the view lifetime and [machine controls](terminal-tools.md#show-tools-and-machine-settings). The [coverage table](terminal-tools.md#evidence) recorded direct comparisons for selected behavior in 19 of Pi's 41 terminal suites, corresponding V tests in ten and narrower evidence in twelve at this stage. See [machine terminal recovery](#machine-terminal-recovery) for the current breakdown. These classifications describe the evidence available for each suite. The 239 original Pi test results above belong to the earlier reference run.
 
 | Check | Observed result | Scope |
 | --- | --- | --- |
@@ -4224,3 +4224,55 @@ Two Linux x64 processes each warmed ten pairs and measured 200 pairs of complete
 | Unchanged rows | 400 | 0.0786 ms | 0.2871 ms | 0.6550 ms | 1.0689 ms |
 
 One changed frame in the second process took 119.77 ms. The measurement includes this outlier. Its cause was not isolated. This microbenchmark cannot establish an end-to-end frame-rate guarantee.
+
+## Machine terminal recovery
+
+The [host guide](terminal-tools.md#recover-retained-terminals) covers startup, ownership and failure handling. Of 41 Pi terminal suites, the [coverage table](terminal-tools.md#evidence) now shows 21 with direct comparisons, 11 with corresponding V tests and nine with narrower evidence. The earlier 239 Pi cases establish reference behavior. Each V comparison checks only its listed scenarios.
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| [Pinned Pi reader](../../scripts/vroom-terminal-machines-conformance.mjs) and [V replay](../../hashish/internal/roomterminal/kept_host_test.v) | 15 passes, 12 admissions, 23 tags, six close decisions and eight binary frames matched | Pi's reader, permission function, tag validator, close logic, Chord splices and pi-env frame encoder. The driver supplies host hooks, schema primitives, a deterministic clock and a simulated machine. |
+| [Real local daemon](../../hashish/internal/roomterminal/kept_daemon_test.v) | Three consecutive restart runs passed on Linux x64 | Two private workspaces. Drop the receipt after launch, restart the connection and host, adopt the existing program, replay its output and persist exit code 7. Confirm both closes, verify the foreign scope is intact, then drain both test scopes. |
+| [Recovery and refusal](../../hashish/internal/roomterminal/kept_replay.v) | Passed on Linux x64 | One active recovery request, duplicate frames, retained versus live bytes, gaps, cancellation and retry intervals from one to 30 seconds. Also check policy changes in flight, first exit wins, rejected or uncertain closes, and ambiguous launch tags. |
+| [Test teardown](../../hashish/testing/kept_terminals_test.v) and [public API](../../hashish/terminal_machine_test.v) | Passed on Linux x64 | Six ordered cleanup steps with two failures. An invalid workspace never starts cleanup. Public callers test machine scope, access denial, shared reads and shutdown. |
+| [Decisions](../../hashish/internal/contracts/terminal_machine.v) and [scenarios](../../test/verification/terminal_machine_steps.v) | 158 proved, zero disproved, unknown, skipped or cached | Twelve decision functions and 18 scenarios. Includes frame lengths, grants, epoch and deadline checks, ordered updates, matching, adoption, close outcomes, resume positions, phase-specific errors and retry bounds. |
+
+The eight combined terminal suites contain 46 test functions, including five optional timing routines and the opt-in daemon test. Linux x64 ran the functional checks and live daemon. The machine timing routine ran separately. V compiler checks covered Linux ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Native execution on those five targets is still open.
+
+The proof scope excludes callbacks, the operating system, SQLite, the parser and the daemon. The local integration uses the test executable as both child programs. It does not exercise remote deployment, production transport credentials or mobile assistive technology. Checks 06.12, 06.13 and 16.02 remain [open](acceptance.md).
+
+### Machine read timing
+
+Each process warmed up for ten pairs, then measured 100 pairs on a shared Linux x64 host. The first reader fetched the list, consulted two SQLite-backed rooms and projected 16 rows. The second reader used the same machine pass with independent permissions. The test asserts one machine list per pair. These wall-clock measurements include the simulated machine adapter and exclude network and browser time.
+
+| Process | Fresh median | Fresh p95 | Shared median | Shared p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 7.137 ms | 20.906 ms | 0.915 ms | 5.103 ms |
+| 2 | 5.133 ms | 13.493 ms | 0.401 ms | 3.893 ms |
+
+### Reproduce machine recovery
+
+Use a clean checkout of [Pi at the pinned revision](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708) at `../pi`. The run used V 0.5.3 at `396bde5`, Z3 4.8.12, Node 24.22.3 and Rust 1.100.1. Run these commands from the Hashish root on Linux. Only the final block starts the local daemon and child fixtures. An unset `HASHISH_TEST_PI_ENV` skips that case.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-machines-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-inventory.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomterminal/kept_host_test.v
+.tools/v/v -cc gcc hashish/testing/kept_terminals_test.v
+.tools/v/v -cc gcc hashish/terminal_machine_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/terminal_machine.v test/verification/terminal_machine_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+for run in 1 2
+do
+  HASHISH_KEPT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/kept_host_test.v
+done
+```
+
+```sh
+test "$(git -C ../pi rev-parse HEAD)" = 24110871cb139a4a4cfb77fcec32cc6ceb147708 || exit 1
+(cd ../pi/packages/env/daemon && cargo build --locked) || exit 1
+lab=$(mktemp -d)
+.tools/v/v -cc gcc -o "$lab/check" hashish/internal/roomterminal/kept_daemon_test.v
+HASHISH_TEST_PI_ENV="$(realpath ../pi/packages/env/daemon/target/debug/pi-env)" timeout 65 "$lab/check"
+```
