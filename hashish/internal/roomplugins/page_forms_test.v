@@ -295,3 +295,66 @@ fn test_review_upgrade_and_corruption_fail_closed() ! {
 	assert h.session_work('a')!.seq == 4
 	println('PASS v3 journal upgrades with checkpoint intact. Altered answers withheld.')
 }
+
+fn test_product_panes_bind_commands_to_the_live_product_frame() ! {
+	root := review_root()!
+	defer { os.rmdir_all(root) or {} }
+	h := review_service(root)!
+	defer { h.close() }
+	mut q := &ReviewProbe{}
+	page := q.editor(h, 'sam')!
+	plan := PanePlan{
+		groups:  [PaneGroup{ id: 'work', active: 'review', tabs: [PaneSlot{ plugin: 'review' }] }]
+		focused: 'review'
+	}
+	readonly := page.panes(plan, false)!
+	first := readonly.view()!
+	assert first.bodies.len == 1
+	assert first.bodies[0].buttons.len == 0
+	fields := {
+		'note':    'Approved'
+		'choice':  'Two'
+		'checked': 'true'
+	}
+	event := PaneEvent{ layout: first.layout, revision: first.revision, kind: 'command', pane: 'review', action: 'save' }
+	if _ := readonly.act(event, fields, q.allowed) {
+		assert false
+	}
+	panes := page.panes(plan, true)!
+	view := panes.view()!
+	assert view.layout == first.layout && view.revision > first.revision
+	if _ := readonly.view() {
+		assert false
+	}
+	if _ := panes.act(event, fields, q.allowed) {
+		assert false
+	}
+	save := PaneEvent{ ...event, revision: view.revision }
+	q.allow = false
+	if _ := panes.act(save, fields, q.allowed) {
+		assert false
+	}
+	assert q.changes == 0
+	q.allow = true
+	assert panes.act(save, fields, q.allowed)!.kind == 'command'
+	if _ := panes.act(save, fields, q.allowed) {
+		assert false
+	}
+	assert q.changes == 1
+	h.close()
+	restarted := review_service(root)!
+	defer { restarted.close() }
+	resumed := q.editor(restarted, 'sam')!
+	reopened := resumed.panes(plan, true)!
+	after := reopened.view()!
+	assert after.layout != view.layout
+	assert after.bodies[0].summary == 'Approved'
+	if _ := reopened.act(save, fields, q.allowed) {
+		assert false
+	}
+	q.approve++
+	if _ := reopened.act(PaneEvent{ ...save, layout: after.layout, revision: after.revision }, fields, q.allowed) {
+		assert false
+	}
+	assert q.changes == 1
+}

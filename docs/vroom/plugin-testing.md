@@ -1850,6 +1850,61 @@ The first script runs the Pi callbacks twice. The Pi controller and a compiled V
 
 Set `HASHISH_SOURCE_BENCH=1` on the recovery test for [timing samples](quality.md#plugin-source-control). The controller tests make no requests to external registries. The test adapter has no production transport or package execution privileges.
 
+## Mount a group of plugin panes
+
+A trusted V host chooses the groups, their order, the active tabs and the
+actions that belong in the header. The signed-in page supplies the visible
+content. A missing or denied plugin does not get a tab. A kept, hidden
+body has no fields, text or actions. The browser gets no submission handle.
+
+```v
+plan := testing.WebPanePlan{
+    groups: [testing.WebPaneGroup{
+        id: 'work'
+        active: 'review'
+        tabs: [
+            testing.WebPaneSlot{plugin: 'review', hosted: true, header: ['refresh']},
+            testing.WebPaneSlot{plugin: 'design', closable: true, keep: true},
+        ]
+    }]
+    focused: 'review'
+}
+view := page.panes(plan)!
+decision := page.pane_event(testing.WebPaneEvent{
+    layout: view.layout
+    revision: view.revision
+    pane: 'review'
+    kind: 'command'
+    action: 'save'
+}, {'note': 'Approved'})!
+assert decision.scope == 'view review'
+```
+
+This example assumes a signed-in `MountedWeb` with the review component
+in [the executable fixture](../../hashish/testing/page_panes_test.v).
+Refresh after a command or accepted layout change. For phone chips set
+`phone: true`. The server checks the page, current edition, component and
+action grants again. It rejects an event for an older revision, a hidden
+command, or a content action sent through the header.
+
+A compiled product host can use `page.panes(plan, writable)!` with
+`hashish.VroomPanelPlan`. Read `panes.view()!` immediately before
+display. Call `panes.act(event, fields, allowed)!` with the product's
+live permission check. Form commands go through the same per-person
+SQLite transaction as a product page. Layout decisions are proposals.
+The host must apply them through its authorized layout store and render
+again. A second render invalidates the first frame.
+
+The [dashboard adapter](../../hashish/internal/canvas/plugin-panes.js)
+accepts `VroomPluginPanes.mount(element, view, {event})`. Connect
+`event(request, fields)` to the same signed-in host. A trusted caller
+can supply `tab`, `bar` and `end` renderers. Use `update(view)` on
+refresh and `retire()` on sign-out or teardown. The signed host remains
+responsible for access and response ordering. The adapter introduces no
+public route and the default map still renders its existing product cards.
+
+See the [comparison and limitations](quality.md#signed-plugin-panes).
+
 ## Coverage against Pi
 
 [Acceptance item 06.12](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open. The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) executes Pi's test code with local stand-ins for the file system, transport, model, plugin loader and worker. The [V suite](../../hashish/testing/fixture_test.v) exercises the corresponding native behavior using real directories, Chord registries and Durable stores. The [interface comparison](../../scripts/vroom-interface-kits-conformance.mjs) runs the three Pi suites on synthetic adapters and records their case results for the [V tests](../../hashish/testing/kits_test.v). The [case wait comparison](../../scripts/vroom-case-waits-conformance.mjs) executes the pinned case hooks and page helpers with synthetic signals and messages. See the [source links](comparisons.md) and [wait measurements](quality.md#case-waits), [frame measurements](quality.md#page-frame-recording) and [plugin timings](quality.md#testing-plugins).
@@ -1862,7 +1917,7 @@ Set `HASHISH_SOURCE_BENCH=1` on the recovery test for [timing samples](quality.m
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [temporary session grants and moves](#test-temporary-session-access), [defaults and marks](#test-workspace-defaults-and-personal-marks), [versioned facts](#test-versioned-row-facts), [caller identity and history](#inspect-things-callers), [group actions and roster sync](#manage-a-group-as-a-signed-in-person), [group watches and worker authority](#watch-access-changes), [signed requests and ballots](#test-delegated-requests), [workspace invitations](#test-workspace-invitations), [Share lists, previews and owner checks](#watch-access-and-preview-a-change), [item permissions and recovery](#test-board-access-and-recovery), [test workspace creation](#make-a-test-workspace), [creation permissions](#check-creation-permissions), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | The host also covers [versioned request forms](#versioned-request-forms), private tallies, [session requests](#test-worker-session-requests), [elevation requests](#test-elevation-requests) and [Make requests](#test-make-requests). Remaining Things operations include other custom creation hooks, additional jobs and live workspace pages. Item invitations and worker actions have test-host coverage. |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |
 | Waits | [Named waits, probe retry, cancellation and ordered reports](#wait-for-a-worker-or-page), [native V hooks, automatic caller locations, lazy labels and cleanup](#use-v-test-hooks-and-caller-locations) | Native results across platforms. The compiler omits receiver frames and only supplies basenames. Use explicit locations for those frames. |
-| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), [component lifetime and owner reports](#mount-a-reviewed-page-plugin), [component editors](#exercise-a-component-editor), [live product page updates and access changes](#test-a-product-page), [page movement and recovery](#follow-a-page-through-a-move), page diagnostics, warnings and crash handling | Broader DOM support, arbitrary component layouts, full browser shell and visual comparisons |
+| Page and browser testing | [Signed pane groups and scoped actions](#mount-a-group-of-plugin-panes), [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), [component lifetime and owner reports](#mount-a-reviewed-page-plugin), [component editors](#exercise-a-component-editor), [live product page updates and access changes](#test-a-product-page), [page movement and recovery](#follow-a-page-through-a-move), page diagnostics, warnings and crash handling | Broader DOM support, arbitrary component layouts, full browser shell and visual comparisons |
 
 ## Test product boards
 

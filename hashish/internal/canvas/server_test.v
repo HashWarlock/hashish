@@ -72,12 +72,15 @@ fn test_only_embedded_assets_are_served() {
 			assert reply.body.contains('class ReviewDrafts extends Map')
 			assert reply.body.contains('class LifecycleFiles')
 		}
+		if path == '/dashboard-native.js' {
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/plugin-panes.js').to_string())
+		}
 		if path == '/dashboard.js' {
 			assert reply.body.contains('new WebAssembly.Module(bytes)')
 			assert reply.body.contains('paneEngine.pane_layout(')
 		}
 	}
-	for path in ['/../server.v', '/terminal.js', '/terminal.css', '/mentions.js', '/index.html',
+	for path in ['/../server.v', '/plugin-panes.js', '/terminal.js', '/terminal.css', '/mentions.js', '/index.html',
 		'/api', '/app.js?key=value', '/vroom.js?product=other', '/dashboard.js?user=other',
 		'/dashboard.css?theme=paper', '/dashboard-native.js/', '/dashboard.read'] {
 		assert send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 404

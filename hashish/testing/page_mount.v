@@ -6,6 +6,7 @@ module testing
 import hashish.internal.roomplugins
 import hashish.internal.model
 import json2
+import rand
 import sync
 
 pub struct ComponentContent {
@@ -48,10 +49,14 @@ pub:
 struct RootLease {
 	gate &sync.Mutex = sync.new_mutex()
 mut:
-	page   roomplugins.PageRoot
-	values map[string]roomplugins.PageValue
-	closed bool
-	busy   bool
+	page          roomplugins.PageRoot
+	values        map[string]roomplugins.PageValue
+	closed        bool
+	busy          bool
+	pane_id       string
+	pane_revision i64
+	pane_edition  i64
+	panes         ?roomplugins.PaneLayout
 }
 
 @[noinit]
@@ -99,7 +104,7 @@ pub fn (t TestPagePlugins) mount(client LocalClient, allow WebAccess, load WebLo
 		}
 		return roomplugins.ComponentLoad{ failed: item.failed }
 	})
-	lease := &RootLease{ page: root }
+	lease := &RootLease{ page: root, pane_id: rand.uuid_v4() }
 	page := MountedWeb{t, lease, user, client}
 	t.hub.host.on_close(fn [page] () ! { page.close() })!
 	return page
@@ -159,12 +164,18 @@ fn (page MountedWeb) live(edition i64) bool {
 // Compare the catalog generation again after the callback and report.
 // Do not send an obsolete result to the DOM, even after an ABA edit.
 pub fn (page MountedWeb) refresh() !WebFrame {
+	frame, _ := page.collect(none)!
+	return frame
+}
+
+fn (page MountedWeb) collect(plan ?roomplugins.PanePlan) !(WebFrame, roomplugins.PaneView) {
 	mut instance := page.client.state.host.instance
 	instance.enter()!
 	defer { instance.work.done() }
 	mut lease := page.lease
 	lease.enter()!
 	defer { lease.finish() }
+	lease.panes = none
 	if !mounted_user(page.client, page.user) {
 		page.close()
 		return error(unavailable)
@@ -191,9 +202,21 @@ pub fn (page MountedWeb) refresh() !WebFrame {
 		reported = true
 		page.report(frame.failed) or { reported = false }
 	}
+	mut view := roomplugins.PaneView{}
+	if config := plan {
+		if lease.pane_revision >= 9007199254740991 { return error(unavailable) }
+		lease.pane_revision++
+		layout := frame.panes(config, lease.pane_id, lease.pane_revision, forms) or {
+			return error(unavailable)
+		}
+		view = layout.projection() or { return error(unavailable) }
+		if !page.public(json2.encode(view)) { return error(unavailable) }
+		lease.pane_edition = edition
+		lease.panes = layout
+	}
 	if !lease.page.forms_current() || !page.live(edition) {
 		page.close()
 		return error(unavailable)
 	}
-	return WebFrame{frame.markup, frame.attempts, frame.failed.map(PluginIssue(it)), reported, forms}
+	return WebFrame{frame.markup, frame.attempts, frame.failed.map(PluginIssue(it)), reported, forms}, view
 }

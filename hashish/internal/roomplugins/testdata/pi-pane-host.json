@@ -1,0 +1,1361 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "plans": [
+    {
+      "plan": {
+        "phone": false,
+        "focused": "delivery",
+        "groups": [
+          {
+            "id": "primary",
+            "active": "review",
+            "pending": "design",
+            "end": "Add a view",
+            "tabs": [
+              {
+                "plugin": "review",
+                "header": [
+                  "refresh"
+                ],
+                "hosted": true,
+                "icon": "R"
+              },
+              {
+                "plugin": "design",
+                "closable": true,
+                "keep": true,
+                "unseen": true
+              },
+              {
+                "plugin": "restricted",
+                "closable": true
+              }
+            ]
+          },
+          {
+            "id": "secondary",
+            "active": "delivery",
+            "end": "Add a case",
+            "tabs": [
+              {
+                "plugin": "delivery",
+                "header": [
+                  "refresh"
+                ],
+                "closable": true,
+                "keep": true
+              }
+            ]
+          }
+        ]
+      },
+      "listed": [
+        "review",
+        "design",
+        "delivery"
+      ],
+      "bands": [
+        {
+          "group": "primary",
+          "tabs": [
+            {
+              "pane": "review",
+              "title": "review",
+              "icon": "R",
+              "closable": false,
+              "unseen": false,
+              "active": true,
+              "pending": false
+            },
+            {
+              "pane": "design",
+              "title": "design",
+              "icon": "",
+              "closable": true,
+              "unseen": true,
+              "active": false,
+              "pending": true
+            }
+          ],
+          "focused": false,
+          "end": "Add a view"
+        },
+        {
+          "group": "secondary",
+          "tabs": [
+            {
+              "pane": "delivery",
+              "title": "delivery",
+              "icon": "",
+              "closable": true,
+              "unseen": false,
+              "active": true,
+              "pending": false
+            }
+          ],
+          "focused": true,
+          "end": "Add a case"
+        }
+      ],
+      "shown": [
+        "review",
+        "delivery"
+      ],
+      "mounted": [
+        "review",
+        "design",
+        "delivery"
+      ],
+      "focus": "delivery"
+    },
+    {
+      "plan": {
+        "phone": true,
+        "focused": "review",
+        "groups": [
+          {
+            "id": "primary",
+            "active": "review",
+            "pending": "design",
+            "end": "Add a view",
+            "tabs": [
+              {
+                "plugin": "review",
+                "header": [
+                  "refresh"
+                ],
+                "hosted": true,
+                "icon": "R"
+              },
+              {
+                "plugin": "design",
+                "closable": true,
+                "keep": true,
+                "unseen": true
+              },
+              {
+                "plugin": "restricted",
+                "closable": true
+              }
+            ]
+          },
+          {
+            "id": "secondary",
+            "active": "delivery",
+            "end": "Add a case",
+            "tabs": [
+              {
+                "plugin": "delivery",
+                "header": [
+                  "refresh"
+                ],
+                "closable": true,
+                "keep": true
+              }
+            ]
+          }
+        ]
+      },
+      "listed": [
+        "review",
+        "design",
+        "delivery"
+      ],
+      "bands": [
+        {
+          "group": "primary",
+          "tabs": [
+            {
+              "pane": "review",
+              "title": "review",
+              "icon": "R",
+              "closable": false,
+              "active": true,
+              "pending": false,
+              "unseen": false
+            },
+            {
+              "pane": "design",
+              "title": "design",
+              "icon": "",
+              "closable": true,
+              "active": false,
+              "pending": true,
+              "unseen": true
+            },
+            {
+              "pane": "delivery",
+              "title": "delivery",
+              "icon": "",
+              "closable": true,
+              "active": false,
+              "pending": false,
+              "unseen": false
+            }
+          ],
+          "end": "Add a view",
+          "focused": true
+        }
+      ],
+      "shown": [
+        "review"
+      ],
+      "mounted": [
+        "review",
+        "design",
+        "delivery"
+      ],
+      "focus": "review"
+    },
+    {
+      "plan": {
+        "phone": true,
+        "focused": "review",
+        "groups": [
+          {
+            "id": "primary",
+            "active": "review",
+            "pending": "design",
+            "end": "Add a view",
+            "tabs": [
+              {
+                "plugin": "review",
+                "header": [
+                  "refresh"
+                ],
+                "hosted": true,
+                "icon": "R"
+              },
+              {
+                "plugin": "design",
+                "closable": true,
+                "keep": true,
+                "unseen": true
+              },
+              {
+                "plugin": "restricted",
+                "closable": true
+              }
+            ]
+          },
+          {
+            "id": "secondary",
+            "active": "delivery",
+            "end": "Add a case",
+            "tabs": [
+              {
+                "plugin": "delivery",
+                "header": [
+                  "refresh"
+                ],
+                "closable": true,
+                "keep": true
+              }
+            ]
+          }
+        ]
+      },
+      "listed": [
+        "design",
+        "delivery"
+      ],
+      "bands": [
+        {
+          "group": "secondary",
+          "tabs": [
+            {
+              "pane": "design",
+              "title": "design",
+              "icon": "",
+              "closable": true,
+              "active": false,
+              "pending": true,
+              "unseen": true
+            },
+            {
+              "pane": "delivery",
+              "title": "delivery",
+              "icon": "",
+              "closable": true,
+              "active": true,
+              "pending": false,
+              "unseen": false
+            }
+          ],
+          "end": "Add a case",
+          "focused": true
+        }
+      ],
+      "shown": [
+        "delivery"
+      ],
+      "mounted": [
+        "design",
+        "delivery"
+      ],
+      "focus": "delivery"
+    },
+    {
+      "plan": {
+        "phone": false,
+        "focused": "review",
+        "groups": [
+          {
+            "id": "primary",
+            "active": "review",
+            "pending": "design",
+            "end": "Add a view",
+            "tabs": [
+              {
+                "plugin": "review",
+                "header": [
+                  "refresh"
+                ],
+                "hosted": true,
+                "icon": "R"
+              },
+              {
+                "plugin": "design",
+                "closable": true,
+                "keep": true,
+                "unseen": true
+              },
+              {
+                "plugin": "restricted",
+                "closable": true
+              }
+            ]
+          },
+          {
+            "id": "secondary",
+            "active": "delivery",
+            "end": "Add a case",
+            "tabs": [
+              {
+                "plugin": "delivery",
+                "header": [
+                  "refresh"
+                ],
+                "closable": true,
+                "keep": true
+              }
+            ]
+          }
+        ]
+      },
+      "listed": [
+        "design",
+        "delivery"
+      ],
+      "bands": [
+        {
+          "group": "primary",
+          "tabs": [
+            {
+              "pane": "design",
+              "title": "design",
+              "icon": "",
+              "closable": true,
+              "unseen": true,
+              "active": true,
+              "pending": true
+            }
+          ],
+          "focused": false,
+          "end": "Add a view"
+        },
+        {
+          "group": "secondary",
+          "tabs": [
+            {
+              "pane": "delivery",
+              "title": "delivery",
+              "icon": "",
+              "closable": true,
+              "unseen": false,
+              "active": true,
+              "pending": false
+            }
+          ],
+          "focused": false,
+          "end": "Add a case"
+        }
+      ],
+      "shown": [
+        "design",
+        "delivery"
+      ],
+      "mounted": [
+        "design",
+        "delivery"
+      ],
+      "focus": ""
+    },
+    {
+      "plan": {
+        "phone": false,
+        "focused": "review",
+        "groups": [
+          {
+            "id": "primary",
+            "active": "review",
+            "pending": "design",
+            "end": "Add a view",
+            "tabs": [
+              {
+                "plugin": "review",
+                "header": [
+                  "refresh"
+                ],
+                "hosted": true,
+                "icon": "R"
+              },
+              {
+                "plugin": "design",
+                "closable": true,
+                "keep": true,
+                "unseen": true
+              },
+              {
+                "plugin": "restricted",
+                "closable": true
+              }
+            ],
+            "zoomed": true
+          },
+          {
+            "id": "secondary",
+            "active": "delivery",
+            "end": "Add a case",
+            "tabs": [
+              {
+                "plugin": "delivery",
+                "header": [
+                  "refresh"
+                ],
+                "closable": true,
+                "keep": true
+              }
+            ]
+          }
+        ]
+      },
+      "listed": [
+        "review",
+        "design",
+        "delivery"
+      ],
+      "bands": [
+        {
+          "group": "primary",
+          "tabs": [
+            {
+              "pane": "review",
+              "title": "review",
+              "icon": "R",
+              "closable": false,
+              "unseen": false,
+              "active": true,
+              "pending": false
+            },
+            {
+              "pane": "design",
+              "title": "design",
+              "icon": "",
+              "closable": true,
+              "unseen": true,
+              "active": false,
+              "pending": true
+            }
+          ],
+          "focused": true,
+          "end": "Add a view"
+        }
+      ],
+      "shown": [
+        "review"
+      ],
+      "mounted": [
+        "review",
+        "design",
+        "delivery"
+      ],
+      "focus": "review"
+    },
+    {
+      "plan": {
+        "phone": true,
+        "focused": "design",
+        "groups": [
+          {
+            "id": "primary",
+            "active": "review",
+            "pending": "design",
+            "end": "Add a view",
+            "tabs": [
+              {
+                "plugin": "review",
+                "header": [
+                  "refresh"
+                ],
+                "hosted": true,
+                "icon": "R"
+              },
+              {
+                "plugin": "design",
+                "closable": true,
+                "keep": true,
+                "unseen": true
+              },
+              {
+                "plugin": "restricted",
+                "closable": true
+              }
+            ]
+          },
+          {
+            "id": "secondary",
+            "active": "delivery",
+            "end": "Add a case",
+            "tabs": [
+              {
+                "plugin": "delivery",
+                "header": [
+                  "refresh"
+                ],
+                "closable": true,
+                "keep": true
+              }
+            ]
+          }
+        ]
+      },
+      "listed": [
+        "review",
+        "design",
+        "delivery"
+      ],
+      "bands": [
+        {
+          "group": "primary",
+          "tabs": [
+            {
+              "pane": "review",
+              "title": "review",
+              "icon": "R",
+              "closable": false,
+              "active": false,
+              "pending": false,
+              "unseen": false
+            },
+            {
+              "pane": "design",
+              "title": "design",
+              "icon": "",
+              "closable": true,
+              "active": true,
+              "pending": true,
+              "unseen": true
+            },
+            {
+              "pane": "delivery",
+              "title": "delivery",
+              "icon": "",
+              "closable": true,
+              "active": false,
+              "pending": false,
+              "unseen": false
+            }
+          ],
+          "end": "Add a view",
+          "focused": true
+        }
+      ],
+      "shown": [
+        "design"
+      ],
+      "mounted": [
+        "design",
+        "delivery"
+      ],
+      "focus": "design"
+    },
+    {
+      "plan": {
+        "phone": false,
+        "focused": "",
+        "groups": [
+          {
+            "id": "primary",
+            "active": "review",
+            "pending": "design",
+            "end": "Add a view",
+            "tabs": [
+              {
+                "plugin": "review",
+                "header": [
+                  "refresh"
+                ],
+                "hosted": true,
+                "icon": "R"
+              },
+              {
+                "plugin": "design",
+                "closable": true,
+                "keep": true,
+                "unseen": true
+              },
+              {
+                "plugin": "restricted",
+                "closable": true
+              }
+            ]
+          },
+          {
+            "id": "secondary",
+            "active": "delivery",
+            "end": "Add a case",
+            "tabs": [
+              {
+                "plugin": "delivery",
+                "header": [
+                  "refresh"
+                ],
+                "closable": true,
+                "keep": true
+              }
+            ]
+          }
+        ]
+      },
+      "listed": [
+        "review"
+      ],
+      "bands": [
+        {
+          "group": "primary",
+          "tabs": [
+            {
+              "pane": "review",
+              "title": "review",
+              "icon": "R",
+              "closable": false,
+              "unseen": false,
+              "active": true,
+              "pending": false
+            }
+          ],
+          "focused": false,
+          "end": "Add a view"
+        }
+      ],
+      "shown": [
+        "review"
+      ],
+      "mounted": [
+        "review"
+      ],
+      "focus": ""
+    },
+    {
+      "plan": {
+        "phone": true,
+        "focused": "",
+        "groups": [
+          {
+            "id": "primary",
+            "active": "review",
+            "pending": "design",
+            "end": "Add a view",
+            "tabs": [
+              {
+                "plugin": "review",
+                "header": [
+                  "refresh"
+                ],
+                "hosted": true,
+                "icon": "R"
+              },
+              {
+                "plugin": "design",
+                "closable": true,
+                "keep": true,
+                "unseen": true
+              },
+              {
+                "plugin": "restricted",
+                "closable": true
+              }
+            ]
+          },
+          {
+            "id": "secondary",
+            "active": "delivery",
+            "end": "Add a case",
+            "tabs": [
+              {
+                "plugin": "delivery",
+                "header": [
+                  "refresh"
+                ],
+                "closable": true,
+                "keep": true
+              }
+            ]
+          }
+        ]
+      },
+      "listed": [
+        "design"
+      ],
+      "bands": [
+        {
+          "group": "primary",
+          "tabs": [
+            {
+              "pane": "design",
+              "title": "design",
+              "icon": "",
+              "closable": true,
+              "active": true,
+              "pending": true,
+              "unseen": true
+            }
+          ],
+          "end": "Add a view",
+          "focused": true
+        }
+      ],
+      "shown": [
+        "design"
+      ],
+      "mounted": [
+        "design"
+      ],
+      "focus": "design"
+    },
+    {
+      "plan": {
+        "phone": false,
+        "focused": "delivery",
+        "groups": [
+          {
+            "id": "primary",
+            "active": "design",
+            "pending": "design",
+            "end": "Add a view",
+            "tabs": [
+              {
+                "plugin": "review",
+                "header": [
+                  "refresh"
+                ],
+                "hosted": true,
+                "icon": "R"
+              },
+              {
+                "plugin": "design",
+                "closable": true,
+                "keep": true,
+                "unseen": true
+              },
+              {
+                "plugin": "restricted",
+                "closable": true
+              }
+            ]
+          },
+          {
+            "id": "secondary",
+            "active": "delivery",
+            "end": "Add a case",
+            "tabs": [
+              {
+                "plugin": "delivery",
+                "header": [
+                  "refresh"
+                ],
+                "closable": true,
+                "keep": true
+              }
+            ]
+          }
+        ]
+      },
+      "listed": [
+        "review",
+        "design",
+        "delivery"
+      ],
+      "bands": [
+        {
+          "group": "primary",
+          "tabs": [
+            {
+              "pane": "review",
+              "title": "review",
+              "icon": "R",
+              "closable": false,
+              "unseen": false,
+              "active": false,
+              "pending": false
+            },
+            {
+              "pane": "design",
+              "title": "design",
+              "icon": "",
+              "closable": true,
+              "unseen": true,
+              "active": true,
+              "pending": true
+            }
+          ],
+          "focused": false,
+          "end": "Add a view"
+        },
+        {
+          "group": "secondary",
+          "tabs": [
+            {
+              "pane": "delivery",
+              "title": "delivery",
+              "icon": "",
+              "closable": true,
+              "unseen": false,
+              "active": true,
+              "pending": false
+            }
+          ],
+          "focused": true,
+          "end": "Add a case"
+        }
+      ],
+      "shown": [
+        "design",
+        "delivery"
+      ],
+      "mounted": [
+        "design",
+        "delivery"
+      ],
+      "focus": "delivery"
+    },
+    {
+      "plan": {
+        "phone": true,
+        "focused": "",
+        "groups": [
+          {
+            "id": "primary",
+            "active": "review",
+            "pending": "design",
+            "end": "Add a view",
+            "tabs": [
+              {
+                "plugin": "review",
+                "header": [
+                  "refresh"
+                ],
+                "hosted": true,
+                "icon": "R"
+              },
+              {
+                "plugin": "design",
+                "closable": true,
+                "keep": true,
+                "unseen": true
+              },
+              {
+                "plugin": "restricted",
+                "closable": true
+              }
+            ]
+          },
+          {
+            "id": "secondary",
+            "active": "delivery",
+            "end": "Add a case",
+            "tabs": [
+              {
+                "plugin": "delivery",
+                "header": [
+                  "refresh"
+                ],
+                "closable": true,
+                "keep": true
+              }
+            ]
+          }
+        ]
+      },
+      "listed": [],
+      "bands": [],
+      "shown": [],
+      "mounted": [],
+      "focus": ""
+    }
+  ],
+  "moves": [
+    {
+      "pane": "design",
+      "group": "primary",
+      "before": "",
+      "edge": "center",
+      "kind": "ignore"
+    },
+    {
+      "pane": "design",
+      "group": "primary",
+      "before": "",
+      "edge": "left",
+      "kind": "split"
+    },
+    {
+      "pane": "design",
+      "group": "primary",
+      "before": "",
+      "edge": "right",
+      "kind": "split"
+    },
+    {
+      "pane": "design",
+      "group": "primary",
+      "before": "",
+      "edge": "top",
+      "kind": "split"
+    },
+    {
+      "pane": "design",
+      "group": "primary",
+      "before": "",
+      "edge": "bottom",
+      "kind": "split"
+    },
+    {
+      "pane": "design",
+      "group": "primary",
+      "before": "review",
+      "edge": "tabs",
+      "kind": "move"
+    },
+    {
+      "pane": "design",
+      "group": "secondary",
+      "before": "",
+      "edge": "center",
+      "kind": "move"
+    },
+    {
+      "pane": "design",
+      "group": "secondary",
+      "before": "",
+      "edge": "left",
+      "kind": "split"
+    },
+    {
+      "pane": "design",
+      "group": "secondary",
+      "before": "",
+      "edge": "right",
+      "kind": "split"
+    },
+    {
+      "pane": "design",
+      "group": "secondary",
+      "before": "",
+      "edge": "top",
+      "kind": "split"
+    },
+    {
+      "pane": "design",
+      "group": "secondary",
+      "before": "",
+      "edge": "bottom",
+      "kind": "split"
+    },
+    {
+      "pane": "design",
+      "group": "secondary",
+      "before": "delivery",
+      "edge": "tabs",
+      "kind": "move"
+    },
+    {
+      "pane": "delivery",
+      "group": "primary",
+      "before": "",
+      "edge": "center",
+      "kind": "move"
+    },
+    {
+      "pane": "delivery",
+      "group": "primary",
+      "before": "",
+      "edge": "left",
+      "kind": "split"
+    },
+    {
+      "pane": "delivery",
+      "group": "primary",
+      "before": "",
+      "edge": "right",
+      "kind": "split"
+    },
+    {
+      "pane": "delivery",
+      "group": "primary",
+      "before": "",
+      "edge": "top",
+      "kind": "split"
+    },
+    {
+      "pane": "delivery",
+      "group": "primary",
+      "before": "",
+      "edge": "bottom",
+      "kind": "split"
+    },
+    {
+      "pane": "delivery",
+      "group": "primary",
+      "before": "review",
+      "edge": "tabs",
+      "kind": "move"
+    },
+    {
+      "pane": "delivery",
+      "group": "secondary",
+      "before": "",
+      "edge": "center",
+      "kind": "ignore"
+    },
+    {
+      "pane": "delivery",
+      "group": "secondary",
+      "before": "",
+      "edge": "left",
+      "kind": "split"
+    },
+    {
+      "pane": "delivery",
+      "group": "secondary",
+      "before": "",
+      "edge": "right",
+      "kind": "split"
+    },
+    {
+      "pane": "delivery",
+      "group": "secondary",
+      "before": "",
+      "edge": "top",
+      "kind": "split"
+    },
+    {
+      "pane": "delivery",
+      "group": "secondary",
+      "before": "",
+      "edge": "bottom",
+      "kind": "split"
+    },
+    {
+      "pane": "delivery",
+      "group": "secondary",
+      "before": "delivery",
+      "edge": "tabs",
+      "kind": "move"
+    }
+  ],
+  "swipes": [
+    {
+      "dx": -60,
+      "dy": 0,
+      "kind": "touch",
+      "destination": "delivery"
+    },
+    {
+      "dx": 60,
+      "dy": 0,
+      "kind": "touch",
+      "destination": "review"
+    },
+    {
+      "dx": -59,
+      "dy": 0,
+      "kind": "touch",
+      "destination": ""
+    },
+    {
+      "dx": 59,
+      "dy": 0,
+      "kind": "touch",
+      "destination": ""
+    },
+    {
+      "dx": -60,
+      "dy": 40,
+      "kind": "touch",
+      "destination": ""
+    },
+    {
+      "dx": 60,
+      "dy": -40,
+      "kind": "touch",
+      "destination": ""
+    },
+    {
+      "dx": -60,
+      "dy": -39,
+      "kind": "touch",
+      "destination": "delivery"
+    },
+    {
+      "dx": 60,
+      "dy": 39,
+      "kind": "touch",
+      "destination": "review"
+    },
+    {
+      "dx": -101,
+      "dy": 2,
+      "kind": "pen",
+      "destination": "delivery"
+    },
+    {
+      "dx": 60,
+      "dy": 0,
+      "kind": "mouse",
+      "destination": ""
+    },
+    {
+      "dx": 80,
+      "dy": 0,
+      "kind": "nested",
+      "destination": ""
+    },
+    {
+      "dx": 80,
+      "dy": 0,
+      "kind": "canvas",
+      "destination": ""
+    },
+    {
+      "dx": -80,
+      "dy": 0,
+      "kind": "cancel",
+      "destination": ""
+    },
+    {
+      "dx": -80,
+      "dy": 0,
+      "kind": "other",
+      "destination": ""
+    }
+  ],
+  "closing": [
+    {
+      "pane": "review",
+      "action": "closeTab",
+      "disabled": true,
+      "closed": []
+    },
+    {
+      "pane": "review",
+      "action": "closeOthers",
+      "disabled": false,
+      "closed": [
+        "design",
+        "delivery"
+      ]
+    },
+    {
+      "pane": "review",
+      "action": "closeRight",
+      "disabled": false,
+      "closed": [
+        "design",
+        "delivery"
+      ]
+    },
+    {
+      "pane": "review",
+      "action": "closeAll",
+      "disabled": false,
+      "closed": [
+        "design",
+        "delivery"
+      ]
+    },
+    {
+      "pane": "design",
+      "action": "closeTab",
+      "disabled": false,
+      "closed": [
+        "design"
+      ]
+    },
+    {
+      "pane": "design",
+      "action": "closeOthers",
+      "disabled": false,
+      "closed": [
+        "delivery"
+      ]
+    },
+    {
+      "pane": "design",
+      "action": "closeRight",
+      "disabled": false,
+      "closed": [
+        "delivery"
+      ]
+    },
+    {
+      "pane": "design",
+      "action": "closeAll",
+      "disabled": false,
+      "closed": [
+        "design",
+        "delivery"
+      ]
+    },
+    {
+      "pane": "delivery",
+      "action": "closeTab",
+      "disabled": false,
+      "closed": [
+        "delivery"
+      ]
+    },
+    {
+      "pane": "delivery",
+      "action": "closeOthers",
+      "disabled": false,
+      "closed": [
+        "design"
+      ]
+    },
+    {
+      "pane": "delivery",
+      "action": "closeRight",
+      "disabled": true,
+      "closed": []
+    },
+    {
+      "pane": "delivery",
+      "action": "closeAll",
+      "disabled": false,
+      "closed": [
+        "design",
+        "delivery"
+      ]
+    }
+  ],
+  "scopes": [
+    {
+      "id": "review",
+      "hosted": false,
+      "place": "body",
+      "handlers": [
+        "refresh @ pane review",
+        "save @ pane review"
+      ]
+    },
+    {
+      "id": "review",
+      "hosted": false,
+      "place": "header",
+      "handlers": [
+        "refresh @ pane review",
+        "save @ pane review"
+      ]
+    },
+    {
+      "id": "review",
+      "hosted": false,
+      "place": "default",
+      "handlers": [
+        "refresh @ pane review",
+        "save @ pane review"
+      ]
+    },
+    {
+      "id": "delivery",
+      "hosted": false,
+      "place": "body",
+      "handlers": [
+        "refresh @ pane delivery",
+        "save @ pane delivery"
+      ]
+    },
+    {
+      "id": "delivery",
+      "hosted": false,
+      "place": "header",
+      "handlers": [
+        "refresh @ pane delivery",
+        "save @ pane delivery"
+      ]
+    },
+    {
+      "id": "delivery",
+      "hosted": false,
+      "place": "default",
+      "handlers": [
+        "refresh @ pane delivery",
+        "save @ pane delivery"
+      ]
+    },
+    {
+      "id": "review",
+      "hosted": true,
+      "place": "body",
+      "handlers": [
+        "refresh @ pane review",
+        "save @ view review"
+      ]
+    },
+    {
+      "id": "review",
+      "hosted": true,
+      "place": "header",
+      "handlers": [
+        "refresh @ pane review"
+      ]
+    },
+    {
+      "id": "review",
+      "hosted": true,
+      "place": "default",
+      "handlers": [
+        "refresh @ pane review",
+        "save @ view review"
+      ]
+    },
+    {
+      "id": "delivery",
+      "hosted": true,
+      "place": "body",
+      "handlers": [
+        "refresh @ pane delivery",
+        "save @ view delivery"
+      ]
+    },
+    {
+      "id": "delivery",
+      "hosted": true,
+      "place": "header",
+      "handlers": [
+        "refresh @ pane delivery"
+      ]
+    },
+    {
+      "id": "delivery",
+      "hosted": true,
+      "place": "default",
+      "handlers": [
+        "refresh @ pane delivery",
+        "save @ view delivery"
+      ]
+    }
+  ]
+}

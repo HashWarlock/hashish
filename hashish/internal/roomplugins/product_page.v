@@ -4,6 +4,7 @@ import hashish.internal.contracts
 import hashish.internal.model
 import json2
 import os
+import rand
 import sync
 
 // The host, never a request field, binds the viewer and their current
@@ -34,6 +35,7 @@ fn (v &ProductViewer) live() bool {
 struct ProductMount {
 	base   &DeploymentState
 	viewer &ProductViewer
+	panes  string = rand.uuid_v4()
 mut:
 	page   PageRoot
 	serial u64

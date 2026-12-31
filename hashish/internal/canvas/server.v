@@ -212,8 +212,9 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 			tabs := $embed_file('@VMODROOT/hashish/internal/canvas/tabs.js').to_string()
 			bands := $embed_file('@VMODROOT/hashish/internal/canvas/tab-groups.js').to_string()
 			grouped := $embed_file('@VMODROOT/hashish/internal/canvas/dashboard-tabs.js').to_string()
+			hosted := $embed_file('@VMODROOT/hashish/internal/canvas/plugin-panes.js').to_string()
 			native := $embed_file('@VMODROOT/hashish/internal/canvas/dashboard-native.js').to_string()
-			return response(.ok, 'text/javascript; charset=utf-8', tabs + bands + grouped + native)
+			return response(.ok, 'text/javascript; charset=utf-8', tabs + bands + grouped + hosted + native)
 		}
 		else {
 			if asset := s.assets.fetch(host_ok, request.method.str(), request.url) {

@@ -27,6 +27,12 @@ pub fn (page MountedWeb) submit(handle string, action string, fields map[string]
 	lease.enter()!
 	defer { lease.finish() }
 	edition, _ := page.plugins.catalog()!
+	page.commit_submission(edition, handle, action, fields)!
+}
+
+// Called only with the root lease held by this operation.
+fn (page MountedWeb) commit_submission(edition i64, handle string, action string, fields map[string]string) ! {
+	mut lease := page.lease
 	allowed := fn [page, edition] () bool { return page.live(edition) }
 	if !allowed() || fields.len > 8 { return error(unavailable) }
 	mut data := map[string]json2.Any{}
@@ -59,4 +65,5 @@ pub fn (page MountedWeb) submit(handle string, action string, fields map[string]
 	}
 	lease.values[key] = change.next
 	lease.page.consume(change)
+	lease.panes = none
 }

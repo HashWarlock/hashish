@@ -129,6 +129,13 @@ pub fn open_vroom_plugin_deployment(root string, product string, principal strin
 // plugin names and digests to compiled V components. Both grants must
 // return positive, non-recycled generations or zero to deny access.
 pub type VroomProductPage = roomplugins.ProductPage
+pub type VroomProductPanes = roomplugins.ProductPanes
+pub type VroomPanelSlot = roomplugins.PaneSlot
+pub type VroomPanelGroup = roomplugins.PaneGroup
+pub type VroomPanelPlan = roomplugins.PanePlan
+pub type VroomPanelEvent = roomplugins.PaneEvent
+pub type VroomPanelView = roomplugins.PaneView
+pub type VroomPanelDecision = roomplugins.PaneDecision
 
 pub struct VroomPageContent {
 pub:

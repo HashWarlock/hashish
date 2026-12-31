@@ -4358,3 +4358,61 @@ node --disable-warning=ExperimentalWarning scripts/vroom-terminal-pane-conforman
 ```
 
 The [terminal evidence matrix](terminal-tools.md#evidence) now has 30 suites with selected direct comparisons and 11 with corresponding V tests. The earlier 239-case run was on Pi. The new comparison uses host stand-ins for session state, layout primitives and machine I/O, recorded V results for browser callbacks, and a local zoom handler. It measures DOM mutations. React commit counts remain unmeasured. The full deployed host, page history, shared driving and all bundled plugin workflows still need end-to-end evidence. A narrow Chromium viewport supplies no physical VoiceOver or TalkBack result.
+
+## Signed plugin panes
+
+The [pinned comparison](../../scripts/vroom-pane-host-conformance.mjs)
+runs Pi's pane band, chip strip, tree helpers, close list and command
+lookup in Chromium. It supplies synthetic component properties and
+stand-ins for design primitives. The [V replay](../../hashish/internal/roomplugins/pane_layout_test.v)
+uses the recorded answers from the pinned revision. The fixture contains
+no session or grant identifiers.
+
+| Check | Result |
+| --- | --- |
+| Projection | 10 layouts matched for tab order, labels, icons, focus, group endings, zoom and mounted or visible bodies. |
+| Editing | 24 drop proposals matched. Repeating all 24 against a nested layout produced no edit. The 12 close choices protected the fixed tab. |
+| Gestures | 14 swipe cases cover the 60 px threshold, strict horizontal dominance, pointer changes, cancellation, nested layouts and a canvas. |
+| Commands | 12 command lookups matched on each of the two layouts. A hosted header cannot invoke a content-only action. |
+| Signed page | Five projections from a signed-in loopback client exercise save, phone mode, withdrawal and restoration. A hidden panel is inert. A retired or superseded control cannot dispatch. The signed host also covers component replacement and sign-out during a callback. A separate browser case checks default scope within a nested layout and encodes checkbox and select values. The phone strip fits a 375 px container. |
+| Product restart | The saved review survived a SQLite restart. A new mount rejected the previous mount's command. The compiled public host checked a close proposal and retired its projection on teardown. |
+| Proof | V and Z3 proved 186 conditions across six [decision functions](../../hashish/internal/contracts/pane_host.v) and seven [scenarios](../../test/verification/pane_host_steps.v). None were skipped, unknown, disproved or cached. |
+
+V 0.5.3 (396bde5) and Z3 4.8.12 were used locally. The Linux x64 run covered 22 product and layout tests, 12 signed page
+tests, 12 canvas server tests and a public API test. The signed page
+fixture used different saved values for the two panes in the final
+replay so removal could be distinguished from a matching value in the
+other pane. V also type-checked the product, signed page and canvas
+suites for Linux ARM64 and both AMD64 and ARM64 on Windows and macOS.
+
+Eleven Linux x64 samples of 10,000 in-memory tab decisions took a
+median of 10.680 ms per batch, with a range of 1.514 to 34.119 ms
+during concurrent builds. Each decision requested activation in an
+existing three-tab layout. This measurement excludes I/O, persistence,
+painting and network latency.
+
+Run the [mounted page](../../hashish/testing/page_panes_test.v) and
+[product transaction](../../hashish/internal/roomplugins/page_forms_test.v)
+tests with the repository's V compiler.
+
+```sh
+.tools/v/v -cc gcc hashish/internal/roomplugins/pane_layout_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/page_forms_test.v
+.tools/v/v -cc gcc hashish/testing/page_panes_test.v
+.tools/v/v -cc gcc hashish/plugin_panes_test.v
+.tools/v/v -cc gcc hashish/internal/canvas/server_test.v
+```
+
+With the pinned Pi checkout and the integration dependencies installed,
+run the browser replay with
+
+```sh
+node scripts/vroom-pane-host-conformance.mjs "$PI" --check
+```
+
+The [host contract](plugin-testing.md#mount-a-group-of-plugin-panes)
+keeps layout edits under the caller's authority. These tests cover
+selected Pi behavior. Full plugin composition, other adapters, deployed
+hosts, native platform checks and real phone screen readers still require
+separate evidence. The proof covers V decisions only. It excludes DOM
+events, external callbacks, serialization, transactions and I/O.
