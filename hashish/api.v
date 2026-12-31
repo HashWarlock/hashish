@@ -381,6 +381,47 @@ pub fn (sheet VroomPageSheet) blur(write fn (VroomPageSheetChange, VroomPageShee
 	return VroomPageSheetResult(roomregistry.PageSheet(sheet).blur(sheet_writer(write))!)
 }
 
+pub type VroomPageManagedRow = roomregistry.PageManagedRow
+pub type VroomPageRowActions = roomregistry.PageRowActions
+pub type VroomPageListedRow = roomregistry.PageListedRow
+pub type VroomPageRowGroup = roomregistry.PageRowGroup
+pub type VroomPageRowList = roomregistry.PageRowList
+pub type VroomPageListOptions = roomregistry.PageListOptions
+pub type VroomPageWorkspaceRead = roomregistry.PageWorkspaceRead
+pub type VroomPageWorkspaceMenu = roomregistry.PageWorkspaceMenu
+pub type VroomPageWorkspaceView = roomregistry.PageWorkspaceView
+pub type VroomPageWorkspace = roomregistry.PageWorkspace
+pub type VroomPageWorkspaceEdit = roomregistry.PageWorkspaceEdit
+pub type VroomPageWorkspaceChange = roomregistry.PageWorkspaceChange
+pub type VroomPageWorkspaceQuestion = roomregistry.PageWorkspaceQuestion
+
+pub fn (cmd VroomPageCommands) workspace(config VroomPageListOptions,
+	read fn (VroomPageSubject) !VroomPageWorkspaceRead) !VroomPageWorkspace {
+	return VroomPageWorkspace(roomregistry.PageCommands(cmd).workspace(roomregistry.PageListOptions(config),
+		fn [read] (subject roomregistry.PageSubject) !roomregistry.PageWorkspaceRead {
+			return roomregistry.PageWorkspaceRead(read(VroomPageSubject(subject))!)
+		})!)
+}
+
+fn workspace_writer(write fn (VroomPageWorkspaceChange, VroomPageSheetSignal) !) roomregistry.PageWorkspaceWriter {
+	return fn [write] (request roomregistry.PageWorkspaceChange, signal roomregistry.PageSheetSignal) ! {
+		write(VroomPageWorkspaceChange(request), VroomPageSheetSignal(signal))!
+	}
+}
+
+pub fn (p VroomPageWorkspace) apply(change VroomPageWorkspaceEdit,
+	write fn (VroomPageWorkspaceChange, VroomPageSheetSignal) !) !VroomPageSheetResult {
+	return VroomPageSheetResult(roomregistry.PageWorkspace(p).apply(roomregistry.PageWorkspaceEdit(change), workspace_writer(write))!)
+}
+
+pub fn (p VroomPageWorkspace) ask_delete(phone bool) !VroomPageWorkspaceQuestion {
+	return VroomPageWorkspaceQuestion(roomregistry.PageWorkspace(p).ask_delete(phone)!)
+}
+
+pub fn (q VroomPageWorkspaceQuestion) confirm(write fn (VroomPageWorkspaceChange, VroomPageSheetSignal) !) !VroomPageSheetResult {
+	return VroomPageSheetResult(roomregistry.PageWorkspaceQuestion(q).confirm(workspace_writer(write))!)
+}
+
 // Supply a live permission reader and native effects from the host. The
 // target and principal always come from the bound document.
 pub fn (links VroomPageLinks) target_commands(origin string,

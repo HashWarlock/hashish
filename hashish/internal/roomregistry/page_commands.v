@@ -66,6 +66,10 @@ mut:
 	bound    bool
 	last_id  int
 	layers   []SheetLayer
+	unfolded []string
+	row_id   string
+	writes   map[string]int
+	turn     int
 }
 
 @[noinit]

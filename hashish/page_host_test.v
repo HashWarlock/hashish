@@ -97,6 +97,22 @@ fn test_public_product_page_host() ! {
 	assert result.step == 'dropped' && row.active()
 	assert row.dismiss('escape')!.step == 'closed'
 	println('PASS public sheet stack, rename, pending Escape and Back')
+	place_cmd := VroomPageLinks(links).target_commands('https://orders.test', fn (_ VroomPageSubject) VroomPageCommandGrant {
+		return VroomPageCommandGrant{ visible: true, share: true, generation: 1, expires_ms: time.now().unix_milli() + 60000 }
+	})!
+	place := place_cmd.workspace(VroomPageListOptions{}, fn (_ VroomPageSubject) !VroomPageWorkspaceRead {
+		return VroomPageWorkspaceRead{ present: true, name: 'Fulfillment', rename: true, views: ['delivery.status'] }
+	})!
+	menu := place.view()!
+	assert !menu.menu.delete && menu.menu.edit && 'app delivery.orders' in menu.choices
+	change := place.apply(VroomPageWorkspaceEdit{ action: 'opener', value: 'app delivery.orders' },
+		fn (event VroomPageWorkspaceChange, signal VroomPageSheetSignal) ! {
+			assert !signal.aborted() && event.subject.target.workspace == 'fulfillment'
+			assert event.edit.value == 'app delivery.orders'
+		})!
+	assert change.step == 'saved'
+	assert !sheets.return_focus(true, false, false)
+	println('PASS public workspace menu, protected root, app choice and replaced command scope')
 	item := VroomPageTarget{ kind: 'thing', workspace: 'fulfillment', id: 'order-42' }
 	detail := VroomPageDestination{ kind: 'piece', piece: ['summary'] }
 	assert links.href(item, detail)! == '/at/w/fulfillment/t/order-42/-/summary?app=delivery.orders'

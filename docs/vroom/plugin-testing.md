@@ -1986,3 +1986,15 @@ Bind one stack to the displayed page with `commands.sheets(read)!`. The [public 
 - Apply a returned move only for `navigate`. The host rechecks the parent workspace before returning to Settings. Keep the command scope alive while the service removes the item, then replace the page. Close the scope on sign-out. A new frame retires the old stack.
 
 The dashboard uses the V [browser module](../../cmd/vroom_sheets/loader.js) for dismissal during saves. The remaining sheet operations are available to a trusted host. The [test results](quality.md#hosted-sheets-and-settings) describe which interactions were exercised in Pi, V and the dashboard.
+
+## Manage a workspace from Settings
+
+Use `commands.workspace(options, read)!` on a workspace page. The [public example](../../hashish/page_host_test.v) binds one workspace to the current command scope. The host supplies a fresh, authorized read with rows ordered from the root to the current workspace. Omit names the reader cannot see. An inactive ancestor can contribute its registered app without granting access to its own Settings.
+
+- Call `view()!` to read the menu, opening choices, grouped rows and disabled items. A host can omit kinds. `fold(key)!` and `select_row(id)!` change only this document. Pass the empty ID to close the row. A fold stays open across list updates. A row that disappears loses its selection.
+- Use `open_row(id)!` for the proposed page move. The default destination is Settings, including for a bare management row. In direct mode the user must have permission to open the item. The destination still needs its own access check.
+- Offer only controls allowed by both the workspace kind and the host. Archive and Delete require Move on the parent. Moving the workspace also requires Share on the workspace. The root has none of these controls. A reader without Rename can see the selected app but cannot change it.
+- Call `apply` for rename, opener, inheritance, hide, enable and archive. An opener value is an offered key such as `app delivery.orders`. An empty value restores the default. Hide requires a selected inherited item and a ready lock policy. Enable requires a disabled item and current placement rights.
+- Keep the parent held through archive. Rebind on restore. Use `ask_delete(phone)!` to confirm deletion. Back aborts the pending request and ignores a late reply. Apply a returned move only on `navigate`. Treat `dropped` as a reason to reread before any retry.
+
+The [signed adapter](../../hashish/testing/page_workspace.v) uses synthetic people and the existing directory write checks. The Move and Create offers tell the host when it may present those flows. The write API in this section does not implement destination picking or creation. See [comparison results](quality.md#workspace-settings-and-managed-rows).

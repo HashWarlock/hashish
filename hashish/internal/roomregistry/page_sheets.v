@@ -96,6 +96,9 @@ fn (mut s CommandState) retire() {
 	s.closed = true
 	ended := s.layers.clone()
 	s.layers.clear()
+	s.unfolded.clear()
+	s.row_id = ''
+	s.writes.clear()
 	s.gate.unlock()
 	for layer in ended {
 		if stop := layer.running { stop.abort() }
@@ -158,6 +161,10 @@ fn (s &CommandState) top(id int) bool {
 }
 
 pub fn (host PageSheets) show(o PageSheetOptions) !PageSheet {
+	return host.push_sheet(o, false)
+}
+
+fn (host PageSheets) push_sheet(o PageSheetOptions, exclusive bool) !PageSheet {
 	if o.kind !in ['sheet', 'row', 'confirm', 'popover', 'picker', 'delete']
 		|| (o.rename_only && o.kind != 'row') || !sheet_name(o.name) {
 		return error(refused)
@@ -170,6 +177,7 @@ pub fn (host PageSheets) show(o PageSheetOptions) !PageSheet {
 	s.gate.lock()
 	defer { s.gate.unlock() }
 	if s.closed || s.layers.len >= 32 || s.last_id >= 2147483647 { return error(refused) }
+	if exclusive && (s.layers.len != 0 || s.row_id != '' || s.writes.len != 0) { return error(refused) }
 	if s.layers.len > 0 && s.layers.last().running != none { return error(refused) }
 	s.last_id++
 	s.layers << SheetLayer{

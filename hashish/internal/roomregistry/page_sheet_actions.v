@@ -55,13 +55,13 @@ fn (signal PageSheetSignal) abort() {
 // A completed removal may already have removed the displayed item from
 // Locate. Verify the document, source lease and parent independently.
 // Never revive the removed item just to navigate away from it.
-fn (cmd PageCommands) after_delete() !PageMove {
+fn (cmd PageCommands) after_removal(workspace string, destination string) !PageMove {
 	mut doc := cmd.links.doc
 	doc.enter()!
 	defer { doc.leave() }
 	lease := doc.begin()!
 	if !cmd.state.live() || doc.previous.frame != cmd.links.frame { return error(refused) }
-	parent := PageTarget{ kind: 'workspace', workspace: cmd.subject.target.workspace }
+	parent := PageTarget{ kind: 'workspace', workspace: workspace }
 	grant := cmd.reader(PageSubject{ ...cmd.subject, target: parent })
 	read := doc.read(parent)
 	cmd.links.base(lease)!
@@ -70,7 +70,7 @@ fn (cmd PageCommands) after_delete() !PageMove {
 		cmd.version, grant.generation, grant.expires_ms, now) {
 		return error(refused)
 	}
-	to := PageDestination{ kind: 'settings' }
+	to := PageDestination{ kind: destination }
 	return PageMove{ kind: 'push', path: to.arrival(parent, cmd.links.drawing())!.address()! }
 }
 
@@ -144,7 +144,7 @@ fn (sheet PageSheet) answer(p PendingSheet, ok bool) PageSheetResult {
 	mut move := PageMove{}
 	mut allowed := sheet.active() && !p.signal.aborted()
 	if allowed && ok && deleting {
-		move = cmd.after_delete() or {
+		move = cmd.after_removal(cmd.subject.target.workspace, 'settings') or {
 			allowed = false
 			PageMove{}
 		}

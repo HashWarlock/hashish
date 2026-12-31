@@ -3901,3 +3901,43 @@ cp hashish/internal/contracts/page_sheets.v test/verification/page_sheet_steps.v
 .tools/v/v verify --resource-limit 2000000 "$proof/"*.v
 HASHISH_SHEET_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/page_sheets_test.v
 ```
+
+## Workspace Settings and managed rows
+
+The [browser comparison](../../scripts/vroom-workspace-settings-conformance.mjs) ran 20 original Pi test callbacks from six Things test files. Three Chromium runs matched the [recorded outputs](../../hashish/internal/roomregistry/testdata/pi-workspace-settings.json). The page uses pinned Pi React, grouping, visibility, ordering and routing code. Its [test host](../../test/integration/pi-workspace-settings.tsx) supplies synthetic directory reads, action lifetimes, primitive controls, history, registry contents and service replies. The signed V tests exercise storage separately.
+
+| Check | Result |
+| --- | --- |
+| [Native comparison](../../hashish/internal/roomregistry/page_workspace_test.v) | 96 workspace menus, 192 row permission cases, 24 app and view lists, six rendered lists and four guest routes matched. Two guest routes inherited an app from a parent. The other two refused to open the parent. |
+| [Signed directory](../../hashish/testing/page_workspace_test.v) | Demotion during a rename blocked the write. Reload kept the original name. Authorized changes to the name, inheritance and app selection survived reload. The test also hid and restored an inherited item, archived and restored a workspace, cancelled deletion with Back and confirmed deletion into the authorized parent. |
+| List behavior | Fold state survived a change in membership. Removing the selected row dismissed its sheet. The inherited version stayed active when the local manager lacked access to its override. The tests include accented names, duplicate titles, interface groups and omitted kinds. |
+| Writes | Repeated Hide and Archive presses sent one request. Newer opener choices suppressed late replies. Back cancelled removal. Loss of parent access prevented navigation. |
+| [Formal checks](../../test/verification/page_workspace_steps.v) | 84 conditions proved across 14 decision functions and 11 scenarios. None disproved, unknown or skipped. These cover permission and reply decisions. Concurrency, collation, browser events and disk effects use executable tests. |
+| [Public API](../../hashish/page_host_test.v) | The root had no delete action. The registered app was selectable and a replacement retired the old scope. |
+| Regression checks | All 113 dashboard tests passed across 23 suites. The sheet suite also replayed the previous 28 callbacks. |
+| Platform coverage | Linux x64 native execution. Static checks passed for Linux ARM64, Windows x64 and ARM64, macOS x64 and ARM64. |
+
+These results cover the page host and test service. Full plugin composition, deployed services, native runs on the other targets and physical phone accessibility remain open. The browser comparison runs component callbacks in isolation. It does not establish that the full workspace Settings screen is available in the product dashboard.
+
+The benchmark calls `view()` on a group of 100 synthetic items with an in-memory role reader. Each of four Linux x64 processes ran ten warm-up pairs followed by 100 measured pairs using V 0.5.3 and GCC. The timer excludes the fold toggle, browser rendering, storage and network calls. The table reports the median and nearest-rank percentiles for each sample set.
+
+| Concurrent work | Group | Samples | Median | p95 | p99 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Builds running | Folded group | 400 | 0.2845 ms | 6.4282 ms | 20.5430 ms |
+| Builds running | Expanded group | 400 | 0.4258 ms | 12.4772 ms | 32.1002 ms |
+| Builds finished | Folded group | 400 | 0.1742 ms | 1.6915 ms | 3.0878 ms |
+| Builds finished | Expanded group | 400 | 0.2812 ms | 2.3474 ms | 3.9146 ms |
+
+To repeat with the pinned Pi checkout at `../pi`, run these commands from the repository root. Repeat the last command four times for 400 pairs.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-settings-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomregistry/page_workspace_test.v
+.tools/v/v -cc gcc hashish/testing/page_workspace_test.v
+.tools/v/v -cc gcc hashish/page_host_test.v
+.tools/v/v -cc gcc hashish/internal/roomregistry/page_sheets_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/page_workspace.v test/verification/page_workspace_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_PLACE_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/page_workspace_test.v
+```
