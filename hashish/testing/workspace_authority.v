@@ -13,6 +13,7 @@ struct WorkspaceIntent {
 	method  string
 	item    string
 	from    string
+	to      string
 	party   string
 	closed  bool
 	archive bool
@@ -23,7 +24,7 @@ fn workspace_operation(method string) int {
 	return match method {
 		'present', 'makes', 'activity', 'makeThing', 'makeWorkspace' { 1 }
 		'raise' { 2 }
-		'removeThing', 'moveThing', 'removeWorkspace', 'archiveWorkspace' { 3 }
+		'removeThing', 'moveThing', 'removeWorkspace', 'archiveWorkspace', 'moveWorkspace' { 3 }
 		'setName', 'setOpensWith', 'renameThing', 'setView' { 4 }
 		'hideThing', 'setShowsThings' { 5 }
 		'setRole', 'unsetRole', 'makeGroup', 'setPrivate', 'invite', 'revokeInvite' { 6 }
@@ -106,6 +107,10 @@ fn (v &PeopleView) placement_check(q WorkspaceIntent, r WorkspaceReader) ! {
 
 fn (v &PeopleView) authorize_workspace(q WorkspaceIntent) ! {
 	r := v.workspace_reader(q.actor, q.at)!
+	if q.method == 'moveWorkspace' {
+		v.check_relocation(q, r)!
+		return
+	}
 	if !r.right(workspace_operation(q.method)) { return error('forbidden/notGiven') }
 	match q.method {
 		'makeThing', 'makeWorkspace' {
@@ -168,6 +173,7 @@ fn (w HeldWorkspace) edit_with_receipt(method string, raw string, receipt string
 		return error(unavailable)
 	}
 	mut v := d.load(false)!
+	if method == 'moveWorkspace' { v.creators = d.registered_choices() }
 	if turn := creation {
 		r := v.workspace_reader(w.actor, w.at)!
 		if !contracts.creation_turn(v.creation_input(w.at, r).permits(intent.kind, intent.method == 'makeWorkspace'), d == turn.binding, d.settings.kind_versions[intent.kind] == turn.generation, thing_cancelled(ctx)) {

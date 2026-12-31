@@ -3941,3 +3941,46 @@ cp hashish/internal/contracts/page_workspace.v test/verification/page_workspace_
 .tools/v/v verify --resource-limit 2000000 "$proof/"*.v
 HASHISH_PLACE_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/page_workspace_test.v
 ```
+
+## Signed workspace moves
+
+The [reference comparison](../../scripts/vroom-workspace-move-conformance.mjs) runs the original Pi destination test and evaluates the pinned permission, structural, role, loss and report functions. The adapter supplies synthetic indices, projected share rows, granted ticks and error identifiers. The [V replay](../../hashish/internal/roomroles/move_report_test.v) compares all 392 cases with the [pinned output](../../hashish/internal/roomroles/testdata/pi-workspace-move.json).
+
+| Decision | Cases |
+| --- | ---: |
+| Picker eligibility | 16 |
+| Move at each parent and Share on the child | 8 |
+| Edge, cycle, same-parent retry, kind and container | 32 |
+| Empty report, including the independent archive notice | 256 |
+| Lost inherited items and replacement overrides | 32 |
+| Party access before and after the move | 32 |
+| Disclosing or counting item and party rows | 16 |
+
+The [V contracts](../../hashish/internal/contracts/move_report.v) and [eight scenarios](../../test/verification/move_report_steps.v) proved 87 conditions in 17 functions, with zero skipped, disproved or unknown. These checks cover decisions. The [signed service test](../../hashish/testing/workspace_move_test.v) exercises Chord persistence, time-of-use checks and reload. It follows selected Pi workspace move scenarios with synthetic identities. It does not execute Pi's complete workspace store suite.
+
+- Previewing the move left the revision unchanged. One inherited board was named and one counted. The private title was absent. The owner could read both. One party lost access. The projected row excluded owner, elevation and local extras.
+- Stored choices came from one live subtree, including a reference on an item. Archiving a leaf removed its counts and raised the warning. Restore brought the leaf back. Invalid references and failed reads failed the preview.
+- Revoking a permission at any of the three locations blocked preview and commit. A permission change during a read suppressed the response. An unrelated write during a failed read also suppressed the stale error.
+- An authorized move changed the parent and removed one group use in a single revision. Reload preserved the change. Retrying through the former parent failed. Retrying at the new parent made no further change.
+
+The signed API reads a snapshot on demand. A live subscription, the interactive destination picker and ordered post-move plugin options still require integration. The report uses the fixture's item declarations and message labels with string parameters. Full application composition, deployment and physical phone accessibility remain open.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-move-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomroles/move_report_test.v
+.tools/v/v -cc gcc hashish/testing/workspace_move_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/move_report.v test/verification/move_report_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_MOVE_BENCH=1 .tools/v/v -cc gcc hashish/testing/workspace_move_test.v
+```
+
+### Move preview timings
+
+One Linux x64 executable built with V 0.5.3 and GCC ran 18 tests across signed moves, [workspace Settings](../../hashish/testing/page_workspace_test.v), [authority](../../hashish/testing/workspace_authority_test.v), [session grants](../../hashish/testing/session_grants_test.v) and [observers](../../hashish/testing/workspace_observers_test.v). All passed. Authority replayed 606 steps, session grants 586 and observers 60. The signed Move test also passed static checks for Linux ARM64, Windows x64 and ARM64, and macOS x64 and ARM64. Native results for those targets remain outstanding.
+
+Four processes each ran ten warm-ups followed by 100 measured previews. The timer covers the signed directory reads, proposed group cleanup, inherited item and party access, synthetic choice reader and final permission check. The fixture had four workspaces in the moving subtree, one local board, two inherited boards and one group use. No browser, remote calls or committed writes were timed. The percentiles use nearest ranks.
+
+| Operation | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Signed Move preview | 400 | 0.6938 ms | 3.7049 ms | 5.9160 ms | 6.8619 ms |

@@ -9,6 +9,7 @@ import sync
 // paths or grants to a live product. The root is included automatically.
 pub struct PeopleConfig {
 pub:
+	move_references []WorkspaceMoveReader // Trusted test plugin readers for stored choices.
 	session_items []string // Optional allowlist for the session creation menu and signed writes.
 	session_cleanups []string // Trusted ordered cleanup owners, also pinned in each durable row.
 	session_agents bool // Create the fixed agent in the session's own commit.
@@ -66,7 +67,7 @@ pub fn people_plugin(config PeopleConfig) !Plugin {
 	}
 	return Plugin{
 		name:   'pi.things'
-		people: PeopleConfig{ ...config, session_cleanups: config.session_cleanups.clone(), session_items: config.session_items.clone(), request_forms: config.request_forms.clone(), publishers: config.publishers.clone(), workspaces: config.workspaces.clone(), parents: config.parents.clone() }
+		people: PeopleConfig{ ...config, move_references: config.move_references.clone(), session_cleanups: config.session_cleanups.clone(), session_items: config.session_items.clone(), request_forms: config.request_forms.clone(), publishers: config.publishers.clone(), workspaces: config.workspaces.clone(), parents: config.parents.clone() }
 	}
 }
 

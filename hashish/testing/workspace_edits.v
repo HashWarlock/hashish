@@ -17,6 +17,7 @@ fn parse_workspace_intent(actor Actor, at string, method string, args map[string
 		'hideThing' { ['thing', 'shown'] }
 		'removeThing' { ['thing'] }
 		'moveThing' { ['thing', 'from'] }
+		'moveWorkspace' { ['workspace', 'to'] }
 		'renameThing' { ['thing', 'name'] }
 		'setView' { ['thing', 'view'] }
 		'archiveWorkspace' { ['workspace', 'archived'] }
@@ -53,7 +54,9 @@ fn parse_workspace_intent(actor Actor, at string, method string, args map[string
 		closed = field(options, 'private') == json2.Any(true)
 			|| (kind == 'test.session' && field(options, 'shared') == json2.Any(false))
 	}
-	return WorkspaceIntent{actor, at, method, item, str_field(args, 'from'), party, closed, field(args, 'archived') == json2.Any(true), kind}
+	to := str_field(args, 'to')
+	if method == 'moveWorkspace' && !label(to) { return error(unavailable) }
+	return WorkspaceIntent{actor, at, method, item, str_field(args, 'from'), to, party, closed, field(args, 'archived') == json2.Any(true), kind}
 }
 
 fn (mut v PeopleView) edit_workspace(q WorkspaceIntent, args map[string]json2.Any) !json2.Any {
@@ -94,6 +97,11 @@ fn (mut v PeopleView) edit_workspace(q WorkspaceIntent, args map[string]json2.An
 		'setName' { v.rename_workspace(input)! }
 		'renameThing' { v.item_edit('rename', args)! }
 		'setView' { v.set_item_view(q.item, field(args, 'view'))! }
+		'moveWorkspace' {
+			input['workspace'] = q.item
+			input['parent'] = q.at
+			return v.move_workspace(input, false)!
+		}
 		'removeWorkspace', 'archiveWorkspace' {
 			input['workspace'] = q.item
 			input['parent'] = q.at

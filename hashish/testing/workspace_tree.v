@@ -205,16 +205,23 @@ fn (mut v PeopleView) move_workspace(args map[string]json2.Any, report bool) !js
 		v.live_place(to) && v.can_hold(to), v.parent_of(at) != parent, v.below(to, at), to == parent) {
 		return error(unavailable)
 	}
-	mut proposed := PeopleView{ config: v.config, before: v.before, now: v.now, docs: v.docs.clone() }
-	mut row := v.workspace_row(at)
-	row['parent'] = json2.Any(to)
-	proposed.docs['workspace/' + at] = json2.Any(row)
-	uses := proposed.prune_workspace(at)!
+	mut proposed, uses := v.propose_relocation(at, to)!
 	if !report {
 		v.docs = proposed.docs.move()
 		return uses
 	}
 	return v.workspace_losses(at, proposed, uses)!
+}
+
+// Run the same parent change and group pruning on a separate document
+// map for both previews and writes. The original edge remains readable.
+fn (v &PeopleView) propose_relocation(at string, to string) !(PeopleView, json2.Any) {
+	mut proposed := PeopleView{ ...v, docs: v.docs.clone() }
+	mut row := v.workspace_row(at)
+	row['parent'] = json2.Any(to)
+	proposed.docs['workspace/' + at] = json2.Any(row)
+	uses := proposed.prune_workspace(at)!
+	return proposed, uses
 }
 
 fn (v &PeopleView) workspace_losses(at string, proposed &PeopleView, uses json2.Any) !json2.Any {

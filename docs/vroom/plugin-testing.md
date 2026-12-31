@@ -842,6 +842,7 @@ The handle binds the workspace and actor. Each write checks the signed identity 
 | Rename or choose an item's view | `setName`, `renameThing`, `setView` | Editor or Admin. The item must live here. |
 | Manage visibility | `hideThing`, `setShowsThings` | Editor for a person, Admin for an agent |
 | Move or remove an item | `moveThing`, `removeThing` | Editor or Admin. A move also checks Move and Share at the origin and visibility on the way down. |
+| [Move a workspace](#preview-and-move-a-workspace) | `moveWorkspace` | Move in the current and destination parents plus Share in the moved workspace. |
 | Archive, restore or remove a workspace | `archiveWorkspace`, `removeWorkspace` | Editor or Admin. A restore checks the nearest live parent. |
 | Change access | `setRole`, `unsetRole`, `setPrivate`, `makeGroup` | Admin. Grants also check the picker, the group's scope and the item's role. |
 
@@ -1210,7 +1211,7 @@ Use the following methods with a test Authorization header. The server derives t
 
 Only trusted setup can issue `elevate`. An outside grant makes its agents' session private in the same commit. Withdrawal or expiry leaves it private. An archive of either endpoint suspends the grant. On restore, the host checks the deadline before applying privacy again.
 
-Pass `workspace`, the current `parent` and the destination `to` to `moveReport` or `moveWorkspace`. A preview leaves the directory unchanged. A move removes grants and invitations that leave a managing workspace. The report covers the test tree and local item visibility. It has no external plugin choice providers.
+For **trusted server setup** only, pass `workspace`, the current `parent` and the destination `to` to `moveReport` or `moveWorkspace`. For a signed caller, use the [permission-filtered report](#preview-and-move-a-workspace). A preview leaves the directory unchanged. A move removes grants and invitations that leave a managing workspace. The report covers the test tree and local item visibility. It has no external plugin choice providers.
 
 For crash tests, `store.cut_workspace(id, ctx)!` removes access and retains only redacted references from other sessions to descendants. `store.sweep_workspace_cuts(ctx)!` removes up to 128 references. A restart drains any remaining batches. The usual `removeWorkspace` completes both phases together. See [session grant results](quality.md#session-grants-and-recovery).
 
@@ -1998,3 +1999,22 @@ Use `commands.workspace(options, read)!` on a workspace page. The [public exampl
 - Keep the parent held through archive. Rebind on restore. Use `ask_delete(phone)!` to confirm deletion. Back aborts the pending request and ignores a late reply. Apply a returned move only on `navigate`. Treat `dropped` as a reason to reread before any retry.
 
 The [signed adapter](../../hashish/testing/page_workspace.v) uses synthetic people and the existing directory write checks. The Move and Create offers tell the host when it may present those flows. The write API in this section does not implement destination picking or creation. See [comparison results](quality.md#workspace-settings-and-managed-rows).
+
+## Preview and move a workspace
+
+Hold the **current parent** using the signed caller's session. Use the row's `leaf` flag and the destination's current Move permission for the picker. The [signed example](../../hashish/testing/workspace_move_test.v) tests the whole operation against a temporary Chord directory.
+
+```v
+parent := host.hold_workspace(header, parent_id, ctx)!
+if parent.move_candidate(child_id, row, destination_rights.move) {
+    report := parent.move_report(child_id, row.workspace, ctx)!
+    println(report.group_uses.roles)
+    println(report.unseen_things)
+}
+```
+
+Ask the user to confirm after displaying the report. To commit, call `parent.edit('moveWorkspace', payload, ctx)!` with a JSON object containing only `workspace` and `to`. The service supplies the actor and parent. Both operations check Move on the two parents and Share on the child. The commit checks the original edge and permissions again. The stored parent and removed group grants and invitations change together. A retry through the old parent fails. A retry through the current parent with that same destination does no work.
+
+The report describes a single read. Fetch a new one if the destination or directory changes. The move rechecks access but does not reserve the previewed state. A child can carry its own items to the new parent. Inherited items lost to new agents appear by name only when the reader can access them at the old parent. A replacement for the same override kind prevents a loss. The report lists visible parties using the common share fields and counts other parties.
+
+Trusted test plugins can register `PeopleConfig.move_references` readers at startup. Each receives lost item IDs plus the live workspace and item IDs below the moving workspace. The result lists positive counts with a message namespace, key and string parameters. As in Pi, counts identify their referenced item by ID even if its name is hidden. Do not expose these raw references through public links. A failed reader or invalid count fails the preview. A directory change, expired permission or reload during the read invalidates the result. See the [results and outstanding work](quality.md#signed-workspace-moves).
