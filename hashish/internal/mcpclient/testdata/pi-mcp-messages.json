@@ -1,0 +1,794 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    "has every text",
+    "are the same only field by field",
+    "is none while connected and at the first connect, else the status's own",
+    "says the address can't be reached for Node's codes, as pi-env's http mode answers them",
+    "says to update Pi on the machine when its daemon can't send requests",
+    "keeps an address's credentials (a proxy's) out of the details",
+    "says Pi couldn't connect when the program sending them was lost, its words in the details"
+  ],
+  "labels": [
+    {
+      "key": "kindTitle",
+      "arity": 0,
+      "translated": "xx kindTitle"
+    },
+    {
+      "key": "tickRead",
+      "arity": 0,
+      "translated": "xx tickRead"
+    },
+    {
+      "key": "tickUse",
+      "arity": 0,
+      "translated": "xx tickUse"
+    },
+    {
+      "key": "tickEdit",
+      "arity": 0,
+      "translated": "xx tickEdit"
+    },
+    {
+      "key": "tickConfigure",
+      "arity": 0,
+      "translated": "xx tickConfigure"
+    },
+    {
+      "key": "configuration",
+      "arity": 0,
+      "translated": "xx configuration"
+    },
+    {
+      "key": "connectsThrough",
+      "arity": 0,
+      "translated": "xx connectsThrough"
+    },
+    {
+      "key": "http",
+      "arity": 0,
+      "translated": "xx http"
+    },
+    {
+      "key": "stdio",
+      "arity": 0,
+      "translated": "xx stdio"
+    },
+    {
+      "key": "url",
+      "arity": 0,
+      "translated": "xx url"
+    },
+    {
+      "key": "urlPlaceholder",
+      "arity": 0,
+      "translated": "xx urlPlaceholder"
+    },
+    {
+      "key": "command",
+      "arity": 0,
+      "translated": "xx command"
+    },
+    {
+      "key": "commandPlaceholder",
+      "arity": 0,
+      "translated": "xx commandPlaceholder"
+    },
+    {
+      "key": "folder",
+      "arity": 0,
+      "translated": "xx folder"
+    },
+    {
+      "key": "folderPlaceholder",
+      "arity": 0,
+      "translated": "xx folderPlaceholder"
+    },
+    {
+      "key": "stdioLine",
+      "arity": 0,
+      "translated": "xx stdioLine"
+    },
+    {
+      "key": "missingUrl",
+      "arity": 0,
+      "translated": "xx missingUrl"
+    },
+    {
+      "key": "missingCommand",
+      "arity": 0,
+      "translated": "xx missingCommand"
+    },
+    {
+      "key": "badFolder",
+      "arity": 0,
+      "translated": "xx badFolder"
+    },
+    {
+      "key": "save",
+      "arity": 0,
+      "translated": "xx save"
+    },
+    {
+      "key": "alias",
+      "arity": 0,
+      "translated": "xx alias"
+    },
+    {
+      "key": "aliasPlaceholder",
+      "arity": 0,
+      "translated": "xx aliasPlaceholder"
+    },
+    {
+      "key": "aliasLine",
+      "arity": 0,
+      "translated": "xx aliasLine"
+    },
+    {
+      "key": "reconnect",
+      "arity": 0,
+      "translated": "xx reconnect"
+    },
+    {
+      "key": "tools",
+      "arity": 0,
+      "translated": "xx tools"
+    },
+    {
+      "key": "noTools",
+      "arity": 0,
+      "translated": "xx noTools"
+    },
+    {
+      "key": "connecting",
+      "arity": 0,
+      "translated": "xx connecting"
+    },
+    {
+      "key": "connected",
+      "arity": 0,
+      "translated": "xx connected"
+    },
+    {
+      "key": "connectedTools",
+      "arity": 1,
+      "translated": "xx connectedTools"
+    },
+    {
+      "key": "signIn",
+      "arity": 0,
+      "translated": "xx signIn"
+    },
+    {
+      "key": "failed",
+      "arity": 0,
+      "translated": "xx failed"
+    },
+    {
+      "key": "retrying",
+      "arity": 0,
+      "translated": "xx retrying"
+    },
+    {
+      "key": "details",
+      "arity": 0,
+      "translated": "xx details"
+    },
+    {
+      "key": "copied",
+      "arity": 0,
+      "translated": "xx copied"
+    },
+    {
+      "key": "unreachable",
+      "arity": 0,
+      "translated": "xx unreachable"
+    },
+    {
+      "key": "machineHttpUnsupported",
+      "arity": 0,
+      "translated": "xx machineHttpUnsupported"
+    },
+    {
+      "key": "httpStatus",
+      "arity": 1,
+      "translated": "xx httpStatus"
+    },
+    {
+      "key": "notMcp",
+      "arity": 0,
+      "translated": "xx notMcp"
+    },
+    {
+      "key": "serverError",
+      "arity": 0,
+      "translated": "xx serverError"
+    },
+    {
+      "key": "noProgram",
+      "arity": 0,
+      "translated": "xx noProgram"
+    },
+    {
+      "key": "exited",
+      "arity": 0,
+      "translated": "xx exited"
+    },
+    {
+      "key": "closed",
+      "arity": 0,
+      "translated": "xx closed"
+    },
+    {
+      "key": "timedOut",
+      "arity": 0,
+      "translated": "xx timedOut"
+    },
+    {
+      "key": "connectFailed",
+      "arity": 0,
+      "translated": "xx connectFailed"
+    },
+    {
+      "key": "signInNeeded",
+      "arity": 0,
+      "translated": "xx signInNeeded"
+    },
+    {
+      "key": "signInAgainNeeded",
+      "arity": 0,
+      "translated": "xx signInAgainNeeded"
+    },
+    {
+      "key": "signInBrowser",
+      "arity": 0,
+      "translated": "xx signInBrowser"
+    },
+    {
+      "key": "signInLoopback",
+      "arity": 0,
+      "translated": "xx signInLoopback"
+    },
+    {
+      "key": "signInAction",
+      "arity": 0,
+      "translated": "xx signInAction"
+    },
+    {
+      "key": "signInAgainAction",
+      "arity": 0,
+      "translated": "xx signInAgainAction"
+    },
+    {
+      "key": "signOut",
+      "arity": 0,
+      "translated": "xx signOut"
+    },
+    {
+      "key": "signInRequestTitle",
+      "arity": 1,
+      "translated": "xx signInRequestTitle"
+    },
+    {
+      "key": "signInRequestFinish",
+      "arity": 0,
+      "translated": "xx signInRequestFinish"
+    },
+    {
+      "key": "signInRequestDecline",
+      "arity": 0,
+      "translated": "xx signInRequestDecline"
+    },
+    {
+      "key": "signInRequestUnavailable",
+      "arity": 0,
+      "translated": "xx signInRequestUnavailable"
+    },
+    {
+      "key": "signInRequestFailed",
+      "arity": 0,
+      "translated": "xx signInRequestFailed"
+    },
+    {
+      "key": "addressChanged",
+      "arity": 0,
+      "translated": "xx addressChanged"
+    },
+    {
+      "key": "stdioNeedsDevice",
+      "arity": 0,
+      "translated": "xx stdioNeedsDevice"
+    },
+    {
+      "key": "notConnected",
+      "arity": 0,
+      "translated": "xx notConnected"
+    },
+    {
+      "key": "movingToSource",
+      "arity": 0,
+      "translated": "xx movingToSource"
+    },
+    {
+      "key": "sourceFixed",
+      "arity": 0,
+      "translated": "xx sourceFixed"
+    },
+    {
+      "key": "sourceGoneLabel",
+      "arity": 0,
+      "translated": "xx sourceGoneLabel"
+    },
+    {
+      "key": "sourceGoneProblem",
+      "arity": 0,
+      "translated": "xx sourceGoneProblem"
+    },
+    {
+      "key": "keptField",
+      "arity": 1,
+      "translated": "xx keptField"
+    },
+    {
+      "key": "managedBy",
+      "arity": 1,
+      "translated": "xx managedBy"
+    },
+    {
+      "key": "filesTitle",
+      "arity": 0,
+      "translated": "xx filesTitle"
+    },
+    {
+      "key": "filesTickRead",
+      "arity": 0,
+      "translated": "xx filesTickRead"
+    },
+    {
+      "key": "filesTickEdit",
+      "arity": 0,
+      "translated": "xx filesTickEdit"
+    },
+    {
+      "key": "filesNote",
+      "arity": 0,
+      "translated": "xx filesNote"
+    },
+    {
+      "key": "machineFile",
+      "arity": 0,
+      "translated": "xx machineFile"
+    },
+    {
+      "key": "projectFile",
+      "arity": 0,
+      "translated": "xx projectFile"
+    },
+    {
+      "key": "servers",
+      "arity": 0,
+      "translated": "xx servers"
+    },
+    {
+      "key": "filesHidden",
+      "arity": 0,
+      "translated": "xx filesHidden"
+    },
+    {
+      "key": "noMachine",
+      "arity": 0,
+      "translated": "xx noMachine"
+    },
+    {
+      "key": "filesReading",
+      "arity": 0,
+      "translated": "xx filesReading"
+    },
+    {
+      "key": "filesStopped",
+      "arity": 0,
+      "translated": "xx filesStopped"
+    },
+    {
+      "key": "filesNone",
+      "arity": 0,
+      "translated": "xx filesNone"
+    },
+    {
+      "key": "filesOther",
+      "arity": 0,
+      "translated": "xx filesOther"
+    },
+    {
+      "key": "notLoaded",
+      "arity": 1,
+      "translated": "xx notLoaded"
+    },
+    {
+      "key": "usesSettingsServer",
+      "arity": 1,
+      "translated": "xx usesSettingsServer"
+    },
+    {
+      "key": "fileOff",
+      "arity": 1,
+      "translated": "xx fileOff"
+    },
+    {
+      "key": "projectFileOff",
+      "arity": 1,
+      "translated": "xx projectFileOff"
+    },
+    {
+      "key": "filesNoMachine",
+      "arity": 0,
+      "translated": "xx filesNoMachine"
+    }
+  ],
+  "transports": [
+    {
+      "a": {
+        "kind": "stdio",
+        "command": "uvx",
+        "args": [
+          "a"
+        ]
+      },
+      "b": {
+        "kind": "stdio",
+        "command": "uvx",
+        "args": [
+          "a"
+        ]
+      },
+      "equal": true
+    },
+    {
+      "a": {
+        "kind": "stdio",
+        "command": "uvx",
+        "args": [
+          "a"
+        ]
+      },
+      "b": {
+        "kind": "stdio",
+        "command": "uvx",
+        "args": [
+          "a",
+          "b"
+        ]
+      },
+      "equal": false
+    },
+    {
+      "a": {
+        "kind": "stdio",
+        "command": "uvx",
+        "args": [
+          "a"
+        ]
+      },
+      "b": {
+        "kind": "stdio",
+        "command": "uvx",
+        "args": [
+          "a"
+        ],
+        "folder": "/srv"
+      },
+      "equal": false
+    },
+    {
+      "a": {
+        "kind": "stdio",
+        "command": "uvx",
+        "args": [
+          "a"
+        ]
+      },
+      "b": {
+        "kind": "http",
+        "url": "https://acme.dev"
+      },
+      "equal": false
+    },
+    {
+      "a": {
+        "kind": "http",
+        "url": "https://a.dev"
+      },
+      "b": {
+        "kind": "http",
+        "url": "https://b.dev"
+      },
+      "equal": false
+    }
+  ],
+  "statuses": [
+    {
+      "status": "connected",
+      "provided": false,
+      "key": ""
+    },
+    {
+      "status": "connecting",
+      "provided": false,
+      "key": ""
+    },
+    {
+      "status": "failed",
+      "provided": true,
+      "key": "closed"
+    }
+  ],
+  "cases": [
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "EPROTO",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "ECONNREFUSED",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "ECONNRESET",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "ENOTFOUND",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "EAI_AGAIN",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "EHOSTUNREACH",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "ENETUNREACH",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "ETIMEDOUT",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "UND_ERR_CONNECT_TIMEOUT",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "UND_ERR_SOCKET",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "CERT_HAS_EXPIRED",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "DEPTH_ZERO_SELF_SIGNED_CERT",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "SELF_SIGNED_CERT_IN_CHAIN",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "ERR_TLS_CERT_ALTNAME_INVALID",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "ENOENT",
+      "status": 0,
+      "key": "noProgram"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "EACCES",
+      "status": 0,
+      "key": "noProgram"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "not_supported",
+      "status": 0,
+      "key": "machineHttpUnsupported"
+    },
+    {
+      "kind": "request",
+      "transport": "http",
+      "code": "unknown",
+      "status": 0,
+      "key": "connectFailed"
+    },
+    {
+      "kind": "closed",
+      "transport": "stdio",
+      "code": "",
+      "status": 0,
+      "key": "exited"
+    },
+    {
+      "kind": "closed",
+      "transport": "http",
+      "code": "",
+      "status": 0,
+      "key": "closed"
+    },
+    {
+      "kind": "expired",
+      "transport": "stdio",
+      "code": "",
+      "status": 0,
+      "key": "closed"
+    },
+    {
+      "kind": "expired",
+      "transport": "http",
+      "code": "",
+      "status": 0,
+      "key": "closed"
+    },
+    {
+      "kind": "initialize",
+      "transport": "stdio",
+      "code": "",
+      "status": 0,
+      "key": "notMcp"
+    },
+    {
+      "kind": "initialize",
+      "transport": "http",
+      "code": "",
+      "status": 0,
+      "key": "notMcp"
+    },
+    {
+      "kind": "timeout",
+      "transport": "stdio",
+      "code": "",
+      "status": 0,
+      "key": "timedOut"
+    },
+    {
+      "kind": "timeout",
+      "transport": "http",
+      "code": "",
+      "status": 0,
+      "key": "timedOut"
+    },
+    {
+      "kind": "rpc",
+      "transport": "stdio",
+      "code": "",
+      "status": 0,
+      "key": "serverError"
+    },
+    {
+      "kind": "rpc",
+      "transport": "http",
+      "code": "",
+      "status": 0,
+      "key": "serverError"
+    },
+    {
+      "kind": "http",
+      "transport": "http",
+      "code": "",
+      "status": 200,
+      "key": "notMcp"
+    },
+    {
+      "kind": "http",
+      "transport": "http",
+      "code": "",
+      "status": 301,
+      "key": "notMcp"
+    },
+    {
+      "kind": "http",
+      "transport": "http",
+      "code": "",
+      "status": 399,
+      "key": "notMcp"
+    },
+    {
+      "kind": "http",
+      "transport": "http",
+      "code": "",
+      "status": 400,
+      "key": "httpStatus"
+    },
+    {
+      "kind": "http",
+      "transport": "http",
+      "code": "",
+      "status": 401,
+      "key": "httpStatus"
+    },
+    {
+      "kind": "http",
+      "transport": "http",
+      "code": "",
+      "status": 429,
+      "key": "httpStatus"
+    },
+    {
+      "kind": "http",
+      "transport": "http",
+      "code": "",
+      "status": 503,
+      "key": "httpStatus"
+    },
+    {
+      "kind": "fetch",
+      "transport": "http",
+      "code": "",
+      "status": 0,
+      "key": "unreachable"
+    },
+    {
+      "kind": "lost",
+      "transport": "http",
+      "code": "",
+      "status": 0,
+      "key": "connectFailed"
+    }
+  ]
+}

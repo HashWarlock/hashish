@@ -4812,3 +4812,37 @@ cp hashish/internal/contracts/mcp_route.v test/verification/mcp_route_steps.v "$
 HASHISH_ROUTE_FIXTURE="$proof_dir/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
   node --disable-warning=ExperimentalWarning scripts/vroom-mcp-policy-conformance.mjs ../pi --check
 ```
+
+## MCP managed sign-in
+
+A server created by a plugin follows its account provider across restarts. [The managed sign-in checks](../../scripts/vroom-mcp-source-conformance.mjs) run three pinned Pi tests and compare seven creation requests and ten provider changes with V. These cover a different caller, a missing provider, the wrong address, a blocked move, a restored workspace and a policy change while disconnected. A failed deletion notice keeps the server closed until a retry. See [host responsibilities](mcp-catalog.md#manage-a-server-through-an-account-provider).
+
+[Connection diagnostics](../../scripts/vroom-mcp-messages-conformance.mjs) run seven pinned Pi tests with isolated dependencies. V matches 83 catalog keys and their parameter counts, five transport comparisons, three status comparisons and 38 failure classifications. Vroom uses its own wording. The settings test in Chromium displayed the reason for a refused connection and withheld unrecognized provider text. The test covers desktop and phone widths, two editors, a cold restart and Work revocation.
+
+Each Linux x64 run used two loopback peers, synthetic accounts and a new OS keyring. Killing a writer after the vault write left the previous credential usable. Recovery erased the interrupted write. Signing out and replacing the server address each invalidated a delayed tool list. The peers checked every bearer they received. Removal succeeded after a failed notification and a restart.
+
+| Build | Processes | Timed | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before the settings message change | 45 | 42 | 120.43 ms | 579.22 ms | 983.34 ms |
+| Final build with new ports and credentials | 45 | 42 | 118.28 ms | 950.88 ms | 1,337.52 ms |
+
+The times include startup, local storage, any vault and loopback operations, and process exit. Each sample set excludes one killed writer and two deliberately stalled listings. Nearest-rank p99 is the slowest timed process. Competing builds and proofs affected these small samples. The final build also passed the 33-process route test with three crashes and two stalled listings, six catalog and peer integration tests, 37 V client tests and 28 V storage tests.
+
+V and Z3 proved 187 conditions across eight decisions and ten scenarios for [provider changes](../../hashish/internal/contracts/mcp_source.v) and [failure classification](../../hashish/internal/contracts/mcp_failure.v). Those results are included in the 905 conditions across 142 MCP functions. Both runs had zero unknown, disproved, skipped or cached results. These proofs cover the V decisions. The integration tests exercise the database, keystore, process and network effects separately.
+
+The catalog target passed static checks for Linux Arm64, macOS x64 and Arm64, and Windows x64 and Arm64. Native execution here was Linux x64. The test host supplies authenticated identity, provider versions, policy and change signals. Live account providers, physical mobile screen readers and legacy keys created before slot tracking remain outside these checks.
+
+Use Node 24, the pinned Pi Git tree at `../pi`, the repository V compiler, Z3, GCC and SQLite. The Linux run needs D-Bus, GNOME Keyring and the Secret Service libraries. The two reference scripts can also run without the Linux fixtures.
+
+```sh
+proof_dir="$(mktemp -d)"
+cp hashish/internal/contracts/mcp*.v test/verification/mcp*.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/managed_source_test.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/messages_test.v
+.tools/v/v -cc gcc hashish/internal/durable/mcp_slots_test.v
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-messages-conformance.mjs ../pi --check
+.tools/v/v -cc gcc -o "$proof_dir/mcp-catalog" test/integration/mcp_catalog
+HASHISH_SOURCE_FIXTURE="$proof_dir/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
+  node --disable-warning=ExperimentalWarning scripts/vroom-mcp-source-conformance.mjs ../pi --check
+```

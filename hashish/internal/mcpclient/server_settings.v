@@ -58,6 +58,8 @@ pub:
 	work    fn (SettingsTarget, string) bool @[required]
 	// The authenticated host supplies these callbacks, never a settings form.
 	lines    RouteLines
+	provider fn (SettingsTarget) SourceState = fn (_ SettingsTarget) SourceState { return SourceState{} }
+	gone     fn (SettingsTarget, string) ! = fn (_ SettingsTarget, _ string) ! { return error(refused) }
 	delegate fn (SettingsTarget, string) bool = fn (_ SettingsTarget, _ string) bool { return false }
 	file     fn (SettingsTarget) i64 = fn (_ SettingsTarget) i64 { return 0 }
 	pending  fn (SettingsTarget) = fn (_ SettingsTarget) {}
@@ -116,6 +118,7 @@ fn (s ServerSettings) snapshot() !SettingsSnapshot {
 	rights := s.rights()
 	if rights.generation <= 0 { return error(refused) }
 	row := s.store.read()!
+	if row.source != '' && rights.source == '' { return error(refused) }
 	choice := s.choices[row.route] or { return error(refused) }
 	if s.rights() != rights { return error(refused) }
 	return SettingsSnapshot{rights, row, choice}

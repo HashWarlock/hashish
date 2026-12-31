@@ -1580,6 +1580,7 @@ pub type VroomMcpSettingsRights = mcpclient.SettingsRights
 pub type VroomMcpSettingsRequest = mcpclient.SettingsRequest
 pub type VroomMcpServerSettings = mcpclient.ServerSettings
 pub type VroomMcpSettingsPanel = mcpclient.SettingsPanel
+pub type VroomMcpSource = mcpclient.SourceState
 pub type VroomMcpRouteChange = mcpclient.RouteChange
 pub type VroomMcpRouteLines = mcpclient.RouteLines
 pub type VroomMcpRouteRecovery = mcpclient.RouteRecovery
@@ -1601,6 +1602,12 @@ pub:
 	approve fn (VroomMcpSettingsTarget, string) bool @[required]
 	work    fn (VroomMcpSettingsTarget, string) bool @[required]
 	lines    VroomMcpRouteLines
+	provider fn (VroomMcpSettingsTarget) VroomMcpSource = fn (_ VroomMcpSettingsTarget) VroomMcpSource {
+		return VroomMcpSource{}
+	}
+	gone fn (VroomMcpSettingsTarget, string) ! = fn (_ VroomMcpSettingsTarget, _ string) ! {
+		return error('MCP source unavailable')
+	}
 	delegate fn (VroomMcpSettingsTarget, string) bool = fn (_ VroomMcpSettingsTarget, _ string) bool { return false }
 	file     fn (VroomMcpSettingsTarget) i64 = fn (_ VroomMcpSettingsTarget) i64 { return 0 }
 	pending  fn (VroomMcpSettingsTarget) = fn (_ VroomMcpSettingsTarget) {}
@@ -1614,6 +1621,12 @@ pub fn vroom_mcp_server_settings(root string, target VroomMcpSettingsTarget, cho
 	}
 	access := mcpclient.SettingsPolicy{
 		lines: mcpclient.RouteLines(policy.lines)
+		provider: fn [policy] (t mcpclient.SettingsTarget) mcpclient.SourceState {
+			return mcpclient.SourceState(policy.provider(VroomMcpSettingsTarget(t)))
+		}
+		gone: fn [policy] (t mcpclient.SettingsTarget, life string) ! {
+			policy.gone(VroomMcpSettingsTarget(t), life)!
+		}
 		delegate: fn [policy] (t mcpclient.SettingsTarget, action string) bool {
 			return policy.delegate(VroomMcpSettingsTarget(t), action)
 		}
@@ -1637,11 +1650,25 @@ pub fn vroom_mcp_server_settings(root string, target VroomMcpSettingsTarget, cho
 		registered, access)!)
 }
 
+pub type VroomMcpFailure = mcpclient.ConnectionFailure
+pub type VroomMcpProblem = mcpclient.PublicProblem
+
+pub fn vroom_mcp_message(key string, values []string, translations map[string]string) !string {
+	return mcpclient.mcp_message(key, values, translations)!
+}
+
+pub fn vroom_mcp_problem(status string, transport string, failure VroomMcpFailure,
+	translations map[string]string) !VroomMcpProblem {
+	return VroomMcpProblem(mcpclient.connection_problem(status, transport,
+		mcpclient.ConnectionFailure(failure), translations)!)
+}
+
 pub struct VroomMcpObservation {
 pub:
 	status    string
 	signed_in bool
 	tools     []VroomMcpSettingsTool
+	failure   VroomMcpFailure
 }
 
 pub struct VroomMcpSettingsActions {
@@ -1656,7 +1683,8 @@ pub fn vroom_mcp_settings_panel(settings VroomMcpServerSettings, origin string,
 	host := mcpclient.SettingsActions{
 		observe: fn [actions] (r mcpclient.SettingsRequest) !mcpclient.ServerObservation {
 			v := actions.observe(VroomMcpSettingsRequest(r))!
-			return mcpclient.ServerObservation{v.status, v.signed_in, v.tools.map(mcpclient.SettingsTool(it))}
+			return mcpclient.ServerObservation{v.status, v.signed_in, v.tools.map(mcpclient.SettingsTool(it)),
+				mcpclient.ConnectionFailure(v.failure)}
 		}
 		perform: fn [actions] (r mcpclient.SettingsRequest, action string, current fn () bool) ! {
 			actions.perform(VroomMcpSettingsRequest(r), action, current)!

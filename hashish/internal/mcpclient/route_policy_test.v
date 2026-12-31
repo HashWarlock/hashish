@@ -37,6 +37,7 @@ mut:
 	calls int
 	block int
 	file i64 = 2
+	provider SourceState
 }
 
 fn policy_choices() []ServerChoice {
@@ -58,6 +59,7 @@ fn checked_routes(root string, mut probe PolicyProbe) !ServerSettings {
 			return probe.block == 0 || probe.calls < probe.block
 		}
 		delegate: fn [mut probe] (_ SettingsTarget, action string) bool { return action in probe.actions }
+		provider: fn [mut probe] (_ SettingsTarget) SourceState { return probe.provider }
 		file: fn [mut probe] (_ SettingsTarget) i64 { return probe.file }
 		work: fn (_ SettingsTarget, _ string) bool { return true }
 	})!
@@ -80,7 +82,12 @@ fn test_pinned_route_comparisons() ! {
 		os.mkdir(path, mode: 0o700)!
 		mut probe := &PolicyProbe{}
 		s := checked_routes(path, mut probe)!
-		if ex.initial == 'pending' {
+		if ex.writer == 'source' {
+			probe.rights = SettingsRights{...probe.rights, source: 'accounts'}
+			probe.provider = SourceState{'accounts', 'test.plugin', keys['a'], 1, true, false}
+			s.provision_source('test.plugin', 'files', keys['a'])!
+			probe.provider = SourceState{...probe.provider, route: keys['b'], version: ex.generation}
+		} else if ex.initial == 'pending' {
 			s.prepare('files', keys['a'])!
 		} else if ex.initial != 'gone' {
 			s.provision('files', keys['a'])!

@@ -22,7 +22,7 @@ fn (s ServerSettings) line_key() string {
 
 fn (s ServerSettings) make(alias string, key string, pending bool) !string {
 	rights := s.rights()
-	if rights.generation <= 0 || !rights.create { return error(refused) }
+	if rights.generation <= 0 || !rights.create || rights.source != '' { return error(refused) }
 	id := s.line_key()
 	s.policy.lines.enter(id, chan int{})!
 	defer { s.policy.lines.leave(id) }
@@ -60,7 +60,10 @@ pub fn (s ServerSettings) retire(life string) ! {
 	s.policy.lines.enter(id, chan int{})!
 	defer { s.policy.lines.leave(id) }
 	row := s.store.inspect()!
-	if life == '' || row.life != life { return error(refused) }
+	if life == '' { return error(refused) }
+	if row.phase == 0 { return }
+	if row.life != life { return error(refused) }
+	if row.source != '' { return s.retire_source(row, rights) }
 	s.store.step(row, .retire, '', '', false, fn [s, rights] () bool {
 		return s.policy.delegate(s.target, 'retire') && s.rights() == rights
 	}) or { return error(refused) }
@@ -96,9 +99,12 @@ pub fn (s ServerSettings) change(request RouteChange, cancel chan int) !string {
 	}
 	if rights.generation <= 0 || !s.writer(rights, kind) { return error(refused) }
 	row := s.store.inspect()!
-	if row.phase in [0,1] || request.life == '' || request.life != row.life { return 'gone' }
+	if row.phase in [0,1,4] || request.life == '' || request.life != row.life { return 'gone' }
 	if request.revision != row.revision { return error(refused) }
-	old := s.choices[row.route] or { return error(refused) }
+	old := s.choices[row.route] or {
+		if kind != 3 || row.source == '' { return error(refused) }
+		ServerChoice{}
+	}
 	return s.change_route(SettingsSnapshot{rights, row, old}, request.route, kind, request.generation, cancel)!
 }
 
@@ -110,7 +116,8 @@ fn (s ServerSettings) change_route(base SettingsSnapshot, key string, kind int, 
 	row := s.store.inspect()!
 	rights := base.rights
 	if rights.generation <= 0 || rights != s.rights() || !s.writer(rights, kind) { return error(refused) }
-	if row.life != base.row.life || row.phase in [0, 1] { return 'gone' }
+	if row.life != base.row.life || row.phase in [0, 1, 4] { return 'gone' }
+	if !s.source_writer(row, kind, key, generation) { return error(refused) }
 	same := row.route == key && row.fact == key && row.phase == 3
 	allowed := same || (row == base.row && s.admitted(key))
 	plan := contracts.mcp_route_plan(row.phase, row.life == base.row.life, row.route == key, row.fact == key, allowed)
@@ -118,8 +125,8 @@ fn (s ServerSettings) change_route(base SettingsSnapshot, key string, kind int, 
 	if plan == 1 { return 'unchanged' }
 	if plan != 2 || cancel.closed { return error(refused) }
 	// Only a move judged admissible may close a healthy server.
-	marked := s.store.step(row, .mark, '', '', false, fn [s, rights, kind, cancel] () bool {
-		return !cancel.closed && s.writer(rights, kind) && s.rights() == rights
+	marked := s.store.step(row, .mark, '', '', false, fn [s, rights, kind, key, generation, row, cancel] () bool {
+		return !cancel.closed && s.writer(rights, kind) && s.source_writer(row, kind, key, generation) && s.rights() == rights
 	}) or { return error(refused) }
 	// Settlement is bound to the committed document, independent of the
 	// caller's lifetime. Failure here never invites replay of the write.
@@ -133,6 +140,7 @@ fn (s ServerSettings) change_route(base SettingsSnapshot, key string, kind int, 
 	committed = s.store.step(marked, .commit, '', key, keep,
 		fn [s, rights, key, kind, generation, cancel, marked] () bool {
 			allowed_now := s.writer(rights, kind) && s.admitted(key)
+				&& s.source_writer(marked, kind, key, generation)
 			file := if kind == 2 { s.policy.file(s.target) } else { i64(0) }
 			return contracts.mcp_route_commit(marked.phase, !cancel.closed && s.rights() == rights, allowed_now,
 				kind == 2, generation, file)
@@ -156,6 +164,7 @@ pub fn (s ServerSettings) recover() !bool {
 	s.policy.lines.enter(id, chan int{})!
 	defer { s.policy.lines.leave(id) }
 	old := s.store.inspect()!
+	s.collect_accounts() or { s.policy.pending(s.target) }
 	action := contracts.mcp_route_recovery(old.phase, old.route == old.fact)
 	if action == 0 { return true }
 	if action == 1 { return false }

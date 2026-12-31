@@ -22,6 +22,7 @@ pub:
 	status    string
 	signed_in bool
 	tools     []SettingsTool
+	failure   ConnectionFailure
 }
 
 pub struct SettingsRequest {
@@ -124,7 +125,7 @@ fn editor_line(issue string) string {
 	}
 }
 
-fn settings_tools(watch ServerObservation) !string {
+fn settings_tools(watch ServerObservation, transport string) !string {
 	if watch.tools.len > 1024 { return error(refused) }
 	label := match watch.status {
 		'connected' { 'Connected' }
@@ -133,7 +134,13 @@ fn settings_tools(watch ServerObservation) !string {
 		'signIn' { 'Sign-in required' }
 		else { return error(refused) }
 	}
-	mut content := '<p role="status">' + label + '</p><details><summary>Tools · ' + watch.tools.len.str() + '</summary>'
+	mut content := '<p role="status">' + label + '</p>'
+	problem := connection_problem(watch.status, transport, watch.failure, map[string]string{})!
+	if problem.key != '' {
+		content += '<p role="alert">' + html.escape(problem.message) + '</p>'
+		if problem.details != '' { content += '<code>' + html.escape(problem.details) + '</code>' }
+	}
+	content += '<details><summary>Tools · ' + watch.tools.len.str() + '</summary>'
 	if watch.tools.len == 0 { content += '<p>No tools available.</p>' }
 	for tool in watch.tools {
 		if tool.name.len > 256 || tool.title.len > 512 || tool.description.len > 4096 { return error(refused) }
@@ -195,7 +202,7 @@ fn (p SettingsPanel) render(v SettingsSnapshot, issue string, draft TransportDra
 	if p.settings.snapshot()! != v { return error(refused) }
 	f.base = v
 	f.actions = v.buttons(watch)
-	mut body := '<h1>' + html.escape(v.choice.peer.name) + '</h1>' + settings_tools(watch)!
+	mut body := '<h1>' + html.escape(v.choice.peer.name) + '</h1>' + settings_tools(watch, v.choice.transport.kind)!
 	if v.rights.source != '' {
 		body += '<p>Managed by ' + html.escape(v.rights.source) + '</p>'
 		if v.rights.source == 'Radius' && v.rights.account { body += '<a href="/account/radius">Radius account</a>' }

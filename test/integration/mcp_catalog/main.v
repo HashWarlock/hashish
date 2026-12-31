@@ -163,6 +163,11 @@ fn run() ! {
 }
 
 fn main() {
+	if os.args.len > 1 && os.args[1] == '--source' {
+		source_probe() or { eprintln('Source probe failed'); exit(1) }
+		println('checked')
+		return
+	}
 	if os.args.len > 1 && os.args[1] == '--route' {
 		route_probe() or { eprintln('Route probe failed'); exit(1) }
 		println('checked')

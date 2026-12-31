@@ -77,7 +77,12 @@ fn settings_panel(s hashish.VroomMcpServerSettings, origin string, mut host Sett
 				tools << hashish.VroomMcpSettingsTool{'write', '', if host.changed { 'Revised description' } else { '<tag> & "text"' }}
 			}
 			return hashish.VroomMcpObservation{
-				status: if host.signed { 'connected' } else { 'signIn' }
+				failure: if host.role == 'offline' {
+					hashish.VroomMcpFailure{kind: 'request', code: 'ECONNREFUSED'}
+				} else if host.role == 'opaque' {
+					hashish.VroomMcpFailure{kind: 'request', code: 'private-provider-output'}
+				} else { hashish.VroomMcpFailure{} }
+				status: if host.role in ['offline','opaque'] { 'failed' } else if host.signed { 'connected' } else { 'signIn' }
 				signed_in: host.signed
 				tools: tools
 			}
@@ -113,7 +118,7 @@ fn settings_probe() ! {
 		input := json2.decode[SettingsInput](line)!
 		if input.control != '' {
 			match input.control {
-				'editor', 'viewer', 'kept', 'inherited', 'managed', 'account' {
+				'offline', 'opaque', 'editor', 'viewer', 'kept', 'inherited', 'managed', 'account' {
 					host.generation++
 					host.role = input.control
 				}

@@ -153,6 +153,13 @@ test('MCP settings across two editors, phone, restart and worker revocation', {t
     const blocked = await context.request.post(origin+route,{headers:{origin,'Content-Type':media},
       data:new URLSearchParams({ticket:stale,action:'reconnect'}).toString()});
     assert.equal(blocked.status(),403);
+    await reload('offline');
+    await check('The server is unreachable.');
+    await check('ECONNREFUSED');
+    await reload('opaque');
+    await check('Vroom could not connect to this server.');
+    assert.ok(!(await one.content()).includes('private-provider-output'));
+    console.log('PASS reason shown for a refused connection, unknown provider text withheld');
     await reload('inherited');
     assert.equal(await field('Address').inputValue(),third);
     assert.equal(await field('Address').isEditable(),false);
