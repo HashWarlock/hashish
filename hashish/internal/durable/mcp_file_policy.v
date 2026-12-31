@@ -22,15 +22,22 @@ pub struct McpFilePolicy {
 	principal string
 	product   string
 	grant     fn (string, string, string) i64 @[required]
+	view      ?fn () !McpFileSettings
+	path      []string
 }
 
 // Mounted workers share the owner's policy handle. Stop active
 // sessions immediately on a committed change. Other processes still
 // check the durable revision on every operation and before each send.
+struct McpFileWatch {
+	path []string
+	stop fn () @[required]
+}
+
 struct McpFileListeners {
 mut:
 	gate    &sync.Mutex = sync.new_mutex()
-	entries map[string]fn ()
+	entries map[string]McpFileWatch
 }
 
 pub fn (p McpFilePolicy) on_change(stop fn ()) !string {
@@ -39,7 +46,7 @@ pub fn (p McpFilePolicy) on_change(stop fn ()) !string {
 	defer { listeners.gate.unlock() }
 	if listeners.entries.len >= 256 { return error(mcp_switch_issue) }
 	id := rand.uuid_v4()
-	listeners.entries[id] = stop
+	listeners.entries[id] = McpFileWatch{p.path, stop}
 	return id
 }
 
@@ -50,12 +57,14 @@ pub fn (p McpFilePolicy) unsubscribe(id string) {
 	listeners.entries.delete(id)
 }
 
-fn (p McpFilePolicy) changed() {
+fn (p McpFilePolicy) changed(at string) {
 	mut listeners := p.listeners
 	listeners.gate.lock()
 	callbacks := listeners.entries.values()
 	listeners.gate.unlock()
-	for stop in callbacks { stop() }
+	for watch in callbacks {
+		if at == '' || at in watch.path { watch.stop() }
+	}
 }
 
 pub struct McpFileSettings {
@@ -75,7 +84,7 @@ pub fn open_mcp_file_policy(root string, principal string, product string, creat
 	if !model.valid_principal(principal) || !roomfs.valid_product(product) {
 		return error(mcp_switch_issue)
 	}
-	p := McpFilePolicy{&McpFileListeners{}, root, principal, product, grant}
+	p := McpFilePolicy{listeners: &McpFileListeners{}, root: root, principal: principal, product: product, grant: grant}
 	if create { p.seed() or { return error(mcp_switch_issue) } }
 	p.read()!
 	return p
@@ -124,6 +133,7 @@ fn (p McpFilePolicy) row(db &sqlite.Connection, grant i64) !McpFileSettings {
 }
 
 pub fn (p McpFilePolicy) read() !McpFileSettings {
+	if view := p.view { return view()! }
 	epoch := p.right('read')
 	if epoch <= 0 { return error(mcp_switch_issue) }
 	mut db := storage.private_sqlite_reader(p.root, mcp_switch_db) or { return error(mcp_switch_issue) }
@@ -149,7 +159,7 @@ pub fn mcp_file_object(text string) !map[string]json2.Any {
 }
 
 fn (p McpFilePolicy) update(revision string, text string, policy bool) !McpFileSettings {
-	if text.len > 4096 || revision.len != 36 { return error(mcp_switch_issue) }
+	if p.view != none || text.len > 4096 || revision.len != 36 { return error(mcp_switch_issue) }
 	grant := p.right('read')
 	right := if policy { 'policy' } else { 'edit' }
 	epoch := p.right(right)
@@ -182,7 +192,7 @@ fn (p McpFilePolicy) update(revision string, text string, policy bool) !McpFileS
 		return error(mcp_switch_issue)
 	}
 	db.commit()!
-	p.changed()
+	p.changed('')
 	return next
 }
 
@@ -194,4 +204,8 @@ pub fn (p McpFilePolicy) edit(revision string, patch string) !McpFileSettings {
 // for example {"value":{"machineFile":false},"lock":true}.
 pub fn (p McpFilePolicy) apply(revision string, policy string) !McpFileSettings {
 	return p.update(revision, policy, true) or { return error(mcp_switch_issue) }
+}
+
+pub fn (p McpFilePolicy) workspace_bound() bool {
+	return p.view != none
 }

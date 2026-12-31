@@ -26,6 +26,7 @@ struct FileRun {
 struct FileHost {
 	policy     durable.McpFilePolicy
 	peers      map[string]Peer
+	accounts   map[string]FileLogin
 	generation fn () i64                                       @[required]
 	read       fn (bool, bool) !FileSnapshot                   @[required]
 	expiry     fn (string, string, string, string, string) i64 @[required]
@@ -44,6 +45,38 @@ mut:
 // files. Neither function is supplied by the agent or by a file.
 pub fn open_files(policy durable.McpFilePolicy, peers []Peer, generation fn () i64,
 	read fn (bool, bool) !FileSnapshot, expiry fn (string, string, string, string, string) i64) !FileSession {
+	if policy.workspace_bound() && peers.any(it.url != '') { return error(refused) }
+	return start_files(policy, peers, map[string]FileLogin{}, generation, read, expiry)!
+}
+
+// No fallback to a product-wide bearer when a workspace account is
+// missing or signed out. A reviewed HTTP peer needs one exact account.
+pub fn open_workspace_files(w durable.McpFileWorkspace, peers []Peer, links []FileLogin,
+	generation fn () i64, read fn (bool, bool) !FileSnapshot,
+	expiry fn (string, string, string, string, string) i64) !FileSession {
+	if peers.len > 16 || links.len > 16 { return error(refused) }
+	policy := w.effective()
+	who, product := policy.scope()
+	mut accounts := map[string]FileLogin{}
+	for link in links {
+		if link.server in accounts || !w.same_handle(link.workspace) { return error(refused) }
+		accounts[link.server] = link
+	}
+	mut count := 0
+	for peer in peers {
+		if peer.url == '' { continue }
+		link := accounts[peer.id] or { return error(refused) }
+		if peer.name != link.name || binding(who, product, peer)! != link.binding { return error(refused) }
+		link.access(false)!
+		count++
+	}
+	if count != accounts.len { return error(refused) }
+	return start_files(policy, peers, accounts, generation, read, expiry)!
+}
+
+fn start_files(policy durable.McpFilePolicy, peers []Peer, accounts map[string]FileLogin,
+	generation fn () i64, read fn (bool, bool) !FileSnapshot,
+	expiry fn (string, string, string, string, string) i64) !FileSession {
 	if peers.len > 16 { return error(refused) }
 	principal, product := policy.scope()
 	mut registered := map[string]Peer{}
@@ -61,7 +94,7 @@ pub fn open_files(policy durable.McpFilePolicy, peers []Peer, generation fn () i
 		ids[peer.id] = true
 	}
 	policy.read()!
-	mut host := &FileHost{ policy: policy, peers: registered, generation: generation, read: read, expiry: expiry, ticket: rand.uuid_v4() }
+	mut host := &FileHost{ policy: policy, peers: registered, accounts: accounts, generation: generation, read: read, expiry: expiry, ticket: rand.uuid_v4() }
 	subscription := policy.on_change(fn [mut host] () { host.detach(false, true) })!
 	return FileSession{host, subscription}
 }
@@ -126,7 +159,7 @@ fn (mut h FileHost) load(ticket string, settings durable.McpFileSettings, source
 	mut catalog := ?durable.McpCatalog(none)
 	if plan.peers.len > 0 {
 		who, product := h.policy.scope()
-		catalog = open(who, product, plan.peers, fn [mut h, ticket, settings, source] (principal string, product string, id string, key string, tool string) i64 {
+		catalog = open_channels(who, product, plan.peers, h.accounts, fn [mut h, ticket, settings, source] (principal string, product string, id string, key string, tool string) i64 {
 			if !h.active(ticket) { return 0 }
 			until := h.expiry(principal, product, id, key, tool)
 			if until <= 0 || !h.live(ticket, settings, source) { return 0 }

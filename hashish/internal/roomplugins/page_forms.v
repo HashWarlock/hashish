@@ -34,6 +34,7 @@ pub:
 }
 
 pub struct PageControls {
+	source ?FormSource
 pub:
 	initial    string
 	authorize  fn (string) i64       @[required]

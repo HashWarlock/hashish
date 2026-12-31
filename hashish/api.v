@@ -1596,6 +1596,67 @@ pub fn open_vroom_mcp_file_board(product string, access fn (string, string, stri
 	return VroomMcpFileBoard(mcpclient.file_board(product, access)!)
 }
 
+pub type VroomMcpWorkspaceAccess = durable.McpWorkspaceAccess
+pub type VroomMcpFileWorkspace = durable.McpFileWorkspace
+pub type VroomMcpFilePanel = durable.McpFilePanel
+
+pub fn open_vroom_mcp_workspace(policy VroomMcpFilePolicy, actor string, path []string,
+	access fn (string, string, string, string, string) VroomMcpWorkspaceAccess) !VroomMcpFileWorkspace {
+	return VroomMcpFileWorkspace(durable.open_mcp_workspace(durable.McpFilePolicy(policy),
+		actor, path, access)!)
+}
+
+pub fn bind_vroom_mcp_file_tools(workspace VroomMcpFileWorkspace) ![]VroomCodeTool {
+	return workspace.code_tools()!.map(VroomCodeTool(it))
+}
+
+// Mount only through a signed, approved product page. The policy and
+// workspace stay in the host. The browser receives just the two switches.
+pub fn vroom_mcp_settings(workspace VroomMcpFileWorkspace) !VroomPageComponent {
+	w := durable.McpFileWorkspace(workspace)
+	scope := w.account_scope()!
+	controls := roomplugins.mcp_switch_controls(scope.directory, scope.product, scope.principal,
+		fn [w] () !roomplugins.McpSwitchView {
+			row := w.panel()!
+			return roomplugins.McpSwitchView{row.revision, row.files, row.machine_file, row.project_file,
+				row.inherited && row.can_make, !row.inherited && row.can_edit}
+		}, w.editor_epoch, fn [w] (revision string, id string, patch string, current fn () bool) ! {
+			w.save_if(revision, id, patch, current)!
+		})
+	return VroomPageComponent{
+		view: fn [w] () !VroomPageContent {
+			row := w.panel()!
+			source := if row.locked { 'Locked by product policy' } else if row.inherited {
+				'Inherited settings'
+			} else { 'Workspace settings' }
+			machine := if row.machine_file { 'On' } else { 'Off' }
+			project := if row.project_file { 'On' } else { 'Off' }
+			return VroomPageContent{'MCP files', [source, 'Machine file · ' + machine, 'Project file · ' + project]}
+		}
+		controls: VroomPageControls(controls)
+		close: fn () {}
+	}
+}
+
+pub type VroomMcpFileTokens = mcpclient.FileTokens
+pub type VroomMcpFileLogin = mcpclient.FileLogin
+pub type VroomMcpFileLoginStatus = mcpclient.FileLoginStatus
+
+// Trusted native adapter. Neither OAuth callback is exposed to tools.
+pub fn vroom_mcp_file_login(workspace VroomMcpFileWorkspace, peer VroomMcpPeer, machine string,
+	use fn (string, string, string, string, string) i64,
+	renew fn (string, string, string) !VroomMcpFileTokens) !VroomMcpFileLogin {
+	return VroomMcpFileLogin(mcpclient.file_login(durable.McpFileWorkspace(workspace),
+		mcpclient.Peer(peer), machine, use, renew)!)
+}
+
+pub fn connect_vroom_mcp_workspace(workspace VroomMcpFileWorkspace, peers []VroomMcpPeer,
+	logins []VroomMcpFileLogin, generation fn () i64,
+	read fn (bool, bool) !VroomMcpFileSnapshot, expiry fn (string, string, string, string, string) i64) !VroomMcpFileSession {
+	return VroomMcpFileSession(mcpclient.open_workspace_files(durable.McpFileWorkspace(workspace),
+		peers.map(mcpclient.Peer(it)), logins.map(mcpclient.FileLogin(it)), generation, read, expiry)!)
+}
+
 pub type VroomCodeSession = durable.CodeSession
 pub type VroomCodeHost = durable.CodeHost
 pub type VroomCodeTool = durable.CodeTool

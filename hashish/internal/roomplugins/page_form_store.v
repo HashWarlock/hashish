@@ -34,7 +34,33 @@ fn read_page_value(db PreferenceQuery, bucket string) !PageValue {
 	return value
 }
 
+// A domain may already own its transaction and revisions. Keep those
+// values out of the page cache. Only reviewed host adapters can bind a
+// source. A browser can supply neither the source nor a revision.
+struct FormSource {
+	root string
+	product string
+	principal string
+	read fn () !string @[required]
+	save fn (string, string, fn () bool) ! @[required]
+}
+
+fn (p ProductPage) form_source(script PageScript) ?FormSource {
+	for item in p.mount.page.installed {
+		if item.script != script { continue }
+		controls := item.component.controls or { return none }
+		return controls.source
+	}
+	return none
+}
+
 fn (p ProductPage) read_form(script PageScript) !PageValue {
+	if source := p.form_source(script) {
+		if !p.matches(source.root, source.product, source.principal) { return error(report_denied) }
+		// State contains the domain revision. PageValue equality compares
+		// all bytes, including this opaque stamp.
+		return PageValue{1, source.read()!}
+	}
 	s := p.mount.base
 	s.gate.lock()
 	defer { s.gate.unlock() }
@@ -87,7 +113,18 @@ pub fn (p ProductPage) submit(args map[string]json2.Any, allowed fn () bool) ! {
 		return error(report_denied)
 	}
 	p.confirm(seq, [])!
-	p.commit_form(seq, change, allowed) or { return error(report_denied) }
+	if source := p.form_source(change.script) {
+		if !p.matches(source.root, source.product, source.principal) { return error(report_denied) }
+		source.save(change.previous.state, change.next.state, fn [p, seq, change, allowed] () bool {
+			if !allowed() || !p.mount.page.change_current(change, i64(seq), change.previous, p.mount.viewer.live()) {
+				return false
+			}
+			p.confirm(seq, []) or { return false }
+			return true
+		}) or { return error(report_denied) }
+	} else {
+		p.commit_form(seq, change, allowed) or { return error(report_denied) }
+	}
 	state.page.consume(change)
 	state.serial++
 }

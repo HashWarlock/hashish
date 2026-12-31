@@ -4483,3 +4483,84 @@ and complete remote sign-in and reporting flows remain outside these
 checks. Only the decision functions and scenarios were formally proved.
 SQLite, process supervision, IPC and live host callbacks were exercised
 by tests.
+
+## MCP workspace verification
+
+The [pinned comparison](../../scripts/vroom-mcp-workspace-conformance.mjs)
+ran two Pi agent tests, the server key test and five of nine sign-in
+tests. The sign-in callbacks ran with Pi's store and credential code
+and local document, vault, access and exchange adapters. The [fixture](../../hashish/internal/durable/testdata/pi-mcp-workspace.json)
+records the scripts, role combinations, key examples and cleanup results.
+The V host uses its own OS keystore. The two implementations have
+different storage layouts.
+
+| Check | Linux x64 result |
+| --- | --- |
+| Authority | All 20 role, actor and lock combinations matched. The five Pi scripts ran through Chord with generated record IDs substituted. The V host rejects an unauthorized submission with a generic refusal. Only the read can replay after interruption. |
+| Signed settings | Creating an override and saving each switch passed. Stale revisions, revoked edits, foreign principals and locked writes failed. A fresh edit succeeded after a refusal. These assertions run at the signed V page boundary. |
+| Server identity | Six Pi server keys matched. Invalid addresses, another workspace's login and a different loopback machine could not acquire the original session. |
+| Credential recovery | With a disposable Linux keyring the tests covered an interrupted first save, failed replacement, revoked permission, recovery of the selected slot, stale exchange, corrupt selector and logout. |
+| HTTP recovery | Five processes opened the same store in sequence. A 401 rotated once. A nested renewal did not take over. A second tool call required a new listing and explicit invocation. Refusal cleared the grant. Sign-out persisted across the next launch. |
+| Formal checks | V 0.5.3 (396bde5) and Z3 4.8.12 proved 121 conditions across eight [decisions](../../hashish/internal/contracts/mcp_workspace.v) and ten [scenarios](../../test/verification/mcp_workspace_steps.v). None were skipped, unknown, disproved or cached. |
+
+The regression run passed 56 V tests across 12 files. The durable,
+client and plugin suites grouped tests by module (23, 14 and 14).
+Four vault tests and the signed host test ran separately. Five Node
+integration tests passed. Static compiler checks for the host, workspace
+and login covered Linux arm64 and both amd64 and arm64 for Windows and
+macOS. Native execution here covered Linux amd64.
+
+The loopback fixture counted all requests, including initialization and
+discovery. It separately counted tool calls. A failed tool call counts
+once. No automatic replay followed the 401.
+
+| Process | HTTP requests | Tool calls |
+| --- | ---: | ---: |
+| First sign-in | 0 | 0 |
+| Rotation and explicit second call | 11 | 2 |
+| Refused renewal | 5 | 1 |
+| Sign-in and sign-out | 0 | 0 |
+| Reopen after sign-out | 0 | 0 |
+
+Separate [catalog probes](../../test/integration/mcp_catalog/peers.v)
+timed one approved echo per sample after ten warmups. The 100 measured
+calls per transport ran on a shared Linux host during compilation.
+The HTTP sample includes local system credential access. These timings
+exclude sign-in, discovery and startup.
+
+| Transport | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: |
+| Standard I/O | 8.30 | 16.40 | 29.21 |
+| Loopback HTTP | 58.50 | 209.52 | 479.54 |
+
+To reproduce, set `PI` to the pinned checkout and use an isolated
+account with a disposable keyring as described under
+[native MCP connections](#native-mcp-connections).
+
+```sh
+node scripts/vroom-mcp-workspace-conformance.mjs "$PI" --check
+node scripts/vroom-inventory.mjs "$PI" --check
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/mcp_workspace.v test/verification/mcp_workspace_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+for file in hashish/internal/durable/{mcp_workspace,mcp_file_policy,mcp_catalog,code_session}_test.v \
+            hashish/internal/mcpclient/{file_login,file_session,peers}_test.v \
+            hashish/internal/roomplugins/{page_forms,product_page,pane_layout}_test.v \
+            hashish/mcp_settings_test.v
+do
+  .tools/v/v -cc gcc "$file" || exit 1
+done
+HASHISH_TEST_KEYSTORE=1 .tools/v/v -cc gcc hashish/internal/keystore/keystore_test.v
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+.tools/v/v -cc gcc -o bin/mcp-stdio test/integration/mcp_stdio
+node --test test/integration/mcp-catalog.mjs
+HASHISH_TEST_KEYSTORE=1 node --test test/integration/mcp-peers.mjs
+```
+
+The [host contract](mcp-catalog.md#workspace-settings) requires trusted
+ancestry, machine grants and exchange callbacks. Live OAuth discovery
+and registration, challenge history, the full sign-in sheet and browser
+focus behavior, cross-process invalidation and complete plugin host
+composition still need checks. The proofs cover the decision functions
+and scenarios. The keyring, SQLite, UI and network use executable tests.

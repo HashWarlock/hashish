@@ -208,3 +208,89 @@ test('An MCP files lock survives worker reload and an old offer cannot restart a
   assert.deepEqual(observe(),[0,5]);
   console.log('MCP file lifecycle',JSON.stringify({steps:got,elapsedNs:timings}));
 });
+
+// OAuth is a synthetic, machine-bound adapter. The registry, HTTP client,
+// product store and isolated native vault cross five process boundaries.
+test('Workspace sign-in rotates after 401 without replay and survives a process restart',
+  {skip:process.env.HASHISH_TEST_KEYSTORE!=='1'},async t=>{
+  const home=homeFor(t);
+  const env=process.platform==='linux'?await isolatedKeyring(t,home):base;
+  const who=random(), initial=random(), replacement=random(), refresh=random();
+  const privateValues=[initial,replacement,refresh];
+  const checkpoints=[];
+  let phase='',expected='',methods=[],failed=false;
+  const server=createServer(async(req,res)=>{
+    try{
+      assert.equal(req.method,'POST');
+      assert.equal(req.url,'/mcp');
+      assert.ok(expected!=='' && req.headers.authorization==='Bearer '+expected,'Unexpected credential');
+      let text='';
+      for await(const piece of req)text+=piece;
+      assert.ok(!privateValues.some(value=>text.includes(value)));
+      const {method,id,params}=JSON.parse(text);
+      methods.push(method);
+      let result;
+      if(method==='initialize'){
+        if(phase==='rotate' && methods.length===6){
+          expected=replacement;
+          res.writeHead(401,{'www-authenticate':'Bearer'}).end();
+          return;
+        }
+        result={protocolVersion:'2025-06-18',serverInfo:{name:'workspace',version:'1'},capabilities:{tools:{}}};
+      }else if(method==='notifications/initialized'){
+        res.writeHead(202).end();
+        return;
+      }else if(method==='tools/list'){
+        result={tools:[{name:'echo',inputSchema:{type:'object',properties:{text:{type:'string'}},required:['text']}}]};
+      }else{
+        assert.equal(method,'tools/call');
+        assert.equal(params.name,'echo');
+        if(params.arguments.text==='first'){
+          assert.ok(methods.length===5);
+          expected=phase==='rotate'?initial:'';
+          res.writeHead(401,{'www-authenticate':'Bearer'}).end();
+          return;
+        }
+        assert.equal(params.arguments.text,'explicit');
+        assert.equal(phase,'rotate');
+        result={content:[{type:'text',text:'explicit'}]};
+      }
+      res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify({jsonrpc:'2.0',id,result}));
+    }catch{
+      failed=true;
+      res.writeHead(400).end();
+    }
+  });
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>new Promise(done=>server.close(done)));
+  const calls=['initialize','notifications/initialized','tools/list','tools/list','tools/call'];
+  for(phase of ['start','rotate','refuse','logout','closed']){
+    const at=process.hrtime.bigint();
+    expected=phase==='rotate'?initial:phase==='refuse'?replacement:'';
+    methods=[];
+    const child=spawn(program,['--workspace',who,String(server.address().port),phase],{
+      cwd:home,windowsHide:true,timeout:60000,env:{...env,LD_LIBRARY_PATH:process.env.LD_LIBRARY_PATH??''}
+    });
+    const done=once(child,'close');
+    let output='',error='';
+    child.stdout.on('data',chunk=>{output+=chunk});
+    child.stderr.on('data',chunk=>{error+=chunk});
+    child.stdin.end(privateValues.join('\n')+'\n');
+    const exit=await done;
+    assert.ok(!privateValues.some(token=>(output+error).includes(token)),'Credential in diagnostics');
+    assert.deepEqual(exit,[0,null],'Workspace process failed at '+phase);
+    assert.ok(error==='' && output.trim()==='Workspace '+phase);
+    assert.ok(!failed,'Unexpected HTTP request');
+    assert.deepEqual(methods,phase==='rotate'?calls.concat('initialize',calls):phase==='refuse'?calls:[]);
+    const folder=join(home,'.hashstack');
+    for(const item of readdirSync(folder,{withFileTypes:true})){
+      if(!item.isFile())continue;
+      const bytes=readFileSync(join(folder,item.name));
+      assert.ok(!privateValues.some(token=>bytes.includes(token)),'Credential in workspace');
+    }
+    checkpoints.push({phase,requests:methods.length,calls:methods.filter(m=>m==='tools/call').length,
+      elapsedNs:Number(process.hrtime.bigint()-at)});
+  }
+  console.log('MCP workspace sign-in',JSON.stringify(checkpoints));
+});

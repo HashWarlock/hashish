@@ -69,3 +69,53 @@ fn test_mcp_credential_scope_and_header_alphabet() ! {
 	load_mcp(scope) or { return }
 	assert false
 }
+
+fn test_mcp_file_activation_and_abandoned_credential_cleanup() ! {
+	scope := rand.uuid_v4().replace('-', '') + rand.uuid_v4().replace('-', '')
+	for bad in [McpTokens{}, McpTokens{'ok', 'a\nb', 0}, McpTokens{'ok', 'fine', -1},
+		McpTokens{'ok', 's'.repeat(8193), 1}, McpTokens{'no spaces', '', 0}] {
+		assert !bad.valid()
+	}
+	if os.getenv('HASHISH_TEST_KEYSTORE') != '1' { return }
+	root := os.join_path(os.temp_dir(), 'mcp-keyring-' + rand.uuid_v4())
+	os.mkdir(root, mode: 0o700)!
+	defer { os.rmdir_all(root) or {} }
+	g := mcp_grant(os.real_path(root), scope)!
+	one, two := g.key + '-1', g.key + '-2'
+	defer {
+		for key in [g.key, one, two] { platform_delete(key) or {} }
+	}
+	yes := fn () bool { return true }
+	// A crash between the first put and the first selector write.
+	platform_put(one, 'unselected')!
+	assert g.read(true)!.revision == '' && platform_get(one)! == ''
+	a := McpTokens{'first', 'renew', 500}
+	v1 := g.change('', a, false, yes)!
+	platform_put(two, 'unselected')!
+	assert g.read(true)!.tokens == a && platform_get(two)! == ''
+	mut calls := chan int{cap: 2}
+	if _ := g.change(v1, McpTokens{'denied', '', 0}, false, fn [calls] () bool {
+		calls <- 1
+		return calls.len == 1
+	}) { assert false }
+	assert calls.len == 2 && g.read(true)!.revision == v1
+	assert platform_get(two)! == ''
+	platform_put(two, 'unselected')!
+	b := McpTokens{'second', '', 0}
+	v2 := g.change(v1, b, false, yes)!
+	assert v2 != v1 && g.read(false)!.tokens == b
+	assert platform_get(one)! == ''
+	// A crash after selection but before the retired credential left.
+	platform_put(one, 'retired')!
+	assert g.read(true)!.tokens == b && platform_get(one)! == ''
+	if _ := g.change(v1, McpTokens{}, true, yes) { assert false }
+	out := g.change(v2, McpTokens{}, true, yes)!
+	assert g.read(true)! == McpRecord{out, McpTokens{}}
+	assert platform_get(one)! == '' && platform_get(two)! == ''
+	if _ := g.change('', a, false, yes) { assert false }
+	platform_put(g.key, 'invalid')!
+	platform_put(one, 'untouched')!
+	if _ := g.read(true) { assert false }
+	assert platform_get(one)! == 'untouched'
+	println('PASS first put crash, replacement, revoked write, orphan cleanup, sign-out, stale exchange and corrupt selector')
+}

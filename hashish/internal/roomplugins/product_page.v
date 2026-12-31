@@ -183,6 +183,13 @@ pub fn (p ProductPage) render_for(writable bool) !ProductFrame {
 		return ProductFrame{state, state.serial, seq, []json2.Any{}}
 	}
 	frame := state.page.refresh(set)!
+	// Even a read-only frame must match the signed-in product and
+	// person of every bound domain component.
+	for item in state.page.installed {
+		if bound := p.form_source(item.script) {
+			if !p.matches(bound.root, bound.product, bound.principal) { return error(report_denied) }
+		}
+	}
 	mut parts := frame.public_parts()!
 	forms := state.page.publish_forms(i64(seq), writable, p.read_form)!
 	if forms.len > 0 {

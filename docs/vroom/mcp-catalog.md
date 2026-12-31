@@ -157,3 +157,75 @@ worker to restore them. Release the reporter on a link drop with
 See the [public host](../../test/integration/mcp_catalog/files.v),
 [report tests](../../hashish/internal/mcpclient/file_session_test.v)
 and [scope of the comparison](quality.md#mcp-file-recovery).
+
+## Workspace settings
+
+Use `open_vroom_mcp_workspace(policy, actor, path, access)` with a policy
+bound to the authenticated principal and product. Resolve the active
+room and its parents in the trusted host. Supply one to 32 distinct
+workspace UUIDs, nearest first. Keep this path out of tool arguments.
+The access callback receives the principal, product, actor, workspace
+and operation (`read`, `make`, `configure` or `credential`). Return the
+live role and a positive generation for an approved operation. Deny
+unknown scopes. Advance the active room's read generation on changes to
+identity, delegation or ancestry, then reopen the handle.
+
+A viewer can read the effective switches. A person needs Editor or
+Admin to create or update settings. An agent needs Admin for writes.
+Only a person with the credential grant can change a sign-in. The
+product lock takes precedence over workspace overrides. Keep the
+underlying product policy in the host and use `workspace.effective()`
+for a read-only worker view.
+
+### Save an override
+
+Mount `vroom_mcp_settings(workspace)` on the approved, signed product
+page for the same root, product and principal. **Save here** copies
+inherited values into the current room. Each subsequent save writes one
+switch. After a refused save, reload the saved values and review the
+change before trying again. The adapter checks the page grant and
+revision at commit. The page store does not keep a second settings copy.
+
+For a native editor, read `workspace.panel()` and call
+`workspace.save(panel.revision, files, patch)`. Use an empty files ID
+for creation or the local record ID for a change. A patch such as
+`{"projectFile":false}` preserves the other switch. SQLite commits the
+row before the host notifies workers on the affected path. Other
+processes need host invalidation or an explicit refresh.
+
+For a Chord script session, bind `bind_vroom_mcp_file_tools(workspace)`
+to the authenticated agent. The tools are `pi__mcp__files__make`,
+`pi__mcp__files__config` and `pi__mcp__files__configure`. Recovery
+can repeat a read. Inspect the saved state before submitting a new
+write after interruption. Unauthorized scripts receive a generic
+refusal at submission. No script receives credential callbacks.
+
+### Connect a workspace account
+
+Create a login with `vroom_mcp_file_login(workspace, peer, machine,
+use, renew)`. The machine grant callback receives the principal,
+product, room, machine and reviewed registration digest. Return a
+positive generation and change it on replacement or revocation.
+Loopback server keys include the machine. The vault also scopes entries
+to the installation, principal, product, effective files record and peer.
+
+Read `login.status()` before `login.sign_in(revision, exchange)` or
+`login.sign_out(revision)`. The native exchange callback receives the
+reviewed URL and machine. Renewal also receives the refresh token.
+Return an access token, optional refresh token and Unix expiry in
+seconds (zero for no deadline). A thrown renewal error preserves the
+current selection. An empty access token signals a definitive refusal.
+Keep callbacks and results inside the trusted host.
+
+Pass the login and its original workspace to
+`connect_vroom_mcp_workspace`. A 401 can rotate the credential for a
+future request. Refresh the tool list and explicitly submit any new
+call. A stale list cannot replay the original call. The OS keystore
+holds two slots and a selector. Activation cleans abandoned writes.
+Sign-out retires both slots and retains a revision to reject old saves.
+
+See the [host example](../../test/integration/mcp_catalog/login.v),
+[signed page test](../../hashish/mcp_settings_test.v) and
+[verification scope](quality.md#mcp-workspace-verification). The example
+uses a local test exchange. Your OAuth provider must supply its own
+discovery, registration and authorization flow.

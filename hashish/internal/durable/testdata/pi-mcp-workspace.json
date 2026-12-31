@@ -1,0 +1,271 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "roles": [
+    {
+      "actor": "person",
+      "rank": 0,
+      "locked": false,
+      "read": false,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "person",
+      "rank": 0,
+      "locked": true,
+      "read": false,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "person",
+      "rank": 1,
+      "locked": false,
+      "read": true,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "person",
+      "rank": 1,
+      "locked": true,
+      "read": true,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "person",
+      "rank": 2,
+      "locked": false,
+      "read": true,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "person",
+      "rank": 2,
+      "locked": true,
+      "read": true,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "person",
+      "rank": 3,
+      "locked": false,
+      "read": true,
+      "edit": true,
+      "sign": true
+    },
+    {
+      "actor": "person",
+      "rank": 3,
+      "locked": true,
+      "read": true,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "person",
+      "rank": 4,
+      "locked": false,
+      "read": true,
+      "edit": true,
+      "sign": true
+    },
+    {
+      "actor": "person",
+      "rank": 4,
+      "locked": true,
+      "read": true,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "agent",
+      "rank": 0,
+      "locked": false,
+      "read": false,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "agent",
+      "rank": 0,
+      "locked": true,
+      "read": false,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "agent",
+      "rank": 1,
+      "locked": false,
+      "read": true,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "agent",
+      "rank": 1,
+      "locked": true,
+      "read": true,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "agent",
+      "rank": 2,
+      "locked": false,
+      "read": true,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "agent",
+      "rank": 2,
+      "locked": true,
+      "read": true,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "agent",
+      "rank": 3,
+      "locked": false,
+      "read": true,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "agent",
+      "rank": 3,
+      "locked": true,
+      "read": true,
+      "edit": false,
+      "sign": false
+    },
+    {
+      "actor": "agent",
+      "rank": 4,
+      "locked": false,
+      "read": true,
+      "edit": true,
+      "sign": false
+    },
+    {
+      "actor": "agent",
+      "rank": 4,
+      "locked": true,
+      "read": true,
+      "edit": false,
+      "sign": false
+    }
+  ],
+  "replay": [
+    false,
+    true,
+    false
+  ],
+  "scripts": [
+    {
+      "rank": 3,
+      "code": "return await tools.pi__mcp__files__make({});",
+      "result": {
+        "error": "Needs Admin"
+      }
+    },
+    {
+      "rank": 4,
+      "code": "return await tools.pi__mcp__files__make({ switches: { projectFile: true } });",
+      "result": {
+        "files": "342c7029-93d7-428a-83af-55b31dcc25da"
+      }
+    },
+    {
+      "rank": 4,
+      "code": "return await tools.pi__mcp__files__config({ files: \"342c7029-93d7-428a-83af-55b31dcc25da\" });",
+      "result": {
+        "switches": {
+          "machineFile": true,
+          "projectFile": true
+        }
+      }
+    },
+    {
+      "rank": 4,
+      "code": "return await tools.pi__mcp__files__configure({ files: \"342c7029-93d7-428a-83af-55b31dcc25da\", switches: { machineFile: false } });",
+      "result": {}
+    },
+    {
+      "rank": 4,
+      "code": "return await tools.pi__mcp__files__config({ files: \"342c7029-93d7-428a-83af-55b31dcc25da\" });",
+      "result": {
+        "switches": {
+          "machineFile": false,
+          "projectFile": true
+        }
+      }
+    }
+  ],
+  "id": "342c7029-93d7-428a-83af-55b31dcc25da",
+  "keys": [
+    {
+      "url": "https://tools.example.org/mcp",
+      "machine": "cfbe5185-8d89-4696-a78d-14cf92d87294",
+      "key": "mcp__web|https://tools.example.org/mcp"
+    },
+    {
+      "url": "https://localhost/mcp",
+      "machine": "cfbe5185-8d89-4696-a78d-14cf92d87294",
+      "key": "mcp__web|https://localhost/mcp|cfbe5185-8d89-4696-a78d-14cf92d87294"
+    },
+    {
+      "url": "https://127.0.0.2:8/mcp",
+      "machine": "cfbe5185-8d89-4696-a78d-14cf92d87294",
+      "key": "mcp__web|https://127.0.0.2:8/mcp|cfbe5185-8d89-4696-a78d-14cf92d87294"
+    },
+    {
+      "url": "http://127.0.0.1:8080/mcp",
+      "machine": "cfbe5185-8d89-4696-a78d-14cf92d87294",
+      "key": "mcp__web|http://127.0.0.1:8080/mcp|cfbe5185-8d89-4696-a78d-14cf92d87294"
+    },
+    {
+      "url": "https://tools.example.org:443/mcp",
+      "machine": "cfbe5185-8d89-4696-a78d-14cf92d87294",
+      "key": "mcp__web|https://tools.example.org/mcp"
+    },
+    {
+      "url": "https://127.0.0.1.example.org/mcp",
+      "machine": "cfbe5185-8d89-4696-a78d-14cf92d87294",
+      "key": "mcp__web|https://127.0.0.1.example.org/mcp"
+    }
+  ],
+  "cleanup": [
+    {
+      "name": "signs out: the key's sign-in dropped, its secret leaving Secrets",
+      "selected": 0,
+      "secrets": 0
+    },
+    {
+      "name": "removes a secret a keep put but never selected at the next write",
+      "selected": 1,
+      "secrets": 1
+    },
+    {
+      "name": "removes a secret a keep put but never selected at activation",
+      "selected": 0,
+      "secrets": 0
+    },
+    {
+      "name": "removes at activation a secret a keep put whose pending note a crash lost",
+      "selected": 1,
+      "secrets": 1
+    },
+    {
+      "name": "is refused to a person who may not use the box",
+      "selected": 0,
+      "secrets": 0
+    }
+  ]
+}
