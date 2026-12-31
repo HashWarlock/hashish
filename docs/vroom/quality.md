@@ -4773,3 +4773,42 @@ node --test --test-reporter=spec test/integration/mcp-settings.mjs
 .tools/v/v -cc gcc -d next_plugin -o bin/base-v2 test/integration/base_fixture
 node test/integration/plugin-base.mjs
 ```
+
+## MCP transport policy
+
+The [generator](../../scripts/vroom-mcp-policy-conformance.mjs) ran six original Pi queue tests, including release of the cancelled caller, and obtained 20 expected results from the pinned MCP store. It used Pi’s transport comparison, fact calculation and sign-in check. The host, file generation, policy verdict, identity and document transaction were test adapters. The 13 cited cases in Pi’s policy suite specify the behaviors to compare. This exercise did not run that entire suite inside the Pi application.
+
+The [V comparisons](../../hashish/internal/mcpclient/route_policy_test.v) matched all 20 outcomes. They check the route, life, revision changes, sign-in eligibility and credential continuity. The recovery tests also compare an unchanged server with changes interrupted before and after commit. The [SQLite tests](../../hashish/internal/durable/mcp_settings_test.v) migrated a six-column selection without changing a second workspace, refused a corrupt row and rejected stale settlement and credential writes.
+
+The [Linux interruption run](../../test/integration/mcp-policy.mjs) used the pinned HTTP server twice on separate loopback ports, temporary product storage and one isolated Secret Service per run. A fresh V process performed each operation. Both runs passed.
+
+| Boundary | Observed result |
+| --- | --- |
+| Stop after prepare | No connection until the host explicitly activated the pending life. |
+| Stop after marking a change | The selection stayed closed until recovery selected the original address. Repeating recovery kept its revision. |
+| Stop after committing a change | Recovery selected the new address and required a new sign-in. |
+| Revoke permission during discovery | The stale tool list did not reach the caller. A denied sign-in could not replace the selection. Restoring permission allowed a new catalog. |
+| Move during discovery | A fresh catalog at B worked before A replied. The late A response supplied no tools. Returning to A required sign-in. |
+| Inspect the two peers and product store | Each peer received only its own credential. The settings database contained neither bearer nor either address. A second principal could not reuse the first sign-in. |
+
+Each run used 33 processes. The timing interval starts before process creation and ends on exit. It includes startup, local storage and any vault and loopback operations. Three killed processes and two deliberately stalled listings are excluded. Nearest-rank p99 is the slowest sample here. Concurrent compilation and verification on this host affected the measurements. These are small mixed workloads.
+
+| Linux x64 | Timed processes | Median | p95 | p99 | Initializations A / B |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First passing run | 28 | 273.10 ms | 1,439.96 ms | 2,376.77 ms | 7 / 2 |
+| New ports and credentials | 28 | 188.38 ms | 1,965.09 ms | 2,935.80 ms | 7 / 2 |
+
+V and Z3 proved 102 conditions across ten [decisions](../../hashish/internal/contracts/mcp_route.v) and ten [scenarios](../../test/verification/mcp_route_steps.v). None were disproved, unknown, skipped or cached. These checks cover the state transitions and guards. SQLite, scheduling, keystore behavior and network effects require executable tests. All 31 client and 25 durable tests in the selected groups passed, as did six catalog and peer integration tests and the desktop and phone-size Chromium settings exercise. The integration target passed static checks for Linux Arm64, macOS x64 and Arm64, and Windows x64 and Arm64. Native execution here was Linux x64. Live provider deployments, physical devices and cleanup of abandoned OS credential records remain outside this comparison.
+
+To reproduce the focused checks, use Node 24, the pinned Pi checkout, the repository V compiler, Z3, GCC and SQLite. The Linux exercise requires a private D-Bus session, GNOME Keyring and Secret Service libraries. See [host responsibilities](mcp-catalog.md#recover-an-mcp-route).
+
+```sh
+proof_dir="$(mktemp -d)"
+cp hashish/internal/contracts/mcp_route.v test/verification/mcp_route_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/route_policy_test.v
+.tools/v/v -cc gcc hashish/internal/durable/mcp_settings_test.v
+.tools/v/v -cc gcc -o "$proof_dir/mcp-catalog" test/integration/mcp_catalog
+HASHISH_ROUTE_FIXTURE="$proof_dir/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
+  node --disable-warning=ExperimentalWarning scripts/vroom-mcp-policy-conformance.mjs ../pi --check
+```

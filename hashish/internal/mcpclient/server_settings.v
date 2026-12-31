@@ -56,6 +56,11 @@ pub:
 	rights  fn (SettingsTarget) SettingsRights @[required]
 	approve fn (SettingsTarget, string) bool @[required]
 	work    fn (SettingsTarget, string) bool @[required]
+	// The authenticated host supplies these callbacks, never a settings form.
+	lines    RouteLines
+	delegate fn (SettingsTarget, string) bool = fn (_ SettingsTarget, _ string) bool { return false }
+	file     fn (SettingsTarget) i64 = fn (_ SettingsTarget) i64 { return 0 }
+	pending  fn (SettingsTarget) = fn (_ SettingsTarget) {}
 }
 
 @[noinit]
@@ -98,10 +103,7 @@ fn (s ServerSettings) rights() SettingsRights {
 // Only a trusted provisioner can start a new life. Opening never creates
 // a server and creation cannot replace or repair an existing row.
 pub fn (s ServerSettings) provision(alias string, key string) ! {
-	rights := s.rights()
-	if rights.generation <= 0 || !rights.create { return error(refused) }
-	current := fn [s, rights, key] () bool { return s.admitted(key) && s.rights() == rights }
-	s.store.write(durable.McpSelection{}, draft_trim(alias), key, current) or { return error(refused) }
+	s.make(alias, key, false)!
 }
 
 struct SettingsSnapshot {
@@ -120,10 +122,12 @@ fn (s ServerSettings) snapshot() !SettingsSnapshot {
 }
 
 fn (s ServerSettings) active(base SettingsSnapshot) bool {
-	if !s.admitted(base.row.route) { return false }
+	allowed := s.admitted(base.row.route)
 	now := s.snapshot() or { return false }
+	admitted := contracts.mcp_route_active(now.row.phase, now.row.route == now.row.fact,
+		now.rights.generation, base.rights.generation, allowed)
 	return contracts.mcp_selection_current(base.rights.generation, now.rights.generation,
-		base.row.life == now.row.life, base.row == now.row, base.rights == now.rights)
+		base.row.life == now.row.life, base.row == now.row, admitted && base.rights == now.rights)
 }
 
 // Keep server Use and per-tool expiry checks in the existing channel.
@@ -132,11 +136,12 @@ pub fn (s ServerSettings) connect(expiry fn (string, string, string, string, str
 	base := s.snapshot()!
 	if !s.active(base) { return error(refused) }
 	peer := Peer{...base.choice.peer, alias: base.row.alias}
-	return open(s.target.principal, s.target.product, [peer],
-		fn [s, base, expiry] (principal string, product string, server string, binding_id string, tool string) i64 {
-			if !s.active(base) { return 0 }
+	scope := s.account_scope(base) or { return error(refused) }
+	return scoped_channels(s.target.principal, s.target.product, [peer], map[string]FileLogin{}, scope,
+		fn [s, base, expiry, scope] (principal string, product string, server string, binding_id string, tool string) i64 {
+			if !s.active(base) || (s.account_scope(base) or { return 0 }) != scope { return 0 }
 			until := expiry(principal, product, server, binding_id, tool)
-			if !s.active(base) { return 0 }
+			if !s.active(base) || (s.account_scope(base) or { return 0 }) != scope { return 0 }
 			return until
 		})!
 }
@@ -177,9 +182,7 @@ fn (s ServerSettings) save(base SettingsSnapshot, raw string, draft TransportDra
 	mut row := now.row
 	first := plan == 1 || plan == 3
 	if first {
-		row = s.store.write(row, alias, row.route, fn [s, rights] () bool {
-			return s.rights() == rights
-		}) or { return conflict }
+		row = s.update_alias(row, alias, rights) or { return conflict }
 	}
 	if plan < 2 { return SettingsChange{alias: first} }
 	pending := SettingsChange{alias: first, issue: 'retry'}
@@ -187,8 +190,16 @@ fn (s ServerSettings) save(base SettingsSnapshot, raw string, draft TransportDra
 	if !contracts.mcp_settings_second(plan, first, latest.rights == rights, latest.row == row) {
 		return SettingsChange{alias: first, issue: 'conflict'}
 	}
-	s.store.write(row, row.alias, key, fn [s, rights, key] () bool {
-		return s.admitted(key) && s.rights() == rights
-	}) or { return pending }
+	result := s.change_route(latest, key, 1, 0, chan int{}) or { return pending }
+	if result != 'written' { return pending }
 	return SettingsChange{alias: first, route: true}
+}
+
+fn (s ServerSettings) update_alias(old durable.McpSelection, alias string, rights SettingsRights) !durable.McpSelection {
+	id := s.line_key()
+	s.policy.lines.enter(id, chan int{})!
+	defer { s.policy.lines.leave(id) }
+	return s.store.step(old, .alias, alias, '', false, fn [s, rights] () bool {
+		return s.rights() == rights
+	})!
 }

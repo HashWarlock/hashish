@@ -185,6 +185,9 @@ fn test_server_concurrency_life_rollback_and_revocation() ! {
 	assert !duplicate
 	base := one.snapshot()!
 	assert base.row.life != 'legacy' && base.row == two.snapshot()!.row
+	// A synthetic selection opens a lease, without using the system vault.
+	if _ := one.connect(fn (_ string, _ string, _ string, _ string, _ string) i64 { return 0 }) { assert false }
+	one.store.select_account(one.target.principal, base.row, '', rand.uuid_v4(), fn () bool { return true })!
 	lease := one.connect(fn [mut guard] (_ string, _ string, _ string, _ string, _ string) i64 {
 		guard.uses++
 		return 0
@@ -207,11 +210,13 @@ fn test_server_concurrency_life_rollback_and_revocation() ! {
 		assert two.snapshot()!.row == now.row
 	}
 	assert one.save(now, 'x'.repeat(101), second).issue == 'badAlias'
-	guard.deny_at = guard.checks + 3
+	guard.deny_at = guard.checks + 4
 	assert one.save(now, 'reports', second).issue == 'retry'
-	assert one.snapshot()!.row == now.row
+	restored := one.snapshot()!
+	assert restored.row.route == now.row.route && restored.row.epoch == now.row.epoch
+	assert restored.row.revision != now.row.revision && restored.row.alias == now.row.alias
 	guard.work = false
-	assert one.save(now, 'local', local) == SettingsChange{true, false, 'retry'}
+	assert one.save(restored, 'local', local) == SettingsChange{true, false, 'retry'}
 	stored := two.snapshot()!
 	assert stored.row.alias == 'local' && stored.row.route == now.row.route
 	guard.work = true

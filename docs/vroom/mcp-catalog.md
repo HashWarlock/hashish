@@ -376,3 +376,25 @@ Create one `vroom_mcp_settings_panel` per authenticated page. Mount `panel.serve
 The host owns the status, public tool descriptions and account connections. Use a positive generation for read access and rotate it on any role or governing policy change. Return zero after access ends. Bind the action callback to the exact target, life, route and revision. Check its supplied guard at the point of action. Reconnect and sign-in use host callbacks. A managed Radius account links to `/account/radius` only when that account is visible. Viewers see status and tools. Inherited editors see read-only configuration. A file-fixed connection allows alias edits.
 
 Open a catalog with `settings.connect(expiry)`. The server and each raw tool still require current Use. A local installation additionally requires Work. A new revision invalidates old leases even if the original connection is later restored. Close superseded catalogs to release worker processes. See the [two-editor integration](../../test/integration/mcp_catalog/settings.v) and [verification limits](quality.md#mcp-server-settings).
+
+## Recover an MCP route
+
+Share one `VroomMcpRouteLines` across settings for a product. Changes for the same server take turns in order. Another server can proceed independently. Close the cancellation channel to remove a waiting caller. An in-flight write checks cancellation again before committing. Across processes SQLite checks the expected life and revision under its writer lock.
+
+For a product creation that spans two stores, call `settings.prepare(alias, key)` first. Keep the returned life with the pending product entry. Call `settings.activate(life)` only after that entry is authoritative. An unfinished creation cannot connect or be updated by an ordinary edit. On restart, compare it with the product entry before activating or retiring it. The host grants `retire` separately. A request for a retired life cannot edit a replacement.
+
+Read `settings.selection()` to capture the current life, revision and opaque registration key. Use `settings.change(request, cancel)` with the captured life and revision. Three writers have distinct authority.
+
+| Writer | Host requirement |
+| --- | --- |
+| `caller` | A current editor of a directly editable server. |
+| `keeper` | A registered file owner delegated by the host. Supply the observed generation and a live `file` callback. A changed generation blocks the write. |
+| `source` | A delegated provider managing this server. Bind the callback to that specific provider and server. |
+
+The host must derive writer authority and file generations from authenticated state. Never forward a browser-supplied role or trust an agent to choose the writer. An unchanged selection needs no write. A refused preflight leaves the server available. Once a change starts, the store closes the route, commits the selected registration, then records which transport the route now uses. An interruption between steps leaves it closed.
+
+Grant `recover` to the activation service. Call `settings.recover()` for each registered server on startup. A pending creation returns false and needs the product owner's decision. Recovery settles an interrupted change from the committed registration. It cannot grant Use, restore Work or authorize a denied address. A healthy server keeps its revision. If settlement fails, the `pending` callback should enqueue the server ID and return. Use `VroomMcpRouteRecovery` with a single scheduled worker that calls `round()`. Provide a bounded delay in `pause` and an asynchronous `wake`. Keep callbacks short and avoid re-entering the same server inline. Retry failures and call `close()` on shutdown. The retry queue lives in memory. The interrupted state survives a restart.
+
+A trusted sign-in handler for an HTTP registration calls `settings.select_bearer(request, token)` with the exact request it started from. Call `settings.sign_out(request)` to revoke that selection. The system keystore holds the bearer. SQLite records a random slot identifier scoped by product, workspace, server life, connection epoch and user. A move to another address or a program invalidates the previous slots, including after a move back. Use this API for new settings instead of the standalone peer sign-in API. Pre-migration HTTP rows can use their original binding until a new selection, sign-out or route change.
+
+Removing an obsolete secret from the OS vault is best effort. Other users' previous slots or a write interrupted before cleanup can leave unused records. These records cannot restore the connection through the current selection. The host remains responsible for cleanup and any required revocation at the issuing provider. See the [interruption tests](quality.md#mcp-transport-policy).

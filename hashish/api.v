@@ -1580,6 +1580,9 @@ pub type VroomMcpSettingsRights = mcpclient.SettingsRights
 pub type VroomMcpSettingsRequest = mcpclient.SettingsRequest
 pub type VroomMcpServerSettings = mcpclient.ServerSettings
 pub type VroomMcpSettingsPanel = mcpclient.SettingsPanel
+pub type VroomMcpRouteChange = mcpclient.RouteChange
+pub type VroomMcpRouteLines = mcpclient.RouteLines
+pub type VroomMcpRouteRecovery = mcpclient.RouteRecovery
 pub type VroomMcpSettingsTool = mcpclient.SettingsTool
 
 pub struct VroomMcpChoice {
@@ -1597,6 +1600,10 @@ pub:
 	rights  fn (VroomMcpSettingsTarget) VroomMcpSettingsRights @[required]
 	approve fn (VroomMcpSettingsTarget, string) bool @[required]
 	work    fn (VroomMcpSettingsTarget, string) bool @[required]
+	lines    VroomMcpRouteLines
+	delegate fn (VroomMcpSettingsTarget, string) bool = fn (_ VroomMcpSettingsTarget, _ string) bool { return false }
+	file     fn (VroomMcpSettingsTarget) i64 = fn (_ VroomMcpSettingsTarget) i64 { return 0 }
+	pending  fn (VroomMcpSettingsTarget) = fn (_ VroomMcpSettingsTarget) {}
 }
 
 pub fn vroom_mcp_server_settings(root string, target VroomMcpSettingsTarget, choices []VroomMcpChoice,
@@ -1606,6 +1613,16 @@ pub fn vroom_mcp_server_settings(root string, target VroomMcpSettingsTarget, cho
 		registered << mcpclient.ServerChoice{mcpclient.Peer(c.peer), mcpclient.Transport(c.transport)}
 	}
 	access := mcpclient.SettingsPolicy{
+		lines: mcpclient.RouteLines(policy.lines)
+		delegate: fn [policy] (t mcpclient.SettingsTarget, action string) bool {
+			return policy.delegate(VroomMcpSettingsTarget(t), action)
+		}
+		file: fn [policy] (t mcpclient.SettingsTarget) i64 {
+			return policy.file(VroomMcpSettingsTarget(t))
+		}
+		pending: fn [policy] (t mcpclient.SettingsTarget) {
+			policy.pending(VroomMcpSettingsTarget(t))
+		}
 		rights: fn [policy] (t mcpclient.SettingsTarget) mcpclient.SettingsRights {
 			return mcpclient.SettingsRights(policy.rights(VroomMcpSettingsTarget(t)))
 		}

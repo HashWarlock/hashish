@@ -89,6 +89,7 @@ fn (claim Claim) current(tool string) bool {
 // Each connection is private to one catalog lease. Nothing in this state
 // enters the published declaration, a model message or a durable checkpoint.
 struct Channel {
+	credential string
 	peer  Peer
 	claim Claim
 	kind  int
@@ -179,6 +180,14 @@ pub fn open(principal string, product string, peers []Peer, expiry fn (string, s
 
 fn open_channels(principal string, product string, peers []Peer, accounts map[string]FileLogin,
 	expiry fn (string, string, string, string, string) i64) !durable.McpCatalog {
+	return scoped_channels(principal, product, peers, accounts, '', expiry)!
+}
+
+// A settings selection may override the OS account for one peer without
+// changing the reviewed, user-specific binding sent to the Use broker.
+fn scoped_channels(principal string, product string, peers []Peer, accounts map[string]FileLogin,
+	credential string, expiry fn (string, string, string, string, string) i64) !durable.McpCatalog {
+	if credential != '' && peers.len != 1 { return error(refused) }
 	if peers.len !in 1 .. 17 { return error(refused) }
 	mut servers := []durable.McpServer{}
 	mut channels := []&Channel{}
@@ -187,7 +196,7 @@ fn open_channels(principal string, product string, peers []Peer, accounts map[st
 		if peer.id in claims { return error(refused) }
 		claim := Claim{principal, product, peer.id, binding(principal, product, peer)!, expiry}
 		claims[peer.id] = claim
-		mut channel := &Channel{ peer: peer, claim: claim, kind: peer.kind()! }
+		mut channel := &Channel{ credential: credential, peer: peer, claim: claim, kind: peer.kind()! }
 		if link := accounts[peer.id] { channel.login = link }
 		channels << channel
 		servers << channel.server()

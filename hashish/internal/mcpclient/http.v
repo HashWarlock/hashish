@@ -111,6 +111,7 @@ fn (ch &Channel) request(wire string, token string) !http.Request {
 
 fn (ch &Channel) bearer(before bool) !(string, string) {
 	if login := ch.login { return login.bearer(before)! }
+	if ch.credential != '' { return keystore.load_mcp(ch.credential)! }
 	return keystore.load_mcp(ch.claim.binding[7..])!
 }
 
