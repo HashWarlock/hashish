@@ -11,6 +11,10 @@
   -webkit-user-select: text;
   user-select: text;
 }
+.vroom-terminal-surface[data-terminal-theme] .vroom-terminal-rows ::selection {
+  color: inherit;
+  background-color: var(--term-selection);
+}
 .vroom-terminal-rows, .vroom-terminal-cursor {
   scale: var(--term-scale, 1);
   transform-origin: 0 0;

@@ -27,7 +27,7 @@ globalThis.VroomTerminalRows = (() => {
     return span;
   }
 
-  function mount(content,stream,onCursor = () => {}) {
+  function mount(content,stream,onCursor = () => {},requestTheme) {
     if (!(content instanceof HTMLElement) || typeof stream !== 'string' || !stream)
       throw new TypeError('Missing terminal display');
     owners.get(content)?.retire();
@@ -41,10 +41,58 @@ globalThis.VroomTerminalRows = (() => {
     cursor.hidden = scroll.hidden = true;
     content.replaceChildren(rows,cursor,scroll);
     let sequence = 0;
+    // Only the browser can resolve inherited properties and follow
+    // OS changes. V owns conversion, contrast and the palette.
+    let requested = 0, applied = 0, unwatch;
+    const fields = ['--term-fg','--term-bg','--term-selection'];
+    const saved = fields.map(key => [key,content.style.getPropertyValue(key),content.style.getPropertyPriority(key)]);
+    function observe() {
+      if (owners.get(content) !== handle || !content.isConnected) return;
+      const probe = document.createElement('span');
+      probe.hidden = true;
+      probe.style.color = 'var(--semantic-color-text-primary,var(--ink,#14130f))';
+      probe.style.backgroundColor = 'var(--semantic-color-background-canvas,var(--paper,var(--bg,#fff)))';
+      content.append(probe);
+      const style = getComputedStyle(probe);
+      const foreground = style.color, background = style.backgroundColor;
+      probe.remove();
+      requestTheme({stream,version:++requested,foreground,background});
+    }
+    function watch() {
+      const scheme = matchMedia('(prefers-color-scheme: dark)');
+      const root = new MutationObserver(observe);
+      // Include the theme container inside a dashboard shadow root.
+      for (let el=content; el; el=el.parentElement || el.getRootNode().host)
+        root.observe(el,{attributes:true,attributeFilter:['data-color-scheme','data-theme']});
+      scheme.addEventListener('change',observe);
+      unwatch = () => {
+        root.disconnect();
+        scheme.removeEventListener('change',observe);
+      };
+      queueMicrotask(observe);
+    }
+    function theme(update) {
+      if (owners.get(content)!==handle || !update || update.stream!==stream ||
+          update.version!==requested || requested<=applied) return false;
+      const p = update.palette;
+      if (!p) return false;
+      const values = [p.foreground,p.background,p.selection];
+      if (values.some(x => !Number.isInteger(x) || x<0 || x>0xffffff)) return false;
+      for (const [i,key] of fields.entries())
+        content.style.setProperty(key,'#'+values[i].toString(16).padStart(6,'0'));
+      content.setAttribute('data-terminal-theme','');
+      applied = requested;
+      return true;
+    }
 
     function retire() {
       if (owners.get(content) !== handle) return;
       owners.delete(content);
+      unwatch?.();
+      if (applied) {
+        content.removeAttribute('data-terminal-theme');
+        for (const [key,value,priority] of saved) content.style.setProperty(key,value,priority);
+      }
       rows.replaceChildren();
       content.replaceChildren();
       content.classList.remove('vroom-terminal-surface');
@@ -84,8 +132,9 @@ globalThis.VroomTerminalRows = (() => {
       if (frame.cursor.visible) onCursor(frame.left,frame.top);
       return true;
     }
-    const handle = Object.freeze({rows,paint,retire});
+    const handle = Object.freeze({rows,paint,theme,retire});
     owners.set(content,handle);
+    if (typeof requestTheme === "function") watch();
     return handle;
   }
   return Object.freeze({mount});

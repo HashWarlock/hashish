@@ -51,6 +51,8 @@ mut:
 	drive      i64
 	feed       i64
 	recovering bool
+	page_fg    int = 0xe6e6e6
+	page_bg    int = 0x141414
 	next       i64
 	live_from  i64
 	attached   bool

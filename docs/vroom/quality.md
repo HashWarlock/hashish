@@ -4171,7 +4171,7 @@ During concurrent browser and compiler work
 
 ## Terminal screen rendering
 
-The [terminal host guide](terminal-tools.md#render-a-terminal) describes the view lifetime and [machine controls](terminal-tools.md#show-tools-and-machine-settings). The [coverage table](terminal-tools.md#evidence) recorded direct comparisons for selected behavior in 19 of Pi's 41 terminal suites, corresponding V tests in ten and narrower evidence in twelve at this stage. See [machine terminal recovery](#machine-terminal-recovery) for the current breakdown. These classifications describe the evidence available for each suite. The 239 original Pi test results above belong to the earlier reference run.
+The [terminal host guide](terminal-tools.md#render-a-terminal) describes the view lifetime and [machine controls](terminal-tools.md#show-tools-and-machine-settings). The [coverage table](terminal-tools.md#evidence) recorded direct comparisons for selected behavior in 19 of Pi's 41 terminal suites, corresponding V tests in ten and narrower evidence in twelve at this stage. See [terminal color and contrast](#terminal-color-and-contrast) for the current breakdown. These classifications describe the evidence available for each suite. The 239 original Pi test results above belong to the earlier reference run.
 
 | Check | Observed result | Scope |
 | --- | --- | --- |
@@ -4227,7 +4227,7 @@ One changed frame in the second process took 119.77 ms. The measurement includes
 
 ## Machine terminal recovery
 
-The [host guide](terminal-tools.md#recover-retained-terminals) covers startup, ownership and failure handling. Of 41 Pi terminal suites, the [coverage table](terminal-tools.md#evidence) now shows 21 with direct comparisons, 11 with corresponding V tests and nine with narrower evidence. The earlier 239 Pi cases establish reference behavior. Each V comparison checks only its listed scenarios.
+The [host guide](terminal-tools.md#recover-retained-terminals) covers startup, ownership and failure handling. Of 41 Pi terminal suites, the [coverage table](terminal-tools.md#evidence) showed 21 with direct comparisons, 11 with corresponding V tests and nine with narrower evidence at this stage. The earlier 239 Pi cases establish reference behavior. Each V comparison checks only its listed scenarios.
 
 | Check | Observed result | Scope |
 | --- | --- | --- |
@@ -4275,4 +4275,59 @@ test "$(git -C ../pi rev-parse HEAD)" = 24110871cb139a4a4cfb77fcec32cc6ceb147708
 lab=$(mktemp -d)
 .tools/v/v -cc gcc -o "$lab/check" hashish/internal/roomterminal/kept_daemon_test.v
 HASHISH_TEST_PI_ENV="$(realpath ../pi/packages/env/daemon/target/debug/pi-env)" timeout 65 "$lab/check"
+```
+
+## Terminal color and contrast
+
+The [host guide](terminal-tools.md#follow-the-page-theme) describes the V API and the small browser adapter. The [suite table](terminal-tools.md#evidence) records 26 direct comparisons, 11 corresponding V test groups and four groups with narrower evidence. These groups cover 41 terminal suites. Pane reconnection, complete pane rendering, keyboard routing and role-specific pane updates still need broader comparisons.
+
+### Reference and V checks
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| [Pi tests](../../scripts/vroom-terminal-colors-conformance.mjs) | 35 passed from the pinned tree | Five level tests, three color-space tests, 17 palette tests, six CSS tests and four Ghostty tests. The driver supplies a test runner and the local file read for the pinned WebAssembly binary. |
+| [V solver](../../hashish/internal/roomterminal/terminal_palette_test.v) | 67 reference palettes matched before contrast corrections | All 1,072 ANSI entries, 490 level targets, 123 forward or inverse conversions and 25 CSS colors. Rounded colors and palette entries compare exactly. Continuous channels use explicit tolerances. An achromatic sample has no meaningful hue angle. |
+| [Ghostty frames](../../hashish/internal/roomterminal/screen_frames.v) | Seven frames in four sequences | V renders true color, double-width cells, combining marks, background erase and changed rows from the original emulator. With V colors, libghostty-vt returned all 126 expected OSC 4, 10 and 11 replies and the expected ANSI cell colors across seven palettes. |
+| [Browser](../../test/integration/pi-terminal-colors.tsx) | Five theme observations in network-isolated Chromium | Actual Paper, Midnight and Grove styles in a shadow root. Also simulate a media query event, change the root scheme, withhold a reply and reject stale, repeated, malformed and retired updates. The previous screen and settings comparisons passed again. |
+| [Public API](../../hashish/terminal_palette_test.v) and [embedded assets](../../hashish/internal/canvas/server_test.v) | Passed on Linux x64 | CSS conversion, default palette, expired stream, embedded assets and script policy. The host grant tests cover denial, revocation and mode 2031 without buffering notifications across a disconnect. |
+| [Decisions](../../hashish/internal/contracts/terminal_colors.v) and [scenarios](../../test/verification/terminal_colors_steps.v) | 54 proved across 14 functions | Six decisions and eight scenarios. No skipped, unknown, disproved or cached obligations. The proof concerns bounded inputs, version ordering, scheme choice, repair routing, publication and notifications. Numerical color conversion, contrast and browser events have separate executable tests. |
+
+The Linux x64 run combined nine suites with 53 test functions, including six optional timing routines. It repeated the local pi-env restart check. The palette timer ran separately. The combined source passed static compiler checks on Linux ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Native execution on these five targets is still open. The tests use Pi's emulator for interoperability. Production installation and remote transport remain host responsibilities.
+
+### Deliberate contrast corrections
+
+Pi's emphasis threshold can retain page text that misses the intended minimum on the background or selection. The V implementation checks the final sRGB colors on both surfaces. With page foreground `#f6f6f6`, four of 67 fixtures required white text and a matching cursor. Ratios below use the lower of the two surfaces. The ANSI table and page background are unchanged. All 63 other palettes remained identical.
+
+| Background | Pi minimum | Vroom minimum |
+| --- | ---: | ---: |
+| `#707070` | 4.1881 | 4.5261 |
+| `#747474` | 4.1881 | 4.5261 |
+| `#757575` | 4.1881 | 4.5261 |
+| `#767676` | 4.1359 | 4.5261 |
+
+The default foreground passed the 4.5 to 1 threshold on both surfaces across another 1,024 grayscale and 512 colored combinations. A program can choose its own foreground and background. These checks do not establish accessibility of every program or of a physical screen reader.
+
+### Palette timing
+
+Two Linux x64 processes measured 670 full palette calculations each, ten passes over 67 pages after a warm-up pass. This includes contrast repair and excludes browser, emulator and network work. These observations are from a shared machine.
+
+| Process | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| 1 | 0.3481 ms | 3.2577 ms | 7.0122 ms |
+| 2 | 0.3472 ms | 3.3387 ms | 9.8766 ms |
+
+### Reproduce terminal color checks
+
+Use the same clean Pi checkout and V, Node and Z3 versions as for [machine recovery](#reproduce-machine-recovery). The comparison runs the V color tests and consumes their output in Ghostty and Chromium.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+export CHROMIUM_PATH=/usr/bin/chromium
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-colors-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/terminal_palette_test.v
+.tools/v/v -cc gcc hashish/internal/canvas/server_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/terminal_colors.v test/verification/terminal_colors_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_PALETTE_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/terminal_palette_test.v
 ```

@@ -97,14 +97,15 @@ pub struct TerminalDisplay {
 struct ScreenBuffer {
 	stream string
 mut:
-	stopped  bool
-	sequence i64
-	time     i64
-	deadline i64
-	retained int
-	width    f64
-	height   f64
-	drawn    []PaintedRow
+	stopped       bool
+	sequence      i64
+	theme_version i64
+	time          i64
+	deadline      i64
+	retained      int
+	width         f64
+	height        f64
+	drawn         []PaintedRow
 }
 
 fn (d TerminalDisplay) stop() {

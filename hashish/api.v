@@ -2095,6 +2095,26 @@ pub fn vroom_terminal_messages(pick string, preferred []string) !VroomTerminalMe
 	return VroomTerminalMessages(roomterminal.terminal_messages(pick, preferred)!)
 }
 
+// Page colors and machine notifications are separate. Only a socket
+// with Use may set the program palette.
+pub type VroomTerminalPalette = roomterminal.TerminalPalette
+pub type VroomTerminalTheme = roomterminal.TerminalTheme
+
+pub fn vroom_terminal_color(computed string) int {
+	return roomterminal.terminal_color(computed)
+}
+
+pub fn vroom_terminal_palette(fg int, bg int) !VroomTerminalPalette {
+	return VroomTerminalPalette(roomterminal.terminal_palette(fg, bg)!)
+}
+
+pub fn (viewer VroomTerminalViewer) set_terminal_page(fg int, bg int,
+	apply fn (VroomTerminalPalette) !bool) !bool {
+	return roomterminal.TerminalViewer(viewer).set_page(fg, bg, fn [apply] (colors roomterminal.TerminalPalette) !bool {
+		return apply(VroomTerminalPalette(colors))!
+	})!
+}
+
 // Pane-bound display of a trusted emulator's already authorized frames.
 // A new subscription or a revoked view must retire the earlier feed.
 pub type VroomPaneScreen = roomterminal.PaneScreen
