@@ -1,0 +1,3143 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "suites": [
+    {
+      "file": "test/attach-refusal.test.tsx",
+      "cases": [
+        {
+          "line": 59,
+          "group": "the attach socket's loop",
+          "title": "says a refusal for good once and asks no more"
+        },
+        {
+          "line": 68,
+          "group": "the attach socket's loop",
+          "title": "asks again after a failure of the link, and its stop ends the call under way"
+        },
+        {
+          "line": 80,
+          "group": "the attach socket's loop",
+          "title": "asks again while the host restarts, and connects to the terminal once it is live"
+        }
+      ]
+    },
+    {
+      "file": "test/attach-socket.test.ts",
+      "cases": [
+        {
+          "line": 11,
+          "group": "the socket's address",
+          "title": "is a path of the page's origin"
+        },
+        {
+          "line": 16,
+          "group": "the socket's address",
+          "title": "is a whole address as it is"
+        }
+      ]
+    },
+    {
+      "file": "test/attach.test.ts",
+      "cases": [
+        {
+          "line": 58,
+          "group": "an attach socket following its person's access",
+          "title": "ends for good once no access is left, and is attached again at another access"
+        },
+        {
+          "line": 69,
+          "group": "an attach socket following its person's access",
+          "title": "is attached again when a read of the list fails"
+        },
+        {
+          "line": 75,
+          "group": "an attach socket following its person's access",
+          "title": "is attached again when the watch ends without being stopped, and kept when stopped"
+        }
+      ]
+    },
+    {
+      "file": "test/call-line.test.ts",
+      "cases": [
+        {
+          "line": 14,
+          "group": "a call's line",
+          "title": "is each tool's verb, its window and what it does"
+        },
+        {
+          "line": 41,
+          "group": "a call's line",
+          "title": "reads a cut argument text while it is whole JSON, else names no window"
+        },
+        {
+          "line": 48,
+          "group": "the terminal a call used",
+          "title": "is its details' terminal and window, none for details of another shape"
+        },
+        {
+          "line": 60,
+          "group": "a terminal tool's subject, for a script's list of its calls",
+          "title": "is the terminal the call used, from its outcome: what the card links to after the script settled"
+        },
+        {
+          "line": 66,
+          "group": "a terminal tool's subject, for a script's list of its calls",
+          "title": "is empty for a call without an outcome (it failed or was stopped): no terminal to link to"
+        }
+      ]
+    },
+    {
+      "file": "test/color-levels.test.ts",
+      "cases": [
+        {
+          "line": 15,
+          "group": "the copied families",
+          "title": "are the original's hues, saturations and slots"
+        },
+        {
+          "line": 40,
+          "group": "the copied contrast levels",
+          "title": "give the original's target lightness on dark and light surfaces"
+        },
+        {
+          "line": 49,
+          "group": "the copied contrast levels",
+          "title": "give none beyond their reach"
+        },
+        {
+          "line": 56,
+          "group": "the copied contrast levels",
+          "title": "relax toward the readable floor, then toward the surface"
+        },
+        {
+          "line": 65,
+          "group": "WCAG contrast",
+          "title": "is 21 for black on white and 1 for a colour on itself"
+        }
+      ]
+    },
+    {
+      "file": "test/color-space.test.ts",
+      "cases": [
+        {
+          "line": 14,
+          "group": "the copied colour maths",
+          "title": "turns OKHSL into the sRGB pi-tui's okhslColor gives"
+        },
+        {
+          "line": 44,
+          "group": "the copied colour maths",
+          "title": "turns sRGB into the OKHSL and OKLCH pi-tui's colorToOkhsl and colorToOklch give"
+        },
+        {
+          "line": 83,
+          "group": "the copied colour maths",
+          "title": "maps OKLCH outside the gamut to the sRGB pi-tui's colorToRgb gives"
+        }
+      ]
+    },
+    {
+      "file": "test/ghostty.test.ts",
+      "cases": [
+        {
+          "line": 24,
+          "group": "a frame's cells",
+          "title": "reads each cell's text, width, colours and styles"
+        },
+        {
+          "line": 40,
+          "group": "a frame's cells",
+          "title": "reads a cluster of combining marks, also one longer than the cell buffer"
+        },
+        {
+          "line": 52,
+          "group": "a frame's cells",
+          "title": "reads a background colour on a cell without text"
+        },
+        {
+          "line": 62,
+          "group": "a frame's rows",
+          "title": "holds the rows that changed since the last frame, every row when asked, none when nothing changed"
+        }
+      ]
+    },
+    {
+      "file": "test/host.test.ts",
+      "cases": [
+        {
+          "line": 122,
+          "group": "on the file's server",
+          "title": "starts a kept terminal of the Pi's scope at the session's location, numbered, its screen shown"
+        },
+        {
+          "line": 144,
+          "group": "on the file's server",
+          "title": "opens at the folder as the machine spells it: a typed spelling is placed before its row is written"
+        },
+        {
+          "line": 164,
+          "group": "with This device's host changed, on a server of its own",
+          "title": "opens a terminal on a Windows machine through its daemon, as on any other"
+        },
+        {
+          "line": 179,
+          "group": "with This device's host changed, on a server of its own",
+          "title": "closes a kept program that arrives after its row was closed"
+        },
+        {
+          "line": 199,
+          "group": "a page attaching",
+          "title": "gets the screen as a snapshot, then live output, and types into the program"
+        },
+        {
+          "line": 223,
+          "group": "a restart of the server",
+          "title": "keeps the program running: the same screen, reattached from the start"
+        },
+        {
+          "line": 248,
+          "group": "a restart of the server",
+          "title": "marks a program that ended meanwhile ended, with its exit code"
+        },
+        {
+          "line": 263,
+          "group": "a restart of the server",
+          "title": "marks a terminal whose kept terminal is gone ended, with no exit code"
+        },
+        {
+          "line": 279,
+          "group": "an ended program",
+          "title": "keeps its screen, with the title it had last, until its row goes"
+        },
+        {
+          "line": 309,
+          "group": "closing",
+          "title": "refuses a close whose kill the machine refuses, keeping the program and its row"
+        },
+        {
+          "line": 331,
+          "group": "a reload of the plugin",
+          "title": "keeps the program running and the screen: the new host reattaches it"
+        },
+        {
+          "line": 361,
+          "group": "archiving the session",
+          "title": "kills its programs, forgets ended ones and deletes their rows"
+        }
+      ]
+    },
+    {
+      "file": "test/kept-terminals.test.ts",
+      "cases": [
+        {
+          "line": 12,
+          "group": "",
+          "title": "closes only this Pi's terminals and reports a failed close after running the others"
+        }
+      ]
+    },
+    {
+      "file": "test/keyboard-input.test.ts",
+      "cases": [
+        {
+          "line": 54,
+          "group": "a terminal's keyboard",
+          "title": "sends Backspace for an input method's Backspace with nothing before the field's cursor"
+        },
+        {
+          "line": 66,
+          "group": "a terminal's keyboard",
+          "title": "gives an input method's Enter the key row's sticky Ctrl, and nothing after it"
+        },
+        {
+          "line": 80,
+          "group": "a terminal's keyboard",
+          "title": "leaves a key a command takes to the dispatcher, and encodes the others"
+        }
+      ]
+    },
+    {
+      "file": "test/list-width.test.tsx",
+      "cases": [
+        {
+          "line": 75,
+          "group": "the Terminals list's width",
+          "title": "survives a remount from page state and a page load from storage, per person on this device"
+        },
+        {
+          "line": 96,
+          "group": "the Terminals list's width",
+          "title": "moves the border with no write while dragged, and keeps the width at the drag's end"
+        },
+        {
+          "line": 108,
+          "group": "the Terminals list's width",
+          "title": "throws out of no handler on a full storage, keeping the width for the page"
+        },
+        {
+          "line": 128,
+          "group": "the Terminals list's width",
+          "title": "ignores the raw key the width was kept under before"
+        }
+      ]
+    },
+    {
+      "file": "test/machine-terminals-part.stand-ins.test.tsx",
+      "cases": [
+        {
+          "line": 65,
+          "group": "a machine's terminals in its Settings",
+          "title": "names the terminal on Kill and in the question, following a rename but not a removed row"
+        },
+        {
+          "line": 80,
+          "group": "a machine's terminals in its Settings",
+          "title": "asks beside the Kill button and returns focus there on Cancel"
+        },
+        {
+          "line": 95,
+          "group": "a machine's terminals in its Settings",
+          "title": "shows the inherited list without Kill"
+        },
+        {
+          "line": 104,
+          "group": "a machine's terminals in its Settings",
+          "title": "closes Kill's question once its row is gone from the list"
+        },
+        {
+          "line": 133,
+          "group": "a kept terminal's session the reader can't see, on stand-ins (phone)",
+          "title": "is named in plain text, nothing to press, no Locate sent"
+        },
+        {
+          "line": 194,
+          "group": "a machine's terminals in its Settings, on stand-ins (desktop)",
+          "title": "lists the session's terminal with its session, opens the session from its name, and kills it after asking"
+        }
+      ]
+    },
+    {
+      "file": "test/machine-terminals-part.test.ts",
+      "cases": [
+        {
+          "line": 42,
+          "group": "a kept terminal's session the reader can't see",
+          "title": "is named in plain text, nothing to press, no Locate sent (desktop)"
+        }
+      ]
+    },
+    {
+      "file": "test/machine-terminals.test.ts",
+      "cases": [
+        {
+          "line": 84,
+          "group": "the machine rule",
+          "title": "denies a person with Read alone on the machine, and ends the hold once Use is withdrawn"
+        },
+        {
+          "line": 101,
+          "group": "the list",
+          "title": "lists a live session's terminal as the session's, numbered and named"
+        },
+        {
+          "line": 120,
+          "group": "the list",
+          "title": "lists a kept terminal no row holds as lost, and a kill ends it on the machine"
+        },
+        {
+          "line": 151,
+          "group": "the list",
+          "title": "kills a session's terminal as its close does: its row goes too"
+        },
+        {
+          "line": 165,
+          "group": "the list",
+          "title": "refuses a kill the machine refuses, the terminal still listed"
+        },
+        {
+          "line": 182,
+          "group": "the list",
+          "title": "fails the list with the machine's words when it can't be read, never an empty one"
+        }
+      ]
+    },
+    {
+      "file": "test/messages.test.ts",
+      "cases": [
+        {
+          "line": 8,
+          "group": "",
+          "title": "has every text"
+        }
+      ]
+    },
+    {
+      "file": "test/output-pump.test.ts",
+      "cases": [
+        {
+          "line": 44,
+          "group": "the output pump",
+          "title": "applies what was delivered in order, at the next frame"
+        },
+        {
+          "line": 56,
+          "group": "the output pump",
+          "title": "parses a large output in slices"
+        },
+        {
+          "line": 64,
+          "group": "the output pump",
+          "title": "parses a large snapshot in the same slices, its terminal made first and its end told last"
+        },
+        {
+          "line": 76,
+          "group": "the output pump",
+          "title": "waits for the terminal, then parses everything once resumed"
+        },
+        {
+          "line": 88,
+          "group": "the output pump",
+          "title": "drops what is queued, answering its bytes"
+        }
+      ]
+    },
+    {
+      "file": "test/output-ring.test.ts",
+      "cases": [
+        {
+          "line": 13,
+          "group": "the output ring",
+          "title": "reads back from any offset, the oldest gone once full, counted as skipped"
+        },
+        {
+          "line": 23,
+          "group": "the output ring",
+          "title": "keeps the newest bytes of a chunk larger than itself"
+        },
+        {
+          "line": 29,
+          "group": "the output ring",
+          "title": "skips everything before a jump ahead"
+        }
+      ]
+    },
+    {
+      "file": "test/pane-controls.test.tsx",
+      "cases": [
+        {
+          "line": 193,
+          "group": "the Terminals pane's actions",
+          "title": "opens New where the pane says it opens"
+        },
+        {
+          "line": 203,
+          "group": "the Terminals pane's actions",
+          "title": "shows a terminal opened only while the person stayed on the one shown when they asked"
+        },
+        {
+          "line": 224,
+          "group": "the Terminals pane's actions",
+          "title": "says a terminal is no longer there instead of showing another as it"
+        },
+        {
+          "line": 232,
+          "group": "the Terminals pane's actions",
+          "title": "asks about a busy terminal only while the person stayed where they killed it from"
+        }
+      ]
+    },
+    {
+      "file": "test/pane-screens.test.tsx",
+      "cases": [
+        {
+          "line": 56,
+          "group": "the Terminals pane's titles",
+          "title": "draws the screens' titles, one map while none changed, forgetting a terminal whose screen went"
+        }
+      ]
+    },
+    {
+      "file": "test/pane-watching.test.ts",
+      "cases": [
+        {
+          "line": 17,
+          "group": "the Terminals pane of a person whose access changes",
+          "title": "the pane retries when Read returns"
+        },
+        {
+          "line": 38,
+          "group": "the Terminals pane of a person whose access changes",
+          "title": "the pane clears a failure when Use returns"
+        },
+        {
+          "line": 58,
+          "group": "a watcher's screen larger than the pane",
+          "title": "pans over the program's whole screen on a phone, the program keeping its size"
+        }
+      ]
+    },
+    {
+      "file": "test/pane.test.ts",
+      "cases": [
+        {
+          "line": 61,
+          "group": "the Terminals pane on a desktop",
+          "title": "opens a terminal, echoes what is typed, and reload and Back land on the terminal shown"
+        },
+        {
+          "line": 145,
+          "group": "the Terminals pane on a desktop",
+          "title": "says the list's share of the pane on its splitter, in its range, also after the pane resized it"
+        },
+        {
+          "line": 182,
+          "group": "the Terminals pane on a desktop",
+          "title": "shows a terminal from its row as that step alone, also from the transcript focused"
+        },
+        {
+          "line": 209,
+          "group": "the Terminals pane on a desktop",
+          "title": "gives the terminal's field the focus when Open terminal from the menu shows it, the composer focused before"
+        },
+        {
+          "line": 237,
+          "group": "the Terminals pane on a desktop",
+          "title": "kills an idle terminal at once, and asks before killing one running a job"
+        },
+        {
+          "line": 262,
+          "group": "the Terminals pane across a restart and an apply",
+          "title": "shows the same terminal and screen after a server restart, from a new page, and it still echoes"
+        },
+        {
+          "line": 283,
+          "group": "the Terminals pane across a restart and an apply",
+          "title": "reconnects the open pane to the same terminal and screen after an apply of the terminals plugin"
+        },
+        {
+          "line": 311,
+          "group": "an ended terminal in the pane",
+          "title": "keeps its screen, says its exit code in the footer, starts again where it ran in its place, and × removes it"
+        },
+        {
+          "line": 369,
+          "group": "a hidden terminal's activity",
+          "title": "marks a hidden terminal's row when it prints or ends, until the person looks at it"
+        },
+        {
+          "line": 429,
+          "group": "two people at one terminal",
+          "title": "lets a Viewer watch it in a smaller pane, panning over it, with nothing to type into, and resizes nothing"
+        },
+        {
+          "line": 480,
+          "group": "two people at one terminal",
+          "title": "takes the size of whoever typed last; the other page shows it scaled and offers Fit, which takes it back"
+        },
+        {
+          "line": 515,
+          "group": "two people at one terminal",
+          "title": "takes no size from a person merely moving the mouse over it; a press makes them drive it"
+        },
+        {
+          "line": 562,
+          "group": "two people at one terminal",
+          "title": "follows the window of the one person at a terminal without their typing, also after a reload"
+        },
+        {
+          "line": 582,
+          "group": "two people at one terminal",
+          "title": "sizes the terminal once on Fit: the Fit's box changes don't move it, the typist's next key takes it back"
+        },
+        {
+          "line": 615,
+          "group": "two people at one terminal",
+          "title": "takes nothing back after its socket reconnects from the person who typed since"
+        },
+        {
+          "line": 652,
+          "group": "a machine's terminals in its Settings",
+          "title": "lists the session's terminal with its session, and kills it after asking (phone)"
+        },
+        {
+          "line": 694,
+          "group": "the terminal's colours",
+          "title": "are the palette over the page's rendered text and canvas, in light and in dark, as the theme switches"
+        },
+        {
+          "line": 749,
+          "group": "the Terminals pane on a phone",
+          "title": "opens a terminal in the strip, its key row fits a 375 px phone, and its Ctrl with c interrupts a job"
+        }
+      ]
+    },
+    {
+      "file": "test/plain-text.test.ts",
+      "cases": [
+        {
+          "line": 10,
+          "group": "plain text",
+          "title": "drops escape sequences"
+        },
+        {
+          "line": 15,
+          "group": "plain text",
+          "title": "applies carriage returns, backspaces and erase-in-line as a screen shows them"
+        },
+        {
+          "line": 21,
+          "group": "plain text",
+          "title": "trims finished lines, keeps the last as it is"
+        }
+      ]
+    },
+    {
+      "file": "test/screen.test.tsx",
+      "cases": [
+        {
+          "line": 44,
+          "group": "drawing rows",
+          "title": "draws a changed row again only when its cells differ from what it shows"
+        },
+        {
+          "line": 65,
+          "group": "drawing rows",
+          "title": "draws every row again after a new cell width, an emptied screen, or a row that went"
+        }
+      ]
+    },
+    {
+      "file": "test/server.test.ts",
+      "cases": [
+        {
+          "line": 18,
+          "group": "the page's CSP",
+          "title": "lets the page compile WebAssembly, and nothing more"
+        }
+      ]
+    },
+    {
+      "file": "test/side-commands.test.tsx",
+      "cases": [
+        {
+          "line": 173,
+          "group": "the terminals' commands",
+          "title": "opens the Terminals pane"
+        },
+        {
+          "line": 180,
+          "group": "the terminals' commands",
+          "title": "opens a new terminal where the session works and shows it"
+        },
+        {
+          "line": 188,
+          "group": "the terminals' commands",
+          "title": "opens a new terminal from its key"
+        },
+        {
+          "line": 198,
+          "group": "the terminals' commands",
+          "title": "offers no New terminal to a person who may only watch on the session's machine"
+        },
+        {
+          "line": 207,
+          "group": "the terminals' commands",
+          "title": "offers no New terminal where the session works nowhere"
+        }
+      ]
+    },
+    {
+      "file": "test/store.test.ts",
+      "cases": [
+        {
+          "line": 67,
+          "group": "numbers and order",
+          "title": "gives the lowest number free in the session, and opens after the newest"
+        },
+        {
+          "line": 84,
+          "group": "a terminal's writes",
+          "title": "records an end once, and never moves the read cursor back"
+        },
+        {
+          "line": 95,
+          "group": "a terminal's writes",
+          "title": "refuses renaming a terminal the session doesn't have"
+        },
+        {
+          "line": 101,
+          "group": "keyed calls",
+          "title": "are new, then begun, then done with their result; dropped, new again"
+        },
+        {
+          "line": 112,
+          "group": "keyed calls",
+          "title": "go with their session's terminals when it is cleared"
+        },
+        {
+          "line": 122,
+          "group": "the plans",
+          "title": "search their index or the key, and never sort"
+        },
+        {
+          "line": 157,
+          "group": "a terminal's location",
+          "title": "is stored in either system's spelling: a POSIX folder and a Windows one read as written"
+        }
+      ]
+    },
+    {
+      "file": "test/terminal-keys.test.ts",
+      "cases": [
+        {
+          "line": 18,
+          "group": "a terminal's keys off a Mac",
+          "title": "keeps control keys for the program, a page command's too; Ctrl+= makes the text bigger there"
+        }
+      ]
+    },
+    {
+      "file": "test/terminal-palette.test.ts",
+      "cases": [
+        {
+          "line": 26,
+          "group": "the terminal's colours agree with pi's system theme",
+          "title": "on Elanor's light page"
+        },
+        {
+          "line": 37,
+          "group": "the terminal's colours agree with pi's system theme",
+          "title": "on Elanor's dark page"
+        },
+        {
+          "line": 46,
+          "group": "the terminal's colours agree with pi's system theme",
+          "title": "on white"
+        },
+        {
+          "line": 59,
+          "group": "the terminal's colours agree with pi's system theme",
+          "title": "takes a page foreground too weak for text up to pi's text"
+        },
+        {
+          "line": 89,
+          "group": "the contrast on a light background",
+          "title": "brings each of the 16 to its level's lightness"
+        },
+        {
+          "line": 89,
+          "group": "the contrast on a dark background",
+          "title": "brings each of the 16 to its level's lightness"
+        },
+        {
+          "line": 99,
+          "group": "the contrast on a light background",
+          "title": "keeps the foreground at 4.5:1 on the background and the selection"
+        },
+        {
+          "line": 99,
+          "group": "the contrast on a dark background",
+          "title": "keeps the foreground at 4.5:1 on the background and the selection"
+        },
+        {
+          "line": 105,
+          "group": "the contrast on a light background",
+          "title": "makes every hue at least 3:1, and its bright form stronger"
+        },
+        {
+          "line": 105,
+          "group": "the contrast on a dark background",
+          "title": "makes every hue at least 3:1, and its bright form stronger"
+        },
+        {
+          "line": 114,
+          "group": "the contrast on a light background",
+          "title": "rises black, bright black, white, bright white, each visible on the background"
+        },
+        {
+          "line": 114,
+          "group": "the contrast on a dark background",
+          "title": "rises black, bright black, white, bright white, each visible on the background"
+        },
+        {
+          "line": 120,
+          "group": "the contrast on a light background",
+          "title": "gives each colour its family's hue"
+        },
+        {
+          "line": 120,
+          "group": "the contrast on a dark background",
+          "title": "gives each colour its family's hue"
+        },
+        {
+          "line": 133,
+          "group": "the scheme",
+          "title": "follows the background, whatever the page's foreground"
+        },
+        {
+          "line": 142,
+          "group": "determinism",
+          "title": "gives the same palette for the same page colours, whatever came before"
+        },
+        {
+          "line": 150,
+          "group": "the palette in libghostty-vt",
+          "title": "draws ANSI colours with it and answers OSC 4 and 10 from it"
+        }
+      ]
+    },
+    {
+      "file": "test/terminal-route.test.ts",
+      "cases": [
+        {
+          "line": 14,
+          "group": "the pane's piece",
+          "title": "round-trips a terminal as its id"
+        },
+        {
+          "line": 19,
+          "group": "the pane's piece",
+          "title": "is the start without segments"
+        },
+        {
+          "line": 24,
+          "group": "the pane's piece",
+          "title": "is malformed for a segment no id is, or a second segment"
+        }
+      ]
+    },
+    {
+      "file": "test/terminal-theme.test.ts",
+      "cases": [
+        {
+          "line": 10,
+          "group": "a computed colour",
+          "title": "reads rgb(), rgba() and the space-separated form"
+        },
+        {
+          "line": 16,
+          "group": "a computed colour",
+          "title": "reads color(srgb …), rounding each channel"
+        },
+        {
+          "line": 20,
+          "group": "a computed colour",
+          "title": "reads oklch(…): Elanor's tokens as Chrome computes them"
+        },
+        {
+          "line": 29,
+          "group": "a computed colour",
+          "title": "reads oklch(…) with a percentage and a hue in degrees as the same colour"
+        },
+        {
+          "line": 34,
+          "group": "a computed colour",
+          "title": "reads oklab(…)"
+        },
+        {
+          "line": 38,
+          "group": "a computed colour",
+          "title": "is black for anything else"
+        }
+      ]
+    },
+    {
+      "file": "test/terminals-object.test.ts",
+      "cases": [
+        {
+          "line": 55,
+          "group": "admission",
+          "title": "denies a person not present in the session"
+        },
+        {
+          "line": 62,
+          "group": "the machine rule",
+          "title": "lets a person with Read alone attach, and refuses them opening, renaming, closing, sizing and colouring"
+        },
+        {
+          "line": 78,
+          "group": "the machine rule",
+          "title": "refuses a person with no access to the machine every call naming it, attaching too"
+        },
+        {
+          "line": 89,
+          "group": "the machine rule",
+          "title": "never passes the keys of a person with Read alone to the program"
+        },
+        {
+          "line": 109,
+          "group": "the machine rule",
+          "title": "closes an attached socket for good once every access is withdrawn"
+        },
+        {
+          "line": 118,
+          "group": "the machine rule",
+          "title": "closes an attached socket to be attached again when Use becomes Read"
+        },
+        {
+          "line": 151,
+          "group": "the attach address",
+          "title": "signs in once, for its terminal only"
+        },
+        {
+          "line": 164,
+          "group": "the attach address",
+          "title": "is refused to a caller not signed in through a browser's sign-in"
+        },
+        {
+          "line": 171,
+          "group": "closing",
+          "title": "answers busy while a job runs in front of the shell, then kills it when forced"
+        },
+        {
+          "line": 195,
+          "group": "closing",
+          "title": "answers busy with no program where the machine can't tell what is in front of the shell"
+        },
+        {
+          "line": 218,
+          "group": "closing",
+          "title": "kills nothing for a close cut while it asked the machine, its caller having left the session"
+        },
+        {
+          "line": 258,
+          "group": "closing",
+          "title": "closes a shell at its prompt at once"
+        },
+        {
+          "line": 268,
+          "group": "opening at a place",
+          "title": "opens at a named folder, or at the machine's home without one"
+        },
+        {
+          "line": 284,
+          "group": "opening at a place",
+          "title": "opens nothing for an open cut while it placed the folder, its caller having left the session"
+        },
+        {
+          "line": 329,
+          "group": "opening at a place",
+          "title": "refuses a place on a machine the person may only watch"
+        },
+        {
+          "line": 343,
+          "group": "renaming",
+          "title": "shows the new name in the list"
+        },
+        {
+          "line": 353,
+          "group": "resizing",
+          "title": "sizes the terminal for every attached page, a watcher's too"
+        },
+        {
+          "line": 373,
+          "group": "the declaration",
+          "title": "changes only with its version: 1 has the resize and theme methods"
+        }
+      ]
+    },
+    {
+      "file": "test/terminals-pane.test.tsx",
+      "cases": [
+        {
+          "line": 227,
+          "group": "the Terminals pane's renders",
+          "title": "renders, at a screen update, only the part it changes, never the pane or the view"
+        },
+        {
+          "line": 262,
+          "group": "the Terminals pane's renders",
+          "title": "says a terminal can't be shown when nothing can draw it"
+        },
+        {
+          "line": 274,
+          "group": "the Terminals pane's renders",
+          "title": "widens the list from its splitter's keys with a full storage, keeping the width for the page"
+        },
+        {
+          "line": 327,
+          "group": "the Terminals pane of a person who may only watch",
+          "title": "lists the terminals and shows one, with no New, no Kill and a read-only field (desktop)"
+        },
+        {
+          "line": 341,
+          "group": "the Terminals pane of a person who may only watch",
+          "title": "gets no key row, and the switcher's menu offers neither Kill nor New (phone)"
+        },
+        {
+          "line": 358,
+          "group": "the Terminals pane of a person who may only watch",
+          "title": "gives a person with Use the key row, and Kill in the switcher's menu (phone)"
+        }
+      ]
+    },
+    {
+      "file": "test/tool-cards.stand-ins.test.tsx",
+      "cases": [
+        {
+          "line": 62,
+          "group": "the terminal tools' cards on stand-ins (phone)",
+          "title": "names the terminal on the open icon and shows that name on keyboard focus until Escape"
+        },
+        {
+          "line": 62,
+          "group": "the terminal tools' cards on stand-ins (desktop)",
+          "title": "names the terminal on the open icon and shows that name on keyboard focus until Escape"
+        },
+        {
+          "line": 89,
+          "group": "the terminal tools' cards on stand-ins (phone)",
+          "title": "a failed call without output of its own says so on its row"
+        },
+        {
+          "line": 89,
+          "group": "the terminal tools' cards on stand-ins (desktop)",
+          "title": "a failed call without output of its own says so on its row"
+        }
+      ]
+    },
+    {
+      "file": "test/tool-text.test.ts",
+      "cases": [
+        {
+          "line": 18,
+          "group": "a read's text",
+          "title": "is the window and its state, then the output"
+        },
+        {
+          "line": 25,
+          "group": "a read's text",
+          "title": "says what was left out, and what still runs when its wait timed out"
+        },
+        {
+          "line": 32,
+          "group": "a read's text",
+          "title": "never says a shell whose machine can't tell what is in front of it is at its prompt"
+        },
+        {
+          "line": 39,
+          "group": "a read's text",
+          "title": "says a full-screen program's screen is one, and an ended shell's exit code"
+        },
+        {
+          "line": 52,
+          "group": "the other answers' texts",
+          "title": "are a capture's state and screen, a list's lines and a close's window"
+        }
+      ]
+    },
+    {
+      "file": "test/tool-wait.test.ts",
+      "cases": [
+        {
+          "line": 15,
+          "group": "a tool's wait",
+          "title": "is its tool's default when the call says nothing"
+        },
+        {
+          "line": 24,
+          "group": "a tool's wait",
+          "title": "is what `wait` picks"
+        },
+        {
+          "line": 30,
+          "group": "a tool's wait",
+          "title": "is a match when `match` is given, over `wait`, its case from `ignoreCase` or a leading (?i)"
+        },
+        {
+          "line": 51,
+          "group": "a tool's wait",
+          "title": "refuses a pattern that is no JavaScript regular expression, and (?i) alone"
+        }
+      ]
+    },
+    {
+      "file": "test/tools-object.test.ts",
+      "cases": [
+        {
+          "line": 66,
+          "group": "admission",
+          "title": "admits the session's own worker only"
+        },
+        {
+          "line": 81,
+          "group": "opening",
+          "title": "types the command once the prompt is out and reads from the start"
+        },
+        {
+          "line": 94,
+          "group": "opening",
+          "title": "opens once per key: a rerun reads the terminal the first opened"
+        },
+        {
+          "line": 101,
+          "group": "opening",
+          "title": "finishes an open whose caller gave up, and a rerun with its key reads it"
+        },
+        {
+          "line": 138,
+          "group": "opening",
+          "title": "refuses a machine no conversation of the session works on"
+        },
+        {
+          "line": 145,
+          "group": "opening",
+          "title": "refuses a machine the agents may not work on"
+        },
+        {
+          "line": 154,
+          "group": "opening",
+          "title": "bounds the agents' running terminals"
+        },
+        {
+          "line": 161,
+          "group": "sending",
+          "title": "types once per key: a rerun reads again and types nothing"
+        },
+        {
+          "line": 178,
+          "group": "sending",
+          "title": "sends tmux keys in the terminal's modes: C-c stops a job"
+        },
+        {
+          "line": 192,
+          "group": "sending",
+          "title": "refuses a key with a modifier no key has"
+        },
+        {
+          "line": 201,
+          "group": "reading",
+          "title": "answers the output since the last read only"
+        },
+        {
+          "line": 214,
+          "group": "reading",
+          "title": "reads from a given offset (a rerun's memo), the cursor saying where the next read starts"
+        },
+        {
+          "line": 232,
+          "group": "reading",
+          "title": "names a terminal by its id: a reused window number reaches the new terminal, the id the old one or none"
+        },
+        {
+          "line": 245,
+          "group": "reading",
+          "title": "matches ignoring case when asked"
+        },
+        {
+          "line": 253,
+          "group": "reading",
+          "title": "waits for the program's end and answers its exit code"
+        },
+        {
+          "line": 266,
+          "group": "reading",
+          "title": "answers what is there after a timeout, no error"
+        },
+        {
+          "line": 274,
+          "group": "reading",
+          "title": "refuses a pattern that is no regular expression"
+        },
+        {
+          "line": 287,
+          "group": "closing",
+          "title": "kills the program once per key"
+        },
+        {
+          "line": 298,
+          "group": "the declaration",
+          "title": "changes only with its version: 1 tells a machine that can't tell what is in front of a shell"
+        }
+      ]
+    },
+    {
+      "file": "test/tools.test.ts",
+      "cases": [
+        {
+          "line": 84,
+          "group": "a read's start",
+          "title": "is kept by its first run: a rerun after its answer was lost reads the same output"
+        },
+        {
+          "line": 100,
+          "group": "a read's start",
+          "title": "is kept by a send before its keys go: its rerun reads what followed them from there"
+        },
+        {
+          "line": 115,
+          "group": "a read's start",
+          "title": "is the agents' read cursor for a new call"
+        }
+      ]
+    },
+    {
+      "file": "test/typed-change.test.ts",
+      "cases": [
+        {
+          "line": 10,
+          "group": "a change of the field",
+          "title": "sends an insertion at the end as typed"
+        },
+        {
+          "line": 14,
+          "group": "a change of the field",
+          "title": "retypes from the first changed character: Gboard correcting teh to the"
+        },
+        {
+          "line": 18,
+          "group": "a change of the field",
+          "title": "deletes as many characters as went"
+        },
+        {
+          "line": 22,
+          "group": "a change of the field",
+          "title": "counts code points, as a line editor deletes them"
+        },
+        {
+          "line": 26,
+          "group": "a change of the field",
+          "title": "sends a newline as Enter"
+        },
+        {
+          "line": 33,
+          "group": "a character with the key row's modifiers",
+          "title": "is its key with Ctrl or Alt"
+        },
+        {
+          "line": 44,
+          "group": "a character with the key row's modifiers",
+          "title": "is no key without a modifier, or for more than one character"
+        }
+      ]
+    },
+    {
+      "file": "test/unseen.test.ts",
+      "cases": [
+        {
+          "line": 41,
+          "group": "what the person hasn't seen",
+          "title": "sees every terminal at its first sight: nothing is unseen when the pane opens"
+        },
+        {
+          "line": 49,
+          "group": "what the person hasn't seen",
+          "title": "marks a hidden terminal that printed since, and one that ended since; never the shown one"
+        },
+        {
+          "line": 58,
+          "group": "what the person hasn't seen",
+          "title": "sees a terminal once it was shown: switching away leaves it seen until it prints again"
+        },
+        {
+          "line": 67,
+          "group": "what the person hasn't seen",
+          "title": "waits for a running terminal's screen before it counts it seen"
+        },
+        {
+          "line": 77,
+          "group": "what the person hasn't seen",
+          "title": "counts output arriving within the grace after switching away as seen, and output after it as new"
+        },
+        {
+          "line": 88,
+          "group": "what the person hasn't seen",
+          "title": "forgets a terminal no longer listed"
+        }
+      ]
+    },
+    {
+      "file": "test/viewer.test.ts",
+      "cases": [
+        {
+          "line": 145,
+          "group": "a viewer",
+          "title": "gets the screen first, then live output"
+        },
+        {
+          "line": 152,
+          "group": "a viewer",
+          "title": "gets no output past the window until it catches up, then a fresh snapshot"
+        },
+        {
+          "line": 168,
+          "group": "a viewer",
+          "title": "passes input to the program, never a resize in text, and ignores a malformed message"
+        },
+        {
+          "line": 177,
+          "group": "a viewer",
+          "title": "sizes the terminal on a resize; every viewer hears the size"
+        },
+        {
+          "line": 187,
+          "group": "a viewer",
+          "title": "gets the final screen whole when the program ends while it is behind"
+        },
+        {
+          "line": 204,
+          "group": "a viewer",
+          "title": "waits, for an ended program after a restart, until its screen came back"
+        },
+        {
+          "line": 218,
+          "group": "a viewer",
+          "title": "keeps an ended program's final screen at its size: a resize after the end changes nothing"
+        },
+        {
+          "line": 227,
+          "group": "a viewer",
+          "title": "ends with the program"
+        },
+        {
+          "line": 236,
+          "group": "a watching viewer (Read alone)",
+          "title": "gets the screen and live output"
+        },
+        {
+          "line": 243,
+          "group": "a watching viewer (Read alone)",
+          "title": "drops its keys"
+        },
+        {
+          "line": 249,
+          "group": "a watching viewer (Read alone)",
+          "title": "never drives, also alone at the terminal"
+        },
+        {
+          "line": 254,
+          "group": "a watching viewer (Read alone)",
+          "title": "keeps its acknowledgements: past the window it catches up to a fresh snapshot"
+        },
+        {
+          "line": 267,
+          "group": "who drives a terminal's size",
+          "title": "is the viewer alone at it whose person has Use; a second viewer's attaching changes nothing"
+        },
+        {
+          "line": 273,
+          "group": "who drives a terminal's size",
+          "title": "is the viewer whose person typed last, until another types"
+        },
+        {
+          "line": 281,
+          "group": "who drives a terminal's size",
+          "title": "is the viewer the others left alone at the terminal"
+        },
+        {
+          "line": 290,
+          "group": "who drives a terminal's size",
+          "title": "an in-flight key while reattaching does not take the drive back"
+        },
+        {
+          "line": 310,
+          "group": "who drives a terminal's size",
+          "title": "never hands the drive to a viewer whose socket is closing, also left alone at the terminal"
+        },
+        {
+          "line": 320,
+          "group": "who drives a terminal's size",
+          "title": "takes a resize for the current drive only: one asked in an earlier drive changes nothing"
+        },
+        {
+          "line": 332,
+          "group": "a running terminal",
+          "title": "says when its program last printed live, at most once a second; replayed output is none"
+        },
+        {
+          "line": 349,
+          "group": "a running terminal",
+          "title": "answers colour queries with the palette made from the latest page's colours"
+        },
+        {
+          "line": 360,
+          "group": "a running terminal",
+          "title": "drops output it has, and answers no query that replays the past"
+        }
+      ]
+    },
+    {
+      "file": "test/worker.test.ts",
+      "cases": [
+        {
+          "line": 125,
+          "group": "the terminal tools",
+          "title": "open with a command and a match wait, read, interrupt with C-c and type on"
+        },
+        {
+          "line": 144,
+          "group": "the terminal tools",
+          "title": "shows the terminal it opens to the pages viewing the session: its Terminals pane, at the terminal"
+        },
+        {
+          "line": 157,
+          "group": "the terminal tools",
+          "title": "open in `cwd` relative to the conversation's folder"
+        },
+        {
+          "line": 165,
+          "group": "the terminal tools",
+          "title": "answer a full-screen program's screen from a read and a capture"
+        },
+        {
+          "line": 180,
+          "group": "the terminal tools",
+          "title": "list the session's windows, and close one"
+        },
+        {
+          "line": 200,
+          "group": "a replayed open",
+          "title": "opens one terminal when a restart cuts the call off and the next worker runs it again"
+        },
+        {
+          "line": 232,
+          "group": "refusals",
+          "title": "refuse open while the agents hold no Work on This device"
+        },
+        {
+          "line": 245,
+          "group": "refusals",
+          "title": "refuse a match that is no JavaScript regular expression, opening nothing"
+        }
+      ]
+    }
+  ],
+  "ranges": [
+    {
+      "measured": 0,
+      "whole": 0,
+      "least": 0,
+      "now": 0,
+      "min": 0,
+      "max": 50
+    },
+    {
+      "measured": 210,
+      "whole": 900,
+      "least": 140,
+      "now": 23,
+      "min": 16,
+      "max": 50
+    },
+    {
+      "measured": 100,
+      "whole": 200,
+      "least": 180,
+      "now": 50,
+      "min": 50,
+      "max": 50
+    },
+    {
+      "measured": 88,
+      "whole": 375,
+      "least": -1,
+      "now": 23,
+      "min": 0,
+      "max": 50
+    },
+    {
+      "measured": 16,
+      "whole": 128,
+      "least": 15,
+      "now": 13,
+      "min": 12,
+      "max": 50
+    },
+    {
+      "measured": 0,
+      "whole": 600,
+      "least": 0,
+      "now": 0,
+      "min": 0,
+      "max": 50
+    }
+  ],
+  "choices": [
+    {
+      "mask": 0,
+      "id": "c"
+    },
+    {
+      "mask": 1,
+      "id": "c"
+    },
+    {
+      "mask": 2,
+      "id": "c"
+    },
+    {
+      "mask": 3,
+      "id": "c"
+    },
+    {
+      "mask": 4,
+      "id": "b"
+    },
+    {
+      "mask": 5,
+      "id": "b"
+    },
+    {
+      "mask": 6,
+      "id": "a"
+    },
+    {
+      "mask": 7,
+      "id": "c"
+    }
+  ],
+  "retries": [
+    {
+      "code": 0,
+      "refusal": "",
+      "retry": true
+    },
+    {
+      "code": 0,
+      "refusal": "forbidden",
+      "retry": false
+    },
+    {
+      "code": 0,
+      "refusal": "gone",
+      "retry": false
+    },
+    {
+      "code": 0,
+      "refusal": "invalid",
+      "retry": false
+    },
+    {
+      "code": 0,
+      "refusal": "unavailable",
+      "retry": true
+    },
+    {
+      "code": 1006,
+      "refusal": "",
+      "retry": true
+    },
+    {
+      "code": 1006,
+      "refusal": "forbidden",
+      "retry": false
+    },
+    {
+      "code": 1006,
+      "refusal": "gone",
+      "retry": false
+    },
+    {
+      "code": 1006,
+      "refusal": "invalid",
+      "retry": false
+    },
+    {
+      "code": 1006,
+      "refusal": "unavailable",
+      "retry": true
+    },
+    {
+      "code": 1012,
+      "refusal": "",
+      "retry": true
+    },
+    {
+      "code": 1012,
+      "refusal": "forbidden",
+      "retry": false
+    },
+    {
+      "code": 1012,
+      "refusal": "gone",
+      "retry": false
+    },
+    {
+      "code": 1012,
+      "refusal": "invalid",
+      "retry": false
+    },
+    {
+      "code": 1012,
+      "refusal": "unavailable",
+      "retry": true
+    },
+    {
+      "code": 4000,
+      "refusal": "",
+      "retry": false
+    },
+    {
+      "code": 4000,
+      "refusal": "forbidden",
+      "retry": false
+    },
+    {
+      "code": 4000,
+      "refusal": "gone",
+      "retry": false
+    },
+    {
+      "code": 4000,
+      "refusal": "invalid",
+      "retry": false
+    },
+    {
+      "code": 4000,
+      "refusal": "unavailable",
+      "retry": false
+    },
+    {
+      "code": 4403,
+      "refusal": "",
+      "retry": false
+    },
+    {
+      "code": 4403,
+      "refusal": "forbidden",
+      "retry": false
+    },
+    {
+      "code": 4403,
+      "refusal": "gone",
+      "retry": false
+    },
+    {
+      "code": 4403,
+      "refusal": "invalid",
+      "retry": false
+    },
+    {
+      "code": 4403,
+      "refusal": "unavailable",
+      "retry": false
+    },
+    {
+      "code": 4404,
+      "refusal": "",
+      "retry": false
+    },
+    {
+      "code": 4404,
+      "refusal": "forbidden",
+      "retry": false
+    },
+    {
+      "code": 4404,
+      "refusal": "gone",
+      "retry": false
+    },
+    {
+      "code": 4404,
+      "refusal": "invalid",
+      "retry": false
+    },
+    {
+      "code": 4404,
+      "refusal": "unavailable",
+      "retry": false
+    },
+    {
+      "code": 4409,
+      "refusal": "",
+      "retry": true
+    },
+    {
+      "code": 4409,
+      "refusal": "forbidden",
+      "retry": false
+    },
+    {
+      "code": 4409,
+      "refusal": "gone",
+      "retry": false
+    },
+    {
+      "code": 4409,
+      "refusal": "invalid",
+      "retry": false
+    },
+    {
+      "code": 4409,
+      "refusal": "unavailable",
+      "retry": true
+    }
+  ],
+  "machines": [
+    {
+      "own": "",
+      "access": "none",
+      "here": false,
+      "others": [
+        "b"
+      ]
+    },
+    {
+      "own": "",
+      "access": "read",
+      "here": false,
+      "others": [
+        "b"
+      ]
+    },
+    {
+      "own": "",
+      "access": "use",
+      "here": false,
+      "others": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "own": "a",
+      "access": "none",
+      "here": false,
+      "others": [
+        "b"
+      ]
+    },
+    {
+      "own": "a",
+      "access": "read",
+      "here": false,
+      "others": [
+        "b"
+      ]
+    },
+    {
+      "own": "a",
+      "access": "use",
+      "here": true,
+      "others": [
+        "b"
+      ]
+    },
+    {
+      "own": "b",
+      "access": "none",
+      "here": true,
+      "others": []
+    },
+    {
+      "own": "b",
+      "access": "read",
+      "here": true,
+      "others": []
+    },
+    {
+      "own": "b",
+      "access": "use",
+      "here": true,
+      "others": [
+        "a"
+      ]
+    }
+  ],
+  "texts": [
+    {
+      "bytes": "",
+      "text": ""
+    },
+    {
+      "bytes": "1b5b313b33316d7265641b5b306d201b5d303b7469746c65076f6b1b5d383b3b781b5c1b2842646f6e65",
+      "text": "red okdone"
+    },
+    {
+      "bytes": "c29b33316d6331c29d303b74c29c21",
+      "text": "c1!"
+    },
+    {
+      "bytes": "3130250d3530250d313030250a",
+      "text": "100%\n"
+    },
+    {
+      "bytes": "61626308580a",
+      "text": "abX\n"
+    },
+    {
+      "bytes": "6c6f6e67206c696e650d73686f72741b5b4b0a",
+      "text": "short\n"
+    },
+    {
+      "bytes": "612020200a2420",
+      "text": "a\n$ "
+    },
+    {
+      "bytes": "e28fb120f09f988008f09f8eaf",
+      "text": "⏱ 🎯"
+    },
+    {
+      "bytes": "6109620d781b5b314b",
+      "text": " \tb"
+    },
+    {
+      "bytes": "6162631b5b324b78",
+      "text": "   x"
+    },
+    {
+      "bytes": "61621b5b",
+      "text": "ab"
+    },
+    {
+      "bytes": "611b",
+      "text": "a"
+    },
+    {
+      "bytes": "616263c2a00a6e65787409",
+      "text": "abc\nnext\t"
+    },
+    {
+      "bytes": "6100627f63c280",
+      "text": "abc"
+    },
+    {
+      "bytes": "efbbbf6669727374",
+      "text": "first"
+    },
+    {
+      "bytes": "e7958cf09f98830af09fa7ad0858",
+      "text": "界😃\nX"
+    },
+    {
+      "bytes": "6265666f72651b5d68696464656e1b5c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f72651b5d68696464656ec29c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f72651b5d68696464656e076166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f72651b5d68696464656e6166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f7265c29d68696464656e1b5c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f7265c29d68696464656ec29c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f7265c29d68696464656e076166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f7265c29d68696464656e6166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f72651b5068696464656e1b5c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f72651b5068696464656ec29c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f72651b5068696464656e076166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f72651b5068696464656e6166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f7265c29068696464656e1b5c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f7265c29068696464656ec29c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f7265c29068696464656e076166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f7265c29068696464656e6166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f72651b5868696464656e1b5c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f72651b5868696464656ec29c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f72651b5868696464656e076166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f72651b5868696464656e6166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f7265c29868696464656e1b5c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f7265c29868696464656ec29c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f7265c29868696464656e076166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f7265c29868696464656e6166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f72651b5e68696464656e1b5c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f72651b5e68696464656ec29c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f72651b5e68696464656e076166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f72651b5e68696464656e6166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f7265c29e68696464656e1b5c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f7265c29e68696464656ec29c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f7265c29e68696464656e076166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f7265c29e68696464656e6166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f72651b5f68696464656e1b5c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f72651b5f68696464656ec29c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f72651b5f68696464656e076166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f72651b5f68696464656e6166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f7265c29f68696464656e1b5c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f7265c29f68696464656ec29c6166746572",
+      "text": "beforeafter"
+    },
+    {
+      "bytes": "6265666f7265c29f68696464656e076166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6265666f7265c29f68696464656e6166746572",
+      "text": "before"
+    },
+    {
+      "bytes": "6162631b5b4b21",
+      "text": "abc!"
+    },
+    {
+      "bytes": "6162630d1b5b4b21",
+      "text": "!"
+    },
+    {
+      "bytes": "616263081b5b4b21",
+      "text": "ab!"
+    },
+    {
+      "bytes": "6162630d581b5b4b21",
+      "text": "X!"
+    },
+    {
+      "bytes": "6162631b5b304b21",
+      "text": "abc!"
+    },
+    {
+      "bytes": "6162630d1b5b304b21",
+      "text": "!"
+    },
+    {
+      "bytes": "616263081b5b304b21",
+      "text": "ab!"
+    },
+    {
+      "bytes": "6162630d581b5b304b21",
+      "text": "X!"
+    },
+    {
+      "bytes": "6162631b5b314b21",
+      "text": "   !"
+    },
+    {
+      "bytes": "6162630d1b5b314b21",
+      "text": "!bc"
+    },
+    {
+      "bytes": "616263081b5b314b21",
+      "text": "  !"
+    },
+    {
+      "bytes": "6162630d581b5b314b21",
+      "text": " !c"
+    },
+    {
+      "bytes": "6162631b5b324b21",
+      "text": "   !"
+    },
+    {
+      "bytes": "6162630d1b5b324b21",
+      "text": "!"
+    },
+    {
+      "bytes": "616263081b5b324b21",
+      "text": "  !"
+    },
+    {
+      "bytes": "6162630d581b5b324b21",
+      "text": " !"
+    },
+    {
+      "bytes": "6162631b5b334b21",
+      "text": "abc!"
+    },
+    {
+      "bytes": "6162630d1b5b334b21",
+      "text": "!bc"
+    },
+    {
+      "bytes": "616263081b5b334b21",
+      "text": "ab!"
+    },
+    {
+      "bytes": "6162630d581b5b334b21",
+      "text": "X!c"
+    },
+    {
+      "bytes": "6162631b5b31324b21",
+      "text": "abc!"
+    },
+    {
+      "bytes": "6162630d1b5b31324b21",
+      "text": "!bc"
+    },
+    {
+      "bytes": "616263081b5b31324b21",
+      "text": "ab!"
+    },
+    {
+      "bytes": "6162630d581b5b31324b21",
+      "text": "X!c"
+    },
+    {
+      "bytes": "e282",
+      "text": "�"
+    },
+    {
+      "bytes": "f09f9a58",
+      "text": "�X"
+    },
+    {
+      "bytes": "80815a",
+      "text": "��Z"
+    },
+    {
+      "bytes": "eda080",
+      "text": "���"
+    },
+    {
+      "bytes": "c080",
+      "text": "��"
+    }
+  ],
+  "routes": [
+    {
+      "parts": [],
+      "ok": true,
+      "id": ""
+    },
+    {
+      "parts": [
+        "t-1"
+      ],
+      "ok": true,
+      "id": "t-1"
+    },
+    {
+      "parts": [
+        "APP_2"
+      ],
+      "ok": true,
+      "id": "APP_2"
+    },
+    {
+      "parts": [
+        ""
+      ],
+      "ok": false,
+      "id": ""
+    },
+    {
+      "parts": [
+        "a b"
+      ],
+      "ok": false,
+      "id": ""
+    },
+    {
+      "parts": [
+        "a",
+        "b"
+      ],
+      "ok": false,
+      "id": ""
+    },
+    {
+      "parts": [
+        "."
+      ],
+      "ok": false,
+      "id": ""
+    },
+    {
+      "parts": [
+        "a/b"
+      ],
+      "ok": false,
+      "id": ""
+    },
+    {
+      "parts": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "ok": true,
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "parts": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "ok": false,
+      "id": ""
+    }
+  ],
+  "waits": [
+    {
+      "fallback": "quiet",
+      "wait": "",
+      "seconds": 10,
+      "pattern": "",
+      "ignore": false,
+      "ok": true,
+      "until": "quiet",
+      "ms": 10000,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "quiet",
+      "wait": "",
+      "seconds": 2.5,
+      "pattern": "",
+      "ignore": false,
+      "ok": true,
+      "until": "quiet",
+      "ms": 2500,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "quiet",
+      "wait": "exit",
+      "seconds": 10,
+      "pattern": "",
+      "ignore": false,
+      "ok": true,
+      "until": "exit",
+      "ms": 10000,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "quiet",
+      "wait": "none",
+      "seconds": 10,
+      "pattern": "",
+      "ignore": false,
+      "ok": true,
+      "until": "",
+      "ms": 0,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "quiet",
+      "wait": "quiet",
+      "seconds": 1,
+      "pattern": "",
+      "ignore": false,
+      "ok": true,
+      "until": "quiet",
+      "ms": 1000,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "quiet",
+      "wait": "exit",
+      "seconds": 30,
+      "pattern": "tick 6",
+      "ignore": false,
+      "ok": true,
+      "until": "match",
+      "ms": 30000,
+      "compiled": "tick 6",
+      "fold": false
+    },
+    {
+      "fallback": "quiet",
+      "wait": "",
+      "seconds": 10,
+      "pattern": "ready",
+      "ignore": true,
+      "ok": true,
+      "until": "match",
+      "ms": 10000,
+      "compiled": "ready",
+      "fold": true
+    },
+    {
+      "fallback": "quiet",
+      "wait": "",
+      "seconds": 10,
+      "pattern": "(?i)listening on",
+      "ignore": false,
+      "ok": true,
+      "until": "match",
+      "ms": 10000,
+      "compiled": "listening on",
+      "fold": true
+    },
+    {
+      "fallback": "quiet",
+      "wait": "",
+      "seconds": 10,
+      "pattern": "tick (6",
+      "ignore": false,
+      "ok": false,
+      "until": "",
+      "ms": 0,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "quiet",
+      "wait": "",
+      "seconds": 10,
+      "pattern": "(?s)a.b",
+      "ignore": false,
+      "ok": false,
+      "until": "",
+      "ms": 0,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "quiet",
+      "wait": "",
+      "seconds": 10,
+      "pattern": "(?i)",
+      "ignore": false,
+      "ok": false,
+      "until": "",
+      "ms": 0,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "none",
+      "wait": "",
+      "seconds": 10,
+      "pattern": "",
+      "ignore": false,
+      "ok": true,
+      "until": "",
+      "ms": 0,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "none",
+      "wait": "",
+      "seconds": 2.5,
+      "pattern": "",
+      "ignore": false,
+      "ok": true,
+      "until": "",
+      "ms": 0,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "none",
+      "wait": "exit",
+      "seconds": 10,
+      "pattern": "",
+      "ignore": false,
+      "ok": true,
+      "until": "exit",
+      "ms": 10000,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "none",
+      "wait": "none",
+      "seconds": 10,
+      "pattern": "",
+      "ignore": false,
+      "ok": true,
+      "until": "",
+      "ms": 0,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "none",
+      "wait": "quiet",
+      "seconds": 1,
+      "pattern": "",
+      "ignore": false,
+      "ok": true,
+      "until": "quiet",
+      "ms": 1000,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "none",
+      "wait": "exit",
+      "seconds": 30,
+      "pattern": "tick 6",
+      "ignore": false,
+      "ok": true,
+      "until": "match",
+      "ms": 30000,
+      "compiled": "tick 6",
+      "fold": false
+    },
+    {
+      "fallback": "none",
+      "wait": "",
+      "seconds": 10,
+      "pattern": "ready",
+      "ignore": true,
+      "ok": true,
+      "until": "match",
+      "ms": 10000,
+      "compiled": "ready",
+      "fold": true
+    },
+    {
+      "fallback": "none",
+      "wait": "",
+      "seconds": 10,
+      "pattern": "(?i)listening on",
+      "ignore": false,
+      "ok": true,
+      "until": "match",
+      "ms": 10000,
+      "compiled": "listening on",
+      "fold": true
+    },
+    {
+      "fallback": "none",
+      "wait": "",
+      "seconds": 10,
+      "pattern": "tick (6",
+      "ignore": false,
+      "ok": false,
+      "until": "",
+      "ms": 0,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "none",
+      "wait": "",
+      "seconds": 10,
+      "pattern": "(?s)a.b",
+      "ignore": false,
+      "ok": false,
+      "until": "",
+      "ms": 0,
+      "compiled": "",
+      "fold": false
+    },
+    {
+      "fallback": "none",
+      "wait": "",
+      "seconds": 10,
+      "pattern": "(?i)",
+      "ignore": false,
+      "ok": false,
+      "until": "",
+      "ms": 0,
+      "compiled": "",
+      "fold": false
+    }
+  ],
+  "reports": [
+    {
+      "front": "",
+      "unknown": false,
+      "exit": -1,
+      "screen": false,
+      "skipped": 0,
+      "waited": "quiet",
+      "output": "tick 82",
+      "text": "window 1 · at the prompt\ntick 82",
+      "capture": "window 1 · at the prompt\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · at the prompt"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": -1,
+      "screen": false,
+      "skipped": 0,
+      "waited": "timeout",
+      "output": "tick 82",
+      "text": "window 1 · at the prompt\ntick 82\n(the wait timed out; still at the prompt)",
+      "capture": "window 1 · at the prompt\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · at the prompt"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": -1,
+      "screen": false,
+      "skipped": 1200,
+      "waited": "quiet",
+      "output": "tick 82",
+      "text": "window 1 · at the prompt\n… 1200 characters left out before this\ntick 82",
+      "capture": "window 1 · at the prompt\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · at the prompt"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": -1,
+      "screen": false,
+      "skipped": 1200,
+      "waited": "timeout",
+      "output": "tick 82",
+      "text": "window 1 · at the prompt\n… 1200 characters left out before this\ntick 82\n(the wait timed out; still at the prompt)",
+      "capture": "window 1 · at the prompt\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · at the prompt"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": -1,
+      "screen": true,
+      "skipped": 0,
+      "waited": "quiet",
+      "output": "~\n~",
+      "text": "window 1 · at the prompt · full-screen program, its screen:\n~\n~",
+      "capture": "window 1 · at the prompt\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · at the prompt"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": -1,
+      "screen": true,
+      "skipped": 0,
+      "waited": "timeout",
+      "output": "~\n~",
+      "text": "window 1 · at the prompt · full-screen program, its screen:\n~\n~\n(the wait timed out; still at the prompt)",
+      "capture": "window 1 · at the prompt\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · at the prompt"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": -1,
+      "screen": true,
+      "skipped": 1200,
+      "waited": "quiet",
+      "output": "~\n~",
+      "text": "window 1 · at the prompt · full-screen program, its screen:\n… 1200 characters left out before this\n~\n~",
+      "capture": "window 1 · at the prompt\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · at the prompt"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": -1,
+      "screen": true,
+      "skipped": 1200,
+      "waited": "timeout",
+      "output": "~\n~",
+      "text": "window 1 · at the prompt · full-screen program, its screen:\n… 1200 characters left out before this\n~\n~\n(the wait timed out; still at the prompt)",
+      "capture": "window 1 · at the prompt\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · at the prompt"
+    },
+    {
+      "front": "make",
+      "unknown": false,
+      "exit": -1,
+      "screen": false,
+      "skipped": 0,
+      "waited": "quiet",
+      "output": "tick 82",
+      "text": "window 1 · running make\ntick 82",
+      "capture": "window 1 · running make\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · running make"
+    },
+    {
+      "front": "make",
+      "unknown": false,
+      "exit": -1,
+      "screen": false,
+      "skipped": 0,
+      "waited": "timeout",
+      "output": "tick 82",
+      "text": "window 1 · running make\ntick 82\n(the wait timed out; still running make)",
+      "capture": "window 1 · running make\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · running make"
+    },
+    {
+      "front": "make",
+      "unknown": false,
+      "exit": -1,
+      "screen": false,
+      "skipped": 1200,
+      "waited": "quiet",
+      "output": "tick 82",
+      "text": "window 1 · running make\n… 1200 characters left out before this\ntick 82",
+      "capture": "window 1 · running make\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · running make"
+    },
+    {
+      "front": "make",
+      "unknown": false,
+      "exit": -1,
+      "screen": false,
+      "skipped": 1200,
+      "waited": "timeout",
+      "output": "tick 82",
+      "text": "window 1 · running make\n… 1200 characters left out before this\ntick 82\n(the wait timed out; still running make)",
+      "capture": "window 1 · running make\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · running make"
+    },
+    {
+      "front": "make",
+      "unknown": false,
+      "exit": -1,
+      "screen": true,
+      "skipped": 0,
+      "waited": "quiet",
+      "output": "~\n~",
+      "text": "window 1 · running make · full-screen program, its screen:\n~\n~",
+      "capture": "window 1 · running make\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · running make"
+    },
+    {
+      "front": "make",
+      "unknown": false,
+      "exit": -1,
+      "screen": true,
+      "skipped": 0,
+      "waited": "timeout",
+      "output": "~\n~",
+      "text": "window 1 · running make · full-screen program, its screen:\n~\n~\n(the wait timed out; still running make)",
+      "capture": "window 1 · running make\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · running make"
+    },
+    {
+      "front": "make",
+      "unknown": false,
+      "exit": -1,
+      "screen": true,
+      "skipped": 1200,
+      "waited": "quiet",
+      "output": "~\n~",
+      "text": "window 1 · running make · full-screen program, its screen:\n… 1200 characters left out before this\n~\n~",
+      "capture": "window 1 · running make\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · running make"
+    },
+    {
+      "front": "make",
+      "unknown": false,
+      "exit": -1,
+      "screen": true,
+      "skipped": 1200,
+      "waited": "timeout",
+      "output": "~\n~",
+      "text": "window 1 · running make · full-screen program, its screen:\n… 1200 characters left out before this\n~\n~\n(the wait timed out; still running make)",
+      "capture": "window 1 · running make\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · running make"
+    },
+    {
+      "front": "",
+      "unknown": true,
+      "exit": -1,
+      "screen": false,
+      "skipped": 0,
+      "waited": "quiet",
+      "output": "tick 82",
+      "text": "window 1 · running (this machine can't tell whether a program is in front)\ntick 82",
+      "capture": "window 1 · running (this machine can't tell whether a program is in front)\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · running (this machine can't tell whether a program is in front)"
+    },
+    {
+      "front": "",
+      "unknown": true,
+      "exit": -1,
+      "screen": false,
+      "skipped": 0,
+      "waited": "timeout",
+      "output": "tick 82",
+      "text": "window 1 · running (this machine can't tell whether a program is in front)\ntick 82\n(the wait timed out; still running (this machine can't tell whether a program is in front))",
+      "capture": "window 1 · running (this machine can't tell whether a program is in front)\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · running (this machine can't tell whether a program is in front)"
+    },
+    {
+      "front": "",
+      "unknown": true,
+      "exit": -1,
+      "screen": false,
+      "skipped": 1200,
+      "waited": "quiet",
+      "output": "tick 82",
+      "text": "window 1 · running (this machine can't tell whether a program is in front)\n… 1200 characters left out before this\ntick 82",
+      "capture": "window 1 · running (this machine can't tell whether a program is in front)\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · running (this machine can't tell whether a program is in front)"
+    },
+    {
+      "front": "",
+      "unknown": true,
+      "exit": -1,
+      "screen": false,
+      "skipped": 1200,
+      "waited": "timeout",
+      "output": "tick 82",
+      "text": "window 1 · running (this machine can't tell whether a program is in front)\n… 1200 characters left out before this\ntick 82\n(the wait timed out; still running (this machine can't tell whether a program is in front))",
+      "capture": "window 1 · running (this machine can't tell whether a program is in front)\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · running (this machine can't tell whether a program is in front)"
+    },
+    {
+      "front": "",
+      "unknown": true,
+      "exit": -1,
+      "screen": true,
+      "skipped": 0,
+      "waited": "quiet",
+      "output": "~\n~",
+      "text": "window 1 · running (this machine can't tell whether a program is in front) · full-screen program, its screen:\n~\n~",
+      "capture": "window 1 · running (this machine can't tell whether a program is in front)\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · running (this machine can't tell whether a program is in front)"
+    },
+    {
+      "front": "",
+      "unknown": true,
+      "exit": -1,
+      "screen": true,
+      "skipped": 0,
+      "waited": "timeout",
+      "output": "~\n~",
+      "text": "window 1 · running (this machine can't tell whether a program is in front) · full-screen program, its screen:\n~\n~\n(the wait timed out; still running (this machine can't tell whether a program is in front))",
+      "capture": "window 1 · running (this machine can't tell whether a program is in front)\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · running (this machine can't tell whether a program is in front)"
+    },
+    {
+      "front": "",
+      "unknown": true,
+      "exit": -1,
+      "screen": true,
+      "skipped": 1200,
+      "waited": "quiet",
+      "output": "~\n~",
+      "text": "window 1 · running (this machine can't tell whether a program is in front) · full-screen program, its screen:\n… 1200 characters left out before this\n~\n~",
+      "capture": "window 1 · running (this machine can't tell whether a program is in front)\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · running (this machine can't tell whether a program is in front)"
+    },
+    {
+      "front": "",
+      "unknown": true,
+      "exit": -1,
+      "screen": true,
+      "skipped": 1200,
+      "waited": "timeout",
+      "output": "~\n~",
+      "text": "window 1 · running (this machine can't tell whether a program is in front) · full-screen program, its screen:\n… 1200 characters left out before this\n~\n~\n(the wait timed out; still running (this machine can't tell whether a program is in front))",
+      "capture": "window 1 · running (this machine can't tell whether a program is in front)\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · running (this machine can't tell whether a program is in front)"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": 2,
+      "screen": false,
+      "skipped": 0,
+      "waited": "quiet",
+      "output": "tick 82",
+      "text": "window 1 · ended with exit code 2\ntick 82",
+      "capture": "window 1 · ended with exit code 2\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · ended with exit code 2"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": 2,
+      "screen": false,
+      "skipped": 0,
+      "waited": "timeout",
+      "output": "tick 82",
+      "text": "window 1 · ended with exit code 2\ntick 82",
+      "capture": "window 1 · ended with exit code 2\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · ended with exit code 2"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": 2,
+      "screen": false,
+      "skipped": 1200,
+      "waited": "quiet",
+      "output": "tick 82",
+      "text": "window 1 · ended with exit code 2\n… 1200 characters left out before this\ntick 82",
+      "capture": "window 1 · ended with exit code 2\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · ended with exit code 2"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": 2,
+      "screen": false,
+      "skipped": 1200,
+      "waited": "timeout",
+      "output": "tick 82",
+      "text": "window 1 · ended with exit code 2\n… 1200 characters left out before this\ntick 82",
+      "capture": "window 1 · ended with exit code 2\ntick 82",
+      "listing": "1: dev · /w · opened by an agent · ended with exit code 2"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": 2,
+      "screen": true,
+      "skipped": 0,
+      "waited": "quiet",
+      "output": "~\n~",
+      "text": "window 1 · ended with exit code 2 · full-screen program, its screen:\n~\n~",
+      "capture": "window 1 · ended with exit code 2\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · ended with exit code 2"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": 2,
+      "screen": true,
+      "skipped": 0,
+      "waited": "timeout",
+      "output": "~\n~",
+      "text": "window 1 · ended with exit code 2 · full-screen program, its screen:\n~\n~",
+      "capture": "window 1 · ended with exit code 2\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · ended with exit code 2"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": 2,
+      "screen": true,
+      "skipped": 1200,
+      "waited": "quiet",
+      "output": "~\n~",
+      "text": "window 1 · ended with exit code 2 · full-screen program, its screen:\n… 1200 characters left out before this\n~\n~",
+      "capture": "window 1 · ended with exit code 2\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · ended with exit code 2"
+    },
+    {
+      "front": "",
+      "unknown": false,
+      "exit": 2,
+      "screen": true,
+      "skipped": 1200,
+      "waited": "timeout",
+      "output": "~\n~",
+      "text": "window 1 · ended with exit code 2 · full-screen program, its screen:\n… 1200 characters left out before this\n~\n~",
+      "capture": "window 1 · ended with exit code 2\n~\n~",
+      "listing": "1: dev · /w · opened by an agent · ended with exit code 2"
+    }
+  ],
+  "visits": [
+    {
+      "now": 0,
+      "shown": "a",
+      "a": 10,
+      "b": 20,
+      "end": -1,
+      "unseen": [],
+      "count": 2
+    },
+    {
+      "now": 5,
+      "shown": "a",
+      "a": 11,
+      "b": 21,
+      "end": -1,
+      "unseen": [
+        "b"
+      ],
+      "count": 2
+    },
+    {
+      "now": 10,
+      "shown": "b",
+      "a": 11,
+      "b": 21,
+      "end": -1,
+      "unseen": [],
+      "count": 2
+    },
+    {
+      "now": 11,
+      "shown": "b",
+      "a": 12,
+      "b": 22,
+      "end": -1,
+      "unseen": [],
+      "count": 2
+    },
+    {
+      "now": 2004,
+      "shown": "b",
+      "a": 13,
+      "b": 23,
+      "end": -1,
+      "unseen": [],
+      "count": 2
+    },
+    {
+      "now": 2005,
+      "shown": "b",
+      "a": 14,
+      "b": 24,
+      "end": -1,
+      "unseen": [
+        "a"
+      ],
+      "count": 2
+    },
+    {
+      "now": 2006,
+      "shown": "a",
+      "a": 14,
+      "b": 24,
+      "end": -1,
+      "unseen": [],
+      "count": 2
+    },
+    {
+      "now": 5000,
+      "shown": "a",
+      "a": 20,
+      "b": 25,
+      "end": 40,
+      "unseen": [
+        "b"
+      ],
+      "count": 2
+    },
+    {
+      "now": 6000,
+      "shown": "a",
+      "a": 22,
+      "b": -2,
+      "end": -1,
+      "unseen": [],
+      "count": 1
+    },
+    {
+      "now": 6001,
+      "shown": "a",
+      "a": 22,
+      "b": -1,
+      "end": -1,
+      "unseen": [],
+      "count": 1
+    },
+    {
+      "now": 6002,
+      "shown": "a",
+      "a": 22,
+      "b": 27,
+      "end": -1,
+      "unseen": [],
+      "count": 2
+    },
+    {
+      "now": 6003,
+      "shown": "a",
+      "a": 22,
+      "b": 28,
+      "end": -1,
+      "unseen": [
+        "b"
+      ],
+      "count": 2
+    }
+  ],
+  "activity": [
+    {
+      "now": 0,
+      "shown": "a",
+      "a": 10,
+      "b": -2,
+      "c": -2,
+      "end": -1,
+      "unseen": [],
+      "count": 1
+    },
+    {
+      "now": 100,
+      "shown": "b",
+      "a": 10,
+      "b": 20,
+      "c": -2,
+      "end": -1,
+      "unseen": [],
+      "count": 2
+    },
+    {
+      "now": 300,
+      "shown": "c",
+      "a": 10,
+      "b": 20,
+      "c": 30,
+      "end": -1,
+      "unseen": [],
+      "count": 3
+    },
+    {
+      "now": 5000,
+      "shown": "c",
+      "a": 11,
+      "b": 20,
+      "c": 30,
+      "end": -1,
+      "unseen": [
+        "a"
+      ],
+      "count": 3
+    },
+    {
+      "now": 5100,
+      "shown": "c",
+      "a": 11,
+      "b": 20,
+      "c": 30,
+      "end": 24,
+      "unseen": [
+        "a",
+        "b"
+      ],
+      "count": 3
+    },
+    {
+      "now": 5200,
+      "shown": "a",
+      "a": 11,
+      "b": 20,
+      "c": 30,
+      "end": 24,
+      "unseen": [
+        "b"
+      ],
+      "count": 3
+    },
+    {
+      "now": 5300,
+      "shown": "b",
+      "a": 11,
+      "b": 20,
+      "c": 30,
+      "end": 24,
+      "unseen": [],
+      "count": 3
+    },
+    {
+      "now": 0,
+      "shown": "a",
+      "a": 10,
+      "b": -2,
+      "c": -2,
+      "end": -1,
+      "unseen": [],
+      "count": 1
+    },
+    {
+      "now": 5000,
+      "shown": "a",
+      "a": 11,
+      "b": -2,
+      "c": -2,
+      "end": -1,
+      "unseen": [],
+      "count": 1
+    },
+    {
+      "now": 7000,
+      "shown": "b",
+      "a": 11,
+      "b": 20,
+      "c": -2,
+      "end": -1,
+      "unseen": [],
+      "count": 2
+    },
+    {
+      "now": 12000,
+      "shown": "b",
+      "a": 11,
+      "b": 20,
+      "c": -2,
+      "end": 24,
+      "unseen": [],
+      "count": 2
+    },
+    {
+      "now": 14000,
+      "shown": "c",
+      "a": 11,
+      "b": 20,
+      "c": 30,
+      "end": 24,
+      "unseen": [],
+      "count": 3
+    },
+    {
+      "now": 14100,
+      "shown": "a",
+      "a": 11,
+      "b": 20,
+      "c": 30,
+      "end": 24,
+      "unseen": [],
+      "count": 3
+    },
+    {
+      "now": 14200,
+      "shown": "b",
+      "a": 11,
+      "b": 20,
+      "c": 30,
+      "end": 24,
+      "unseen": [],
+      "count": 3
+    }
+  ],
+  "edits": [
+    {
+      "before": "ls",
+      "after": "ls -la",
+      "bytes": "202d6c61"
+    },
+    {
+      "before": "teh",
+      "after": "the ",
+      "bytes": "7f7f686520"
+    },
+    {
+      "before": "abcdef",
+      "after": "ab",
+      "bytes": "7f7f7f7f"
+    },
+    {
+      "before": "🎯a",
+      "after": "a",
+      "bytes": "7f7f61"
+    },
+    {
+      "before": "",
+      "after": "x\n",
+      "bytes": "780d"
+    },
+    {
+      "before": "a",
+      "after": "a",
+      "bytes": ""
+    }
+  ],
+  "addresses": [
+    {
+      "secure": false,
+      "address": "/x/pi.terminals/attach/s1/t1",
+      "url": "ws://pi.example:8443/x/pi.terminals/attach/s1/t1"
+    },
+    {
+      "secure": false,
+      "address": "http://other.example/path",
+      "url": "ws://other.example/path"
+    },
+    {
+      "secure": false,
+      "address": "https://other.example/path",
+      "url": "wss://other.example/path"
+    },
+    {
+      "secure": false,
+      "address": "wss://other.example/path",
+      "url": "wss://other.example/path"
+    },
+    {
+      "secure": true,
+      "address": "/x/pi.terminals/attach/s1/t1",
+      "url": "wss://pi.example:8443/x/pi.terminals/attach/s1/t1"
+    },
+    {
+      "secure": true,
+      "address": "http://other.example/path",
+      "url": "ws://other.example/path"
+    },
+    {
+      "secure": true,
+      "address": "https://other.example/path",
+      "url": "wss://other.example/path"
+    },
+    {
+      "secure": true,
+      "address": "wss://other.example/path",
+      "url": "wss://other.example/path"
+    }
+  ]
+}

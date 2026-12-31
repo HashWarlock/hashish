@@ -1977,6 +1977,93 @@ pub fn new_vroom_terminal(machine VroomTerminalMachine) !VroomTerminalProgram {
 	)!)
 }
 
+// Terminal scopes and machine callbacks are trusted server capabilities.
+// Give a worker only the bound tools for its current session. Never expose
+// a store or the recovery channel directly to a page.
+pub type VroomTerminalScope = roomterminal.TerminalScope
+pub type VroomTerminalCheck = roomterminal.TerminalCheck
+pub type VroomTerminalApproval = roomterminal.TerminalApproval
+pub type VroomTerminalStore = roomterminal.TerminalStore
+pub type VroomTerminalTools = roomterminal.TerminalTools
+pub type VroomTerminalCall = roomterminal.TerminalCall
+pub type VroomTerminalEffect = roomterminal.TerminalEffect
+pub type VroomTerminalOutcome = roomterminal.TerminalOutcome
+pub type VroomTerminalSource = roomterminal.TerminalSource
+pub type VroomTerminalSample = roomterminal.TerminalSample
+pub type VroomTerminalReply = roomterminal.TerminalReply
+pub type VroomToolWindow = roomterminal.ToolWindow
+pub type VroomTerminalActivity = roomterminal.TerminalActivity
+pub type VroomTerminalWait = roomterminal.TerminalWait
+
+pub fn open_vroom_terminal_store(scope VroomTerminalScope,
+	allow fn (VroomTerminalCheck) VroomTerminalApproval) !VroomTerminalStore {
+	return VroomTerminalStore(roomterminal.terminal_store(roomterminal.TerminalScope(scope),
+		fn [allow] (c roomterminal.TerminalCheck) roomterminal.TerminalApproval {
+			return roomterminal.TerminalApproval(allow(VroomTerminalCheck(c)))
+		})!)
+}
+
+pub fn vroom_terminal_tools(store VroomTerminalStore,
+	effect fn (VroomTerminalEffect) !VroomTerminalOutcome,
+	sample fn (VroomTerminalSource) !VroomTerminalSample) VroomTerminalTools {
+	return VroomTerminalTools(roomterminal.TerminalStore(store).tools(fn [effect] (e roomterminal.TerminalEffect) !roomterminal.TerminalOutcome {
+		return roomterminal.TerminalOutcome(effect(VroomTerminalEffect(e))!)
+	}, fn [sample] (s roomterminal.TerminalSource) !roomterminal.TerminalSample {
+		return roomterminal.TerminalSample(sample(VroomTerminalSource(s))!)
+	}))
+}
+
+pub fn (tools VroomTerminalTools) run(call VroomTerminalCall) !VroomTerminalReply {
+	return VroomTerminalReply(roomterminal.TerminalTools(tools).execute(roomterminal.TerminalCall(call))!)
+}
+
+pub fn vroom_terminal_wait(wait string, fallback string, seconds f64, pattern string,
+	ignore_case bool, valid fn (string, bool) bool) !VroomTerminalWait {
+	return VroomTerminalWait(roomterminal.terminal_wait(wait, fallback, seconds, pattern, ignore_case, valid)!)
+}
+
+pub fn vroom_terminal_wait_result(mode string, matched bool, closed bool, ended bool,
+	settled bool, timeout bool) !string {
+	return roomterminal.terminal_wait_result(mode, matched, closed, ended, settled, timeout)!
+}
+
+pub fn vroom_terminal_route(parts []string) !string {
+	return roomterminal.terminal_route(parts)!
+}
+
+pub fn vroom_terminal_parts(id string) ![]string {
+	return roomterminal.terminal_parts(id)!
+}
+
+pub fn vroom_terminal_socket(address string, host string, secure bool) !string {
+	return roomterminal.terminal_socket(address, host, secure)!
+}
+
+pub type VroomTerminalPane = roomterminal.TerminalPane
+pub type VroomPaneCall = roomterminal.PaneCall
+pub type VroomPaneUpdate = roomterminal.PaneUpdate
+pub type VroomTerminalLink = roomterminal.TerminalLink
+pub type VroomTerminalSplitter = roomterminal.TerminalSplitter
+pub type VroomListRange = roomterminal.ListRange
+pub type VroomTerminalAccess = roomterminal.TerminalAccess
+pub type VroomTerminalChoices = roomterminal.TerminalChoices
+
+pub fn vroom_terminal_splitter(saved int, save fn (int) !) !VroomTerminalSplitter {
+	return VroomTerminalSplitter(roomterminal.terminal_splitter(saved, save)!)
+}
+
+pub fn vroom_terminal_range(measured int, width int, least int) !VroomListRange {
+	return VroomListRange(roomterminal.list_range(measured, width, least)!)
+}
+
+pub fn vroom_terminal_choices(own string, machines []VroomTerminalAccess) !VroomTerminalChoices {
+	return VroomTerminalChoices(roomterminal.terminal_choices(own, machines.map(roomterminal.TerminalAccess(it)))!)
+}
+
+pub fn vroom_shown_terminal(windows []VroomToolWindow, named string) !string {
+	return roomterminal.shown_terminal(windows.map(roomterminal.ToolWindow(it)), named)!
+}
+
 // One display-only terminal render with a host-approved bundle digest.
 pub type VroomPluginScope = roomterminal.PluginScope
 pub type VroomPluginGrant = roomterminal.PluginGrant

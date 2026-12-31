@@ -2053,3 +2053,7 @@ The [public V example](../../hashish/page_host_test.v) renders a catalog route. 
 5. Use the result only while the location still matches. Keep the existing component when the mount ID stays the same. Publish `output` only when `redraw` is true. For a nonempty `replacement`, update the current history entry in place. The result preserves the latest modal selection. A page held during navigation cannot replace the next page's address.
 
 The [recorded window](../../hashish/testing/page_paint.v) implements this history check in V. Use `paint_page` with a `PageComponent` for a single commit. Use `show_sheet` with the current slot and a bound Settings controller. Nested sheets share one extra history entry. `close_sheet` closes the topmost layer. `pick_sheet` consumes that entry. Back, Forward and window retirement release the live layers. No sheet handles are serialized. See the [checks and limitations](quality.md#hosted-page-rendering).
+
+## Recover terminal calls
+
+Use the [terminal host guide](terminal-tools.md) to bind a worker to an authorized room, dispatch input and reconcile a machine action after a disconnect. The [public test](../../hashish/terminal_tools_test.v) connects an in-memory terminal program and viewer to the durable store. It also verifies that listing and inspecting the screen preserve unread output. The [suite matrix](terminal-tools.md#evidence) links each pinned Pi test file to the scope of its V coverage.

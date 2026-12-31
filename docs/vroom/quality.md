@@ -4082,3 +4082,89 @@ During the concurrent Pi browser run
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Changed route | 400 | 0.1727 ms | 11.0663 ms | 23.4178 ms | 137.9217 ms |
 | Retained route | 400 | 0.1115 ms | 5.1973 ms | 10.4923 ms | 17.3135 ms |
+
+## Durable terminal calls
+
+The [terminal host guide](terminal-tools.md) documents authorization, recovery and remaining coverage for each of Pi's 41 terminal test files. This pass checks the worker API and portable decisions. The deployment still needs a trusted machine adapter, a compatible matcher, live screen sampling and browser integration. A worker supplies no database paths or permission decisions.
+
+### Vroom results
+
+| Evidence | Result | What it covers |
+| --- | --- | --- |
+| [Pinned comparison](../../scripts/vroom-terminal-calls-conformance.mjs) | 247 matches across 12 groups | Plain text, tool reports, waiting, typed edits, routes, activity, selection, machine access, socket addresses, reconnect and splitter ranges. |
+| [Chord SQLite](../../test/integration/pi-terminal-store.mjs) | Five snapshots and five key decisions | Two executions of the Pi store produced identical bytes. V compared ordered rows, cursor, exit state, number reuse, cleanup and claim states. |
+| [V store tests](../../hashish/internal/roomterminal/tool_store_test.v) | Passed on Linux x64 | Lost replies, mismatched task IDs, rollover, active window cap, live revocation, query plans, one-day retention and isolation. |
+| [Process recovery](../../hashish/internal/roomterminal/tool_restart_test.v) | Passed on Linux x64 | A separate process exits after recording the device token and again in a new run after the database commit. In each run a competing process attempts a duplicate send, another send and a close during dispatch. All three require reconciliation. Ten additional runs per failure point passed. |
+| [Public integration](../../hashish/terminal_tools_test.v) | Passed on Linux x64 | Sends to an inert device once, reads from a live program ring, replays the original output, lists and captures without consuming unread bytes and rejects a withdrawn grant. |
+| [Pure decisions](../../hashish/internal/contracts/terminal_calls.v) and [scenarios](../../test/verification/terminal_call_steps.v) | 246 proved in 28 functions | Fifteen decision functions and thirteen scenarios, with zero unknown, skipped or disproved conditions. An earlier wait contract left event ordering ambiguous. The final contract gives a match priority over closure, exit, timeout and quiet. |
+
+A [controlled replay](../../hashish/internal/roomterminal/tool_replay_test.v) checks why a hidden terminal can have no unread activity. Across 14 updates, the first terminal prints output and the second exits while the person moves to a third terminal. If both changes arrive after their two-second grace periods, both rows are unread. Revisiting the rows clears them in turn. If each job finishes while it is still visible, neither row is unread. Pi and V agree on both schedules. This comparison isolates the state decisions from the browser's timing.
+
+The proof covers the specified pure decisions. Process execution, SQLite, clocks, authorization callbacks, regular expressions and transport effects require separate tests. In particular, a disconnect before durable confirmation needs an independent machine receipt. Vroom holds the call for owner reconciliation. It cannot infer the outcome from the missing response.
+
+The combined test executable contained 26 test functions from the tool replay, store, terminal program and attachment suites. The three opt-in timing routines are separate from the functional checks. The process test and public integration ran in separate executables. Static compiler checks passed for the four combined suites and the process test on Linux ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Native execution on those targets remains a release check. Module boundaries passed across 1,264 V sources.
+
+Existing checks still matched 1,368 terminal key combinations, 63 input events, seven parse frames, two viewers and 200 retained-output reads across four sessions. The separate terminal theme comparison also passed.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-calls-conformance.mjs ../pi --check
+for s in tool_replay tool_store tool_restart terminal_program attachment
+do
+  .tools/v/v -cc gcc "hashish/internal/roomterminal/${s}_test.v"
+done
+.tools/v/v -cc gcc hashish/terminal_tools_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/terminal_calls.v test/verification/terminal_call_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_CALL_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/tool_store_test.v
+```
+
+### Pi terminal suites
+
+Use the [original page suite setup](#original-page-suites) for the exact Pi checkout, verified model catalog, locked dependencies, built workspace packages and Chromium. This run used Node 26.15.1 and built the local Pi environment daemon from the pinned source with Rust 1.100.1. Use a private temporary home, synthetic data and a short cache path for the test supervisor. The first command here runs in Hashish. The store comparison runs in the Pi terminal plugin directory.
+
+```sh
+repo=$PWD
+logs=$(mktemp -d)
+cache=$(mktemp -d)
+(
+  cd ../pi/packages/env
+  node scripts/build-daemon.mjs
+)
+(
+  cd ../pi/apps/roam/plugins/terminals
+  node --disable-warning=ExperimentalWarning --conditions=source --input-type=module \
+    < "$repo/test/integration/pi-terminal-store.mjs" > "$logs/pi-store.json"
+)
+cmp "$logs/pi-store.json" hashish/internal/roomterminal/testdata/pi-terminal-sqlite.json
+(
+  cd ../pi/apps/roam
+  XDG_CACHE_HOME="$cache" PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=/usr/bin/chromium \
+    node --disable-warning=ExperimentalWarning scripts/test.ts --serial --ungrouped \
+    --file-timeout 3600 --node-arg=--test-timeout=600000 --logs "$logs" \
+    plugins/terminals/test/*.test.ts plugins/terminals/test/*.test.tsx
+)
+node scripts/vroom-terminal-results.mjs "$logs"
+```
+
+The original Pi application passed 239 cases from 232 declarations across 41 terminal suites after retries. The first tools-object run lacked the environment daemon. Building the pinned daemon and rerunning the suite passed all 19 cases. A phone tool-card stand-in timed out on the first attempt. All four cases in that file passed in an isolated run. In the pane suite the unread-marker case timed out. The two-person reconnect case reached its expected sizing state, then failed on an unexpected route heartbeat error. The log also reported esbuild subprocess deadlocks. Both cases passed when rerun alone in a fresh cache with the same Pi source. The report retains the other 16 original passes. The timing comparison demonstrates two possible event orders. It does not establish the cause of the timeout.
+
+The [results checker](../../scripts/vroom-terminal-results.mjs) requires complete coverage of each suite, matching each pinned group, title and count with no failures, cancellations, omissions or skips. Supply earlier logs separately with `--previous=PATH`. A full successful rerun replaces that file. Alternatively, pass a separate folder with `--supplement=PATH` to rerun exactly the failed cases. This requires a complete first report, no file-level failure, no skipped tests and a disjoint set of successes on retry. The checker rejects overlapping reports. Browser emulation leaves the physical phone accessibility checks open.
+
+### Terminal store timings
+
+V 0.5.3 on Linux x64, GCC, local SQLite and an in-memory device returning one byte. Each run measured 100 pairs after five warm-ups. Each pair checked the output and the replay flag. The tables combine two processes per condition and use nearest-rank percentiles. Measurements include policy checks, SQLite transactions and output sampling. They exclude actual shell startup, network latency and rendering.
+
+After the browser and compiler jobs finished
+
+| Operation | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First send | 200 | 12.8760 ms | 40.8589 ms | 104.1275 ms | 318.3412 ms |
+| Same task replay | 200 | 0.7525 ms | 5.0997 ms | 40.6216 ms | 46.5522 ms |
+
+During concurrent browser and compiler work
+
+| Operation | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First send | 200 | 60.8655 ms | 184.0516 ms | 280.3867 ms | 325.1108 ms |
+| Same task replay | 200 | 1.1905 ms | 17.4411 ms | 75.4135 ms | 168.2425 ms |

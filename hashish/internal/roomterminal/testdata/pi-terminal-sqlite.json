@@ -1,0 +1,105 @@
+{
+  "events": [
+    {
+      "label": "opened",
+      "rows": [
+        {
+          "id": "a",
+          "number": 1,
+          "name": "",
+          "folder": "/w",
+          "kept": "",
+          "cursor": 0,
+          "ended": false,
+          "code": -1
+        },
+        {
+          "id": "b",
+          "number": 2,
+          "name": "",
+          "folder": "C:\\Users\\ann",
+          "kept": "",
+          "cursor": 0,
+          "ended": false,
+          "code": -1
+        }
+      ]
+    },
+    {
+      "label": "edited",
+      "rows": [
+        {
+          "id": "a",
+          "number": 1,
+          "name": "build",
+          "folder": "/w",
+          "kept": "device-42",
+          "cursor": 20,
+          "ended": true,
+          "code": 3
+        },
+        {
+          "id": "b",
+          "number": 2,
+          "name": "",
+          "folder": "C:\\Users\\ann",
+          "kept": "",
+          "cursor": 0,
+          "ended": false,
+          "code": -1
+        }
+      ]
+    },
+    {
+      "label": "reused",
+      "rows": [
+        {
+          "id": "b",
+          "number": 2,
+          "name": "",
+          "folder": "C:\\Users\\ann",
+          "kept": "",
+          "cursor": 0,
+          "ended": false,
+          "code": -1
+        },
+        {
+          "id": "c",
+          "number": 1,
+          "name": "",
+          "folder": "/w",
+          "kept": "",
+          "cursor": 0,
+          "ended": false,
+          "code": -1
+        }
+      ]
+    },
+    {
+      "label": "cleared",
+      "rows": []
+    },
+    {
+      "label": "other",
+      "rows": [
+        {
+          "id": "d",
+          "number": 1,
+          "name": "",
+          "folder": "/w",
+          "kept": "",
+          "cursor": 0,
+          "ended": false,
+          "code": -1
+        }
+      ]
+    }
+  ],
+  "calls": [
+    "new",
+    "begun",
+    "done",
+    "new",
+    "new"
+  ]
+}
