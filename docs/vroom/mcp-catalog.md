@@ -422,3 +422,24 @@ Only trusted plugin code may create a managed server. Keep the credentials out o
 Grant `retire` separately. The first removal closes the server durably. The `gone` callback receives the target and server life. Use these as an idempotency key. If the provider cannot acknowledge deletion, retry `settings.retire(life)` after restart. Only a successful acknowledgement or an absent provider permits removal. A different provider cannot acknowledge an old owner’s deletion.
 
 Use `vroom_mcp_message` to render a catalog key with an optional translated template. A single `{0}` denotes the supplied parameter. Treat the result as plain text and escape it for the output surface. Pass only approved display values. Use `VroomMcpObservation.failure` to report a connection problem in Settings. The supported kinds are `expired`, `http`, `initialize`, `rpc`, `timeout`, `closed`, `request`, `fetch` and `lost`. The renderer shows recognized error codes and bounded HTTP status numbers. It does not display raw provider output, addresses or standard error. See [the comparison scope](quality.md#mcp-managed-sign-in).
+
+## Keep device servers in sync
+
+Use this path for product servers controlled by the local installation or its administrator. [Agent file sessions](#recover-mcp-file-sessions) have separate machine and project switches. The host reads each private file, resolves the product and user, and supplies only reviewed server registrations. An administrator entry wins by name. Removing an override exposes the local entry again.
+
+1. Read both `mcp.json` files into `VroomMcpKeptInput`. Set `absent` only for a confirmed absent file. Use `unreadable` for access errors and broken links. A blank, malformed, oversized or duplicate-key file holds the affected servers. A bad entry affects only its own name. An explicit `enabled: false` disables that entry even if it has unsupported fields.
+2. Build one snapshot with `vroom_mcp_kept_files(generation, local, admin)`. Use a positive generation and advance it on every observed change, including a change back to an earlier value. Return the live generation in `policy.file`. The callback must be safe to call inside a storage transaction. Keep raw input and the parsed snapshot private. For display, `files.report(name)` returns only the selected layer, state, fixed reason codes and any unapplied fields.
+3. Bind each server to its product ID and the same stable name in the file. Set `rights.kept` and delegate `keeper` only to the authenticated owner of this entry. Use `rights.create` for creation and delegate `retire` separately for removal. Check administrator ownership in the host before allowing an administrator-only creation. Every address or program must exactly match a host registration. Program arguments and folders are part of that match. A program also needs Work.
+4. Call `settings.follow_kept(files, life, device_ready)` at startup, on file and policy changes and when the device becomes ready. Supply an empty life only for an unclaimed ID. Save the returned life with the product on `created`. Clear it on `removed`. Include previously claimed IDs when an entry disappears. Retry with the current snapshot after a concurrent edit. A stale snapshot cannot commit a move or remove a replacement server.
+
+| Result | Host action |
+| --- | --- |
+| `hold` or `refused` | Preserve the previous selection. Show the reason without any file values. |
+| `waiting` | Retry when the device can use the reviewed folder. HTTP servers can apply immediately. |
+| `absent` or `disabled` | The host has no active entry for this ID. |
+| `missing` | The product still claims a server without stored settings. Reconcile its ownership before recreating it. |
+| `unchanged` | Keep the current connection and credential. |
+| `written` | Reopen the catalog for the new selection. A changed address requires its own sign-in. |
+| `created` or `removed` | Update the product entry and start or close its catalog. |
+
+The parser accepts names up to 200 ASCII letters, digits, underscores or hyphens. Applying an entry also requires a valid Hashish server ID. A layer has a 256 KiB and 128-entry limit. Local program folders must be absolute paths for this OS. The host verifies placement before registering a worker. No shell, path expansion or filesystem resolution takes place in the parser. Provide credentials through the sign-in handler and OS keyring. The file cannot set headers, authentication, environment, execution location or sharing. Timeout and protocol settings are reported as unapplied.

@@ -146,7 +146,17 @@ pub fn (s McpSettingsStore) inspect() !McpSelection {
 	mut db := storage.private_sqlite_reader(s.root, mcp_settings_file) or { return error(settings_refused) }
 	defer { db.close() }
 	db.exec('BEGIN;')!
-	return settings_row(db, key, route_schema(db)!) or { return error(settings_refused) }
+	columns := route_schema(db) or {
+		// A first make rolled back at the final policy check can leave a
+		// SQLite file without a committed schema. Only that pristine state
+		// is absent. An unrelated, dropped or invalid schema stays closed.
+		empty := db.query_limited('SELECT 1 FROM pragma_schema_version
+			WHERE schema_version=0 AND NOT EXISTS (SELECT 1 FROM sqlite_schema)',
+			[]string{}, 1, 8) or { return error(settings_refused) }
+		if empty.len == 1 { return McpSelection{} }
+		return error(settings_refused)
+	}
+	return settings_row(db, key, columns) or { return error(settings_refused) }
 }
 
 pub fn (s McpSettingsStore) read() !McpSelection {

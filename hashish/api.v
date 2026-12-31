@@ -1693,6 +1693,15 @@ pub fn vroom_mcp_settings_panel(settings VroomMcpServerSettings, origin string,
 	return VroomMcpSettingsPanel(settings.panel(origin, host)!)
 }
 
+// Machine and administrator MCP server registrations, managed by a trusted host.
+pub type VroomMcpKeptInput = mcpclient.KeptInput
+pub type VroomMcpKeptFiles = mcpclient.KeptFiles
+pub type VroomMcpKeptReport = mcpclient.KeptReport
+
+pub fn vroom_mcp_kept_files(generation i64, local VroomMcpKeptInput, admin VroomMcpKeptInput) !VroomMcpKeptFiles {
+	return VroomMcpKeptFiles(mcpclient.kept_files(generation, mcpclient.KeptInput(local), mcpclient.KeptInput(admin))!)
+}
+
 // File-backed MCP sessions are bound to a product policy and one
 // authorized location. File text never defines a command or address.
 pub type VroomMcpFilePolicy = durable.McpFilePolicy

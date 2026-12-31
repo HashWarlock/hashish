@@ -1,0 +1,737 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    "keeps an HTTP server, a stdio one without a folder and one with a full folder",
+    "keeps `timeout` and `protocol`, noting they aren't applied",
+    "turns an entry with `enabled: false` off whatever else it holds; `enabled` must be a boolean",
+    "refuses what the kind can't hold, credentials, variables, a relative folder and a name it can't key; the rest is kept",
+    "has no entries for an empty `mcpServers`",
+    "quotes no value in a reason: an address, a program, its arguments, its folder, a header or an environment value"
+  ],
+  "cases": [
+    {
+      "name": "linear",
+      "raw": "{\"url\":\"https://mcp.linear.app/mcp\",\"description\":\"ignored\"}",
+      "kind": "server",
+      "ignored": [],
+      "transport": {
+        "kind": "http",
+        "url": "https://mcp.linear.app/mcp",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "bare",
+      "raw": "{\"command\":\"tool\"}",
+      "kind": "server",
+      "ignored": [],
+      "transport": {
+        "kind": "stdio",
+        "url": "",
+        "command": "tool",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "files",
+      "raw": "{\"command\":\"npx\",\"args\":[\"-y\",\"server\"],\"cwd\":\"/srv/files\"}",
+      "kind": "server",
+      "ignored": [],
+      "transport": {
+        "kind": "stdio",
+        "url": "",
+        "command": "npx",
+        "args": [
+          "-y",
+          "server"
+        ],
+        "folder": "/srv/files"
+      }
+    },
+    {
+      "name": "slow",
+      "raw": "{\"url\":\"https://example.com/mcp\",\"timeout\":30,\"protocol\":\"auto\"}",
+      "kind": "server",
+      "ignored": [
+        "timeout",
+        "protocol"
+      ],
+      "transport": {
+        "kind": "http",
+        "url": "https://example.com/mcp",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "off",
+      "raw": "{\"url\":\"https://example.com/mcp\",\"enabled\":false,\"headers\":{\"Authorization\":\"x\"}}",
+      "kind": "disabled",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "on",
+      "raw": "{\"url\":\"https://example.com/mcp\",\"enabled\":true}",
+      "kind": "server",
+      "ignored": [],
+      "transport": {
+        "kind": "http",
+        "url": "https://example.com/mcp",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "odd",
+      "raw": "{\"url\":\"https://example.com/mcp\",\"enabled\":\"no\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "headers",
+      "raw": "{\"url\":\"https://example.com/mcp\",\"headers\":{\"Authorization\":\"x\"}}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "oauth",
+      "raw": "{\"url\":\"https://example.com/mcp\",\"oauth\":{\"clientId\":\"c\"}}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "env",
+      "raw": "{\"command\":\"a\",\"env\":{\"A\":\"b\"}}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "userinfo",
+      "raw": "{\"url\":\"https://user:pass@example.com/mcp\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "variable",
+      "raw": "{\"url\":\"https://example.com/${PATH}\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "argument",
+      "raw": "{\"command\":\"a\",\"args\":[\"${KEY}\"]}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "relative",
+      "raw": "{\"command\":\"a\",\"cwd\":\"work\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "home",
+      "raw": "{\"command\":\"a\",\"cwd\":\"~/work\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "notAnObject",
+      "raw": "\"https://example.com\"",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "neither",
+      "raw": "{\"description\":\"x\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "sse",
+      "raw": "{\"url\":\"https://example.com/mcp\",\"type\":\"sse\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "files/a~b",
+      "raw": "{\"command\":\"npx\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "raw": "{\"command\":\"npx\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "kept",
+      "raw": "{\"url\":\"https://example.com/mcp\"}",
+      "kind": "server",
+      "ignored": [],
+      "transport": {
+        "kind": "http",
+        "url": "https://example.com/mcp",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "a",
+      "raw": "{\"url\":\"https://u:m4rk1@example.com/mcp?key=m4rk2\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "b",
+      "raw": "{\"url\":\"https://example.com/mcp?key=m4rk3${X}\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "c",
+      "raw": "{\"command\":\"/opt/m4rk4/${BIN}\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "d",
+      "raw": "{\"command\":\"a\",\"args\":[\"--key=m4rk5${KEY}\"]}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "e",
+      "raw": "{\"command\":\"a\",\"cwd\":\"m4rk6/work\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "f",
+      "raw": "{\"url\":\"https://example.com/mcp\",\"headers\":{\"Authorization\":\"Bearer m4rk7\"}}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "g",
+      "raw": "{\"command\":\"a\",\"env\":{\"TOKEN\":\"m4rk8\"}}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "h",
+      "raw": "{\"url\":\"https://example.com/mcp\",\"enabled\":\"m4rk9\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "i",
+      "raw": "{\"url\":\"https://example.com/m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0m4rk0\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "runOn",
+      "raw": "{\"command\":\"worker\",\"runOn\":\"other\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "shared",
+      "raw": "{\"command\":\"worker\",\"shared\":false}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "auth",
+      "raw": "{\"url\":\"https://a.example/mcp\",\"auth\":{}}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "valid",
+      "raw": "{\"command\":\"worker\",\"protocol\":\"2026-07-28\"}",
+      "kind": "server",
+      "ignored": [
+        "protocol"
+      ],
+      "transport": {
+        "kind": "stdio",
+        "url": "",
+        "command": "worker",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "bad",
+      "raw": "{\"url\":\"https://a.example/mcp\",\"protocol\":\"sse\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "wrong",
+      "raw": "{\"command\":\"worker\",\"args\":[1]}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "timeout_ok",
+      "raw": "{\"url\":\"https://a.example/mcp\",\"timeout\":0.1}",
+      "kind": "server",
+      "ignored": [
+        "timeout"
+      ],
+      "transport": {
+        "kind": "http",
+        "url": "https://a.example/mcp",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "timeout_bad",
+      "raw": "{\"url\":\"https://a.example/mcp\",\"timeout\":\"2\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "timeout_zero",
+      "raw": "{\"url\":\"https://a.example/mcp\",\"timeout\":0}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "invalid",
+      "raw": "{\"url\":\"https://a.example/mcp\",\"description\":2}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "windows",
+      "raw": "{\"command\":\"worker\",\"args\":[\"--local\"],\"cwd\":\"C:\\\\work\"}",
+      "kind": "server",
+      "ignored": [],
+      "transport": {
+        "kind": "stdio",
+        "url": "",
+        "command": "worker",
+        "args": [
+          "--local"
+        ],
+        "folder": "C:\\work"
+      }
+    },
+    {
+      "name": "share",
+      "raw": "{\"command\":\"worker\",\"args\":[\"--local\"],\"cwd\":\"\\\\\\\\server\\\\share\"}",
+      "kind": "server",
+      "ignored": [],
+      "transport": {
+        "kind": "stdio",
+        "url": "",
+        "command": "worker",
+        "args": [
+          "--local"
+        ],
+        "folder": "\\\\server\\share"
+      }
+    },
+    {
+      "name": "posix",
+      "raw": "{\"command\":\"worker\",\"args\":[\"--local\"],\"cwd\":\"/work\"}",
+      "kind": "server",
+      "ignored": [],
+      "transport": {
+        "kind": "stdio",
+        "url": "",
+        "command": "worker",
+        "args": [
+          "--local"
+        ],
+        "folder": "/work"
+      }
+    },
+    {
+      "name": "named",
+      "raw": "{\"url\":\"https://a.example/mcp\",\"type\":\"streamable-http\"}",
+      "kind": "server",
+      "ignored": [],
+      "transport": {
+        "kind": "http",
+        "url": "https://a.example/mcp",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "both",
+      "raw": "{\"command\":\"worker\",\"url\":\"https://a.example/mcp\"}",
+      "kind": "server",
+      "ignored": [],
+      "transport": {
+        "kind": "http",
+        "url": "https://a.example/mcp",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "unsupported",
+      "raw": "{\"command\":\"worker\",\"enabled\":false,\"auth\":{}}",
+      "kind": "disabled",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "empty",
+      "raw": "{\"command\":\"\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "nested",
+      "raw": "{\"command\":\"worker\",\"args\":[\"\",\"two words\"]}",
+      "kind": "server",
+      "ignored": [],
+      "transport": {
+        "kind": "stdio",
+        "url": "",
+        "command": "worker",
+        "args": [
+          "",
+          "two words"
+        ],
+        "folder": ""
+      }
+    },
+    {
+      "name": "deleted",
+      "raw": "{\"command\":\"worker\",\"cwd\":\"C:temp\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "raw": "{\"command\":\"worker\"}",
+      "kind": "server",
+      "ignored": [],
+      "transport": {
+        "kind": "stdio",
+        "url": "",
+        "command": "worker",
+        "args": [],
+        "folder": ""
+      }
+    },
+    {
+      "name": "type",
+      "raw": "{\"command\":\"worker\",\"type\":\"\"}",
+      "kind": "refused",
+      "ignored": [],
+      "transport": {
+        "kind": "",
+        "url": "",
+        "command": "",
+        "args": [],
+        "folder": ""
+      }
+    }
+  ],
+  "placements": [
+    {
+      "ready": false,
+      "raw": "{\"url\":\"https://a.example/mcp\"}",
+      "kind": "entry"
+    },
+    {
+      "ready": false,
+      "raw": "{\"command\":\"worker\"}",
+      "kind": "entry"
+    },
+    {
+      "ready": false,
+      "raw": "{\"command\":\"worker\",\"args\":[\"--local\"],\"cwd\":\"/work\"}",
+      "kind": "waiting"
+    },
+    {
+      "ready": true,
+      "raw": "{\"command\":\"worker\",\"args\":[\"--local\"],\"cwd\":\"/work\"}",
+      "kind": "entry"
+    },
+    {
+      "ready": true,
+      "raw": "{\"command\":\"worker\",\"args\":[\"--local\"],\"cwd\":\"C:\\\\work\"}",
+      "kind": "refused"
+    },
+    {
+      "ready": true,
+      "raw": "{\"url\":\"https://a.example/mcp\",\"protocol\":\"auto\",\"timeout\":1}",
+      "kind": "entry"
+    },
+    {
+      "ready": true,
+      "raw": "{\"enabled\":false}",
+      "kind": "disabled"
+    },
+    {
+      "ready": true,
+      "raw": "{\"url\":\"https://a.example/mcp\",\"auth\":{}}",
+      "kind": "refused"
+    }
+  ]
+}

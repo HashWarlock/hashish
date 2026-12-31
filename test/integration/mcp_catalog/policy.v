@@ -15,14 +15,15 @@ fn route_version() i64 {
 }
 
 fn route_guard(home string, who string, keys []string, choices []hashish.VroomMcpChoice, mode string) !hashish.VroomMcpServerSettings {
+	kept := os.args[1] == '--kept'
 	target := hashish.VroomMcpSettingsTarget{who, 'orders', route_room, 'files'}
 	return hashish.vroom_mcp_server_settings(home, target, choices, hashish.VroomMcpSettingsPolicy{
-		rights: fn [target, mode] (t hashish.VroomMcpSettingsTarget) hashish.VroomMcpSettingsRights {
+		rights: fn [target, mode, kept] (t hashish.VroomMcpSettingsTarget) hashish.VroomMcpSettingsRights {
 			return hashish.VroomMcpSettingsRights{
-				generation: if t == target { route_version() } else { i64(0) }
+				generation: if t != target { i64(0) } else if kept { i64(1) } else { route_version() }
 				create: true
 				editor: true
-				kept: mode == 'stale'
+				kept: kept || mode == 'stale'
 			}
 		}
 		approve: fn [target, keys] (t hashish.VroomMcpSettingsTarget, key string) bool {
@@ -32,7 +33,7 @@ fn route_guard(home string, who string, keys []string, choices []hashish.VroomMc
 		delegate: fn [target] (t hashish.VroomMcpSettingsTarget, action string) bool {
 			return t == target && action in ['recover', 'keeper', 'retire']
 		}
-		file: fn (_ hashish.VroomMcpSettingsTarget) i64 { return 2 }
+		file: fn [kept] (_ hashish.VroomMcpSettingsTarget) i64 { return if kept { route_version() } else { i64(2) } }
 	})!
 }
 
@@ -59,6 +60,10 @@ fn route_probe() ! {
 	principal := 'sha256:' + if mode == 'other' { 'c'.repeat(64) } else { 'b'.repeat(64) }
 	s := route_guard(home, principal, keys, choices, mode)!
 	store := durable.McpSettingsStore{home, 'orders', route_room, 'files'}
+	if os.args[1] == '--kept' && mode.starts_with('file-') {
+		kept_probe(s, mode[5..])!
+		return
+	}
 	match mode {
 		'prepare' {
 			s.prepare('files', keys[0])!

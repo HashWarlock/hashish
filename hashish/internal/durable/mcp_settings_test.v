@@ -91,3 +91,21 @@ fn test_route_recovery_and_account_epochs() ! {
 	if _ := s.step(final_row, .mark, '', '', false, route_always) { assert false }
 	println('PASS stale settlement, stale sign-in, scoped slots, A-B-A and retired server')
 }
+
+fn test_first_make_rollback_only_accepts_a_pristine_store() ! {
+	s := settings_db_sample()!
+	defer { os.rmdir_all(s.root) or {} }
+	mut count := 0
+	if _ := s.step(McpSelection{}, .make, 'files', model.sha('a'), false, fn [mut count] () bool {
+		count++
+		return count == 1
+	}) { assert false }
+	assert s.inspect()!.phase == 0
+	created := s.step(McpSelection{}, .make, 'files', model.sha('a'), false, route_always)!
+	assert s.read()! == created
+	mut db := storage.private_sqlite_writer(s.root, mcp_settings_file)!
+	db.exec('DROP TABLE selections;')!
+	db.close()
+	if _ := s.inspect() { assert false }
+	println('PASS pristine rollback, first-make retry and refusal after schema loss')
+}

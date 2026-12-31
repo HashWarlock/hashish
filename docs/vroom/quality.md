@@ -4846,3 +4846,35 @@ node --disable-warning=ExperimentalWarning scripts/vroom-mcp-messages-conformanc
 HASHISH_SOURCE_FIXTURE="$proof_dir/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
   node --disable-warning=ExperimentalWarning scripts/vroom-mcp-source-conformance.mjs ../pi --check
 ```
+
+## MCP device configuration
+
+The [comparison](../../scripts/vroom-mcp-keeper-conformance.mjs) runs the six pinned Pi file parser tests with small schema adapters. It records 51 entries and exercises the Pi keeper against a synthetic device and sign-in writer. For each entry the [V tests](../../hashish/internal/mcpclient/kept_files_test.v) compare the disposition, transport, arguments, folder and unapplied fields. For eight placement attempts they compare readiness, refusal, disabled or accepted state. Four accepted entries each generated one successful update and one missing-document failure in the reference host.
+
+The [V host](../../test/integration/mcp_catalog/keeper.v) and [restart test](../../test/integration/mcp-keeper.mjs) exercise selected scenarios from Pi's server and file ownership tests. Only the parser tests run as original callbacks. This exercise uses two pre-registered loopback peers with synthetic accounts and an isolated OS keyring. The product host supplies the generation, the authenticated role and device readiness. File observation, path placement, administrator declarations, and integrating the full plugin host remain separate work. See [device configuration](mcp-catalog.md#keep-device-servers-in-sync).
+
+A canceled first creation uncovered a storage failure. The transaction rolled back the table creation but left a SQLite file. A later inspection rejected the file and prevented a retry. [The store](../../hashish/internal/durable/mcp_settings.v) treats only an empty schema with version zero as uninitialized. A database whose table has been dropped must still fail closed.
+
+V and Z3 proved 85 conditions across five [decisions](../../hashish/internal/contracts/mcp_keeper.v) and six [sequences](../../test/verification/mcp_keeper_steps.v). The combined verification covered 990 conditions across 153 MCP functions, including those 85. Both runs had zero unknown, skipped, disproved or cached results. The proof covers layer precedence, placement, authority and server lifecycle decisions. Database, keyring and network effects require the separate native tests.
+
+Both Linux x64 runs on the corrected build covered 13 file generations. The administrator first overrode the local registration, then supplied malformed and refused replacements. A late tool list from the first server could not replace the second server's list. Returning to the original address required a fresh sign-in. Disabling the entry removed it and re-adding it created a new life. Each peer received only its own credential.
+
+| Linux x64 | Processes | Timed | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First run | 34 | 33 | 145.76 ms | 911.16 ms | 1,099.28 ms |
+| Fresh ports and keyring | 34 | 33 | 167.91 ms | 1,005.19 ms | 1,085.48 ms |
+
+Each interval includes process startup, any SQLite, vault or loopback work and process exit. One intentionally delayed listing per run was excluded. The nearest-rank p99 is the maximum of 33 mixed samples. Other tests and proofs ran concurrently. All 41 client and 29 persistence tests in the selected groups passed. The catalog integration target passed static checks on Linux Arm64, Windows x64 and Arm64 and macOS x64 and Arm64.
+
+Use the [managed sign-in prerequisites](#mcp-managed-sign-in) with a trusted pinned Pi checkout. The native exercise reads and writes synthetic files only in a private test directory. To run the upstream file comparisons alone, omit the two fixture environment variables.
+
+```sh
+proof_dir="$(mktemp -d)"
+cp hashish/internal/contracts/mcp_keeper.v test/verification/mcp_keeper_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+.tools/v/v -cc gcc hashish/internal/durable/mcp_settings_test.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/kept_files_test.v
+.tools/v/v -cc gcc -o "$proof_dir/mcp-catalog" test/integration/mcp_catalog
+HASHISH_KEPT_FIXTURE="$proof_dir/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
+  node --disable-warning=ExperimentalWarning --test-reporter=spec scripts/vroom-mcp-keeper-conformance.mjs ../pi --check
+```

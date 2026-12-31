@@ -168,7 +168,7 @@ fn main() {
 		println('checked')
 		return
 	}
-	if os.args.len > 1 && os.args[1] == '--route' {
+	if os.args.len > 1 && os.args[1] in ['--route', '--kept'] {
 		route_probe() or { eprintln('Route probe failed'); exit(1) }
 		println('checked')
 		return
