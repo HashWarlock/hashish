@@ -227,5 +227,86 @@ Sign-out retires both slots and retains a revision to reject old saves.
 See the [host example](../../test/integration/mcp_catalog/login.v),
 [signed page test](../../hashish/mcp_settings_test.v) and
 [verification scope](quality.md#mcp-workspace-verification). The example
-uses a local test exchange. Your OAuth provider must supply its own
-discovery, registration and authorization flow.
+uses a local test exchange. For public OAuth clients the host can also
+[run discovery and exchange in V](#authorize-an-mcp-file-server).
+
+## Authorize an MCP file server
+
+Use the native OAuth client for a reviewed HTTP peer in a workspace.
+Run it on the approved machine. The server must support public clients,
+authorization codes, S256 PKCE and dynamic client registration.
+
+### Register the provider
+
+Create a `VroomMcpOAuthProvider` in trusted configuration. Set
+`metadata` to the protected resource metadata URL, `issuer` to the
+expected issuer, and `authorization`, `registration` and `token` to their
+exact endpoints. Set `scope` to the approved value. These values never
+come from a tool call, an agent or the project's MCP file.
+
+1. Compute `vroom_mcp_oauth_approval(principal, product, peer, provider)!`.
+   Bind this digest to the principal, product, workspace and machine in
+   the host's grant registry. Keep the worker's server and tool grants
+   separate. Changing an endpoint or scope needs a new approval.
+2. Open `vroom_mcp_oauth_host(workspace)!` for the current workspace and
+   reuse it across peer logins. Reopen it after an effective record
+   change. Its in-memory list retains up to 64 recent server challenges.
+3. Create `vroom_mcp_oauth_login(host, peer, machine, provider, use)!`.
+   The callback receives the principal, product, room, machine and
+   approval digest. Return a positive generation only while this exact
+   grant is active. Change the generation on replacement or withdrawal.
+
+Use HTTPS. For a local development provider, enable loopback explicitly
+on the peer and use the same `127.0.0.1` listener with a port for every
+cleartext provider endpoint. Vroom checks a challenge against the
+reviewed metadata and scope. It reads resource and issuer documents,
+requires the registered endpoints and sends one exact callback URI.
+An HTTP redirect does not grant authority to contact another endpoint.
+
+### Complete a sign-in
+
+Use the running host's `vroom_oauth_returns()` registry. Reserve the
+callback on the trusted listener before opening the provider. Use
+`/x/pi.auth/callback` on an admitted HTTPS origin. A local listener can
+also use `/callback` with its bound loopback port. Never construct the
+return address from a request header. See the [callback tests](../../hashish/internal/auth/oauth_redirect_test.v).
+
+```v
+status := login.status()!
+attempt := hashish.start_vroom_mcp_oauth(login, status.revision, returns,
+    redirect, cancelled)!
+defer { attempt.cancel() }
+open_for_signed_in_person(attempt.url)!
+attempt.finish()!
+```
+
+Here `open_for_signed_in_person` is the host's private browser handoff.
+Only the initiating person may see this URL. Handle the browser return
+on the listener while the sign-in waits. For a pasted return, pass the
+whole address to `attempt.paste(address)`. A false result leaves the
+pending attempt available for its own valid return. Only one return can
+win. Receipt alone does not confirm sign-in. Wait for `finish()` before
+reconnecting or reporting success.
+
+An attempt lasts five minutes. Close the cancellation channel or call
+`cancel()` when the user leaves. If a provider rejects HTTPS registration,
+offer an explicit new attempt with an approved local return. No fallback
+starts automatically. Recheck the current revision after any refusal.
+
+### Recover the connection
+
+Pass the login to `connect_vroom_mcp_workspace` with the original
+workspace. A later process can reopen the same provider and read the
+selected credential from the system keystore. The client ID and
+rotating refresh token share a credential slot. The verifier is
+temporary. Keep all authorization URLs and callback data out of logs.
+
+A 401 ends the request. If renewal succeeds, refresh the server listing
+and issue a new call explicitly. An omitted replacement refresh token
+preserves the current one. A definite `invalid_grant` on renewal
+requires a new sign-in. A network error or ambiguous reply preserves
+the last selection. To remove it, call `login.sign_out(login.status()!.revision)!`.
+
+The [V integration fixture](../../test/integration/mcp_catalog/oauth.v)
+shows the public API. The [tests and limits](quality.md#mcp-oauth-verification)
+cover local providers, callback handling and process recovery.

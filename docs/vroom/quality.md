@@ -4564,3 +4564,109 @@ and registration, challenge history, the full sign-in sheet and browser
 focus behavior, cross-process invalidation and complete plugin host
 composition still need checks. The proofs cover the decision functions
 and scenarios. The keyring, SQLite, UI and network use executable tests.
+
+## MCP OAuth verification
+
+The [pinned comparison](../../scripts/vroom-mcp-oauth-conformance.mjs)
+runs four original Pi file sign-in test bodies. The earlier
+[workspace comparison](../../scripts/vroom-mcp-workspace-conformance.mjs)
+runs the other five. Together they exercise all nine callbacks in
+`file-sign-in.test.ts`. The reference adapters use in-memory documents,
+a test vault and a local browser handoff. The V client runs in separate
+processes with a real, disposable Linux system keyring.
+
+### Sign-in and recovery
+
+The [V client](../../test/integration/mcp_catalog/oauth.v) opened a
+workspace, discovered a provider, registered a public client and used
+S256 PKCE. Pi's original HTTP server checked the redirect URI and
+verifier. The test parent followed the authorization URL to its redirect
+and submitted the response to the V return registry. No live identity
+provider, hosted HTTPS callback or physical browser participated.
+
+| Pi test server | Registration requests | Accepted | Code exchanges | Successful refreshes |
+| --- | ---: | ---: | ---: | ---: |
+| Standard discovery, cancellation, grant changes and restart | 7 | 7 | 1 | 1 |
+| Alternate metadata path and pasted return | 1 | 1 | 1 | 0 |
+| HTTPS registration refused, explicit local return selected | 2 | 1 | 1 | 0 |
+
+The 20 processes in these three runs shared the authenticated product
+directory and disposable vault. A viewer could not register. Six
+attempts ended before code exchange through cancellation, signal closure,
+a changed machine grant, a superseding sign-out, a wrong issuer or user
+denial. After a successful exchange, a new process called the echo tool.
+A later 401 rotated the credential without retrying the failed operation.
+The next process could invoke the tool. A refused refresh made the
+following process require sign-in again.
+
+The [fixture](../../hashish/internal/mcpclient/testdata/pi-mcp-oauth.json)
+records Pi's machine requests. V matched all three ordered sequences for
+resource metadata, issuer metadata, registration and token requests.
+V first sends a credential-free GET to the reviewed MCP resource to
+read its challenge. That probe, the browser request and subsequent MCP
+calls are outside the OAuth sequence comparison.
+
+### Failure handling and proofs
+
+- Six challenge examples matched Pi. With 65 server keys, the oldest
+  entry was evicted. Replacing a key moved it to the end.
+- The [failure harness](../../test/integration/mcp-oauth.mjs) used
+  another 22 processes. Fifteen malformed or refused sign-in cases
+  ended at the expected hop. A second listener received zero requests.
+  Tests covered an outage, an ambiguous error, a successful refresh
+  without a replacement refresh token, definitive refusal and reopen.
+- The auth and MCP client suites passed 34 V tests in seven files.
+  The return tests include 59 operations from ten pinned Pi tests.
+  Seven Node integration tests passed across the catalog, peer and
+  pinned provider runs.
+- V 0.5.3 (396bde5) and Z3 4.8.12 proved 68 conditions across seven
+  [decisions](../../hashish/internal/contracts/mcp_oauth.v) and eight
+  [scenarios](../../test/verification/mcp_oauth_steps.v). No unknown,
+  disproved, skipped or cached conditions. The proofs cover choices
+  given validated inputs. Parsing, networking, callback delivery and
+  keyring behavior use executable tests.
+
+The [catalog benchmark](../../test/integration/mcp_catalog/peers.v)
+ran on shared Linux amd64 with ten warmups and 100 measured echo calls
+per transport. These calls use the existing connection and exclude
+sign-in. A separate, single process observation for authorization,
+exchange, a listing and a tool call was 1.11 seconds, including startup.
+
+| Transport | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: |
+| Standard I/O | 4.89 | 9.04 | 9.31 |
+| Loopback HTTP | 20.35 | 35.51 | 45.07 |
+
+### Repeat the checks
+
+Use the pinned Pi tree, Node 24 and an isolated keyring as described
+under [native MCP connections](#native-mcp-connections). Passing both
+environment variables on the final command enables the V process test
+with Pi's original provider. Without them, that script runs the four
+reference callbacks and checks the recorded fixture.
+
+```sh
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/mcp_oauth.v test/verification/mcp_oauth_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+for file in hashish/internal/auth/{oauth_returns,oauth_redirect,oauth_https}_test.v \
+            hashish/internal/mcpclient/{oauth,file_login,file_session,peers}_test.v
+do
+  .tools/v/v -cc gcc "$file" || exit 1
+done
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+.tools/v/v -cc gcc -o bin/mcp-stdio test/integration/mcp_stdio
+node --test test/integration/mcp-catalog.mjs
+HASHISH_TEST_KEYSTORE=1 node --test test/integration/mcp-peers.mjs
+node scripts/vroom-mcp-workspace-conformance.mjs "$PI" --check
+HASHISH_MCP_FIXTURE="$PWD/bin/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
+  node scripts/vroom-mcp-oauth-conformance.mjs "$PI" --check
+```
+
+The [native client](mcp-catalog.md#authorize-an-mcp-file-server)
+supports reviewed public clients, quoted Bearer challenges and an
+explicit machine grant. Remote machine routing, full sign-in sheets,
+live provider behavior, other client authentication methods and complete
+plugin composition still need separate checks. Native execution in this
+run covered Linux amd64.

@@ -11,6 +11,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import test from 'node:test';
 import {isolatedKeyring} from './keyring.mjs';
+import {oauthFailures} from './mcp-oauth.mjs';
 
 const windows=process.platform==='win32';
 const program=resolve(process.env.HASHISH_MCP_FIXTURE || (windows?'bin/mcp-catalog.exe':'bin/mcp-catalog'));
@@ -294,3 +295,6 @@ test('Workspace sign-in rotates after 401 without replay and survives a process 
   }
   console.log('MCP workspace sign-in',JSON.stringify(checkpoints));
 });
+
+test('OAuth protects discovery, registration and refresh across restarts',
+  {skip:process.env.HASHISH_TEST_KEYSTORE!=='1'},oauthFailures);

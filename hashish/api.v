@@ -1650,6 +1650,67 @@ pub fn vroom_mcp_file_login(workspace VroomMcpFileWorkspace, peer VroomMcpPeer, 
 		mcpclient.Peer(peer), machine, use, renew)!)
 }
 
+pub type VroomMcpOAuthProvider = mcpclient.OAuthProvider
+pub type VroomMcpOAuthHost = mcpclient.OAuthHost
+
+pub fn vroom_mcp_oauth_host(workspace VroomMcpFileWorkspace) !VroomMcpOAuthHost {
+	return VroomMcpOAuthHost(mcpclient.oauth_host(durable.McpFileWorkspace(workspace))!)
+}
+
+pub fn vroom_mcp_oauth_approval(principal string, product string, peer VroomMcpPeer,
+	provider VroomMcpOAuthProvider) !string {
+	return mcpclient.oauth_approval(principal, product, mcpclient.Peer(peer),
+		mcpclient.OAuthProvider(provider))!
+}
+
+// Native configuration only. Never let a file, a model or a tool name
+// a provider, registration endpoint or callback listener.
+pub fn vroom_mcp_oauth_login(host VroomMcpOAuthHost, peer VroomMcpPeer, machine string,
+	provider VroomMcpOAuthProvider, use fn (string, string, string, string, string) i64) !VroomMcpFileLogin {
+	return VroomMcpFileLogin(host.login(mcpclient.Peer(peer), machine, mcpclient.OAuthProvider(provider), use)!)
+}
+
+@[noinit]
+pub struct VroomMcpSignIn {
+	pending  auth.OAuthAttempt
+	exchange mcpclient.OAuthExchange
+pub:
+	url string
+}
+
+pub fn (_ VroomMcpSignIn) str() string { return '[private MCP sign-in]' }
+
+// Pass the trusted receiver's literal address. Registration refusal
+// leaves the fallback to an explicit new attempt on a loopback listener.
+pub fn start_vroom_mcp_oauth(login VroomMcpFileLogin, expected string, returns VroomOAuthReturns,
+	redirect string, signal chan int) !VroomMcpSignIn {
+	pending := returns.begin_browser(redirect, signal) or { return error('MCP sign-in unavailable') }
+	exchange := login.authorize(expected, redirect, pending.state, pending.active) or {
+		pending.close()
+		return error('MCP sign-in unavailable')
+	}
+	return VroomMcpSignIn{pending, exchange, exchange.url}
+}
+
+pub fn (s VroomMcpSignIn) paste(address string) bool {
+	return s.pending.paste(address)
+}
+
+pub fn (s VroomMcpSignIn) cancel() {
+	s.exchange.close()
+	s.pending.close()
+}
+
+pub fn (s VroomMcpSignIn) finish() ! {
+	reply := s.pending.response() or {
+		if !s.pending.active() { s.exchange.close() }
+		return error('MCP sign-in unavailable')
+	}
+	s.exchange.complete(reply.code, reply.state, reply.iss) or {
+		return error('MCP sign-in unavailable')
+	}
+}
+
 pub fn connect_vroom_mcp_workspace(workspace VroomMcpFileWorkspace, peers []VroomMcpPeer,
 	logins []VroomMcpFileLogin, generation fn () i64,
 	read fn (bool, bool) !VroomMcpFileSnapshot, expiry fn (string, string, string, string, string) i64) !VroomMcpFileSession {

@@ -1,0 +1,83 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "probes": [
+    {
+      "index": 0,
+      "scope": ""
+    },
+    {
+      "index": 1,
+      "scope": "read"
+    },
+    {
+      "index": 64,
+      "scope": "read"
+    }
+  ],
+  "challengeCases": [
+    {
+      "header": "",
+      "metadata": "",
+      "scope": ""
+    },
+    {
+      "header": "Bearer",
+      "metadata": "",
+      "scope": ""
+    },
+    {
+      "header": "Bearer resource_metadata=\"https://example.com/rm\", scope=\"read\"",
+      "metadata": "https://example.com/rm",
+      "scope": "read"
+    },
+    {
+      "header": "bearer scope=\"read write\", error=\"insufficient_scope\"",
+      "metadata": "",
+      "scope": "read write"
+    },
+    {
+      "header": "Bearer error_description=\"Message, omitted\", scope=\"read\"",
+      "metadata": "",
+      "scope": "read"
+    },
+    {
+      "header": "Bearer resource_metadata=\"https://example.com/rm\", scope=\"\"",
+      "metadata": "https://example.com/rm",
+      "scope": ""
+    }
+  ],
+  "reference": [
+    {
+      "requests": [
+        "GET /.well-known/oauth-protected-resource/mcp",
+        "GET /.well-known/oauth-authorization-server",
+        "POST /register",
+        "POST /token"
+      ],
+      "exchanges": 1,
+      "refreshes": 0
+    },
+    {
+      "requests": [
+        "GET /.well-known/oauth-protected-resource/mcp",
+        "GET /.well-known/oauth-authorization-server",
+        "POST /register",
+        "POST /token",
+        "POST /token"
+      ],
+      "exchanges": 1,
+      "refreshes": 1
+    },
+    {
+      "requests": [
+        "GET /.well-known/oauth-protected-resource/mcp",
+        "GET /.well-known/oauth-authorization-server",
+        "POST /register",
+        "POST /token",
+        "POST /token"
+      ],
+      "exchanges": 1,
+      "refreshes": 0
+    }
+  ]
+}

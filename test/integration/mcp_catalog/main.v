@@ -163,6 +163,14 @@ fn run() ! {
 }
 
 fn main() {
+	if os.args.len > 1 && os.args[1] == '--oauth' {
+		oauth_probe() or {
+			eprintln('MCP OAuth check failed')
+			exit(1)
+		}
+		println('Checked OAuth')
+		return
+	}
 	if os.args.len > 1 && os.args[1] == '--workspace' {
 		login_probe() or {
 			eprintln('Workspace account probe failed')

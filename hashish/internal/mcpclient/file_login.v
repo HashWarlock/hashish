@@ -37,6 +37,7 @@ pub struct FileLogin {
 	machine   string
 	binding   string
 	files     string
+	managed   ?ManagedGrant
 	use       fn (string, string, string, string, string) i64 @[required]
 	renew     fn (string, string, string) !FileTokens @[required]
 }
@@ -48,14 +49,7 @@ struct LoginAccess {
 	use  i64
 }
 
-fn file_server_key(alias string, url string, machine string) !string {
-	if !model.valid_uuid(machine) || alias.len !in 1 .. 129
-		|| !alias.bytes().all(it.is_alnum() || it in [45, 95])
-		|| !endpoint(url, url.starts_with('https://'), url.starts_with('http://127.0.0.1:')) {
-		return error(refused)
-	}
-	authority, path := url.all_after('://').split_once('/') or { return error(refused) }
-	host := authority.all_before(':')
+fn canonical_oauth_host(host string) !bool {
 	parts := host.split('.')
 	// Refuse alternate numerical IP encodings rather than letting a
 	// platform normalize a public-looking name to a local destination.
@@ -64,7 +58,18 @@ fn file_server_key(alias string, url string, machine string) !string {
 		|| it.int() > 255 || it.int().str() != it)) {
 		return error(refused)
 	}
-	local := host == 'localhost' || (numeric && parts[0] == '127')
+	return host == 'localhost' || (numeric && parts[0] == '127')
+}
+
+fn file_server_key(alias string, url string, machine string) !string {
+	if !model.valid_uuid(machine) || alias.len !in 1 .. 129
+		|| !alias.bytes().all(it.is_alnum() || it in [45, 95])
+		|| !endpoint(url, url.starts_with('https://'), url.starts_with('http://127.0.0.1:')) {
+		return error(refused)
+	}
+	authority, path := url.all_after('://').split_once('/') or { return error(refused) }
+	host := authority.all_before(':')
+	local := canonical_oauth_host(host)!
 	canonical := if (url.starts_with('https://') && authority.ends_with(':443'))
 		|| (url.starts_with('http://') && authority.ends_with(':80')) {
 		url.all_before('://') + '://' + host + '/' + path
@@ -78,14 +83,23 @@ fn file_server_key(alias string, url string, machine string) !string {
 pub fn file_login(w durable.McpFileWorkspace, peer Peer, machine string,
 	use fn (string, string, string, string, string) i64,
 	renew fn (string, string, string) !FileTokens) !FileLogin {
+	return new_file_login(w, peer, machine, use, renew, none)!
+}
+
+fn new_file_login(w durable.McpFileWorkspace, peer Peer, machine string,
+	use fn (string, string, string, string, string) i64,
+	renew fn (string, string, string) !FileTokens, managed ?ManagedGrant) !FileLogin {
 	if peer.kind()! != 1 || (peer.alias != '' && peer.alias != peer.name) { return error(refused) }
 	view := w.account_scope()!
 	bound := binding(view.principal, view.product, peer)!
 	key := file_server_key(peer.name, peer.url, machine)!
 	dir := os.real_path(view.directory)
-	scope := model.sha(['mcp-files-v1', dir, view.principal, view.product, view.files, peer.id, key].join('\x00'))
+	mut scope := model.sha(['mcp-files-v1', dir, view.principal, view.product, view.files, peer.id, key].join('\x00'))
+	if account := managed {
+		scope = model.sha(['mcp-oauth-v1', scope, account.key].join('\x00'))
+	}
 	store := keystore.mcp_grant(dir, scope[7..]) or { return error(refused) }
-	login := FileLogin{w, store, sync.new_mutex(), peer.id, peer.name, peer.url, machine, bound, view.files, use, renew}
+	login := FileLogin{w, store, sync.new_mutex(), peer.id, peer.name, peer.url, machine, bound, view.files, managed, use, renew}
 	live := login.access(false)!
 	// Activation sweeps a previous process's unselected or retired slot.
 	store.read(true) or { return error(refused) }
@@ -96,7 +110,8 @@ pub fn file_login(w durable.McpFileWorkspace, peer Peer, machine string,
 fn (l FileLogin) access(write bool) !LoginAccess {
 	view := l.workspace.account_scope() or { return error(refused) }
 	if view.files != l.files || (write && view.edit <= 0) { return error(refused) }
-	grant := l.use(view.principal, view.product, view.room, l.machine, l.binding)
+	approval := if account := l.managed { account.provider.approval(l.binding) } else { l.binding }
+	grant := l.use(view.principal, view.product, view.room, l.machine, approval)
 	if grant <= 0 { return error(refused) }
 	return LoginAccess{view, grant}
 }
@@ -115,12 +130,17 @@ pub fn (l FileLogin) status() !FileLoginStatus {
 }
 
 fn (l FileLogin) replace(grant LoginAccess, expected string, next FileTokens, drop bool, human bool) ! {
+	l.select_grant(grant, expected, next, drop, human, fn () bool { return true })!
+}
+
+fn (l FileLogin) select_grant(grant LoginAccess, expected string, next FileTokens, drop bool, human bool,
+	active fn () bool) ! {
 	if !drop && (next.access == '' || (next.expires != 0 && next.expires <= time.now().unix())) {
 		return error(refused)
 	}
 	value := keystore.McpTokens{next.access, next.refresh, next.expires}
-	l.store.change(expected, value, drop, fn [l, grant, human] () bool {
-		return l.current(grant, human)
+	l.store.change(expected, value, drop, fn [l, grant, human, active] () bool {
+		return active() && l.current(grant, human)
 	}) or { return error(refused) }
 }
 
@@ -128,6 +148,7 @@ fn (l FileLogin) replace(grant LoginAccess, expected string, next FileTokens, dr
 // supplied callback completes one OAuth attempt for this exact destination.
 // Never pass callbacks, token material or credential IDs through tools.
 pub fn (l FileLogin) sign_in(expected string, exchange fn (string, string) !FileTokens) ! {
+	if l.managed != none { return error(refused) }
 	grant := l.access(true)!
 	if l.status()!.revision != expected || !l.current(grant, true) { return error(refused) }
 	result := exchange(l.url, l.machine) or { return error(refused) }
@@ -137,6 +158,7 @@ pub fn (l FileLogin) sign_in(expected string, exchange fn (string, string) !File
 pub fn (l FileLogin) sign_out(expected string) ! {
 	grant := l.access(true)!
 	l.replace(grant, expected, FileTokens{}, true, true)!
+	l.forget_challenge()
 }
 
 // A successful rotation affects only a future request. No MCP call is
@@ -152,6 +174,10 @@ fn (l FileLogin) rotate(grant LoginAccess, record keystore.McpRecord) ! {
 	mut next := FileTokens{}
 	if record.tokens.refresh != '' {
 		if !l.current(grant, false) { return error(refused) }
+		if account := l.managed {
+			l.renew_managed(account, grant, record)!
+			return
+		}
 		next = l.renew(l.url, l.machine, record.tokens.refresh) or { return error(refused) }
 	}
 	l.replace(grant, record.revision, next, next.access == '', false)!

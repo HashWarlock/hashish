@@ -124,7 +124,10 @@ fn (mut ch Channel) post(wire string, tool string, first bool, id string) !strin
 	current, stamp := ch.bearer(false)!
 	if !ch.admitted(tool, current == token, stamp == generation, false) { return error(refused) }
 	if response.status_code == 401 {
-		if login := ch.login { login.unauthorized(stamp) or {} }
+		if login := ch.login {
+			login.challenged(response.header.values(.www_authenticate), token)
+			login.unauthorized(stamp) or {}
+		}
 		return error(refused)
 	}
 	sessions := response.header.custom_values('Mcp-Session-Id')
