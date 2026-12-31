@@ -49,16 +49,16 @@ fn oauth_probe() ! {
 		allow_loopback: true
 	}
 	mut q := &LoginProbe{ url: peer.url, mode: mode }
-	p := hashish.open_vroom_mcp_file_policy(os.getwd(), who, 'billing', mode == 'setup',
+	p := hashish.open_vroom_mcp_file_policy(os.getwd(), who, 'billing', mode in ['setup', 'form'],
 		fn (_ string, _ string, _ string) i64 { return 1 })!
 	access := fn [mode] (_ string, _ string, _ string, _ string, _ string) hashish.VroomMcpWorkspaceAccess {
 		role := if mode == 'viewer' { 'viewer' } else { 'editor' }
 		return hashish.VroomMcpWorkspaceAccess{role: role, generation: 1}
 	}
 	w := hashish.open_vroom_mcp_workspace(p, 'person', [login_room], access)!
-	if mode == 'setup' {
+	if mode in ['setup', 'form'] {
 		w.save(w.panel()!.revision, '', '{}')!
-		return
+		if mode == 'setup' { return }
 	}
 	provider := hashish.VroomMcpOAuthProvider{
 		metadata: origin + metadata
@@ -74,6 +74,10 @@ fn oauth_probe() ! {
 		return q.grant(principal, product, room, machine, approval)
 	}
 	login := hashish.vroom_mcp_oauth_login(host, peer, login_machine, provider, held)!
+	if mode == 'form' {
+		form_probe(q, w, login, peer, who)!
+		return
+	}
 	if _ := hashish.vroom_mcp_oauth_login(host, peer, login_machine,
 		hashish.VroomMcpOAuthProvider{...provider, scope: 'more'}, held) { return error('approval reused') }
 	before := login.status()!

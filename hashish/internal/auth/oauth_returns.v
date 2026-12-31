@@ -136,6 +136,20 @@ pub fn (r OAuthReturns) begin_browser(redirect string, signal chan int) !OAuthAt
 	return r.reserve(secure.bytes(32)!.hex(), redirect, signal, signal, time.now().unix() + 300)!
 }
 
+// Poll only terminal state. A callback can arrive before a native
+// watcher has attached. No code, state or issuer is returned here.
+pub fn (attempt OAuthAttempt) ready() bool {
+	mut reg := attempt.receiver.registry
+	reg.gate.lock()
+	defer { reg.gate.unlock() }
+	return reg.closed || attempt.wait.ended || attempt.wait.cancelled()
+}
+
+pub fn valid_browser_origin(origin string) bool {
+	local, secure_origin := caught_origin(origin)
+	return local || secure_origin
+}
+
 pub fn (attempt OAuthAttempt) active() bool {
 	mut reg := attempt.receiver.registry
 	reg.gate.lock()

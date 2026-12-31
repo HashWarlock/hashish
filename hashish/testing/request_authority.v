@@ -14,6 +14,7 @@ struct RequestIntent {
 	named       bool
 	members     []string
 	make_target map[string]json2.Any
+	editor_only bool
 }
 
 fn (v &PeopleView) question_rank(person string, at string) !int {
@@ -22,7 +23,7 @@ fn (v &PeopleView) question_rank(person string, at string) !int {
 	return roomroles.ranks.index(roomroles.decide(p.own, p.groups, v.walk(at)!, p.grants)!.role)
 }
 
-fn (v &PeopleView) question_recipient(person string, path []roomroles.Step, named bool, elevation bool, target map[string]json2.Any) !int {
+fn (v &PeopleView) question_recipient(person string, path []roomroles.Step, named bool, elevation bool, target map[string]json2.Any, editor_only bool) !int {
 	if 'person/' + person !in v.docs { return 0 }
 	p := v.roles_for(person)!
 	level := roomroles.decide(p.own, p.groups, path, p.grants)!.role
@@ -55,15 +56,19 @@ fn (v &PeopleView) question_recipient(person string, path []roomroles.Step, name
 		}
 		return 1
 	}
+	if editor_only {
+		return contracts.request_recipient(contracts.mcp_request_rank(rank), owner, named,
+			has_row, contracts.mcp_request_rank(ordinary))
+	}
 	if elevation { return contracts.elevation_recipient(rank, owner, ordinary) }
 	return contracts.request_recipient(rank, owner, named, has_row, ordinary)
 }
 
 fn (v &PeopleView) request_audience(at string, named bool, ids []string, elevation bool) ![]string {
-	return v.target_audience(at, named, ids, elevation, map[string]json2.Any{})!
+	return v.target_audience(at, named, ids, elevation, map[string]json2.Any{}, false)!
 }
 
-fn (v &PeopleView) target_audience(at string, named bool, ids []string, elevation bool, target map[string]json2.Any) ![]string {
+fn (v &PeopleView) target_audience(at string, named bool, ids []string, elevation bool, target map[string]json2.Any, editor_only bool) ![]string {
 	path := v.walk(at)!
 	mut candidates := map[string]bool{}
 	if named {
@@ -76,7 +81,7 @@ fn (v &PeopleView) target_audience(at string, named bool, ids []string, elevatio
 	mut ordinary := []string{}
 	mut fallback := []string{}
 	for id, _ in candidates {
-		match v.question_recipient(id, path, named, elevation, target)! {
+		match v.question_recipient(id, path, named, elevation, target, editor_only)! {
 			1 { ordinary << id }
 			2 { fallback << id }
 			else {
@@ -110,11 +115,14 @@ fn (d &PeopleDirectory) question_boundary(q RequestIntent, v &PeopleView, opened
 	mut asker := false
 	mut same := true
 	if q.action <= 2 {
-		same = v.target_audience(q.at, q.named, q.members, false, q.make_target)! == q.members
+		same = v.target_audience(q.at, q.named, q.members, false, q.make_target, q.editor_only)! == q.members
 	} else {
 		row := v.row('request/' + q.id)!
 		open = field(row, 'outcome') == json2.Any(json2.null)
 		addressed = q.actor.id in question_members(row)
+		if str_field(row, 'type') == mcp_sign_in_type && contracts.mcp_request_rank(rank) == 0 {
+			addressed = false
+		}
 		asker = question_asker(row, q.actor.id)
 		same = str_field(row, 'workspace') == q.at && people_time(field(row, 'expiresAt'))! == q.expires
 	}

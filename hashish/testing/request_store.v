@@ -36,6 +36,7 @@ fn (mut v PeopleView) record_question(actor Actor, workspace string, args map[st
 	source := thing_key(by, false) or { return error('invalid/requestSource') }
 	name := str_field(args, 'type')
 	if name in [elevation_type, obsolete_role_type] { return error('forbidden/notGiven') }
+	if name == mcp_sign_in_type && !worker { return error('forbidden/notGiven') }
 	if name == make_request_type && !worker { return error('invalid/requestTypeUnavailable') }
 	named := 'to' in args
 	if args.keys().any(it !in ['type', 'input', 'why', 'to', 'key', 'lasts']
@@ -107,7 +108,7 @@ fn (mut v PeopleView) record_question(actor Actor, workspace string, args map[st
 			ids << id.str()
 		}
 	}
-	members := v.target_audience(at, named, ids, false, target)!
+	members := v.target_audience(at, named, ids, false, target, name == mcp_sign_in_type)!
 	if str_field(rule, 'kind') == 'quorum' && people_time(field(rule, 'needs'))! > members.len {
 		return error('invalid/requestQuorum')
 	}
@@ -137,7 +138,7 @@ fn (mut v PeopleView) record_question(actor Actor, workspace string, args map[st
 		row['dispatch'] = map[string]json2.Any{}
 	}
 	v.docs['request/' + id] = json2.Any(row)
-	v.request_intent = RequestIntent{actor, action, at, id, expires, named, members, target}
+	v.request_intent = RequestIntent{actor, action, at, id, expires, named, members, target, name == mcp_sign_in_type}
 	return question_receipt(row)
 }
 
@@ -238,7 +239,7 @@ fn (mut v PeopleView) respond_question(actor Actor, id string, method string, ar
 		return error('forbidden/notGiven')
 	}
 	elevation := str_field(row, 'type') == elevation_type
-	if elevation && !v.may_reply(row, v.question_rank(person, at)!, person in question_members(row)) {
+	if (elevation || str_field(row, 'type') == mcp_sign_in_type) && !v.may_reply(row, v.question_rank(person, at)!, person in question_members(row)) {
 		return error('forbidden/notGiven')
 	}
 	if withdraw && args.len != 0 { return error('invalid/requestArgs') }
@@ -278,7 +279,7 @@ fn (mut v PeopleView) respond_question(actor Actor, id string, method string, ar
 	}
 	v.docs[key] = json2.Any(row)
 	if !elevation && !making {
-		v.request_intent = RequestIntent{actor, action, at, id, expires, false, []string{}, map[string]json2.Any{}}
+		v.request_intent = RequestIntent{actor, action, at, id, expires, false, []string{}, map[string]json2.Any{}, false}
 	}
 	return field(row, 'outcome')
 }

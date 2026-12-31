@@ -310,3 +310,57 @@ the last selection. To remove it, call `login.sign_out(login.status()!.revision)
 The [V integration fixture](../../test/integration/mcp_catalog/oauth.v)
 shows the public API. The [tests and limits](quality.md#mcp-oauth-verification)
 cover local providers, callback handling and process recovery.
+
+## Respond to an MCP sign-in request
+
+The V host can mount a private sign-in form for a single request. The
+[request host](../../hashish/testing/mcp_sign_in.v) implements the Pi
+`pi.mcp.sign-in` declaration in the Chord test directory. Its authentication
+helpers are for fixtures only. An application must supply its own trusted
+session and request adapter to the public [V API](../../hashish/api.v).
+
+1. Register `mcp_sign_in_form()` under `mcp_sign_in_type`. Bind the worker
+   to its own session. Call `ask_mcp_sign_in` with the invocation, conversation,
+   tool call, server ID and reason. A trusted resolver reads the server as
+   that worker, returning the session where it can be held or its readable
+   place. Bound the first connection to ten seconds. Refuse a sourced
+   server, an unreadable server, or any settled status other than `signIn`.
+2. Freeze the session's editor audience when raising the request. Preserve
+   an editor's option to decline even when the product denies server edits.
+   Each response checks current membership, role and expiry under the writer.
+   An agent receives only the request ID and status on raise.
+3. Create one `vroom_mcp_sign_in_panel` per authenticated person, product,
+   workspace, server and request. Supply a reviewed OAuth login, the literal
+   listener origin, a receiver, a cancellation channel and native actions.
+   The rights callback validates the entire target on each read. Change its
+   generation on every replacement or revocation. The server watcher reports
+   the exact URL and a new positive generation for each fresh challenge,
+   including a repeated challenge with identical text. These callbacks must
+   read snapshots without entering the panel or keyring.
+4. Route authenticated GET and POST requests to `panel.serve` on a clean
+   path. Derive the principal from SSO and reject duplicate headers, oversized
+   bodies and query parameters at the listener. Forward the returned status,
+   headers and body unchanged. Treat the 303 destination and POST bodies as
+   private. Use a separate callback route at `/x/pi.auth/callback`. Forward
+   its method, trusted origin, path and raw query to `returns.receive`. Never
+   log the redirect, query, ticket or callback. Return the browser to the
+   fixed clean path, without forwarding query data or a referrer.
+5. Schedule `panel.advance()` after a delivered callback, upon connection
+   changes and when rights finish refreshing. Serialize these events and
+   retry a busy notification on the next turn. A successful exchange starts
+   a reconnect. Only a confirmed connection to the original server can
+   submit one automatic answer. A replacement challenge or failure ends
+   automatic submission. Reconnect explicitly checks the server again.
+   A recovered connection offers **Done**. A failed reply also needs an
+   explicit retry.
+6. Settle with `reply_sign_in` or an equivalent transaction that rechecks
+   the live request and generation. Send an empty object on acceptance.
+   The agent must reread connectivity even after a successful reply.
+   Close the cancellation channel on removal or sign-out, then call
+   `panel.close()` after any active operation returns. Release the return
+   registry when its owner shuts down.
+
+The [browser exercise](../../test/integration/mcp-sign-in.mjs) uses a private
+pipe and loopback HTTP to drive the [V fixture](../../test/integration/mcp_catalog/sign_in.v).
+Only the fixture supplies simulated session identity and failure controls.
+See the [verification scope](quality.md#mcp-sign-in-requests).

@@ -113,6 +113,9 @@ fn (v &PeopleView) may_reply(row map[string]json2.Any, rank int, member bool) bo
 	if str_field(row, 'type') == make_request_type {
 		return v.may_answer(row, rank, member)
 	}
+	if str_field(row, 'type') == mcp_sign_in_type {
+		return member && contracts.mcp_request_rank(rank) != 0
+	}
 	if str_field(row, 'type') == elevation_type { return contracts.elevation_respond(member, rank) }
 	return contracts.request_authority(3, true, false, rank, member, false)
 }

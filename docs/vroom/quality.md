@@ -4670,3 +4670,69 @@ explicit machine grant. Remote machine routing, full sign-in sheets,
 live provider behavior, other client authentication methods and complete
 plugin composition still need separate checks. Native execution in this
 run covered Linux amd64.
+
+## MCP sign-in requests
+
+The [comparison](../../scripts/vroom-mcp-sign-in-conformance.mjs) executes
+the pinned Pi tool and its reconnect effect with explicit host stand-ins.
+The [fixture](../../hashish/internal/mcpclient/testdata/pi-mcp-sign-in.json)
+records 25 effect transitions and eight agent calls. The six Pi form tests
+supply behavioral cases. The browser exercise runs V's form in Chromium
+and uses Pi’s test provider. It does not mount the React application.
+
+| Check | Evidence |
+| --- | --- |
+| Request and inbox | An agent can ask only for an unsourced challenge. First connection waits are bounded. Inherited and separately held servers preserve the right workspace. The electorate freezes at creation. Current editor access is checked again at reply. |
+| Connection | The original challenge and a connecting status keep the attempt. A different challenge, address, credential or grant cancels it. A failure leaves the request open. Restored connectivity offers Done. |
+| Browser | A private page posts a single-use ticket. Chromium needs a same-origin referrer policy on the form to preserve the Origin header. The outgoing redirect and callback suppress referrers. Code and ticket values are excluded from logs. |
+| Recovery | Delayed status, failed reconnect, failed reply, repeated callback, stale POST, managed source, already connected and lost access exercise separate branches. Only a confirmed connection can send an automatic acknowledgement. |
+| Proof | V and Z3 proved 46 conditions across [seven decisions](../../hashish/internal/contracts/mcp_sign_in.v) and [eight scenarios](../../test/verification/mcp_sign_in_steps.v). Zero disproved, unknown, skipped or cached. |
+
+Linux amd64 passed 73 V tests in three groups with V 0.5.3
+(`396bde5`). The request host passed 35, the MCP client 23 and auth 15.
+The general requests replay included 489 steps and 25 refusals.
+The compiler also accepted the integration target and both focused
+test files on Linux ARM64, Windows x64 and ARM64, and macOS x64 and
+ARM64. These 15 checks used `v -check`. Only Linux amd64 ran natively.
+
+All eight Node integration tests passed on Linux. Chromium 156 ran nine
+browser scenarios with five OAuth exchanges. The app's cookie and referrer
+were absent at the provider and callback. The 1,120 px desktop and 360 px
+touch sign-ins took 6,846 ms and 5,500 ms respectively on this shared
+runner. These single observations include fixture startup, the keyring,
+page navigation, MCP discovery, an echo call, settlement and replay
+checks. They cannot establish a production latency percentile.
+
+The proof covers the pure predicates. Browser events, callback timing,
+credential service behavior, live grants and SQLite or Chord writes
+require executable tests. The engine imports the product context
+under an explicit alias so that V's standard context package and
+the full public harness compile together.
+
+### Reproduce the checks
+
+Use the pinned Pi checkout, the repository V toolchain and Node 24.
+The optional browser run below requires Linux with a private D-Bus
+session, GNOME Keyring and Chromium. It creates synthetic users under
+temporary roots. Do not point the fixture at an existing user profile.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-sign-in-conformance.mjs ../pi --check
+proof_dir="$(mktemp -d)"
+cp hashish/internal/contracts/mcp_sign_in.v test/verification/mcp_sign_in_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/sign_in_form_test.v
+.tools/v/v -cc gcc hashish/testing/mcp_sign_in_test.v
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+HASHISH_MCP_FIXTURE="$PWD/bin/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
+  CHROMIUM_PATH="$(command -v chromium)" node --disable-warning=ExperimentalWarning \
+  scripts/vroom-mcp-sign-in-conformance.mjs ../pi --check
+```
+
+The [host guide](mcp-catalog.md#respond-to-an-mcp-sign-in-request) describes
+the adapter boundary. The mounted test uses a synthetic signed identity
+and controlled failure injection. A live identity provider, remote
+machine routing, the full conversation and settings surfaces, and native
+phone screen readers remain outside this evidence.

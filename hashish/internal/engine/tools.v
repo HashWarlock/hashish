@@ -1,7 +1,7 @@
 module engine
 
 import hashish.internal.connectors { connector_publish, connector_pull, reconcile }
-import hashish.internal.context { context_tool }
+import hashish.internal.context as productcontext
 import hashish.internal.contracts
 import hashish.internal.memory { memory_tool }
 import hashish.internal.model { Graph, digest, field, string_list, strings_any }
@@ -108,7 +108,7 @@ fn (h Harness) invoke(host Host, name string, args map[string]json2.Any) !json2.
 
 fn (h Harness) local_tool(host Host, tool string, input map[string]json2.Any, evidence Graph) !json2.Any {
 	if tool.starts_with('context.') {
-		return context_tool(h.view(host.actor, evidence)!, tool, input)!
+		return productcontext.context_tool(h.view(host.actor, evidence)!, tool, input)!
 	}
 	if tool.starts_with('vroom.') {
 		return h.vroom_tool(host, tool, input)!

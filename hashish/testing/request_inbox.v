@@ -88,6 +88,10 @@ fn (v &PeopleView) question_view(stored map[string]json2.Any, person string) !ma
 		'youAnswered': person in replies
 		'youDeclined': str_field(own, 'kind') == 'decline'
 	}
+	if name == mcp_sign_in_type {
+		page['atLeast'] = 'editor'
+		page['waiting'] = 'Waiting for a person to sign in'
+	}
 	if name == make_request_type { page['atLeast'] = 'viewer' }
 	if name == elevation_type {
 		page['atLeast'] = 'admin'

@@ -24,6 +24,10 @@ pub fn (h Host) hold_session_requests(header string, session string, ctx context
 }
 
 pub fn (r HeldSessionRequests) call(method string, raw string, ctx context.Context) !string {
+	return r.dispatch(method, raw, false, ctx)!
+}
+
+fn (r HeldSessionRequests) dispatch(method string, raw string, sign_in bool, ctx context.Context) !string {
 	t := r.host.things_store(ctx)!
 	d := t.service.directory or { return error(unavailable) }
 	mut host := d.host
@@ -44,6 +48,7 @@ pub fn (r HeldSessionRequests) call(method string, raw string, ctx context.Conte
 		return error('unavailable/restoreInProgress')
 	}
 	if method == 'raise' {
+		if (str_field(args, 'type') == mcp_sign_in_type) != sign_in { return error('forbidden/notGiven') }
 		result := v.worker_raise(r.worker, args)!
 		v.validate()!
 		d.publish(v, ctx)!
@@ -61,7 +66,7 @@ pub fn (r HeldSessionRequests) call(method string, raw string, ctx context.Conte
 		if expires <= v.now { return error('invalid/requestExpired') }
 		row['outcome'] = v.close_question(id, 'withdrawn')
 		v.docs[key] = json2.Any(row)
-		v.request_intent = RequestIntent{r.worker, 4, str_field(row, 'workspace'), id, expires, false, []string{}, map[string]json2.Any{}}
+		v.request_intent = RequestIntent{r.worker, 4, str_field(row, 'workspace'), id, expires, false, []string{}, map[string]json2.Any{}, false}
 		v.validate()!
 		d.publish(v, ctx)!
 	}

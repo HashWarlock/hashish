@@ -1711,6 +1711,56 @@ pub fn (s VroomMcpSignIn) finish() ! {
 	}
 }
 
+pub type VroomMcpSignInTarget = mcpclient.SignInTarget
+pub type VroomMcpSignInRights = mcpclient.SignInRights
+pub type VroomMcpSignInServer = mcpclient.SignInServer
+pub type VroomMcpSignInPanel = mcpclient.SignInPanel
+
+pub struct VroomMcpSignInActions {
+pub:
+	rights    fn (VroomMcpSignInTarget) !VroomMcpSignInRights @[required]
+	watch     fn (VroomMcpSignInTarget) !VroomMcpSignInServer @[required]
+	reconnect fn (VroomMcpSignInTarget) ! @[required]
+	reply     fn (VroomMcpSignInTarget, i64, bool) ! @[required]
+}
+
+// Mount for one person and request. The listener owns the literal origin
+// and cancellation signal. Only the callback receiver handles query data.
+pub fn vroom_mcp_sign_in_panel(target VroomMcpSignInTarget, origin string, login VroomMcpFileLogin,
+	returns VroomOAuthReturns, signal chan int, actions VroomMcpSignInActions) !VroomMcpSignInPanel {
+	if !auth.valid_browser_origin(origin) { return error('MCP sign-in unavailable') }
+	callbacks := mcpclient.SignInActions{
+		rights: fn [actions, signal] (t mcpclient.SignInTarget) !mcpclient.SignInRights {
+			if signal.closed { return mcpclient.SignInRights{} }
+			return mcpclient.SignInRights(actions.rights(VroomMcpSignInTarget(t))!)
+		}
+		watch: fn [actions] (t mcpclient.SignInTarget) !mcpclient.SignInServer {
+			return mcpclient.SignInServer(actions.watch(VroomMcpSignInTarget(t))!)
+		}
+		reconnect: fn [actions] (t mcpclient.SignInTarget) ! {
+			actions.reconnect(VroomMcpSignInTarget(t))!
+		}
+		reply: fn [actions, signal] (t mcpclient.SignInTarget, epoch i64, accept bool) ! {
+			if signal.closed { return error('MCP sign-in unavailable') }
+			actions.reply(VroomMcpSignInTarget(t), epoch, accept)!
+		}
+	}
+	redirect := origin + auth.oauth_callback_path
+	return VroomMcpSignInPanel(mcpclient.sign_in_panel(mcpclient.SignInTarget(target), origin,
+		mcpclient.FileLogin(login), callbacks, fn [login, returns, redirect, signal] (expected string,
+		current fn () bool) !mcpclient.SignInAttempt {
+		pending := returns.begin_browser(redirect, signal)!
+		exchange := login.authorize(expected, redirect, pending.state, fn [current, pending] () bool {
+			return pending.active() && current()
+		}) or {
+			pending.close()
+			return error('MCP sign-in unavailable')
+		}
+		attempt := VroomMcpSignIn{pending, exchange, exchange.url}
+		return mcpclient.SignInAttempt{attempt.url, pending.ready, attempt.finish, attempt.cancel}
+	})!)
+}
+
 pub fn connect_vroom_mcp_workspace(workspace VroomMcpFileWorkspace, peers []VroomMcpPeer,
 	logins []VroomMcpFileLogin, generation fn () i64,
 	read fn (bool, bool) !VroomMcpFileSnapshot, expiry fn (string, string, string, string, string) i64) !VroomMcpFileSession {
