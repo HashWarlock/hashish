@@ -89,6 +89,7 @@ mut:
 	draft   string
 	failed  bool
 	running ?PageSheetSignal
+	release ?fn ()
 }
 
 fn (mut s CommandState) retire() {
@@ -102,6 +103,7 @@ fn (mut s CommandState) retire() {
 	s.gate.unlock()
 	for layer in ended {
 		if stop := layer.running { stop.abort() }
+		if release := layer.release { release() }
 	}
 }
 
@@ -177,8 +179,12 @@ fn (host PageSheets) push_sheet(o PageSheetOptions, exclusive bool) !PageSheet {
 	s.gate.lock()
 	defer { s.gate.unlock() }
 	if s.closed || s.layers.len >= 32 || s.last_id >= 2147483647 { return error(refused) }
-	if exclusive && (s.layers.len != 0 || s.row_id != '' || s.writes.len != 0) { return error(refused) }
-	if s.layers.len > 0 && s.layers.last().running != none { return error(refused) }
+	if exclusive && (s.layers.len != 0 || s.row_id != '' || s.writes.len != 0) {
+		return error(refused)
+	}
+	if s.layers.len > 0 && (s.layers.last().running != none || s.layers.last().release != none) {
+		return error(refused)
+	}
 	s.last_id++
 	s.layers << SheetLayer{
 		id:      s.last_id
@@ -242,6 +248,7 @@ pub fn (sheet PageSheet) dismiss(reason string) !PageSheetResult {
 	}
 	mut item := &s.layers[s.layers.len - 1]
 	stop := item.running
+	cleanup := item.release
 	mode := contracts.sheet_dismiss(event, true, item.editing, item.options.rename_only, stop != none)
 	if mode == 1 {
 		item.editing = false
@@ -252,6 +259,9 @@ pub fn (sheet PageSheet) dismiss(reason string) !PageSheetResult {
 	s.gate.unlock()
 	if mode == 3 {
 		if cancel := stop { cancel.abort() }
+	}
+	if mode >= 2 {
+		if release := cleanup { release() }
 	}
 	return PageSheetResult{ step: ['ignored', 'cancelled', 'closed', 'aborted'][mode] }
 }

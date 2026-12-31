@@ -3963,7 +3963,7 @@ The [V contracts](../../hashish/internal/contracts/move_report.v) and [eight sce
 - Revoking a permission at any of the three locations blocked preview and commit. A permission change during a read suppressed the response. An unrelated write during a failed read also suppressed the stale error.
 - An authorized move changed the parent and removed one group use in a single revision. Reload preserved the change. Retrying through the former parent failed. Retrying at the new parent made no further change.
 
-The signed API reads a snapshot on demand. A live subscription, the interactive destination picker and ordered post-move plugin options still require integration. The report uses the fixture's item declarations and message labels with string parameters. Full application composition, deployment and physical phone accessibility remain open.
+The signed API reads a snapshot on demand. The [Move dialog](#move-dialog-and-live-previews) below adds a live subscription, destination picker and ordered plugin actions to the V page host. The report uses the fixture's item declarations and message labels with string parameters. Full application composition, deployment and physical phone accessibility remain open.
 
 ```sh
 node --disable-warning=ExperimentalWarning scripts/vroom-workspace-move-conformance.mjs ../pi --check
@@ -3984,3 +3984,34 @@ Four processes each ran ten warm-ups followed by 100 measured previews. The time
 | Operation | Samples | Median | p95 | p99 | Maximum |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Signed Move preview | 400 | 0.6938 ms | 3.7049 ms | 5.9160 ms | 6.8619 ms |
+
+## Move dialog and live previews
+
+The [Chromium comparison](../../scripts/vroom-move-dialog-conformance.mjs) ran all eight original test callbacks from Pi's two MoveDialog suites three times at the [pinned revision](upstream.json). It uses Pi's React dialog, move hooks, option collector, probe, labels and picker helper. The [test host](../../test/integration/pi-move-dialog.tsx) supplies in-memory directory data, lightweight controls, history and transport. The original callbacks include report text for lost access, a translated stored choice and the archived warning. Three additional traces cover a guarded item, a report refresh and a failed follow-up.
+
+The [V replay](../../hashish/internal/roomregistry/page_move_dialog_test.v) matched the [11 traces and 49 states](../../hashish/internal/roomregistry/testdata/pi-move-dialog.json) on row order and actions, disabled and selected states, option keys and checks, named lost items, the Admin requirement, confirmation availability and closure. It also checked the V modal and drawer modes, rejected a late answer after returning to the same destination, refreshed the option registry and cancelled a pending read on retirement. A write failure allowed retry. A failure in the second selected action stopped later actions and prevented a second move.
+
+The [signed directory tests](../../hashish/testing/page_move_dialog_test.v) cover a restricted item, a role change, coalesced notifications, a stale error, Back, a changed report before submission and both workspace and item persistence after reload. The [public example](../../hashish/vroom_move_test.v) exercises a host-defined reader, writer and selected catalog update. The [ten decisions](../../hashish/internal/contracts/move_dialog.v) and [eight scenarios](../../test/verification/move_dialog_steps.v) proved 80 conditions with zero unknown, disproved or skipped. These proofs cover the decision functions. Callback code, storage, native bindings and rendering rely on separate tests.
+
+This covers the V page host and the signed test directory. Integrating all plugin hosts, production browser routing, remote transport and physical phone accessibility remain open. The Chromium run measures behavior on synthetic data. It does not certify pixel layout or compatibility with real assistive technology.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-move-dialog-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomregistry/page_move_dialog_test.v
+.tools/v/v -cc gcc hashish/vroom_move_test.v
+.tools/v/v -cc gcc hashish/testing/page_move_dialog_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/move_dialog.v test/verification/move_dialog_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_PICKER_BENCH=1 .tools/v/v -cc gcc hashish/testing/page_move_dialog_test.v
+```
+
+### Live picker timings
+
+On Linux x64, V 0.5.3 with GCC ran 20 tests across the signed picker, workspace moves, Settings, authority, session grants and observers. All passed. Static checks of the signed picker test passed for Linux ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Those five checks did not execute the binary on the target.
+
+Four processes each discarded ten warm-up views and measured the next 100 calls to `view()!` with the same workspace destination selected and the listener active. Each sample includes permission checks, reading the current level, computing visible and hidden losses and formatting the stored choice. These local results exclude browser rendering, network calls and writes. The percentiles use nearest ranks.
+
+| Operation | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Live picker view | 400 | 4.1171 ms | 11.6271 ms | 31.0425 ms | 74.9097 ms |

@@ -422,6 +422,101 @@ pub fn (q VroomPageWorkspaceQuestion) confirm(write fn (VroomPageWorkspaceChange
 	return VroomPageSheetResult(roomregistry.PageWorkspaceQuestion(q).confirm(workspace_writer(write))!)
 }
 
+pub type VroomPageMoveRequest = roomregistry.PageMoveRequest
+pub type VroomPageMoveChild = roomregistry.PageMoveChild
+pub type VroomPageMoveLevel = roomregistry.PageMoveLevel
+pub type VroomPageMoveChoice = roomregistry.PageMoveChoice
+pub type VroomPageMoveImpact = roomregistry.PageMoveImpact
+pub type VroomPageMoveRead = roomregistry.PageMoveRead
+pub type VroomPageMoveEvents = roomregistry.PageMoveEvents
+pub type VroomPageMoveView = roomregistry.PageMoveView
+pub type VroomPageMoveRow = roomregistry.PageMoveRow
+pub type VroomPageMoveCheck = roomregistry.PageMoveCheck
+pub type VroomPageMoveOutcome = roomregistry.PageMoveOutcome
+pub type VroomPageMoveDialog = roomregistry.PageMoveDialog
+
+pub type VroomMoveAction = fn (VroomPageMoveRequest, VroomPageSheetSignal) !
+
+pub struct VroomPageMoveOffer {
+pub:
+	key        string
+	label      string
+	by_default bool
+	run        ?VroomMoveAction
+}
+
+pub struct VroomPageMoveOption {
+pub:
+	kinds []string
+	offer fn (VroomPageMoveRequest, VroomPageSheetSignal) !VroomPageMoveOffer @[required]
+}
+
+pub struct VroomPageMoveDriver {
+pub:
+	kind    string
+	level   fn (VroomPageMoveRequest, string) !VroomPageMoveLevel              @[required]
+	read    fn (VroomPageMoveRequest, VroomPageSheetSignal) !VroomPageMoveRead @[required]
+	write   VroomMoveAction @[required]
+	watch   ?fn (VroomPageMoveRequest) !VroomPageMoveEvents
+	options []VroomPageMoveOption
+}
+
+fn native_move_action(call VroomMoveAction) fn (roomregistry.PageMoveRequest, roomregistry.PageSheetSignal) ! {
+	return fn [call] (request roomregistry.PageMoveRequest, signal roomregistry.PageSheetSignal) ! {
+		call(VroomPageMoveRequest(request), VroomPageSheetSignal(signal))!
+	}
+}
+
+fn native_move_option(step VroomPageMoveOption) roomregistry.PageMoveOption {
+	return roomregistry.PageMoveOption{
+		kinds: step.kinds
+		offer: fn [step] (q roomregistry.PageMoveRequest, signal roomregistry.PageSheetSignal) !roomregistry.PageMoveOffer {
+			answer := step.offer(VroomPageMoveRequest(q), VroomPageSheetSignal(signal))!
+			if run := answer.run {
+				return roomregistry.PageMoveOffer{answer.key, answer.label, answer.by_default, native_move_action(run)}
+			}
+			if answer.key != '' { return error('missing move action') }
+			return roomregistry.PageMoveOffer{}
+		}
+	}
+}
+
+fn (driver VroomPageMoveDriver) native_move() roomregistry.PageMoveDriver {
+	return roomregistry.PageMoveDriver{
+		kind:    driver.kind
+		options: driver.options.map(native_move_option(it))
+		level:   fn [driver] (q roomregistry.PageMoveRequest, id string) !roomregistry.PageMoveLevel {
+			return roomregistry.PageMoveLevel(driver.level(VroomPageMoveRequest(q), id)!)
+		}
+		read:    fn [driver] (q roomregistry.PageMoveRequest, signal roomregistry.PageSheetSignal) !roomregistry.PageMoveRead {
+			return roomregistry.PageMoveRead(driver.read(VroomPageMoveRequest(q), VroomPageSheetSignal(signal))!)
+		}
+		write:   native_move_action(driver.write)
+		watch:   fn [driver] (q roomregistry.PageMoveRequest) !roomregistry.PageMoveEvents {
+			if watch := driver.watch {
+				return roomregistry.PageMoveEvents(watch(VroomPageMoveRequest(q))!)
+			}
+			return roomregistry.PageMoveEvents{}
+		}
+	}
+}
+
+pub fn (place VroomPageWorkspace) move_dialog(phone bool, driver VroomPageMoveDriver) !VroomPageMoveDialog {
+	return VroomPageMoveDialog(roomregistry.PageWorkspace(place).move_dialog(phone, driver.native_move())!)
+}
+
+pub fn (sheets VroomPageSheets) move_dialog(phone bool, driver VroomPageMoveDriver) !VroomPageMoveDialog {
+	return VroomPageMoveDialog(roomregistry.PageSheets(sheets).move_dialog(phone, driver.native_move())!)
+}
+
+pub fn (dlg VroomPageMoveDialog) view() !VroomPageMoveView {
+	return VroomPageMoveView(roomregistry.PageMoveDialog(dlg).view()!)
+}
+
+pub fn (dlg VroomPageMoveDialog) confirm() !VroomPageMoveOutcome {
+	return VroomPageMoveOutcome(roomregistry.PageMoveDialog(dlg).confirm()!)
+}
+
 // Supply a live permission reader and native effects from the host. The
 // target and principal always come from the bound document.
 pub fn (links VroomPageLinks) target_commands(origin string,

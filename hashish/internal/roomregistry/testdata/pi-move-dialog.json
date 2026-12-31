@@ -1,0 +1,1670 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "callbacks": [
+    "picks a destination level by level, reads the report, moves (phone)",
+    "never offers where the workspace is now: its parent's Move here disabled",
+    "lists no leaf of a level and holds no Workspace for one",
+    "picks a destination level by level, reads the report, moves (desktop)",
+    "drops the destination chosen when another level is entered: Move waits for a choice the rows show",
+    "says when nothing is lost, offers the kinds' options on at first, runs them after the move",
+    "draws the report: what stops coming, who loses it, the stored choices in the reader's language, archived left out",
+    "is closed by Back first, and moves nothing"
+  ],
+  "traces": [
+    {
+      "workspace": true,
+      "phone": true,
+      "from": "a",
+      "id": "w",
+      "option": "",
+      "levels": [
+        {
+          "id": "pi",
+          "kind": "pi.things.pi",
+          "name": "Root",
+          "parent": "",
+          "move": true,
+          "children": [
+            {
+              "id": "team",
+              "kind": "test.area",
+              "name": "Team",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "team",
+          "kind": "test.area",
+          "name": "Team",
+          "parent": "pi",
+          "move": true,
+          "children": [
+            {
+              "id": "a",
+              "kind": "test.area",
+              "name": "A",
+              "leaf": false,
+              "present": true
+            },
+            {
+              "id": "b",
+              "kind": "test.area",
+              "name": "B",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "kind": "test.area",
+          "name": "A",
+          "parent": "team",
+          "move": true,
+          "children": [
+            {
+              "id": "w",
+              "kind": "test.area",
+              "name": "W",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "w",
+          "kind": "test.area",
+          "name": "W",
+          "parent": "a",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "b",
+          "kind": "test.area",
+          "name": "B",
+          "parent": "team",
+          "move": true,
+          "children": []
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|a|off|no",
+            "pick|w|off|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "up",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|team|on|no",
+            "enter|a|on|no",
+            "enter|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "enter",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "choose",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|yes"
+          ],
+          "confirm": true,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": "Stops coming here: Notes of A"
+        },
+        {
+          "action": "confirm",
+          "id": "",
+          "rows": [],
+          "confirm": false,
+          "options": [],
+          "closed": true,
+          "error": "",
+          "lost": ""
+        }
+      ]
+    },
+    {
+      "workspace": true,
+      "phone": true,
+      "from": "a",
+      "id": "w",
+      "option": "",
+      "levels": [
+        {
+          "id": "pi",
+          "kind": "pi.things.pi",
+          "name": "Root",
+          "parent": "",
+          "move": true,
+          "children": [
+            {
+              "id": "team",
+              "kind": "test.area",
+              "name": "Team",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "team",
+          "kind": "test.area",
+          "name": "Team",
+          "parent": "pi",
+          "move": true,
+          "children": [
+            {
+              "id": "a",
+              "kind": "test.area",
+              "name": "A",
+              "leaf": false,
+              "present": true
+            },
+            {
+              "id": "b",
+              "kind": "test.area",
+              "name": "B",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "kind": "test.area",
+          "name": "A",
+          "parent": "team",
+          "move": true,
+          "children": [
+            {
+              "id": "w",
+              "kind": "test.area",
+              "name": "W",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "w",
+          "kind": "test.area",
+          "name": "W",
+          "parent": "a",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "b",
+          "kind": "test.area",
+          "name": "B",
+          "parent": "team",
+          "move": true,
+          "children": []
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|a|off|no",
+            "pick|w|off|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "up",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|team|on|no",
+            "enter|a|on|no",
+            "enter|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "enter",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        }
+      ]
+    },
+    {
+      "workspace": true,
+      "phone": true,
+      "from": "team",
+      "id": "b",
+      "option": "",
+      "levels": [
+        {
+          "id": "pi",
+          "kind": "pi.things.pi",
+          "name": "Root",
+          "parent": "",
+          "move": true,
+          "children": [
+            {
+              "id": "team",
+              "kind": "test.area",
+              "name": "Team",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "team",
+          "kind": "test.area",
+          "name": "Team",
+          "parent": "pi",
+          "move": true,
+          "children": [
+            {
+              "id": "a",
+              "kind": "test.area",
+              "name": "A",
+              "leaf": false,
+              "present": true
+            },
+            {
+              "id": "b",
+              "kind": "test.area",
+              "name": "B",
+              "leaf": false,
+              "present": true
+            },
+            {
+              "id": "box",
+              "kind": "test.area",
+              "name": "box",
+              "leaf": false,
+              "present": true
+            },
+            {
+              "id": "leaf0",
+              "kind": "test.session",
+              "name": "leaf0",
+              "leaf": true,
+              "present": true
+            },
+            {
+              "id": "leaf1",
+              "kind": "test.session",
+              "name": "leaf1",
+              "leaf": true,
+              "present": true
+            },
+            {
+              "id": "leaf2",
+              "kind": "test.session",
+              "name": "leaf2",
+              "leaf": true,
+              "present": true
+            },
+            {
+              "id": "leaf3",
+              "kind": "test.session",
+              "name": "leaf3",
+              "leaf": true,
+              "present": true
+            },
+            {
+              "id": "leaf4",
+              "kind": "test.session",
+              "name": "leaf4",
+              "leaf": true,
+              "present": true
+            },
+            {
+              "id": "leaf5",
+              "kind": "test.session",
+              "name": "leaf5",
+              "leaf": true,
+              "present": true
+            },
+            {
+              "id": "leaf6",
+              "kind": "test.session",
+              "name": "leaf6",
+              "leaf": true,
+              "present": true
+            },
+            {
+              "id": "leaf7",
+              "kind": "test.session",
+              "name": "leaf7",
+              "leaf": true,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "kind": "test.area",
+          "name": "A",
+          "parent": "team",
+          "move": true,
+          "children": [
+            {
+              "id": "w",
+              "kind": "test.area",
+              "name": "W",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "w",
+          "kind": "test.area",
+          "name": "W",
+          "parent": "a",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "b",
+          "kind": "test.area",
+          "name": "B",
+          "parent": "team",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "box",
+          "kind": "test.area",
+          "name": "box",
+          "parent": "team",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "leaf0",
+          "kind": "test.session",
+          "name": "leaf0",
+          "parent": "team",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "leaf1",
+          "kind": "test.session",
+          "name": "leaf1",
+          "parent": "team",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "leaf2",
+          "kind": "test.session",
+          "name": "leaf2",
+          "parent": "team",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "leaf3",
+          "kind": "test.session",
+          "name": "leaf3",
+          "parent": "team",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "leaf4",
+          "kind": "test.session",
+          "name": "leaf4",
+          "parent": "team",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "leaf5",
+          "kind": "test.session",
+          "name": "leaf5",
+          "parent": "team",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "leaf6",
+          "kind": "test.session",
+          "name": "leaf6",
+          "parent": "team",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "leaf7",
+          "kind": "test.session",
+          "name": "leaf7",
+          "parent": "team",
+          "move": true,
+          "children": []
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|team|off|no",
+            "enter|a|on|no",
+            "pick|b|off|no",
+            "enter|box|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        }
+      ]
+    },
+    {
+      "workspace": true,
+      "phone": false,
+      "from": "a",
+      "id": "w",
+      "option": "",
+      "levels": [
+        {
+          "id": "pi",
+          "kind": "test.area",
+          "name": "Root",
+          "parent": "",
+          "move": true,
+          "children": [
+            {
+              "id": "team",
+              "kind": "test.area",
+              "name": "Team",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "team",
+          "kind": "test.area",
+          "name": "Team",
+          "parent": "pi",
+          "move": true,
+          "children": [
+            {
+              "id": "a",
+              "kind": "test.area",
+              "name": "A",
+              "leaf": false,
+              "present": true
+            },
+            {
+              "id": "b",
+              "kind": "test.area",
+              "name": "B",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "kind": "test.area",
+          "name": "A",
+          "parent": "team",
+          "move": true,
+          "children": [
+            {
+              "id": "w",
+              "kind": "test.area",
+              "name": "W",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "w",
+          "kind": "test.area",
+          "name": "W",
+          "parent": "a",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "b",
+          "kind": "test.area",
+          "name": "B",
+          "parent": "team",
+          "move": true,
+          "children": []
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|a|off|no",
+            "pick|w|off|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "up",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|team|on|no",
+            "enter|a|on|no",
+            "enter|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "enter",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "choose",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|yes"
+          ],
+          "confirm": true,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": "Stops coming here: Notes of A"
+        },
+        {
+          "action": "confirm",
+          "id": "",
+          "rows": [],
+          "confirm": false,
+          "options": [],
+          "closed": true,
+          "error": "",
+          "lost": ""
+        }
+      ]
+    },
+    {
+      "workspace": true,
+      "phone": false,
+      "from": "a",
+      "id": "w",
+      "option": "",
+      "levels": [
+        {
+          "id": "pi",
+          "kind": "test.area",
+          "name": "Root",
+          "parent": "",
+          "move": true,
+          "children": [
+            {
+              "id": "team",
+              "kind": "test.area",
+              "name": "Team",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "team",
+          "kind": "test.area",
+          "name": "Team",
+          "parent": "pi",
+          "move": true,
+          "children": [
+            {
+              "id": "a",
+              "kind": "test.area",
+              "name": "A",
+              "leaf": false,
+              "present": true
+            },
+            {
+              "id": "b",
+              "kind": "test.area",
+              "name": "B",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "kind": "test.area",
+          "name": "A",
+          "parent": "team",
+          "move": true,
+          "children": [
+            {
+              "id": "w",
+              "kind": "test.area",
+              "name": "W",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "w",
+          "kind": "test.area",
+          "name": "W",
+          "parent": "a",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "b",
+          "kind": "test.area",
+          "name": "B",
+          "parent": "team",
+          "move": true,
+          "children": []
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|a|off|no",
+            "pick|w|off|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "up",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|team|on|no",
+            "enter|a|on|no",
+            "enter|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "choose",
+          "id": "team",
+          "rows": [
+            "up||on|no",
+            "here|team|on|yes",
+            "enter|a|on|no",
+            "enter|b|on|no"
+          ],
+          "confirm": true,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "enter",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        }
+      ]
+    },
+    {
+      "workspace": true,
+      "phone": false,
+      "from": "a",
+      "id": "w",
+      "option": "on",
+      "levels": [
+        {
+          "id": "pi",
+          "kind": "test.area",
+          "name": "Root",
+          "parent": "",
+          "move": true,
+          "children": [
+            {
+              "id": "team",
+              "kind": "test.area",
+              "name": "Team",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "team",
+          "kind": "test.area",
+          "name": "Team",
+          "parent": "pi",
+          "move": true,
+          "children": [
+            {
+              "id": "a",
+              "kind": "test.area",
+              "name": "A",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "kind": "test.area",
+          "name": "A",
+          "parent": "team",
+          "move": true,
+          "children": [
+            {
+              "id": "b",
+              "kind": "test.area",
+              "name": "B",
+              "leaf": false,
+              "present": true
+            },
+            {
+              "id": "w",
+              "kind": "test.area",
+              "name": "W",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "kind": "test.area",
+          "name": "B",
+          "parent": "a",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "w",
+          "kind": "test.area",
+          "name": "W",
+          "parent": "a",
+          "move": true,
+          "children": []
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|a|off|no",
+            "enter|b|on|no",
+            "pick|w|off|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "enter",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "choose",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|yes"
+          ],
+          "confirm": true,
+          "options": [
+            "probeStep+"
+          ],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "confirm",
+          "id": "",
+          "rows": [],
+          "confirm": false,
+          "options": [],
+          "closed": true,
+          "error": "",
+          "lost": ""
+        }
+      ]
+    },
+    {
+      "workspace": true,
+      "phone": false,
+      "from": "a",
+      "id": "w",
+      "option": "",
+      "levels": [
+        {
+          "id": "pi",
+          "kind": "test.area",
+          "name": "Root",
+          "parent": "",
+          "move": true,
+          "children": [
+            {
+              "id": "team",
+              "kind": "test.area",
+              "name": "Team",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "team",
+          "kind": "test.area",
+          "name": "Team",
+          "parent": "pi",
+          "move": true,
+          "children": [
+            {
+              "id": "a",
+              "kind": "test.area",
+              "name": "A",
+              "leaf": false,
+              "present": true
+            },
+            {
+              "id": "b",
+              "kind": "test.area",
+              "name": "B",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "kind": "test.area",
+          "name": "A",
+          "parent": "team",
+          "move": true,
+          "children": [
+            {
+              "id": "w",
+              "kind": "test.area",
+              "name": "W",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "w",
+          "kind": "test.area",
+          "name": "W",
+          "parent": "a",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "b",
+          "kind": "test.area",
+          "name": "B",
+          "parent": "team",
+          "move": true,
+          "children": []
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|a|off|no",
+            "pick|w|off|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "up",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|team|on|no",
+            "enter|a|on|no",
+            "enter|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "enter",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "choose",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|yes"
+          ],
+          "confirm": true,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": "Stops coming here: Notes of A"
+        }
+      ]
+    },
+    {
+      "workspace": true,
+      "phone": false,
+      "from": "a",
+      "id": "w",
+      "option": "",
+      "levels": [
+        {
+          "id": "pi",
+          "kind": "test.area",
+          "name": "Root",
+          "parent": "",
+          "move": true,
+          "children": [
+            {
+              "id": "team",
+              "kind": "test.area",
+              "name": "Team",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "team",
+          "kind": "test.area",
+          "name": "Team",
+          "parent": "pi",
+          "move": true,
+          "children": [
+            {
+              "id": "a",
+              "kind": "test.area",
+              "name": "A",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "kind": "test.area",
+          "name": "A",
+          "parent": "team",
+          "move": true,
+          "children": [
+            {
+              "id": "w",
+              "kind": "test.area",
+              "name": "W",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "w",
+          "kind": "test.area",
+          "name": "W",
+          "parent": "a",
+          "move": true,
+          "children": []
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|a|off|no",
+            "pick|w|off|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "back",
+          "id": "",
+          "rows": [],
+          "confirm": false,
+          "options": [],
+          "closed": true,
+          "error": "",
+          "lost": ""
+        }
+      ]
+    },
+    {
+      "workspace": false,
+      "phone": true,
+      "from": "a",
+      "id": "item",
+      "option": "",
+      "levels": [
+        {
+          "id": "pi",
+          "kind": "test.area",
+          "name": "Root",
+          "parent": "",
+          "move": true,
+          "children": [
+            {
+              "id": "a",
+              "kind": "test.area",
+              "name": "A",
+              "leaf": false,
+              "present": true
+            },
+            {
+              "id": "z",
+              "kind": "test.session",
+              "name": "Z",
+              "leaf": true,
+              "present": true
+            },
+            {
+              "id": "x",
+              "kind": "test.session",
+              "name": "Á",
+              "leaf": true,
+              "present": false
+            },
+            {
+              "id": "b",
+              "kind": "test.area",
+              "name": "B",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "kind": "test.area",
+          "name": "A",
+          "parent": "pi",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "z",
+          "kind": "test.session",
+          "name": "Z",
+          "parent": "pi",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "x",
+          "kind": "test.session",
+          "name": "Á",
+          "parent": "pi",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "b",
+          "kind": "test.area",
+          "name": "B",
+          "parent": "pi",
+          "move": true,
+          "children": []
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|a|off|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "up",
+          "id": "",
+          "rows": [
+            "here|pi|on|no",
+            "enter|a|on|no",
+            "pick|x|off|no",
+            "enter|b|on|no",
+            "pick|z|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "choose",
+          "id": "z",
+          "rows": [
+            "here|pi|on|no",
+            "enter|a|on|no",
+            "pick|x|off|no",
+            "enter|b|on|no",
+            "pick|z|off|yes"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "Admin",
+          "lost": ""
+        },
+        {
+          "action": "granted",
+          "id": "",
+          "rows": [
+            "here|pi|on|no",
+            "enter|a|on|no",
+            "pick|x|off|no",
+            "enter|b|on|no",
+            "pick|z|on|yes"
+          ],
+          "confirm": true,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "confirm",
+          "id": "",
+          "rows": [],
+          "confirm": false,
+          "options": [],
+          "closed": true,
+          "error": "",
+          "lost": ""
+        }
+      ]
+    },
+    {
+      "workspace": true,
+      "phone": false,
+      "from": "a",
+      "id": "w",
+      "option": "refresh",
+      "levels": [
+        {
+          "id": "pi",
+          "kind": "test.area",
+          "name": "Root",
+          "parent": "",
+          "move": true,
+          "children": [
+            {
+              "id": "a",
+              "kind": "test.area",
+              "name": "A",
+              "leaf": false,
+              "present": true
+            },
+            {
+              "id": "b",
+              "kind": "test.area",
+              "name": "B",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "kind": "test.area",
+          "name": "A",
+          "parent": "pi",
+          "move": true,
+          "children": [
+            {
+              "id": "w",
+              "kind": "test.area",
+              "name": "W",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "w",
+          "kind": "test.area",
+          "name": "W",
+          "parent": "a",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "b",
+          "kind": "test.area",
+          "name": "B",
+          "parent": "pi",
+          "move": true,
+          "children": []
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|a|off|no",
+            "pick|w|off|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "up",
+          "id": "",
+          "rows": [
+            "here|pi|on|no",
+            "enter|a|on|no",
+            "enter|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "enter",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "choose",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|yes"
+          ],
+          "confirm": true,
+          "options": [
+            "check+"
+          ],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "toggle",
+          "id": "check",
+          "rows": [
+            "up||on|no",
+            "here|b|on|yes"
+          ],
+          "confirm": true,
+          "options": [
+            "check-"
+          ],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "changed",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|b|on|yes"
+          ],
+          "confirm": true,
+          "options": [
+            "check-"
+          ],
+          "closed": false,
+          "error": "",
+          "lost": "Stops coming here: Plan"
+        },
+        {
+          "action": "up",
+          "id": "",
+          "rows": [
+            "here|pi|on|no",
+            "enter|a|on|no",
+            "enter|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "enter",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "choose",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|yes"
+          ],
+          "confirm": true,
+          "options": [
+            "check+"
+          ],
+          "closed": false,
+          "error": "",
+          "lost": "Stops coming here: Plan"
+        },
+        {
+          "action": "confirm",
+          "id": "",
+          "rows": [],
+          "confirm": false,
+          "options": [],
+          "closed": true,
+          "error": "",
+          "lost": ""
+        }
+      ]
+    },
+    {
+      "workspace": true,
+      "phone": false,
+      "from": "a",
+      "id": "w",
+      "option": "fail",
+      "levels": [
+        {
+          "id": "pi",
+          "kind": "test.area",
+          "name": "Root",
+          "parent": "",
+          "move": true,
+          "children": [
+            {
+              "id": "a",
+              "kind": "test.area",
+              "name": "A",
+              "leaf": false,
+              "present": true
+            },
+            {
+              "id": "b",
+              "kind": "test.area",
+              "name": "B",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "kind": "test.area",
+          "name": "A",
+          "parent": "pi",
+          "move": true,
+          "children": [
+            {
+              "id": "w",
+              "kind": "test.area",
+              "name": "W",
+              "leaf": false,
+              "present": true
+            }
+          ]
+        },
+        {
+          "id": "w",
+          "kind": "test.area",
+          "name": "W",
+          "parent": "a",
+          "move": true,
+          "children": []
+        },
+        {
+          "id": "b",
+          "kind": "test.area",
+          "name": "B",
+          "parent": "pi",
+          "move": true,
+          "children": []
+        }
+      ],
+      "steps": [
+        {
+          "action": "open",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|a|off|no",
+            "pick|w|off|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "up",
+          "id": "",
+          "rows": [
+            "here|pi|on|no",
+            "enter|a|on|no",
+            "enter|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "enter",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|no"
+          ],
+          "confirm": false,
+          "options": [],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "choose",
+          "id": "b",
+          "rows": [
+            "up||on|no",
+            "here|b|on|yes"
+          ],
+          "confirm": true,
+          "options": [
+            "check+"
+          ],
+          "closed": false,
+          "error": "",
+          "lost": ""
+        },
+        {
+          "action": "confirm",
+          "id": "",
+          "rows": [
+            "up||on|no",
+            "here|b|on|yes"
+          ],
+          "confirm": false,
+          "options": [
+            "check+"
+          ],
+          "closed": false,
+          "error": "Follow-up failed",
+          "lost": ""
+        },
+        {
+          "action": "back",
+          "id": "",
+          "rows": [],
+          "confirm": false,
+          "options": [],
+          "closed": true,
+          "error": "",
+          "lost": ""
+        }
+      ]
+    }
+  ]
+}

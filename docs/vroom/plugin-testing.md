@@ -2018,3 +2018,26 @@ Ask the user to confirm after displaying the report. To commit, call `parent.edi
 The report describes a single read. Fetch a new one if the destination or directory changes. The move rechecks access but does not reserve the previewed state. A child can carry its own items to the new parent. Inherited items lost to new agents appear by name only when the reader can access them at the old parent. A replacement for the same override kind prevents a loss. The report lists visible parties using the common share fields and counts other parties.
 
 Trusted test plugins can register `PeopleConfig.move_references` readers at startup. Each receives lost item IDs plus the live workspace and item IDs below the moving workspace. The result lists positive counts with a message namespace, key and string parameters. As in Pi, counts identify their referenced item by ID even if its name is hidden. Do not expose these raw references through public links. A failed reader or invalid count fails the preview. A directory change, expired permission or reload during the read invalidates the result. See the [results and outstanding work](quality.md#signed-workspace-moves).
+
+## Choose a Move destination
+
+Start on the page for the item or workspace being moved. Use the [public V example](../../hashish/vroom_move_test.v) for a host with custom readers. The [signed example](../../hashish/testing/page_move_dialog_test.v) binds a held workspace to a synthetic directory. Here `w` is the workspace being moved, `page` is its Settings controller, and `phone` selects the initial layout.
+
+```v
+driver := w.move_driver('', MovePageOptions{}, ctx)!
+dialog := page.move_dialog(phone, driver)!
+first := dialog.view()!
+for row in first.rows {
+    println([row.action, row.name])
+}
+```
+
+For an individual item, hold its current workspace, pass the item ID to `move_driver` and call `sheets.move_dialog(phone, driver)!` on the item's Settings controller. The source, parent, kind and caller come from the binding.
+
+1. Render the enabled actions in the returned order. Call `up()!`, `enter(row.id)!` or `choose(row.id)!` as appropriate. Both **Move here** and picking a leaf use `choose`. Workspace moves omit leaves. An inert ancestor can lead to a visible destination.
+2. Reread `view()!` after navigation and when `changed()` is true. Use `resize(phone)!` for viewport changes. A directory change signals a refresh without transmitting any row content. An external fixture that changes stored references should call `move_references_changed(ctx)!` on its Things service.
+3. Display `needs` for a required role or `impact` for a workspace report. A choice without a visible item name keeps its count. Render a neutral label for the omitted name. Supply a trusted message formatter for localized labels. Keep the raw report inside the adapter.
+4. Pass checkbox changes to `check(index, value)!`. A live report keeps the checks. A new destination or a changed option registry resets them. Supply only approved actions for the source kind. Each action must check its own authority and honor its cancellation signal.
+5. Enable Move only when `view.confirm` is true. On `confirm()!`, handle `review` by displaying the new view for fresh confirmation. On `retry`, check the source before retrying. On `partial`, the move succeeded. Identify the failed option and reconcile the remaining work separately. On `dropped`, reread the directory before deciding what happened. On `moved`, refresh the page at the new location.
+
+Use `dismiss('back')!` or `dismiss('escape')!` to close. Retiring the command also cancels the outstanding read or action and releases the subscription. Cancellation cannot undo a committed change. The final report comparison does not reserve a directory revision or protect against changes after the last read. The signed writer checks the parent and permissions at commit. See the [comparison and test results](quality.md#move-dialog-and-live-previews).

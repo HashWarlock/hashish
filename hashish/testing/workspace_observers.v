@@ -114,7 +114,7 @@ pub fn (s &WorkspaceSubscription) changed() bool {
 
 fn (d &PeopleDirectory) notify_workspace_catalog() {
 	for _, reader in d.observers.readers {
-		if reader.source in ['children', 'selection'] { reader.signal() }
+		if reader.source in ['children', 'selection', 'move'] { reader.signal() }
 	}
 }
 
@@ -279,6 +279,7 @@ fn (r &WorkspaceListener) interested(v &PeopleView, keys []string) bool {
 			continue
 		}
 		if key.starts_with('workspace/') {
+			if r.source == 'move' { return true }
 			id := key.all_after('/')
 			if id == r.at || v.parent_of(id) == r.at { return true }
 			if prior := v.before.docs[key] {
