@@ -178,7 +178,9 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 				apps + '\n' + sheets + '\n' + slots + '\n' + loader.replace('/*@approved*/[]', s.assets.manifest()) + '\n' + app)
 		}
 		3 {
-			return response(.ok, 'text/css; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/app.css').to_string())
+			app_css := $embed_file('@VMODROOT/hashish/internal/canvas/app.css').to_string()
+			terminal_css := $embed_file('@VMODROOT/hashish/internal/canvas/terminal.css').to_string()
+			return response(.ok, 'text/css; charset=utf-8', app_css + '\n' + terminal_css)
 		}
 		4, 10 {
 			return s.api(request)
@@ -194,8 +196,9 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 			reviews := $embed_file('@VMODROOT/hashish/internal/canvas/reviews.js').to_string()
 			viewport := $embed_file('@VMODROOT/hashish/internal/canvas/viewport.js').to_string()
 			reader := $embed_file('@VMODROOT/hashish/internal/canvas/reader.js').to_string()
+			terminal := $embed_file('@VMODROOT/hashish/internal/canvas/terminal.js').to_string()
 			rooms := $embed_file('@VMODROOT/hashish/internal/canvas/vroom.js').to_string()
-			return response(.ok, 'text/javascript; charset=utf-8', session + mentions + prompt + composer + reviews + viewport + reader + rooms)
+			return response(.ok, 'text/javascript; charset=utf-8', session + mentions + prompt + composer + reviews + viewport + reader + '\n' + terminal + '\n' + rooms)
 		}
 		7 {
 			engine := $embed_file('@VMODROOT/hashish/internal/canvas/tiling.js').to_string()

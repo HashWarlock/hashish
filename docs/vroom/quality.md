@@ -4168,3 +4168,59 @@ During concurrent browser and compiler work
 | --- | ---: | ---: | ---: | ---: | ---: |
 | First send | 200 | 60.8655 ms | 184.0516 ms | 280.3867 ms | 325.1108 ms |
 | Same task replay | 200 | 1.1905 ms | 17.4411 ms | 75.4135 ms | 168.2425 ms |
+
+## Terminal screen rendering
+
+The [terminal host guide](terminal-tools.md#render-a-terminal) describes the view lifetime and [machine controls](terminal-tools.md#show-tools-and-machine-settings). The [coverage table](terminal-tools.md#evidence) now records direct comparisons for selected behavior in 19 of Pi's 41 terminal suites, corresponding V tests in ten and narrower evidence in twelve. These classifications describe the evidence available for each suite. The 239 original Pi test results above belong to the earlier reference run.
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| [Screen and pane](../../scripts/vroom-terminal-display-conformance.mjs) | 21 frames, 26 replaced rows, 566 hit tests and five copy ranges | Pinned Pi row drawing, wide text, block glyphs, marked wraps, scale, cursor, scrolling and UTF-16 selection. Chromium compares V span contents and styles with Pi. |
+| [Lifecycle](../../hashish/internal/roomterminal/screen_frames_test.v) | 13 pane updates and ten selection events | Title and unread change flags, removal, temporary loss of reachability, renewal and release at exactly 15 seconds. V tests also reject invalid frames, stale handles and skipped deltas. |
+| [Messages](../../hashish/internal/roomterminal/terminal_messages.v) | 926 rendered examples covering 98 terminal keys in eight languages | Count and sentence position, digit grouping, argument substitution, language fallback and different spacing at Chinese text boundaries. |
+| [Settings and commands](../../scripts/vroom-terminal-ui-conformance.mjs) | 25 cards, six command scopes, five machine lists and seven one-use confirmations | Selected pinned Pi components with controlled host hooks. V checks revoked access, duplicate and late actions, hidden owners and replaced programs. |
+| [Browser controls](../../test/integration/pi-terminal-ui.tsx) | Passed at 390 and 1,280 CSS pixels | Synthetic Chromium events for focus, Escape, direct links, error text, Ctrl and Cmd shortcuts, cancellation and revoked views. No live machine actions. |
+| [Public API](../../hashish/terminal_display_test.v) and [embedded assets](../../hashish/internal/canvas/server_test.v) | Passed on Linux x64 | Two public tests and the canvas server suite. Direct asset paths remain unavailable. The browser compiles WebAssembly under the server's script policy. |
+| [Screen](../../hashish/internal/contracts/terminal_display.v) and [control](../../hashish/internal/contracts/terminal_ui.v) proofs | 239 proved across 34 functions, zero disproved, unknown or skipped | V 0.5.3 `396bde5` with Z3 4.8.12. Fifteen pure decision functions and 19 scenarios. The proof boundary excludes DOM code, the emulator, transport, authentication and callbacks. |
+
+The Linux x64 run combined six suites with 36 test functions, four of which are opt-in timing routines. The screen timing routine ran separately. The same combined source passed V compiler checks for Linux ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Native runs on those five targets are still needed. The module boundary check covered 1,273 V sources.
+
+The [reference page](../../test/integration/pi-terminal-display.tsx) and the UI comparison run in network-isolated headless Chromium. Both scripts read Git objects at the [pinned revision](upstream.json). In check mode the [trace runner](../../scripts/lib-terminal-trace.mjs) runs the corresponding V test and supplies its output to the browser. In write mode the source of the expected results is Pi alone. The existing comparison workflow discovers both scripts. Browser stand-ins do not verify the deployed machine service, complete plugin composition or physical screen readers.
+
+### Reproduce the terminal checks
+
+Use the repository V toolchain, Node with TypeScript stripping, the pinned Pi checkout, Chromium and Z3. The local comparison used Node 24.22.3. Set `CHROMIUM_PATH` to the installed browser and `HASHISH_CC` to override the default compiler.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+export CHROMIUM_PATH=/usr/bin/chromium
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-display-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-ui-conformance.mjs ../pi --check
+for suite in screen_frames terminal_ui tool_replay tool_store terminal_program attachment
+do
+  .tools/v/v -cc gcc "hashish/internal/roomterminal/${suite}_test.v"
+done
+.tools/v/v -cc gcc hashish/terminal_display_test.v
+.tools/v/v -cc gcc hashish/internal/canvas/server_test.v
+proof=$(mktemp -d)
+for area in terminal_display terminal_ui
+do
+  cp "hashish/internal/contracts/${area}.v" "test/verification/${area}_steps.v" "$proof/"
+done
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+for run in 1 2
+do
+  HASHISH_SCREEN_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/screen_frames_test.v
+done
+```
+
+### Screen timing
+
+Two Linux x64 processes each warmed ten pairs and measured 200 pairs of complete 80-column, 24-row ASCII frames. Each pair changed every row and then repeated the same frame. Every change produced 24 replacements. Every repeat produced zero patches. The benchmark times `draw` only, excluding serialization, network, emulator and browser work.
+
+| Update | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Changed rows | 400 | 0.2911 ms | 1.3492 ms | 3.0371 ms | 119.7744 ms |
+| Unchanged rows | 400 | 0.0786 ms | 0.2871 ms | 0.6550 ms | 1.0689 ms |
+
+One changed frame in the second process took 119.77 ms. The measurement includes this outlier. Its cause was not isolated. This microbenchmark cannot establish an end-to-end frame-rate guarantee.

@@ -26,6 +26,7 @@ mut:
 	pending string
 	busy    string
 	stopped bool
+	index   ScreenIndex
 }
 
 @[noinit]
@@ -46,6 +47,7 @@ pub:
 // The visit identity, not just the terminal id, distinguishes A-B-A.
 pub fn (mut p TerminalPane) visit_terminal(named string) ! {
 	if p.stopped || (named != '' && !valid_terminal_id(named)) { return error(store_refused) }
+	p.index.leave()
 	p.visit = rand.uuid_v4()
 	p.shown = named
 	p.pending = ''
@@ -90,6 +92,8 @@ pub fn (mut p TerminalPane) dismiss() {
 }
 
 pub fn (mut p TerminalPane) retire() {
+	p.index.leave()
+	p.index = ScreenIndex{}
 	p.visit = ''
 	p.shown = ''
 	p.pending = ''

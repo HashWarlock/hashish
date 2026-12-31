@@ -59,7 +59,11 @@ fn test_only_embedded_assets_are_served() {
 		}
 		assert policy.contains("script-src 'self' 'wasm-unsafe-eval';")
 		assert !policy.replace("'wasm-unsafe-eval'", '').contains('unsafe-')
+		if path == '/app.css' {
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/terminal.css').to_string())
+		}
 		if path == '/vroom.js' {
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/terminal.js').to_string())
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/mentions.js').to_string())
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/prompt.js').to_string())
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/composer.js').to_string())
@@ -73,9 +77,9 @@ fn test_only_embedded_assets_are_served() {
 			assert reply.body.contains('paneEngine.pane_layout(')
 		}
 	}
-	for path in ['/../server.v', '/mentions.js', '/index.html', '/api', '/app.js?key=value',
-		'/vroom.js?product=other', '/dashboard.js?user=other', '/dashboard.css?theme=paper',
-		'/dashboard-native.js/', '/dashboard.read'] {
+	for path in ['/../server.v', '/terminal.js', '/terminal.css', '/mentions.js', '/index.html',
+		'/api', '/app.js?key=value', '/vroom.js?product=other', '/dashboard.js?user=other',
+		'/dashboard.css?theme=paper', '/dashboard-native.js/', '/dashboard.read'] {
 		assert send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 404
 	}
 	for path in ['/dashboard.js', '/dashboard.css', '/dashboard-native.js'] {
@@ -85,6 +89,7 @@ fn test_only_embedded_assets_are_served() {
 	assert send('GET / HTTP/1.1\r\nHost: localhost:12345\r\n\r\n').status_code == 404
 	assert send('UNKNOWN / HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 400
 	assert send('get / HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 400
+	println('PASS embedded terminal adapter and stylesheet, no direct asset route, script CSP grants WebAssembly only')
 }
 
 fn test_only_authenticated_same_origin_json_reaches_the_handler() {

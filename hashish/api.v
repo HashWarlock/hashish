@@ -2039,6 +2039,45 @@ pub fn vroom_terminal_socket(address string, host string, secure bool) !string {
 	return roomterminal.terminal_socket(address, host, secure)!
 }
 
+// Localized terminal cards and machine controls for a single authorized view.
+pub type VroomTerminalMessages = roomterminal.TerminalMessages
+pub type VroomCardDiagnostic = roomterminal.CardDiagnostic
+pub type VroomCardCall = roomterminal.CardCall
+pub type VroomTerminalCard = roomterminal.TerminalCard
+pub type VroomTerminalSide = roomterminal.TerminalSide
+pub type VroomTerminalCommand = roomterminal.TerminalCommand
+pub type VroomTerminalStart = roomterminal.TerminalStart
+pub type VroomKeptProgram = roomterminal.KeptProgram
+pub type VroomKeptSnapshot = roomterminal.KeptSnapshot
+pub type VroomKeptItem = roomterminal.KeptItem
+pub type VroomKeptView = roomterminal.KeptView
+pub type VroomKeptPanel = roomterminal.KeptPanel
+
+pub fn vroom_terminal_messages(pick string, preferred []string) !VroomTerminalMessages {
+	return VroomTerminalMessages(roomterminal.terminal_messages(pick, preferred)!)
+}
+
+// Pane-bound display of a trusted emulator's already authorized frames.
+// A new subscription or a revoked view must retire the earlier feed.
+pub type VroomPaneScreen = roomterminal.PaneScreen
+pub type VroomScreenVisit = roomterminal.ScreenVisit
+pub type VroomScreenList = roomterminal.ScreenList
+pub type VroomTerminalDisplay = roomterminal.TerminalDisplay
+pub type VroomScreenCell = roomterminal.ScreenCell
+pub type VroomScreenRow = roomterminal.ScreenRow
+pub type VroomScreenBox = roomterminal.ScreenBox
+pub type VroomScreenGrid = roomterminal.ScreenGrid
+pub type VroomScreenCursor = roomterminal.ScreenCursor
+pub type VroomScreenScroll = roomterminal.ScreenScroll
+pub type VroomScreenFrame = roomterminal.ScreenFrame
+pub type VroomScreenPaint = roomterminal.ScreenPaint
+pub type VroomScreenSpan = roomterminal.ScreenSpan
+pub type VroomScreenPatch = roomterminal.ScreenPatch
+
+pub fn vroom_screen_grid(box VroomScreenBox) !VroomScreenGrid {
+	return VroomScreenGrid(roomterminal.screen_grid(roomterminal.ScreenBox(box))!)
+}
+
 pub type VroomTerminalPane = roomterminal.TerminalPane
 pub type VroomPaneCall = roomterminal.PaneCall
 pub type VroomPaneUpdate = roomterminal.PaneUpdate
