@@ -80,6 +80,7 @@ pub:
 	patches       []ScreenPatch
 	scale         f64
 	inline_width  f64
+	pan_width     f64
 	cursor        ScreenCursor
 	cursor_color  string
 	left          f64

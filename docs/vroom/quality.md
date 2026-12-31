@@ -4331,3 +4331,30 @@ cp hashish/internal/contracts/terminal_colors.v test/verification/terminal_color
 .tools/v/v verify --resource-limit 2000000 "$proof/"*.v
 HASHISH_PALETTE_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/terminal_palette_test.v
 ```
+
+## Terminal pane and access
+
+The [pane comparison](../../scripts/vroom-terminal-pane-conformance.mjs) runs selected React components, the command scope and the WebAssembly key encoder from Pi `24110871cb139a4a4cfb77fcec32cc6ceb147708`. The [V suite](../../hashish/internal/roomterminal/pane_shell_test.v) uses an in-memory machine and the real V program, viewer, input and display modules. [Chromium](../../test/integration/pi-terminal-pane.tsx) checks the resulting models, events and frames in a network-isolated page. See the [host guide](terminal-tools.md#connect-a-terminal-pane).
+
+| Local check | Result |
+| --- | --- |
+| React and V | All 14 pane states matched. Cases include loading, denial, restored read or use, missing routes, duplicate names, a failed renderer, an unreachable machine, and known and unknown exits. |
+| Live V sessions | Removed queued bytes on withdrawal. Rejected stale paints, input, grants, duplicate machine rows and a different room. Reattached after a program replacement. Preserved the last screen on exit 7. |
+| Actions | Tested selection, machine choice, open, restart, close and explicit confirmation. Replacing a row or losing access retires the pending answer. Permission to execute still comes from the host. |
+| Keyboard | All 36 cases matched. Ctrl+K and Ctrl+R sent bytes 0B and 12. Ctrl+= reached the page zoom handler. Ghostty consumes Shift for the tested shifted number keys. Literal characters without a physical key code retain their own modifiers. |
+| Browser | Checked 29 successive models and four paints. A 375 px viewer panned to EDGE near the end of a 160-column, 46-row display without resizing it. The list kept its width on a failed save. Repeated output preserved focus and row identity. |
+| Regression | The combined Linux x64 run passed 61 tests in 11 files, including a real restart against the pinned local Pi environment daemon. The display, UI, color and pane browser comparisons passed with fresh V transcripts. The public shell and embedded canvas tests passed separately. |
+| Proofs | V and Z3 proved 130 conditions over [six decisions](../../hashish/internal/contracts/terminal_pane.v) and [nine scenario functions](../../test/verification/terminal_pane_steps.v). Zero disproved, unknown, skipped or cached. The proofs cover decision logic. Browser, emulator and transport behavior have separate tests. |
+| Other targets | V type-checked the 11-file set for Linux ARM64, Windows x64 and ARM64, and macOS x64 and ARM64. These results establish type compatibility only. The import boundary check covered 1,287 production V sources. |
+
+Seven repeats of the compiled Linux test measured 1,000 successive two-row updates per run with an unchanged selection. Totals in milliseconds were 190.720, 169.771, 761.232, 118.945, 128.296, 309.444 and 219.774. The median was 190.720 ms per 1,000 updates. The measured section includes snapshot validation, role checks, activity tracking and localized view projection. It excludes the initial load, machine operations, DOM and network. The shared host also ran concurrent builds. No latency guarantee follows from these samples.
+
+Reproduce the focused checks from a checkout with the integration dependencies and local Chromium installed.
+
+```sh
+.tools/v/v -cc gcc hashish/internal/roomterminal/pane_shell_test.v
+.tools/v/v -cc gcc hashish/terminal_pane_test.v
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-pane-conformance.mjs ../pi --check
+```
+
+The [terminal evidence matrix](terminal-tools.md#evidence) now has 30 suites with selected direct comparisons and 11 with corresponding V tests. The earlier 239-case run was on Pi. The new comparison uses host stand-ins for session state, layout primitives and machine I/O, recorded V results for browser callbacks, and a local zoom handler. It measures DOM mutations. React commit counts remain unmeasured. The full deployed host, page history, shared driving and all bundled plugin workflows still need end-to-end evidence. A narrow Chromium viewport supplies no physical VoiceOver or TalkBack result.

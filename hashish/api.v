@@ -2136,6 +2136,23 @@ pub fn vroom_screen_grid(box VroomScreenBox) !VroomScreenGrid {
 	return VroomScreenGrid(roomterminal.screen_grid(roomterminal.ScreenBox(box))!)
 }
 
+// A signed-in session's terminal pane. A fresh owner is required for
+// each account, product, room or session change.
+pub type VroomPaneShell = roomterminal.PaneShell
+pub type VroomPaneAction = roomterminal.PaneAction
+pub type VroomPaneCommand = roomterminal.PaneCommand
+pub type VroomPaneSnapshot = roomterminal.PaneSnapshot
+pub type VroomPaneView = roomterminal.PaneView
+pub type VroomPaneRow = roomterminal.PaneRow
+
+pub fn vroom_terminal_shell(principal string, product string, room string, text VroomTerminalMessages) !VroomPaneShell {
+	return VroomPaneShell(roomterminal.terminal_shell(principal, product, room, roomterminal.TerminalMessages(text))!)
+}
+
+pub fn vroom_terminal_keeps(event VroomTerminalEvent) bool {
+	return roomterminal.terminal_keeps(roomterminal.TerminalEvent(event))
+}
+
 pub type VroomTerminalPane = roomterminal.TerminalPane
 pub type VroomPaneCall = roomterminal.PaneCall
 pub type VroomPaneUpdate = roomterminal.PaneUpdate
