@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import {createHash,randomBytes} from 'node:crypto';
 import {once} from 'node:events';
-import {chmodSync,copyFileSync,mkdtempSync,readFileSync,realpathSync,rmSync} from 'node:fs';
+import {createInterface} from 'node:readline';
+import {chmodSync,copyFileSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
@@ -148,4 +149,62 @@ test('HTTP MCP binds the system credential, protocol and session to one approved
       ['replace','restore','erase','wrong-session','expired','oversize'].includes(mode)?3:1;
     assert.deepEqual(methods,expected.slice(0,count),mode);
   }
+});
+
+// Independent process observation, including between reload and re-enable.
+// No real machine configuration, network services or credentials are used.
+test('An MCP files lock survives worker reload and an old offer cannot restart a process',async t=>{
+  const home=homeFor(t);
+  const image=join(home,windows?'ext.mcp-files.exe':'ext.mcp-files');
+  copyFileSync(worker,image);
+  chmodSync(image,0o700);
+  const pids=join(home,'pids');
+  mkdirSync(pids,{mode:0o700});
+  writeFileSync(join(home,'mcp.json'),JSON.stringify({mcpServers:{fake:{command:'ext.mcp-files'}}}),{mode:0o600});
+  writeFileSync(join(home,'project.json'),JSON.stringify({mcpServers:{fake:{enabled:false}}}),{mode:0o600});
+  const pin='sha256:'+createHash('sha256').update(readFileSync(image)).digest('hex');
+  const child=spawn(program,['--files',random(),pin],{
+    cwd:home,windowsHide:true,timeout:60000,
+    env:{...base,HASHISH_PARENT_TEST:'private-parent',HASHISH_EXTENSIONS_DIR:home,LD_LIBRARY_PATH:process.env.LD_LIBRARY_PATH??''}
+  });
+  const finished=once(child,'close');
+  const expected=[
+    ['echo',1,1], ['off',0,1], ['reload',0,1], ['on',1,2],
+    ['project-off',0,2], ['project-release',1,3], ['lost-work',0,3],
+    ['late-read',0,3], ['denied',0,3], ['reissued',1,4],
+    ['exit',0,4], ['recovery',1,5], ['cancelled',0,5], ['close',0,5]
+  ];
+  function observe(){
+    const ids=readdirSync(pids);
+    const alive=ids.filter(id=>{
+      assert.match(id,/^[1-9][0-9]*$/);
+      try {process.kill(Number(id),0);return true}
+      catch (e) {if(e.code!=='ESRCH')throw e; return false}
+    });
+    return [alive.length,ids.length];
+  }
+  let stderr='';
+  child.stderr.setEncoding('utf8').on('data',s=>{stderr+=s});
+  const got=[];
+  const timings=[];
+  let start=process.hrtime.bigint();
+  try{
+    for await (const line of createInterface({input:child.stdout,crlfDelay:Infinity})){
+      const at=process.hrtime.bigint();
+      timings.push(Number(at-start));
+      const row=[line,...observe()];
+      assert.deepEqual(row,expected[got.length],'MCP process checkpoint '+line);
+      got.push(row);
+      start=process.hrtime.bigint();
+      child.stdin.write('continue\n');
+    }
+  } finally {
+    child.stdin.end();
+    await finished;
+  }
+  assert.equal(stderr,'','MCP file probe failed after '+(got.at(-1)?.[0]??'startup'));
+  assert.deepEqual(await finished,[0,null]);
+  assert.deepEqual(got,expected);
+  assert.deepEqual(observe(),[0,5]);
+  console.log('MCP file lifecycle',JSON.stringify({steps:got,elapsedNs:timings}));
 });

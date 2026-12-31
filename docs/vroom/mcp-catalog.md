@@ -73,3 +73,87 @@ Install an approved extension under an operator-controlled directory with stable
 Each request is a single UTF-8 JSON-RPC line of up to 4 KiB including the newline. Replies accept LF and CRLF with at most 256 KiB of JSON. The adapter counts and discards diagnostics, stops after 64 KiB per exchange and rejects extra frames. The default exchange timeout is five seconds. HTTP checks the elapsed time on receipt and before accepting a response. The operating system can take longer to return from a blocked lookup or connection attempt. The host can configure 1 to 30,000 milliseconds. A failed write, malformed reply, process exit or timeout requires a fresh connection. A late response cannot complete the next request.
 
 See the [native host fixture](../../test/integration/mcp_catalog/peers.v) and [transport tests](../../test/integration/mcp-peers.mjs). Managed connections cover reviewed native hosts. Browser sign-in for external servers, OAuth challenge negotiation, background subscriptions, automatic reconnection and interactive command entry remain separate work.
+## Recover MCP file sessions
+
+A trusted V host opens a product policy with
+`hashish.open_vroom_mcp_file_policy(root, principal, product, create, grant)`.
+Use `create: true` once during provisioning and `false` on every reopen.
+The grant callback takes the authenticated principal, product and one of
+`read`, `edit` or `policy`. Return a positive generation while access
+holds and zero when denied. Issue a new generation on regrant. This
+lookup must be read-only because it also runs inside a transaction.
+
+The machine file starts enabled and the project file starts disabled.
+`policy.read()!` returns the current revision. An editor can change
+one switch with `policy.edit(revision, '{"projectFile":true}')!`. An
+administrator passes the resolved MCP files kind from policy to
+`policy.apply(revision, '{"value":{"machineFile":false},"lock":true}')!`.
+Omitted switches keep their previous value. A stale revision or a
+conflicting edit under a lock fails. Reapplying the same state preserves
+the revision. The product store in `.hashstack/vroom-mcp-files.sqlite`
+holds the switches, lock, revision and an integrity check. Keep
+credentials in the operating system's store.
+
+### Register a location
+
+Call `hashish.connect_vroom_mcp_files(policy, peers, generation, read, expiry)`
+for each authorized work location. Supply up to 16 reviewed peers.
+The registration pins each local image or exact network address.
+The private lease has the same grant, digest, protocol and credential
+checks as [the managed transport](#connect-a-registered-mcp-server).
+
+- `generation()` returns a positive, non-recycled location generation.
+  Advance it for changes to file contents, machine identity, Settings
+  ownership or sign-in. Return zero on loss of Work.
+- `read(machine, project)` reads only the requested files and returns a
+  `VroomMcpFileSnapshot`. The snapshot has two bounded JSON strings,
+  `settings_known` and `taken`, the registered IDs already claimed in
+  Settings. A URL waits for those IDs. A Settings claim wins.
+- `expiry` checks both server use and the exact raw tool as in the
+  [connection API](#connect-a-registered-mcp-server). File settings never
+  substitute for broker approval.
+- Call `withdraw()` as soon as an external file, grant or location
+  changes. Committed changes through a shared policy handle notify its
+  sessions automatically. Other processes revalidate the stored revision
+  on access and require host notification for immediate idle teardown.
+
+For a peer named `fake` with the reviewed worker `ext.mcp-files`,
+the machine may select that registration using
+
+```json
+{"mcpServers":{"fake":{"command":"ext.mcp-files"}}}
+```
+
+A project may set `{"mcpServers":{"fake":{"enabled":false}}}` to disable
+it. An entry cannot overwrite the machine transport. Only an exact peer
+name and transport match is accepted. A nonempty argument list, process
+environment, alternate working directory, credential, placement,
+custom protocol or timeout is refused. The report contains a count of
+refusals. It omits raw definitions and rejected values.
+
+Use `refresh()!` for a fresh offer, then `search` and `call` with its
+revision. A disabled location can return an empty tool list. `reload()`
+retires the old offer before discovery. A broken transport requires a
+fresh offer. A call interrupted after dispatch can have an unknown
+outcome. Vroom never automatically repeats it. Use `close()` at teardown.
+
+### Publish session status
+
+Open `hashish.open_vroom_mcp_file_board(product, access)`. The trusted
+host checks the product, session UUID, authenticated role and identity.
+For the worker role, accept only the UUID assigned to that session.
+Use a positive, non-recycled grant generation. Deny all other identities.
+People and server readers use their principal digests.
+
+Attach the authorized session with `board.attach(session, worker, runtime)!`.
+After a successful discovery, call `reporter.report()!`. A read with
+`board.read(session, role, identity)!` returns a missing or current
+summary containing only switch state, lock and refusal count. Workers
+cannot read the board. A reporter cannot supply status text or a new
+destination. A board reset clears all reports. Republish from the live
+worker to restore them. Release the reporter on a link drop with
+`reporter.close()`. A different worker cannot keep its report alive.
+
+See the [public host](../../test/integration/mcp_catalog/files.v),
+[report tests](../../hashish/internal/mcpclient/file_session_test.v)
+and [scope of the comparison](quality.md#mcp-file-recovery).

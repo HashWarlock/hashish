@@ -15,6 +15,11 @@ fn stdio_server() ! {
 		|| os.getenv('LC_ALL') != 'C' || os.real_path(os.getwd()) != os.real_path(os.dir(os.executable())) {
 		return error('Unexpected peer context')
 	}
+	// Only the isolated file-session test installs this image under
+	// this name. The parent observes process lifetime independently.
+	if os.file_name(os.executable()) in ['ext.mcp-files', 'ext.mcp-files.exe'] {
+		os.write_file(os.join_path('pids', os.getpid().str()), '')!
+	}
 	mut initialized := false
 	mut ready := false
 	mut fragmented := false
@@ -46,7 +51,12 @@ fn stdio_server() ! {
 				check(ready && params['name']!.str() == 'echo')!
 				value := params['arguments']!.as_map()['text']!.str()
 				match value {
-					'stall' { time.sleep(30 * time.second) }
+					'stall' {
+						if os.file_name(os.executable()) in ['ext.mcp-files', 'ext.mcp-files.exe'] {
+							os.write_file('stalled', '')!
+						}
+						time.sleep(30 * time.second)
+					}
 					'exit' { return }
 					'overflow' {
 						print('x'.repeat(270000))

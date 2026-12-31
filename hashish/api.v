@@ -1568,6 +1568,34 @@ pub fn connect_vroom_mcp(principal string, product string, peers []VroomMcpPeer,
 	return VroomMcpCatalog(mcpclient.open(principal, product, peers.map(mcpclient.Peer(it)), expiry)!)
 }
 
+// File-backed MCP sessions are bound to a product policy and one
+// authorized location. File text never defines a command or address.
+pub type VroomMcpFilePolicy = durable.McpFilePolicy
+pub type VroomMcpFileSettings = durable.McpFileSettings
+pub type VroomMcpFileSnapshot = mcpclient.FileSnapshot
+pub type VroomMcpFileSession = mcpclient.FileSession
+
+pub fn open_vroom_mcp_file_policy(root string, principal string, product string, create bool,
+	grant fn (string, string, string) i64) !VroomMcpFilePolicy {
+	return VroomMcpFilePolicy(durable.open_mcp_file_policy(root, principal, product, create, grant)!)
+}
+
+pub fn connect_vroom_mcp_files(policy VroomMcpFilePolicy, peers []VroomMcpPeer, generation fn () i64,
+	read fn (bool, bool) !VroomMcpFileSnapshot, expiry fn (string, string, string, string, string) i64) !VroomMcpFileSession {
+	return VroomMcpFileSession(mcpclient.open_files(durable.McpFilePolicy(policy), peers.map(mcpclient.Peer(it)),
+		generation, fn [read] (machine bool, project bool) !mcpclient.FileSnapshot {
+		return mcpclient.FileSnapshot(read(machine, project)!)
+	}, expiry)!)
+}
+
+pub type VroomMcpFileBoard = mcpclient.FileBoard
+pub type VroomMcpFileReporter = mcpclient.FileReporter
+pub type VroomMcpFileStatus = mcpclient.FileStatus
+
+pub fn open_vroom_mcp_file_board(product string, access fn (string, string, string, string) i64) !VroomMcpFileBoard {
+	return VroomMcpFileBoard(mcpclient.file_board(product, access)!)
+}
+
 pub type VroomCodeSession = durable.CodeSession
 pub type VroomCodeHost = durable.CodeHost
 pub type VroomCodeTool = durable.CodeTool

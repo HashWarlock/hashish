@@ -4416,3 +4416,70 @@ selected Pi behavior. Full plugin composition, other adapters, deployed
 hosts, native platform checks and real phone screen readers still require
 separate evidence. The proof covers V decisions only. It excludes DOM
 events, external callbacks, serialization, transactions and I/O.
+## MCP file recovery
+
+The [comparison](../../scripts/vroom-mcp-files-conformance.mjs) ran
+all 17 synchronous Pi file-config tests against the pinned TypeScript
+parser. The V tests compare the shared subset using a separate set of
+34 selections. Pi's switch and report hooks run against in-memory
+document and subscription stand-ins. The process tests below run Vroom
+directly with a local worker.
+
+| Check | Linux x64 result |
+| --- | --- |
+| Machine and project files | 34 V selections matched Pi, including disabled entries, project overrides, namespace collisions and malformed data. Five partial writes and the initial switch values matched. |
+| Policy storage | Two handles saw the same lock across reopen. An outdated writer and changes without the correct grant failed. Rolled-back writes left the previous revision intact and sent no notification. |
+| Status | Five role pairs and 12 report states matched. A second worker cannot keep a departed worker's report visible. Reset, reissue and access withdrawal were exercised. |
+| Worker supervision | The parent observed 14 checkpoints and five distinct child starts. No child remained after withdrawal, disabled reload, lost Work, obsolete read, denied access, failed invocation, cancellation or close. |
+| Authorization | A new launch required an approved registration and current server grant. Tool permissions were checked independently. An unauthorized endpoint, credential override or change to the command was refused. |
+| Proofs | V 0.5.3 (396bde5) and Z3 4.8.12 proved 101 conditions across eight [decisions](../../hashish/internal/contracts/mcp_files.v) and nine [scenarios](../../test/verification/mcp_file_steps.v). No unknown, disproved, cached or skipped conditions. |
+
+The two V suites covered 12 policy and catalog tests and 12 client and
+report tests. Four Node integration tests passed, including the isolated
+operating system keyring and loopback HTTP checks. The [process probe](../../test/integration/mcp_catalog/files.v)
+waits for the worker to acknowledge receipt of a stalled request before
+committing a lock. The parent checks that the child is gone at the
+next checkpoint. No interrupted call was automatically reissued.
+
+With 10 warmups and 100 samples per transport the existing managed
+peer benchmark measured the following end-to-end call times, in ms.
+
+| Local transport | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Private pipes | 4.36 | 8.57 | 10.87 |
+| Loopback HTTP with isolated keyring | 61.81 | 147.99 | 256.66 |
+
+These are local samples under build load. They measure the managed
+peer path separately from the file-backed lifecycle. V type checks
+covered Linux ARM64 and both AMD64 and ARM64 on macOS and Windows.
+Native results on those targets require hosted or device execution.
+
+### Reproduce the checks
+
+Use the pinned Pi checkout and the repository compiler. Stage the two proof inputs together so V resolves the shared contracts module.
+The HTTP fixture requires the isolated test keyring described in [native MCP connections](#native-mcp-connections).
+
+```sh
+node scripts/vroom-mcp-files-conformance.mjs "$PI" --check
+.tools/v/v -cc gcc hashish/internal/durable/mcp_file_policy_test.v
+.tools/v/v -cc gcc hashish/internal/durable/mcp_catalog_test.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/file_session_test.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/peers_test.v
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/mcp_files.v test/verification/mcp_file_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+.tools/v/v -cc gcc -o bin/mcp-stdio test/integration/mcp_stdio
+node --test test/integration/mcp-catalog.mjs
+HASHISH_TEST_KEYSTORE=1 node --test test/integration/mcp-peers.mjs
+```
+
+The [V host API](mcp-catalog.md#recover-mcp-file-sessions) expects a
+trusted location generation, input reader, reviewed registrations and
+live grant callbacks. Automatic filesystem watching, full Pi worker
+composition, raw program arguments, environment expansion, settings UI,
+and complete remote sign-in and reporting flows remain outside these
+checks. Only the decision functions and scenarios were formally proved.
+SQLite, process supervision, IPC and live host callbacks were exercised
+by tests.

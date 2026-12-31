@@ -163,6 +163,13 @@ fn run() ! {
 }
 
 fn main() {
+	if os.args.len > 1 && os.args[1] == '--files' {
+		file_probe() or {
+			eprintln('File peer probe failed')
+			exit(1)
+		}
+		return
+	}
 	if os.args.len > 1 && os.args[1] == '--peers' {
 		transport_probe() or {
 			eprintln('Transport probe failed')
