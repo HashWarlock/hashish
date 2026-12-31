@@ -163,6 +163,13 @@ fn run() ! {
 }
 
 fn main() {
+	if os.args.len > 1 && os.args[1] == '--settings' {
+		settings_probe() or {
+			eprintln('Settings fixture failed')
+			exit(1)
+		}
+		return
+	}
 	if os.args.len > 1 && os.args[1] == '--oauth' {
 		oauth_probe() or {
 			eprintln('MCP OAuth check failed')

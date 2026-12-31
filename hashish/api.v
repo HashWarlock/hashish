@@ -36,6 +36,9 @@ import hashish.internal.roomtranscript
 import hashish.internal.storage
 import hashish.internal.telemetry as observations
 import json2
+// The OAuth channel parameters need the sync runtime. Import it without
+// a source name so V cannot implicitly shadow the public sync() below.
+import sync as _
 
 pub const version = model.version
 
@@ -1566,6 +1569,83 @@ pub fn forget_vroom_mcp_bearer(principal string, product string, peer VroomMcpPe
 
 pub fn connect_vroom_mcp(principal string, product string, peers []VroomMcpPeer, expiry fn (string, string, string, string, string) i64) !VroomMcpCatalog {
 	return VroomMcpCatalog(mcpclient.open(principal, product, peers.map(mcpclient.Peer(it)), expiry)!)
+}
+
+// A server choice describes a previously reviewed peer. Text from an
+// editor can only select a choice already present in this host registry.
+pub type VroomMcpTransport = mcpclient.Transport
+pub type VroomMcpTransportDraft = mcpclient.TransportDraft
+pub type VroomMcpSettingsTarget = mcpclient.SettingsTarget
+pub type VroomMcpSettingsRights = mcpclient.SettingsRights
+pub type VroomMcpSettingsRequest = mcpclient.SettingsRequest
+pub type VroomMcpServerSettings = mcpclient.ServerSettings
+pub type VroomMcpSettingsPanel = mcpclient.SettingsPanel
+pub type VroomMcpSettingsTool = mcpclient.SettingsTool
+
+pub struct VroomMcpChoice {
+pub:
+	peer      VroomMcpPeer
+	transport VroomMcpTransport
+}
+
+pub fn (c VroomMcpChoice) key() !string {
+	return mcpclient.ServerChoice{mcpclient.Peer(c.peer), mcpclient.Transport(c.transport)}.key()!
+}
+
+pub struct VroomMcpSettingsPolicy {
+pub:
+	rights  fn (VroomMcpSettingsTarget) VroomMcpSettingsRights @[required]
+	approve fn (VroomMcpSettingsTarget, string) bool @[required]
+	work    fn (VroomMcpSettingsTarget, string) bool @[required]
+}
+
+pub fn vroom_mcp_server_settings(root string, target VroomMcpSettingsTarget, choices []VroomMcpChoice,
+	policy VroomMcpSettingsPolicy) !VroomMcpServerSettings {
+	mut registered := []mcpclient.ServerChoice{}
+	for c in choices {
+		registered << mcpclient.ServerChoice{mcpclient.Peer(c.peer), mcpclient.Transport(c.transport)}
+	}
+	access := mcpclient.SettingsPolicy{
+		rights: fn [policy] (t mcpclient.SettingsTarget) mcpclient.SettingsRights {
+			return mcpclient.SettingsRights(policy.rights(VroomMcpSettingsTarget(t)))
+		}
+		approve: fn [policy] (t mcpclient.SettingsTarget, key string) bool {
+			return policy.approve(VroomMcpSettingsTarget(t), key)
+		}
+		work: fn [policy] (t mcpclient.SettingsTarget, key string) bool {
+			return policy.work(VroomMcpSettingsTarget(t), key)
+		}
+	}
+	return VroomMcpServerSettings(mcpclient.server_settings(root, mcpclient.SettingsTarget(target),
+		registered, access)!)
+}
+
+pub struct VroomMcpObservation {
+pub:
+	status    string
+	signed_in bool
+	tools     []VroomMcpSettingsTool
+}
+
+pub struct VroomMcpSettingsActions {
+pub:
+	observe fn (VroomMcpSettingsRequest) !VroomMcpObservation @[required]
+	perform fn (VroomMcpSettingsRequest, string, fn () bool) ! @[required]
+}
+
+pub fn vroom_mcp_settings_panel(settings VroomMcpServerSettings, origin string,
+	actions VroomMcpSettingsActions) !VroomMcpSettingsPanel {
+	if !auth.valid_browser_origin(origin) { return error('Server settings unavailable') }
+	host := mcpclient.SettingsActions{
+		observe: fn [actions] (r mcpclient.SettingsRequest) !mcpclient.ServerObservation {
+			v := actions.observe(VroomMcpSettingsRequest(r))!
+			return mcpclient.ServerObservation{v.status, v.signed_in, v.tools.map(mcpclient.SettingsTool(it))}
+		}
+		perform: fn [actions] (r mcpclient.SettingsRequest, action string, current fn () bool) ! {
+			actions.perform(VroomMcpSettingsRequest(r), action, current)!
+		}
+	}
+	return VroomMcpSettingsPanel(settings.panel(origin, host)!)
 }
 
 // File-backed MCP sessions are bound to a product policy and one

@@ -4736,3 +4736,40 @@ the adapter boundary. The mounted test uses a synthetic signed identity
 and controlled failure injection. A live identity provider, remote
 machine routing, the full conversation and settings surfaces, and native
 phone screen readers remain outside this evidence.
+
+## MCP server settings
+
+The [comparison](../../scripts/vroom-mcp-settings-conformance.mjs) ran seven of Pi’s original command and transport tests against the pinned code. It also ran the make-state calculation and the save callback with local stand-ins for React and the server. The [V tests](../../hashish/internal/mcpclient/server_settings_test.v) reproduced 12 command lines, 19 draft checks, 12 suggested names, four make states and ten save sequences. The upstream browser and store suites supplied cases for independent tests. Their full runtimes were outside this comparison.
+
+Two editors shared a SQLite row. An untouched address followed the other editor’s change at save time. A conflicting address and an invalid address submitted with Enter each blocked both writes. A refused local connection kept the new alias and the old connection. Retry committed just the pending connection. Replacing a route and then restoring it left the earlier catalog unusable. Revocation at the commit check rolled back the write. A missing, ambiguous or unapproved choice could not supply a new destination or executable.
+
+The [Chromium test](../../test/integration/mcp-settings.mjs) ran twice on Linux x64 at 1160 × 950 and 390 × 844 CSS pixels. It covered status, tools, escaped descriptions, connection callbacks, concurrent edits, viewer and inherited access, file ownership, a managed account, touch selection and recovery. A fresh V process used the saved alias to call a real pinned stdio worker. Removing Work blocked a second call. The settings page uses synthetic account and connection-status callbacks. See [sign-in requests](#mcp-sign-in-requests) for separate provider and keyring tests.
+
+Each run timed 26 requests from writing the loopback bridge’s input to receiving the V response. Median latency was 13.605 ms and 26.313 ms. The 95th percentiles were 47.011 ms and 107.776 ms. These samples include the local process pipe and exclude navigation, layout and worker startup. Concurrent builds shared this machine. The samples are observations, with too few requests for a latency target.
+
+V and Z3 proved 77 conditions across eight [decisions](../../hashish/internal/contracts/mcp_settings.v) and eight [scenarios](../../test/verification/mcp_settings_steps.v). None were disproved, unknown, skipped or cached. These cover field permissions, login visibility, conflicts, ordering, registration, live selection and ticket checks. The database, parser, callback implementation and browser are covered by executable tests. The focused Linux run passed 27 MCP client and 23 durable tests. Six existing catalog and peer integrations passed, including loopback HTTP with an isolated keyring.
+
+The combined MCP target type-checked on Linux Arm64, Windows x64 and Arm64, and macOS x64 and Arm64. A separate worker build exposed a V import collision. A channel parameter could implicitly import `sync` over the public function with the same name. The explicit anonymous runtime import keeps that API callable. The worker host then type-checked on Linux Arm64, Windows x64 and macOS Arm64. The [prior Arm64 job](https://github.com/HashWarlock/hashish/actions/runs/52922843560/job/163846850280) failed in the worker-version step. Its annotation reported exit code 1. The full log was unavailable, so the hosted cause is unconfirmed.
+
+The page refreshes values on navigation and submission. Live updates while idle, per-row React rendering costs, deployment into every product page, production account adapters, physical mobile accessibility and native execution on the other platforms remain unverified. The command parser matches the tested inputs. Launch remains limited to a reviewed installed worker with a pinned digest. The editor does not provide general-purpose command execution.
+
+### Repeat the settings checks
+
+Use the pinned Pi checkout, the repository V compiler and Z3. Install the integration suite’s Playwright dependency and Chromium. The following commands assume the repository root, `PI_ROOT` pointing to the checkout, and `CHROMIUM_PATH` pointing to the local browser if Playwright did not install it.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-settings-conformance.mjs "$PI_ROOT" --check
+.tools/v/v -cc gcc hashish/internal/mcpclient/server_settings_test.v
+proof_dir="$(mktemp -d)"
+cp hashish/internal/contracts/mcp_settings.v test/verification/mcp_settings_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+.tools/v/v -cc gcc -o bin/mcp-stdio test/integration/mcp_stdio
+node --test --test-reporter=spec test/integration/mcp-settings.mjs
+.tools/v/v -check test/integration/base_host
+.tools/v/v -cc gcc -o bin/base-host test/integration/base_host
+.tools/v/v -cc gcc -o bin/base-v1 test/integration/base_fixture
+.tools/v/v -cc gcc -d next_plugin -o bin/base-v2 test/integration/base_fixture
+node test/integration/plugin-base.mjs
+```

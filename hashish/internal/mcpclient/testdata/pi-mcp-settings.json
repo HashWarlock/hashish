@@ -1,0 +1,705 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    "splits at spaces, a quoted word taken whole",
+    "refuses no word, an open quote and a trailing backslash",
+    "is written back so it reads back the same",
+    "gives an address only when it is http or https",
+    "gives a command line's program and arguments, in a full path's folder or none",
+    "shows a transport as the text that gives it back",
+    "is the address's host, or the package or script a command starts, else the program"
+  ],
+  "parsed": [
+    {
+      "line": "  npx -y @acme/files   /tmp ",
+      "valid": true,
+      "command": "npx",
+      "args": [
+        "-y",
+        "@acme/files",
+        "/tmp"
+      ],
+      "formatted": "npx -y @acme/files /tmp"
+    },
+    {
+      "line": "run 'a b' \"c \\\"d\\\" \\\\\" e\\ f ''",
+      "valid": true,
+      "command": "run",
+      "args": [
+        "a b",
+        "c \"d\" \\",
+        "e f",
+        ""
+      ],
+      "formatted": "run 'a b' 'c \"d\" \\' 'e f' ''"
+    },
+    {
+      "line": "a'b'\"c\"",
+      "valid": true,
+      "command": "abc",
+      "args": [],
+      "formatted": "abc"
+    },
+    {
+      "line": "",
+      "valid": false
+    },
+    {
+      "line": "   ",
+      "valid": false
+    },
+    {
+      "line": "run 'open",
+      "valid": false
+    },
+    {
+      "line": "run \"open",
+      "valid": false
+    },
+    {
+      "line": "run \\",
+      "valid": false
+    },
+    {
+      "line": "'/opt/my tools/server' --name 'it'\"'\"'s' '' 'say \"hi\"' 'back\\slash' plain",
+      "valid": true,
+      "command": "/opt/my tools/server",
+      "args": [
+        "--name",
+        "it's",
+        "",
+        "say \"hi\"",
+        "back\\slash",
+        "plain"
+      ],
+      "formatted": "'/opt/my tools/server' --name 'it'\"'\"'s' '' 'say \"hi\"' 'back\\slash' plain"
+    },
+    {
+      "line": "run $HOME * a|b ; echo",
+      "valid": true,
+      "command": "run",
+      "args": [
+        "$HOME",
+        "*",
+        "a|b",
+        ";",
+        "echo"
+      ],
+      "formatted": "run $HOME * a|b ; echo"
+    },
+    {
+      "line": "run　'' a\\ b",
+      "valid": true,
+      "command": "run",
+      "args": [
+        "",
+        "a b"
+      ],
+      "formatted": "run '' 'a b'"
+    },
+    {
+      "line": "run \"C:\\data\\file\"",
+      "valid": true,
+      "command": "run",
+      "args": [
+        "C:\\data\\file"
+      ],
+      "formatted": "run 'C:\\data\\file'"
+    }
+  ],
+  "checked": [
+    {
+      "input": {
+        "kind": "http",
+        "url": " https://mcp.acme.dev/mcp ",
+        "command": "",
+        "folder": ""
+      },
+      "kind": "ready",
+      "transport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp"
+      }
+    },
+    {
+      "input": {
+        "kind": "http",
+        "url": "",
+        "command": "",
+        "folder": ""
+      },
+      "kind": "missing",
+      "key": "missingUrl"
+    },
+    {
+      "input": {
+        "kind": "http",
+        "url": "mcp.acme.dev",
+        "command": "",
+        "folder": ""
+      },
+      "kind": "missing",
+      "key": "missingUrl"
+    },
+    {
+      "input": {
+        "kind": "http",
+        "url": "ftp://acme.dev",
+        "command": "",
+        "folder": ""
+      },
+      "kind": "missing",
+      "key": "missingUrl"
+    },
+    {
+      "input": {
+        "kind": "http",
+        "url": "https://",
+        "command": "",
+        "folder": ""
+      },
+      "kind": "missing",
+      "key": "missingUrl"
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": "npx -y '@acme/files'",
+        "folder": ""
+      },
+      "kind": "ready",
+      "transport": {
+        "kind": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "@acme/files"
+        ]
+      }
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": "npx -y '@acme/files'",
+        "folder": "/srv"
+      },
+      "kind": "ready",
+      "transport": {
+        "kind": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "@acme/files"
+        ],
+        "folder": "/srv"
+      }
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": "npx -y '@acme/files'",
+        "folder": "C:\\srv"
+      },
+      "kind": "ready",
+      "transport": {
+        "kind": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "@acme/files"
+        ],
+        "folder": "C:\\srv"
+      }
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": "npx -y '@acme/files'",
+        "folder": "srv"
+      },
+      "kind": "missing",
+      "key": "badFolder"
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": "npx -y '@acme/files'",
+        "folder": " /srv"
+      },
+      "kind": "missing",
+      "key": "badFolder"
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": " ",
+        "folder": ""
+      },
+      "kind": "missing",
+      "key": "missingCommand"
+    },
+    {
+      "input": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp",
+        "command": "",
+        "folder": ""
+      },
+      "kind": "ready",
+      "transport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp"
+      }
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": "uvx 'mcp server' ''",
+        "folder": "/srv"
+      },
+      "kind": "ready",
+      "transport": {
+        "kind": "stdio",
+        "command": "uvx",
+        "args": [
+          "mcp server",
+          ""
+        ],
+        "folder": "/srv"
+      }
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": "node",
+        "folder": ""
+      },
+      "kind": "ready",
+      "transport": {
+        "kind": "stdio",
+        "command": "node",
+        "args": []
+      }
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": "npx",
+        "folder": "C:\\会議　"
+      },
+      "kind": "ready",
+      "transport": {
+        "kind": "stdio",
+        "command": "npx",
+        "args": [],
+        "folder": "C:\\会議　"
+      }
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": "server",
+        "folder": "\\\\host\\share"
+      },
+      "kind": "ready",
+      "transport": {
+        "kind": "stdio",
+        "command": "server",
+        "args": [],
+        "folder": "\\\\host\\share"
+      }
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": "server",
+        "folder": "\\\\host"
+      },
+      "kind": "missing",
+      "key": "badFolder"
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": "server",
+        "folder": "C:/folder"
+      },
+      "kind": "ready",
+      "transport": {
+        "kind": "stdio",
+        "command": "server",
+        "args": [],
+        "folder": "C:/folder"
+      }
+    },
+    {
+      "input": {
+        "kind": "stdio",
+        "url": "",
+        "command": "server",
+        "folder": "C:relative"
+      },
+      "kind": "missing",
+      "key": "badFolder"
+    }
+  ],
+  "names": [
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp"
+      },
+      "name": "acme"
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://radius.pi.dev/mcp"
+      },
+      "name": "radius"
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://acme.dev/mcp"
+      },
+      "name": "acme"
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "http://localhost:8080/mcp"
+      },
+      "name": "localhost"
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "http://127.0.0.1:8080/mcp"
+      },
+      "name": "127.0.0.1"
+    },
+    {
+      "transport": {
+        "kind": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "@acme/files",
+          "/tmp"
+        ]
+      },
+      "name": "files"
+    },
+    {
+      "transport": {
+        "kind": "stdio",
+        "command": "uvx",
+        "args": [
+          "mcp-server-fetch"
+        ]
+      },
+      "name": "mcp-server-fetch"
+    },
+    {
+      "transport": {
+        "kind": "stdio",
+        "command": "/usr/local/bin/acme-mcp",
+        "args": [
+          "--stdio"
+        ]
+      },
+      "name": "acme-mcp"
+    },
+    {
+      "transport": {
+        "kind": "stdio",
+        "command": "C:\\tools\\acme-mcp.exe",
+        "args": []
+      },
+      "name": "acme-mcp.exe"
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://www.example.org/test"
+      },
+      "name": "example"
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "http://[::1]:4080/mcp"
+      },
+      "name": "[::1]"
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://api.docs.net/"
+      },
+      "name": "docs"
+    }
+  ],
+  "made": [
+    {
+      "draft": {
+        "kind": "http",
+        "url": "",
+        "command": "",
+        "folder": ""
+      },
+      "kind": "missing",
+      "line": "missingUrl"
+    },
+    {
+      "draft": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp",
+        "command": "",
+        "folder": ""
+      },
+      "kind": "ready",
+      "input": {
+        "transport": {
+          "kind": "http",
+          "url": "https://mcp.acme.dev/mcp"
+        }
+      },
+      "name": "acme"
+    },
+    {
+      "draft": {
+        "kind": "http",
+        "url": "https://second.example.org/mcp",
+        "command": "",
+        "folder": ""
+      },
+      "kind": "ready",
+      "input": {
+        "transport": {
+          "kind": "http",
+          "url": "https://second.example.org/mcp"
+        }
+      },
+      "name": "second"
+    },
+    {
+      "draft": {
+        "kind": "stdio",
+        "url": "",
+        "command": "server --local",
+        "folder": "/work"
+      },
+      "kind": "ready",
+      "input": {
+        "transport": {
+          "kind": "stdio",
+          "command": "server",
+          "args": [
+            "--local"
+          ],
+          "folder": "/work"
+        }
+      },
+      "name": "server"
+    }
+  ],
+  "saves": [
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp"
+      },
+      "alias": "",
+      "kept": null,
+      "fail": false,
+      "actions": [],
+      "pending": false
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://second.example.org/mcp"
+      },
+      "alias": "",
+      "editedAlias": " notes ",
+      "kept": null,
+      "fail": false,
+      "actions": [
+        "alias"
+      ],
+      "pending": false
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp"
+      },
+      "alias": "notes",
+      "editedAlias": " notes ",
+      "editedTransport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp",
+        "command": "",
+        "folder": ""
+      },
+      "kept": null,
+      "fail": false,
+      "actions": [],
+      "pending": true
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp"
+      },
+      "alias": "notes",
+      "editedAlias": " notes ",
+      "editedTransport": {
+        "kind": "http",
+        "url": "https://second.example.org/mcp",
+        "command": "",
+        "folder": ""
+      },
+      "kept": null,
+      "fail": false,
+      "actions": [
+        "route"
+      ],
+      "pending": false
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp"
+      },
+      "alias": "notes",
+      "editedAlias": "data",
+      "editedTransport": {
+        "kind": "http",
+        "url": "https://second.example.org/mcp",
+        "command": "",
+        "folder": ""
+      },
+      "kept": null,
+      "fail": false,
+      "actions": [
+        "alias",
+        "route"
+      ],
+      "pending": false
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp"
+      },
+      "alias": "notes",
+      "editedAlias": "new",
+      "editedTransport": {
+        "kind": "http",
+        "url": "",
+        "command": "",
+        "folder": ""
+      },
+      "kept": null,
+      "fail": false,
+      "actions": [
+        "invalid"
+      ],
+      "pending": true
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp"
+      },
+      "alias": "notes",
+      "editedAlias": "new",
+      "kept": "file",
+      "fail": false,
+      "actions": [
+        "alias"
+      ],
+      "pending": false
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp"
+      },
+      "alias": "notes",
+      "editedAlias": "local",
+      "editedTransport": {
+        "kind": "stdio",
+        "url": "",
+        "command": "server --local",
+        "folder": "/work"
+      },
+      "kept": null,
+      "fail": true,
+      "actions": [
+        "alias",
+        "refused"
+      ],
+      "pending": true
+    },
+    {
+      "transport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp"
+      },
+      "alias": "local",
+      "editedTransport": {
+        "kind": "stdio",
+        "url": "",
+        "command": "server --local",
+        "folder": "/work"
+      },
+      "kept": null,
+      "fail": false,
+      "actions": [
+        "route"
+      ],
+      "pending": false
+    },
+    {
+      "transport": {
+        "kind": "stdio",
+        "command": "server",
+        "args": [
+          "--local"
+        ],
+        "folder": "/work"
+      },
+      "alias": "local",
+      "editedAlias": "",
+      "editedTransport": {
+        "kind": "http",
+        "url": "https://mcp.acme.dev/mcp",
+        "command": "",
+        "folder": ""
+      },
+      "kept": null,
+      "fail": false,
+      "actions": [
+        "alias",
+        "route"
+      ],
+      "pending": false
+    }
+  ]
+}

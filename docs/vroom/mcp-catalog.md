@@ -364,3 +364,15 @@ The [browser exercise](../../test/integration/mcp-sign-in.mjs) uses a private
 pipe and loopback HTTP to drive the [V fixture](../../test/integration/mcp_catalog/sign_in.v).
 Only the fixture supplies simulated session identity and failure controls.
 See the [verification scope](quality.md#mcp-sign-in-requests).
+
+## Edit an MCP server
+
+A product owner registers a set of reviewed connections for one workspace and server. Call `vroom_mcp_server_settings` with the authenticated target, the private product root, the allowed choices and a live policy. A choice pairs a host peer with an HTTP address or the exact local command line and folder used to identify that installation. Register only public display values. Keep arguments free of credentials. Vroom never feeds a submitted command line into a shell or changes an installed worker's launch arguments. Two choices with the same display transport are ambiguous and fail registration.
+
+Use `choice.key()` and `settings.provision(alias, key)` once under the creation grant. The database binds a new life and revision to the product, workspace and server. It saves the alias and the opaque registration reference. The host supplies the reviewed choices on each open. Keep them stable across restarts. A missing choice, duplicate create or corrupt row fails closed. A changed worker pin needs a new reviewed choice. Keep access tokens in the system keystore.
+
+Create one `vroom_mcp_settings_panel` per authenticated page. Mount `panel.serve` on a private route. Derive the principal from the session and reject duplicate Origin and Content-Type headers before passing a request to V. Forward the response headers unchanged. Each form ticket lasts five minutes and authorizes one action. Reopening the page refreshes all values. The next save also follows another editor's changes to untouched fields. Conflicting edits to the same field require review. Validation precedes both writes. A successful alias survives a refused connection change. Retry selects only the pending connection.
+
+The host owns the status, public tool descriptions and account connections. Use a positive generation for read access and rotate it on any role or governing policy change. Return zero after access ends. Bind the action callback to the exact target, life, route and revision. Check its supplied guard at the point of action. Reconnect and sign-in use host callbacks. A managed Radius account links to `/account/radius` only when that account is visible. Viewers see status and tools. Inherited editors see read-only configuration. A file-fixed connection allows alias edits.
+
+Open a catalog with `settings.connect(expiry)`. The server and each raw tool still require current Use. A local installation additionally requires Work. A new revision invalidates old leases even if the original connection is later restored. Close superseded catalogs to release worker processes. See the [two-editor integration](../../test/integration/mcp_catalog/settings.v) and [verification limits](quality.md#mcp-server-settings).
