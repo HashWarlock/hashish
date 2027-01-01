@@ -58,3 +58,30 @@ pub fn catalog_round(prefix i64, digit int) i64
 	if prefix == 9007199254740991 { return -1 }
 	return prefix + 1
 }
+
+// Check the English signature before any formatter indexes the argument
+// vector. A variadic provider message may have no environment variables.
+pub fn catalog_arguments(fixed int, rest bool, supplied int) bool
+	ensures
+		result == (fixed >= 0 && fixed <= 32 && supplied >= fixed && supplied <= 32 && (rest || supplied == fixed))
+		!result || (supplied >= 0 && supplied <= 32)
+{
+	return fixed >= 0 && fixed <= 32 && supplied >= fixed && supplied <= 32 && (rest || supplied == fixed)
+}
+
+// Elevation durations switch units before rounding. Reject invalid input.
+pub fn catalog_span_unit(minutes i64) int
+	ensures
+		(result == 0) == (minutes < 0 || minutes > 9007199254740991)
+		(result == 1) == (minutes >= 0 && minutes < 60)
+		(result == 60) == (minutes >= 60 && minutes < 1440)
+		(result == 1440) == (minutes >= 1440 && minutes < 10080)
+		(result == 10080) == (minutes >= 10080 && minutes <= 9007199254740991)
+		result == 0 || result == 1 || result == 60 || result == 1440 || result == 10080
+{
+	if minutes < 0 || minutes > 9007199254740991 { return 0 }
+	if minutes < 60 { return 1 }
+	if minutes < 1440 { return 60 }
+	if minutes < 10080 { return 1440 }
+	return 10080
+}

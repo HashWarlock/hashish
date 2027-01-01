@@ -24,3 +24,15 @@ pub fn catalog_price_step(mills int, cents i64, digit int) bool
 	if price == 2 { return rounded >= 10000 }
 	return price == 0 && mills > 0 && mills < 10
 }
+
+// The fixed arguments remain in range after a provider's trailing
+// variable names have been gathered into one local list.
+pub fn catalog_parameter_step(known bool, same bool, fixed int, rest bool, supplied int, index int) bool
+	ensures
+		result == (known && same && fixed >= 0 && fixed <= 32 && supplied >= fixed && supplied <= 32 && (rest || supplied == fixed) && index >= 0 && index < fixed)
+		!result || index < supplied
+{
+	if !surface_message(known, same, true, supplied) { return false }
+	if !catalog_arguments(fixed, rest, supplied) { return false }
+	return index >= 0 && index < fixed
+}

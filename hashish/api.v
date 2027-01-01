@@ -2414,9 +2414,20 @@ pub fn (s VroomSurfaces) close() {
 // Pinned, host-only V implementations of the bundled plugin messages.
 pub type VroomMessageCatalogs = roomlocale.PluginBundle
 pub type VroomPluginLanguage = roomlocale.PluginLanguage
+pub type VroomPluginReader = roomlocale.PluginReader
 
 pub fn vroom_message_catalogs() !VroomMessageCatalogs {
 	return VroomMessageCatalogs(roomlocale.plugin_bundle()!)
+}
+
+// Select one language for the reader. Keep this view with the current
+// account and replace it when the language preference changes.
+pub fn vroom_plugin_reader(pick string, preferred []string) !VroomPluginReader {
+	return VroomPluginReader(roomlocale.plugin_reader(pick, preferred)!)
+}
+
+pub fn (r &VroomPluginReader) messages(namespace string) !VroomPluginLanguage {
+	return VroomPluginLanguage(r.language(namespace)!)
 }
 
 pub fn vroom_number(locale string, value f64) !string {

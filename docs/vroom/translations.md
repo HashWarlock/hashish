@@ -14,6 +14,29 @@ The [V page builder](../../hashish/internal/roomlocale/page.v) receives up to 16
 
 The [catalogs](../../hashish/internal/roomlocale/catalogs.v) cover map navigation, selected product and room actions, preferences, transcript detail, search, file headings, three plugin titles and [tab controls](dashboard.md#grouped-tabs). For products with code components or APIs, **Coding** opens the component list. **Map shortcuts** and its page-only storage warning are available in all eight languages. Some workspace screens, prompts and errors still use English. The [comparison and timings](quality.md#browser-language-and-appearance) cover the registered labels.
 
+## Use the bundled plugin translations
+
+Use one [reader](../../hashish/internal/roomlocale/localized.v) per selected language. Resolve the saved preference and the device languages once when opening a view. Replace the reader when the account or language changes. Keep the namespace view for repeated renders.
+
+```v
+import hashish
+import json2
+
+fn main() {
+    reader := hashish.vroom_plugin_reader('de', ['en-US'])!
+    info := reader.description('pi.markdown-documents')!
+    println(info.title) // Markdown-Dokumente
+    page := reader.messages('pi.things.page')!
+    println(page.text('days', [json2.Any(3)])!) // 3 Tage
+    transcript := reader.messages('pi.transcript')!
+    println(transcript.cost_figure(1234)!) // 1,2 Tsd. $
+}
+```
+
+The reader supports all [41 source namespaces](quality.md#localized-plugin-messages) and the 44 built-in plugin titles and descriptions in eight languages. Its text is presentation data. A plugin name in this catalog grants no permission to install, activate or invoke a plugin. Apply the caller's authorization before showing protected data. Escape the resulting text for its destination. The browser still receives a smaller [set of page labels](#browser-language-and-appearance).
+
+The [English catalog API](plugin-testing.md#check-a-message-catalog) remains available to plugin authors who test source declarations with custom format locales. The localized reader resolves to one of the offered languages. It uses that language for numeric and calendar formats and UTC for timestamps. It keeps the English declaration as a fallback. Unknown plugins, namespaces, keys and malformed formatter calls return errors.
+
 ## Build a catalog
 
 Pass local, approved catalogs to `chord.compose_translations(sources, patches)!`. The index belongs to the calling host. It copies message maps and keeps language selection local to each render.
@@ -44,7 +67,10 @@ String catalogs remain literal. The [native surface host](surfaces.md) also acce
 Run from the Hashish root with Node 24 and a local Pi Git checkout containing the pinned revision.
 
 ```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
 node scripts/vroom-translations-conformance.mjs /path/to/pi --check
+node scripts/vroom-localized-messages-conformance.mjs /path/to/pi --check
+.tools/v/v -cc gcc hashish/internal/roomlocale/localized_test.v
 .tools/v/v -cc gcc hashish/internal/chord/translations_test.v
 HASHISH_TRANSLATIONS_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/translations_test.v
 ```

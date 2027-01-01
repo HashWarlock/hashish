@@ -1927,7 +1927,7 @@ See the [comparison and limitations](quality.md#signed-plugin-panes).
 
 ## Check a message catalog
 
-Load the English catalogs once per trusted host. Each language view keeps its own formatting locale. Use the same view for the compact price and its accessible description.
+Use the [localized reader](translations.md#use-the-bundled-plugin-translations) for end-user views. To test original declarations, load the English catalogs once per trusted host. Each language view keeps its own formatting locale. Use the same view for the compact price and its accessible description.
 
 ```v
 import hashish

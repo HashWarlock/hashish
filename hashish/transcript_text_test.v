@@ -98,3 +98,16 @@ fn test_public_committed_figures_and_revocation() ! {
 	assert revoke.changed && revoke.markup == ''
 	println('PASS public V transcript figures and revocation')
 }
+
+fn test_public_localized_figures_follow_the_same_reader_as_plugin_details() ! {
+	reader := vroom_plugin_reader('de', ['en-US'])!
+	assert reader.locale == 'de'
+	assert reader.description('pi.markdown-documents')!.title == 'Markdown-Dokumente'
+	assert reader.messages('pi.things.page')!.text('days', [json2.Any(3)])! == '3 Tage'
+	data := vroom_transcript_figures([], json2.null)!
+	words := reader.messages('pi.transcript')!
+	bar := vroom_figure_bar(data, VroomFigureOptions{ capacity: 128000 }, words)!
+	assert bar.contains('Kosten dieser Unterhaltung') && bar.contains('0,00 \$')
+	assert bar.contains('128 Tsd.')
+	assert reader.messages('unknown') == none
+}

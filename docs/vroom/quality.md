@@ -175,6 +175,26 @@ Create a `VroomSharedRows` per authorized conversation. Call `build` with an imm
 
 Create `vroom_reveals` with the opening rows and optional streaming timestamp. Feed committed snapshots in order. Use `handle` for streaming text and `kept` for a committed answer. Display a missing handle in full. The host renders text, sends `writing` transitions and dispatches the returned listener IDs. Drop this state on unmount or revocation. See the [V API test](../../hashish/transcript_text_test.v).
 
+## Localized plugin messages
+
+The [Pi comparison](../../scripts/vroom-localized-messages-conformance.mjs) replays 16 tests from the pinned Translations catalog suite. The [native V reader](translations.md) resolves English, German, Spanish, French, Japanese, Korean, Simplified Chinese and Traditional Chinese. The generator reads the reviewed Pi sources at build time. Rendering uses V and the selected local data files.
+
+| Check | Evidence |
+| --- | --- |
+| Coverage | [V playback](../../hashish/internal/roomlocale/localized_test.v) compared 3,420 keys in 41 namespaces per language. It checked 21,568 literal entries and 5,792 functions using 328 namespace digests, plus all 352 plugin title and description pairs using eight metadata digests. |
+| Rendering | Four argument sets per function gave 23,168 calls. Another 523 examples include the 35 rendered assertions from Pi and boundary cases for quantities, costs, dates, durations and lists. |
+| Input checks | Tests cover independent reader state, rejected types and counts, oversized lists and invalid names. [V contracts](../../hashish/internal/contracts/catalog_messages.v) and [composition checks](../../test/verification/catalog_message_steps.v) added 38 obligations for argument bounds and duration units. The focused run proved all 224 obligations across 20 functions with zero skipped, unknown or disproved. JSON decoding, generated prose and locale formatting have execution tests. |
+| Timing | Linux x64, GCC, one run. English loaded in 33 ms. Loading a second language with the English fallback took 74–190 ms. After 100 warmups, 1,000 price renders took 2.78 µs at the median, 17.11 µs at p95 and 26.97 µs at p99. The render timings exclude loading and browser work. |
+
+These comparisons cover the pinned forms and the specified argument sets. Timestamps use UTC. The browser shell has a separate 880-label comparison. Interactive behavior and other device locales require separate checks.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+node scripts/vroom-localized-messages-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomlocale/localized_test.v
+.tools/v/v -cc gcc hashish/transcript_text_test.v
+```
+
 ## Bundled plugin messages
 
 The [comparison](../../scripts/vroom-bundled-messages-conformance.mjs) runs **23 original tests in 18 files** at the pinned Pi revision. It checks the generated English literals and the compiled [V message functions](../../hashish/internal/roomlocale/phrases.v) for drift. Acorn parses the reviewed expressions during generation. The V process loads no JavaScript.
@@ -187,7 +207,7 @@ The [comparison](../../scripts/vroom-bundled-messages-conformance.mjs) runs **23
 | Proofs | [List, scale, price and rounding decisions](../../hashish/internal/contracts/catalog_messages.v) and [composition](../../test/verification/catalog_message_steps.v) added 92 obligations. The focused run proved 186 including 94 shared checks, with zero skipped, unknown or disproved. Decimal conversion, the parser, callbacks and text layout have execution tests. |
 | Timing | Linux x64, GCC, one local run after 100 warmups. For 1,000 context labels the median was 2.67 µs, p95 was 7.16 µs and p99 was 28.57 µs. This measures a prepared language view, excluding catalog loading and browser work. |
 
-Scope is the English source, lookup through a [replacement catalog](plugin-testing.md#check-a-message-catalog), UTC timestamps and the reader figures exercised by the original tests. Other translated functions, full international date formatting and interactive plugin behavior remain separate checks.
+Scope is the English source, lookup through a [replacement catalog](plugin-testing.md#check-a-message-catalog), UTC timestamps and the reader figures exercised by the original tests. See [localized plugin messages](#localized-plugin-messages) for the language packs. Interactive plugin behavior requires separate checks.
 
 ```sh
 npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund

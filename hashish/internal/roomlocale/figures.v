@@ -59,7 +59,7 @@ fn (m Magnitude) display(a PhraseValues, pad int, grouping int) !string {
 	fraction = fraction.trim_right('0')
 	if pad > fraction.len { fraction += '0'.repeat(pad - fraction.len) }
 	if fraction == '' { return whole }
-	return whole + (if a.german() { ',' } else { '.' }) + fraction
+	return whole + (if a.german() || a.locale in ['es', 'fr'] { ',' } else { '.' }) + fraction
 }
 
 fn (a PhraseValues) german() bool {
