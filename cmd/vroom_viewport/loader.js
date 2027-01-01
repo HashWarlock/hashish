@@ -34,7 +34,7 @@ globalThis.VroomViewport = (() => {
     return high;
   }
 
-  function restore(el,aim,ended,written) {
+  function restore(el,aim,ended,written,allowed) {
     let y,x;
     function apply() {
       const {position:[top,left],final} = aim();
@@ -53,6 +53,7 @@ globalThis.VroomViewport = (() => {
     let live = true, timer;
     let height = el.scrollHeight, width = el.scrollWidth, high = reach(el);
     function yielded() {
+      if (live && allowed && !allowed()) stop();
       if (!live) return true;
       const moved = v.viewport_moved(el.scrollTop,y,el.scrollHeight,el.clientHeight) ||
                     v.viewport_moved(el.scrollLeft,x,el.scrollWidth,el.clientWidth);

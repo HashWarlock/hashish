@@ -481,6 +481,40 @@ for (const mobile of [false,true]) {
   });
 }
 
+test('product page history restores each inspector offset after a fresh authorized read',async t => {
+  const {page,writes} = await openMap(t,{prepare:products => {
+    const product = products[0];
+    product.permissions.push('vroom.read');
+    product.vrooms = [];
+    product.pageComponents = ['Activity','Release'].map(title => ({
+      plugin:title.toLowerCase(),title,lines:Array.from({length:80},(_,i) => title+' row '+i),
+    }));
+  }});
+  await page.locator(dispatch+' .node-main').click();
+  const host = page.locator('#inspector .product-pages');
+  await host.locator('.page-launch').first().evaluate(el => el.click());
+  await host.locator('.page-focus').filter({hasText:'Activity'}).waitFor();
+  const move = y => page.locator('aside').evaluate((el,y) => {
+    el.scrollTop = y;
+    return el.scrollTop;
+  },y);
+  assert.equal(await move(835),835);
+  await host.locator('.page-tile').evaluate(el => el.click());
+  await host.locator('.page-focus').filter({hasText:'Release'}).waitFor();
+  assert.equal(await move(357),357);
+  for (const [direction,title,position] of [[-1,'Activity',835],[1,'Release',357]]) {
+    const read = page.waitForResponse(r=>r.url()===origin+'/api' && r.request().postDataJSON().tool==='map.view');
+    await page.evaluate(d=>history.go(d),direction);
+    assert.equal((await read).status(),200);
+    await host.locator('.page-focus').filter({hasText:title}).waitFor();
+    assert.equal(await page.locator('aside').evaluate(el=>el.scrollTop),position);
+    assert.ok(await host.locator('.page-focus').evaluate(el=>el===document.activeElement));
+    assert.deepEqual(await page.evaluate(()=>Object.keys(history.state)),['productPage']);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('vroom.scroll')),null);
+  }
+  assert.equal(writes.length,0);
+});
+
 test('product page history cannot be replayed into another account or product',async t => {
   let account;
   const {page,writes} = await openMap(t,{prepare:products => {

@@ -2,6 +2,41 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Entry navigation
+
+When someone opens a product page, Back and Forward return to the place they left after a fresh authorized map read. The product inspector stores only an opaque handle in history. The position record stays in memory for the current product and account. A different product, a different user or loss of room access discards the owner. A missing component shows the existing fallback.
+
+The [V rules](../../cmd/vroom_entries/choices.v) decide when to capture a position, transfer an arrival, wait for layout, yield to a control or retire an observer. [Nine sequences](../../test/verification/entry_navigation_steps.v) check consecutive decisions. The [browser adapter](../../cmd/vroom_entries/loader.js) reads geometry, compares decoded URLs, listens for history and focus events, and owns observer cleanup. Reuse it from the generated `viewport.js` asset.
+
+For app-owned handles, create one `VroomEntries.EntryView(element,{allowed,focus:false})` per authorized surface. Have `allowed()` return a boolean for the live account, product and grant. Call `draw({id})` once for the initial page. Call `leave()` before replacing content, `draw({id,shows:'loading'})` while the next page is pending, then `draw({id})` after the authorized response renders. Give whole-page content `shows:'page'`. Call `close()` on scope changes and before detaching the surface.
+
+For native Navigation API history, `listen(render)` observes the entry change and `popstate`. Draw the current entry with its opaque `id`, `url` and stable `screen` identity. Distinct visits use different screens. A modal-only change keeps the screen. Supply tab storage and a namespace only when the pane paths and anchor keys are safe to keep across reloads. Product inspectors omit storage.
+
+| Check | Local result |
+| --- | --- |
+| [Pi browser replay](../../scripts/vroom-entry-navigation-conformance.mjs) | 68 callbacks in 12 suites. Includes delayed content, replacement, modal routes, focus, garbage collection and frame changes. |
+| [Product inspector](../../test/integration/canvas-ui.mjs) | Five checks per browser in Chromium, Firefox and WebKit. Back and Forward restore independent offsets of 835 and 357 pixels after authorized reads. |
+| [Other viewport cases](../../scripts/vroom-viewport-conformance.mjs) | 35 original callbacks plus eight local Node tests across both modules. |
+| V verification | 190 obligations across 11 decisions and nine sequences. Zero unknown, skipped, disproved or cached. Browser events and DOM bindings are outside the proofs. |
+| Module size | 4,742 bytes of Wasm under a 5,120 byte limit. |
+| In-memory round trip | 38,458 ns median and 74,051 ns p95. Three warmup batches and 31 measured batches of 10,000 round trips each. |
+
+The [offline host](../../test/integration/entry-navigation-fixture.mjs) uses Chromium layout, document-start scripts, input, storage and history. It supplies synthetic views, a transport gate and two specific fixture edits for remounting the frame and changing the pane generation. It does not build arbitrary Pi plugins or use real accounts. In the product suite two startup attempts timed out under load, one on initial navigation in Firefox and one on the first click in WebKit. Both passed on repeat with the five-second limit unchanged.
+
+Measurements used Node 24 on a shared Linux x64 runner while other checks were active. Each timed round trip saves two entries and restores their positions through the Wasm-backed adapter, excluding network, layout and disk. Windows x64, macOS x64 and ARM64, and Linux ARM64 passed type checks. Device and native platform evidence remains open.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts
+export CHROMIUM_PATH="$(command -v chromium)"
+node --disable-warning=ExperimentalWarning scripts/vroom-entry-navigation-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-viewport-conformance.mjs ../pi --check
+HASHISH_ENTRY_BENCH=1 node test/integration/pane-entries.test.mjs
+node test/integration/pane-viewport.test.mjs
+node --test --test-name-pattern='product page history' test/integration/canvas-ui.mjs
+```
+
+Use `HASHISH_PAGE_FIREFOX=1` or `HASHISH_ROOM_WEBKIT=1` with the last command for each additional installed engine.
+
 ## Model picks and compact commands
 
 A composer can show a new model immediately while its write is in flight. The [V reader](../../cmd/vroom_reader/model_choice.v) distinguishes a loading choice, an inherited default and an explicit provider, model and thinking level. It checks the host grants before a pick. When the saved value changes outside the pending choices the reader shows that saved value immediately. A late refusal can report its own error without undoing the newer choice.

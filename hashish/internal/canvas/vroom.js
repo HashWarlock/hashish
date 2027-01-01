@@ -3425,9 +3425,25 @@ class ProductPages {
   #selected = '';
   #routes = new Map();
   #request = 0;
+  #view;
+
+  // The inspector uses app-owned history handles. Keep offsets local to
+  // this authorized product and retain its existing page-title focus.
+  #begin(id,replacing=false) {
+    if (!this.#view) {
+      this.#view = new VroomEntries.EntryView($('aside'),{
+        focus:false,allowed:() => !!this.display(product,true),
+      });
+      this.#view.draw({id:history.state?.productPage || 'overview'});
+    }
+    this.#view.leave(undefined,replacing);
+    this.#view.draw({id,shows:'loading'});
+  }
 
   clear() {
     this.#request++;
+    this.#view?.close();
+    this.#view = undefined;
     this.#routes.clear();
     this.#selected = '';
     this.#scope = undefined;
@@ -3454,8 +3470,9 @@ class ProductPages {
     if (busy || dialog.open || product !== p || !source.isConnected || !this.display(p,true)) return;
     if (part && !p.pageComponents?.includes(part)) return;
     this.#request++;
+    const id = part ? crypto.randomUUID() : 'overview';
+    this.#begin(id,!part);
     if (part) {
-      const id = crypto.randomUUID();
       this.#routes.set(id,part.plugin);
       if (this.#routes.size > 96) this.#routes.delete(this.#routes.keys().next().value);
       history.pushState({productPage:id},'','/');
@@ -3466,6 +3483,7 @@ class ProductPages {
     this.#selected = part?.plugin || '';
     paint();
     this.#focus();
+    this.#view?.draw({id});
   }
 
   async back(state) {
@@ -3477,12 +3495,16 @@ class ProductPages {
       this.clear();
       return;
     }
+    const id = route ? state.productPage : 'overview';
+    this.#view?.leave();
+    this.#view?.draw({id,shows:'loading'});
     this.#selected = '';
     const products = await refresh();
     if (ticket !== this.#request || !products || !this.display(product,true)) return;
     this.#selected = route;
     paint();
     this.#focus();
+    if (!route || $('#inspector .product-page .page-focus')) this.#view?.draw({id});
   }
 
   render(p,items,renderPart) {
