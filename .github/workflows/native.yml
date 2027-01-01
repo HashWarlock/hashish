@@ -1062,7 +1062,11 @@ jobs:
   windows_tests:
     name: Windows V tests
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # A 32-file fixture batch can exhaust V's five-minute execution limit.
+    # Smaller batches avoid recompiling every file separately on timeout.
+    timeout-minutes: 90
+    env:
+      VTEST_MODULE_BATCH_SIZE: '8'
     strategy:
       matrix:
         include:
