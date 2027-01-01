@@ -123,6 +123,18 @@ Bind `hashish.vroom_addresses(root, other, authorize)!` from a trusted host. Eac
 - `change(delta)!` removes names before appending unique additions. Use canonical lowercase ASCII Host values, including an optional port. Supply the browser spelling for international names. A pasted URL, implicit HTTPS port written as 443, port with leading zeroes, numeric alias, malformed entry or more than 32 names rejects the transaction. SQLite serializes concurrent edits and stores the list under `.hashstack/public-address.sqlite`.
 - `admits(host)` reports exact membership for server routing. Always check the caller's access independently. It does not publish a route, bind a public interface or configure a proxy.
 
+### Edit the address list
+
+Use `config()!` and `configure(delta)!` for agent calls through a grant bound to the agent. The host owns the address list and resolves the grant for each call. The agent supplies only names to add or remove. Validation covers the entire change before any write. `hashish.vroom_address_host(text)!` extracts the host from a web URL, drops default ports, normalizes case and converts supported international labels to ASCII. Credentials, IPv6 literals, ambiguous numeric aliases, percent-encoded authorities and unsupported schemes fail closed. The parser intentionally accepts a subset of browser URL syntax.
+
+Keep one `mut page := service.settings(page_host, inherited)!` per signed-in editor on the server. The host supplies both arguments. Serialize events and discard the editor on sign-out. Use `page.html(hashish.vroom_address_english)!` or supply a translation callback taking a key and value. Text is escaped. `service.offer(ready, inside, translate)` draws the settings link for an approved administrator once loading ends and outside that settings page.
+
+1. Send `input` with the current field value. Send `change` or `remove` with an existing name to open a confirmation. Send `cancel` to dismiss it.
+2. Send `submit` with the original name or the empty string for an addition. `page.handle(action, value)!` returns a snapshot. A positive `pending` identifies one prepared change. Dispatch it once per editor even when the next draft arrives.
+3. Only the trusted host calls `page.resolve(id, accepted)!` on the same editor. Keep this operation off the client event channel. It checks current access, the expected source and the proposed destination before committing. Render the returned state. Refusals preserve the draft while the target and permissions remain valid.
+
+The device button invokes `page.request_device_link(request)!`. The signed-in host owns the origin, authorization and single-use link service. Never log field values, page markup or link material. The [comparison](quality.md#public-address-settings) uses a synthetic link and temporary stores.
+
 The [pinned comparison](../../scripts/vroom-public-address-conformance.mjs) runs Pi’s store and server projections on an in-memory document. The [V tests](../../hashish/internal/roomplugins/public_address_test.v) reopen SQLite after each edit, test simultaneous authors and refuse damaged storage. The [loopback test](plugin-testing.md#test-a-client-over-loopback) exercises HTTP and existing WebSockets. Pi's browser settings and free-text address conversion remain separate.
 
 ## Coding and model tool switches

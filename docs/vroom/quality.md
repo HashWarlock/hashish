@@ -2,6 +2,21 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Public address settings
+
+The [pinned replay](../../scripts/vroom-address-settings-conformance.mjs) exercises **26 callbacks across all six Public Address test files** and three shared host-name tests. The [fixture](../../hashish/internal/roomplugins/testdata/pi-address-settings.json) records the normalized results, catalog keys, HTTP statuses and agent operations. All 17 parser examples and 28 message keys were checked.
+
+| Surface | Result |
+| --- | --- |
+| Server and agent | Seven server cases and three worker scripts passed. A loopback HTTP listener consulted V for each Host and returned 403, 200 and 403 before addition, after addition and after removal. The eight agent operations included two refusals. Pi supplied the reference worker and in-memory store. V used SQLite and returned a generic refusal. |
+| Page | Two offer cases, eleven editor cases and two end-to-end settings journeys passed in Chromium. The desktop and phone viewports were 1280 × 900 and 390 × 844. The host supplied a test identity, session, dispatch, navigation and synthetic device-link callback. V supplied the controls, decisions and writes. |
+| Storage and authorization | The [native tests](../../hashish/internal/roomplugins/address_settings_test.v) exercise stale replies, read-only inheritance, grant loss, retry, escaped text, competing writers and a replacement at the 32-name limit. The existing tests separately reopened 37 snapshots and matched 23 refusals. |
+| Verification | The [editor contracts](../../hashish/internal/contracts/address_settings.v), [store contracts](../../hashish/internal/contracts/public_address.v) and two sets of sequence checks proved 115 obligations in 14 functions. This includes 78 new obligations. Proofs cover decisions given their inputs. Parser, browser, device service, SQLite and OS behavior require execution tests. |
+
+On Linux x64 with V 0.5.3 at `396bde5` and GCC, a local driver made 100 measurements per operation after ten warmups, with 32 active names. A view including rendered markup took 2.93 ms median and 8.30 ms at p95. A complete confirmed replacement took 16.81 ms median and 32.06 ms at p95. Each replacement used four serialized requests for opening, editing, submitting and confirming. These timings include JSON and local pipe round trips with SQLite on a memory-backed filesystem. Disk, remote identity, DNS and proxy latency are outside this measurement.
+
+The editor test also passed compiler checks for Windows x64, Linux Arm64 and macOS x64 and Arm64. Native execution and browser interaction here were on Linux x64. Physical VoiceOver and TalkBack testing remains open.
+
 ## Provider, transcript and Coding replays
 
 The three [comparison rows](comparisons.md#durable-context-queues-and-generation) run 71 original tests from the pinned Pi commit. Node supplies the test adapters. The shipped decisions and event handling are V.

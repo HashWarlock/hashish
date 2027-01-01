@@ -49,7 +49,7 @@ BEGIN {
     imports["roomlocale"] = "chord contracts model"
     imports["pluginorigin"] = "contracts"
     imports["registryreader"] = "contracts nativeprocess roomplugins"
-    imports["roomplugins"] = "contracts model pluginorigin roomfs schema storage"
+    imports["roomplugins"] = "contracts model nativeicu pluginorigin roomfs schema storage"
     imports["nativeicu"]  = "contracts"
     imports["toolsearch"] = "contracts model nativeicu"
     imports["roomsearch"] = "chord contracts durable model nativeicu roomfs schema sqlite storage"

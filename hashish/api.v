@@ -1494,6 +1494,17 @@ pub type VroomAddressGrant = roomplugins.AddressGrant
 pub type VroomAddressChange = roomplugins.AddressChange
 pub type VroomAddressView = roomplugins.AddressView
 pub type VroomAddresses = roomplugins.Addresses
+pub type VroomAddressConfig = roomplugins.AddressConfig
+pub type VroomAddressSettings = roomplugins.AddressSettings
+pub type VroomAddressScreen = roomplugins.AddressScreen
+
+pub fn vroom_address_english(key string, value string) string {
+	return roomplugins.address_english(key, value)
+}
+
+pub fn vroom_address_host(typed string) !string {
+	return roomplugins.address_host(typed)!
+}
 
 // The trusted service supplies this server's root and a live grant lookup.
 // A listed host is only a routing decision. It grants no product access.
