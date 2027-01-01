@@ -194,6 +194,14 @@ fn run() ! {
 		return error('Unexpected upload result')
 	}
 	spot := hashish.VroomFileSpot{ machine: 'docs', path: slot.path }
+	// A display target is not a grant. Use the signed-in hold for data.
+	placed := hashish.vroom_machine_path(slot.path)!
+	display := placed.label(placed.parent(), '')
+	destination := spot.open_mention(display, 'billing')!
+	if !destination.pending || destination.scope != none || !display.ends_with('-status.txt')
+		|| hashish.vroom_file_path(placed.parent(), display)! != slot.path {
+		return error('Unexpected file mention')
+	}
 	link := files.pane_link(spot)!
 	if files.parse_pane_link(link)!.path != slot.path { return error('Unexpected file link') }
 	println('Billing  |  Attachment saved, reader notified')

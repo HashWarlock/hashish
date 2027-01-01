@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {evaluate,save,source} from './lib-pinned-roam.mjs';
 import {checkFilePanel} from './lib-pinned-file-panel.mjs';
+import {checkFileOpen} from './lib-pinned-file-open.mjs';
 
 const folder='plugins/files/';
 export const pathRules=()=>evaluate(source('src/api/v1/shared/full-paths.ts'),{},
@@ -107,6 +108,7 @@ async function landings(){
 }
 
 export async function checkFileTransfers(paths){
+  checkFileOpen(paths);
   await checkFilePanel(paths);
   const cases={};
   for(const name of ['upload','attachments','transfer','spot','full-paths']){

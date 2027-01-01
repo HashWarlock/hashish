@@ -153,3 +153,80 @@ fn test_link_normalization_is_not_a_host_grant() ! {
 		}
 	}
 }
+
+fn mention_path_result(op string, args []string) ![]string {
+	match op {
+		'subject', 'open', 'scope', 'key' {
+			spot := FileSpot{ machine: args[0], path: args[1] }
+			if op == 'subject' { return [spot.mention_subject().str()] }
+			label := if op == 'key' { '' } else { args[2] }
+			workspace := if op == 'scope' { args[3] } else { '' }
+			at := spot.open_mention(label, workspace)!
+			if op == 'key' { return [at.key] }
+			if op == 'scope' {
+				scope := at.scope or { return []string{} }
+				return [scope.workspace, scope.machine, scope.folder]
+			}
+			mut result := [at.pane, at.pending.str()]
+			result << at.segments
+			return result
+		}
+		'filePath' { return [appended_path(args[0], args[1])!] }
+		'isPathQuery' { return [file_path_query(args[0]).str()] }
+		'pathStep' {
+			step := file_path_step(args[0], args[1], args[2])!
+			return [step.folder, step.prefix, step.typed]
+		}
+		'pathLabel' { return [machine_path(args[0])!.label(args[1], args[2])] }
+		'stepLabel' { return [machine_path(args[0])!.step_label(args[1], args[2], args[3])] }
+		else { return error('missing check for ' + op) }
+	}
+}
+
+fn test_file_navigation_replays_pinned_file_open_cases() ! {
+	raw := $embed_file('@VMODROOT/hashish/internal/roomfiles/pi-file-open.json').to_string()
+	data := parse_json(raw)!.as_map()
+	assert str_field(data, 'revision') == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
+	assert data['cases']!.as_array().len == 16
+	rows := data['rows']!.as_array()
+	assert rows.len == 99
+	for i, item in rows {
+		row := item.as_map()
+		op := str_field(row, 'op')
+		args := path_fixture(row, 'args')
+		result := mention_path_result(op, args)!
+		assert result == path_fixture(row, 'values'), 'file-open row ' + i.str() + ' ' + op
+	}
+}
+
+fn test_file_navigation_rejects_ambiguous_destinations_and_bounds_queries() ! {
+	for spot in [
+		FileSpot{'1', 'docs', '/home'},
+		FileSpot{'', 'docs', '/a/../home'},
+		FileSpot{'', 'docs', '/C:/home'},
+		FileSpot{'', 'docs', '/a\x00b'},
+		FileSpot{'', 'a\u00a0b', '/home'},
+		FileSpot{'', 'a\uFEFFb', '/home'},
+		FileSpot{'', 'a'.repeat(201), '/home'},
+		FileSpot{'', '123', '/home'},
+	] {
+		if _ := spot.open_mention('safe/', 'shared') { assert false }
+	}
+	spot := FileSpot{'', 'docs', '/team/📄 %.txt'}
+	file := spot.open_mention('unrelated.txt', 'shared')!
+	assert parse_spot(file.segments, false)! == spot
+	assert file.pending
+	assert file.scope == none
+	assert spot.open_mention('folder/', '')!.scope == none
+	assert !file_path_query('/' + 'a'.repeat(4096))
+	for query in ['a'.repeat(4097), 'a/\x00', [u8(0xff)].bytestr()] {
+		if _ := file_path_step(query, '/home', '/work') { assert false }
+	}
+	assert file_path_step('📦/收', '/home', '/work')! == FilePathStep{'/work/📦', '收', '📦/'}
+	assert contracts.file_step_cut(4096, 4095) == 4096
+	assert contracts.file_step_cut(0, 0) == -1
+	assert contracts.file_step_cut(1, -2) == -1
+	assert contracts.file_open_mode(false, true, true) == 0
+	assert contracts.file_open_mode(true, false, false) == 0
+	assert !contracts.file_open_scope(3, true)
+}

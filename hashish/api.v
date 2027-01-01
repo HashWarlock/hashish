@@ -1033,12 +1033,27 @@ pub type VroomFileWatch = roomfiles.FileWatch
 pub type VroomUploadPanel = roomfiles.UploadPanel
 pub type VroomUploadCard = roomfiles.UploadCard
 pub type VroomFileSpot = roomfiles.FileSpot
+pub type VroomFileDestination = roomfiles.FileDestination
+pub type VroomFileMentionScope = roomfiles.FileMentionScope
+pub type VroomFilePathStep = roomfiles.FilePathStep
 pub type VroomMachinePath = roomfiles.MachinePath
 
 // Resolve display names using the machine's path rules on any host.
 // These helpers confer no permission to access a mount.
 pub fn vroom_machine_path(path string) !VroomMachinePath {
 	return VroomMachinePath(roomfiles.machine_path(path)!)
+}
+
+pub fn vroom_file_path_query(query string) bool {
+	return roomfiles.file_path_query(query)
+}
+
+pub fn vroom_file_path_step(query string, home string, start string) !VroomFilePathStep {
+	return VroomFilePathStep(roomfiles.file_path_step(query, home, start)!)
+}
+
+pub fn vroom_file_path(folder string, relative string) !string {
+	return roomfiles.appended_path(folder, relative)!
 }
 
 pub fn vroom_tool_path(name string, base string) !string {

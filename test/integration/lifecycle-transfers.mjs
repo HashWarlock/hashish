@@ -216,7 +216,7 @@ export function registerFileTransfers(openFileRoom,origin) {
 
 // Exercise the compiled writer and SQLite history, including a response
 // that disappears after commit. Never log URLs, request bodies or keys.
-export async function checkSignedInTransfers(page,id,post) {
+export async function checkSignedInTransfers(page,id,post,{ benchmark = true } = {}) {
   await page.setViewportSize({width:1440,height:920});
   const {field,cards} = selectors(page);
   await field('files').click();
@@ -224,13 +224,15 @@ export async function checkSignedInTransfers(page,id,post) {
   const path = 'plan/coverage.md';
   const text = 'Applies to weekend dispatch 📦\r\n';
   await field('stage-plan').click();
-  let attempts = 0;
+  let attempts = 0, request, receipt;
   const lose = async route => {
     const {tool,args} = route.request().postDataJSON();
     if (tool !== 'vroom.write' || args.path !== path) return route.fallback();
     attempts++;
     const answer = await route.fetch();
     assert.equal(answer.status(),200);
+    request = args;
+    receipt = await answer.json();
     await route.abort();
   };
   await page.route('**/api',lose);
@@ -255,7 +257,8 @@ export async function checkSignedInTransfers(page,id,post) {
   assert.deepEqual(room.entries.slice(-2).map(row=>[row.path,row.action,Object.hasOwn(row,'content')]),
     [[path,'put_file',false],[path,'put_file',false]]);
   console.log('Signed-in lifecycle upload, lost receipt, explicit replacement and prior revision passed');
-  if (process.env.HASHISH_LIFECYCLE_BENCH === '1') await measureTransfers(page,id,post,room.revision);
+  if (benchmark && process.env.HASHISH_LIFECYCLE_BENCH === '1') await measureTransfers(page,id,post,room.revision);
+  return { request, receipt, replacement };
 }
 
 // Use the page clock for both endpoints. Stop only once the confirmed

@@ -164,6 +164,21 @@ A signed-in host can supply a trusted index with `hashish.vroom_index_workspace`
 
 Local mounts skip links. A trusted host can include `links` in a completion response. Supply a name, target kind (`file` or `directory`) and a resolved `placed` path on the same logical machine. Leave the kind empty for a missing target. Vroom checks up to 40 link candidates against the user’s folder grants and checks each selected target again before release. Never expose a host filesystem path. Opening any result requires a fresh grant.
 
+### Open a file mention
+
+Reconstruct a `hashish.VroomFileSpot` from the stored machine and full path. Call `spot.open_mention(label, workspace)!` with the current workspace. A file opens a pending tab. A trailing `/` in the label opens the folder pane and, when the workspace is valid, supplies a search scope. Use the returned `key` to distinguish identical paths on different machines. A refused subject stays plain text.
+
+```v
+spot := hashish.VroomFileSpot{ machine: 'docs', path: '/work/release.md' }
+at := spot.open_mention('release.md', 'billing')!
+assert at.pending && at.scope == none
+assert at.segments == ['docs', 'work', 'release.md']
+```
+
+The destination supplies display information only. For a read, use a current grant on the named machine. Never use the display label to open a local path. The [example](../../examples/vroom/workspace/main.v) checks a real uploaded filename.
+
+For completion, pass the text after `@` to `hashish.vroom_file_path_query`. A path query goes to `hashish.vroom_file_path_step(query, home, start)!`. Complete `step.prefix` in `step.folder`. Join a selected entry with `hashish.vroom_file_path(step.folder, entry.path)!`, then use `hashish.vroom_machine_path(path)!.step_label(step.typed, start, home)`. For ordinary search results use `label(start, home)`. These helpers interpret the named machine's path syntax, including Windows drive letters and network shares. [Comparison results](quality.md#file-navigation) cover both path families.
+
 ### Send a file mention
 
 See the [workspace example](../../examples/vroom/workspace/main.v) for a runnable host. Build the scope from the authenticated session and the selected product, room and conversation. Use a private storage directory outside every mounted folder. Register the workspace with `vroom_file_mentions` and return a current `VroomMentionGrant` for every authorization request. Only a person with membership and Send can check or submit references. The workspace still checks machine, folder, context, work and model permissions.

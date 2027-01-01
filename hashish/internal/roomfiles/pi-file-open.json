@@ -1,0 +1,1083 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    "opens the File pane's pending tab at its own machine and path",
+    "opens a folder's chip, its label ending in a slash, in the Files pane at the folder",
+    "is refused with dot or empty names, or a machine that isn't one plain segment: a click stays where it names",
+    "takes a Windows path joined as its system joins one, and refuses another spelling of it",
+    "of a search's entry is a full path that checks",
+    "takes a query as a path when it starts with /, ~/ or ../, or holds a /",
+    "splits a typed Windows path at its last `\\` or `/`, and reads a relative one in a Windows folder",
+    "never cuts a typed share's root, continues it with one separator, and reads `~/` by home's rules",
+    "appends a listing's relative names by its folder's rules: in a POSIX folder `C:\\x` is a name",
+    "says a Windows path with `/` between its names: relative, from home, or in full; case as placed",
+    "splits it at its last / into the folder it names and the name begun",
+    "says a path relative in the working folder, ~/… in home, else in full",
+    "says home ~ in a path's step only where the query was typed from ~/",
+    "normalizes the working folder and home first, and never says ~ for a home at the root",
+    "is a folder's folder on its machine in the composer's workspace; a file adds none",
+    "keys an item by its machine and path, so one path on two machines is two items"
+  ],
+  "rows": [
+    {
+      "op": "open",
+      "args": [
+        "machine-1",
+        "/home/anna/deploy.md",
+        "deploy.md"
+      ],
+      "values": [
+        "pi.files.file",
+        "true",
+        "machine-1",
+        "home",
+        "anna",
+        "deploy.md"
+      ]
+    },
+    {
+      "op": "open",
+      "args": [
+        "machine-1",
+        "/home/anna/notes",
+        "~/notes/"
+      ],
+      "values": [
+        "pi.files.pane",
+        "false",
+        "machine-1",
+        "home",
+        "anna",
+        "notes"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "/a/../b"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "/a/./b"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "/a//b"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "/a/"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "a/b"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "/.."
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "..",
+        "/a"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        ".",
+        "/a"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "m/1",
+        "/a"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "m?x",
+        "/a"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "m#x",
+        "/a"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "m%2F",
+        "/a"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "a b",
+        "/a"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "/"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "/a"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "/a/b.txt"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "/a/.env"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "/a/..b"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "C:\\"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "C:\\Users\\anna"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "c:\\a\\.env"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "\\\\server\\share\\"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "\\\\server\\share\\docs"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "C:/Users"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "C:\\a\\..\\b"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "C:\\a\\\\b"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "C:\\a\\"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "C:"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "\\\\server\\share"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "filePath",
+      "args": [
+        "/a/b/",
+        "c/d.txt"
+      ],
+      "values": [
+        "/a/b/c/d.txt"
+      ]
+    },
+    {
+      "op": "filePath",
+      "args": [
+        "/",
+        "c.txt"
+      ],
+      "values": [
+        "/c.txt"
+      ]
+    },
+    {
+      "op": "filePath",
+      "args": [
+        "/a/./b//",
+        "c.txt"
+      ],
+      "values": [
+        "/a/b/c.txt"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "/a/b/c.txt"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "filePath",
+      "args": [
+        "C:\\work",
+        "src/app.ts"
+      ],
+      "values": [
+        "C:\\work\\src\\app.ts"
+      ]
+    },
+    {
+      "op": "filePath",
+      "args": [
+        "C:/work/",
+        "src/app.ts"
+      ],
+      "values": [
+        "C:\\work\\src\\app.ts"
+      ]
+    },
+    {
+      "op": "subject",
+      "args": [
+        "machine-1",
+        "C:\\work\\src\\app.ts"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "/"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "/us"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "~/"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "~/Dev"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "../"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "src/ap"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "a/"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        ""
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "app"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "~"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        ".."
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "dev.md"
+      ],
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "C:\\"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "C:\\Us"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isPathQuery",
+      "args": [
+        "D:/work"
+      ],
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "C:\\Us",
+        "C:\\Users\\anna",
+        "C:\\Users\\anna\\webshop"
+      ],
+      "values": [
+        "C:\\",
+        "Us",
+        "C:\\"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "C:/Users/an",
+        "C:\\Users\\anna",
+        "C:\\Users\\anna\\webshop"
+      ],
+      "values": [
+        "C:\\Users",
+        "an",
+        "C:/Users/"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "~/Dev",
+        "C:\\Users\\anna",
+        "C:\\Users\\anna\\webshop"
+      ],
+      "values": [
+        "C:\\Users\\anna",
+        "Dev",
+        "~/"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "src/ap",
+        "C:\\Users\\anna",
+        "C:\\Users\\anna\\webshop"
+      ],
+      "values": [
+        "C:\\Users\\anna\\webshop\\src",
+        "ap",
+        "src/"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "\\\\server\\share",
+        "C:\\home",
+        "C:\\work"
+      ],
+      "values": [
+        "\\\\server\\share\\",
+        "",
+        "\\\\server\\share\\"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "\\\\server/share/do",
+        "C:\\home",
+        "C:\\work"
+      ],
+      "values": [
+        "\\\\server\\share\\",
+        "do",
+        "\\\\server/share/"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "~/src\\app",
+        "C:\\home",
+        "C:\\work"
+      ],
+      "values": [
+        "C:\\home\\src",
+        "app",
+        "~/src\\"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "src\\app",
+        "C:\\home",
+        "C:\\work"
+      ],
+      "values": [
+        "C:\\work\\src",
+        "app",
+        "src\\"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "src\\app",
+        "/home/a",
+        "/home/a/w"
+      ],
+      "values": [
+        "/home/a/w",
+        "src\\app",
+        ""
+      ]
+    },
+    {
+      "op": "filePath",
+      "args": [
+        "/tmp/listing",
+        "C:\\temp\\a.txt"
+      ],
+      "values": [
+        "/tmp/listing/C:\\temp\\a.txt"
+      ]
+    },
+    {
+      "op": "filePath",
+      "args": [
+        "/tmp/listing",
+        "C:/tree"
+      ],
+      "values": [
+        "/tmp/listing/C:/tree"
+      ]
+    },
+    {
+      "op": "filePath",
+      "args": [
+        "/tmp/listing",
+        "\\\\host\\share"
+      ],
+      "values": [
+        "/tmp/listing/\\\\host\\share"
+      ]
+    },
+    {
+      "op": "filePath",
+      "args": [
+        "/tmp/listing",
+        "a\\b:c"
+      ],
+      "values": [
+        "/tmp/listing/a\\b:c"
+      ]
+    },
+    {
+      "op": "filePath",
+      "args": [
+        "C:\\work",
+        "src/../app.ts"
+      ],
+      "values": [
+        "C:\\work\\app.ts"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "C:\\Users\\anna\\webshop\\src\\app.ts",
+        "C:\\Users\\anna\\webshop",
+        "C:\\Users\\anna"
+      ],
+      "values": [
+        "src/app.ts"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "c:\\users\\anna\\notes.md",
+        "C:\\Users\\anna\\webshop",
+        "C:\\Users\\anna"
+      ],
+      "values": [
+        "c:/users/anna/notes.md"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "C:\\Users\\anna",
+        "C:\\Users\\anna\\webshop",
+        "C:\\Users\\anna"
+      ],
+      "values": [
+        "~"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "D:\\data\\x.csv",
+        "C:\\Users\\anna\\webshop",
+        "C:\\Users\\anna"
+      ],
+      "values": [
+        "D:/data/x.csv"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "C:\\Windows",
+        "",
+        "C:\\"
+      ],
+      "values": [
+        "C:/Windows"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "/",
+        "/Users/anna",
+        "/Users/anna/webshop"
+      ],
+      "values": [
+        "/",
+        "",
+        "/"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "/usr/lo",
+        "/Users/anna",
+        "/Users/anna/webshop"
+      ],
+      "values": [
+        "/usr",
+        "lo",
+        "/usr/"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "~/Dev",
+        "/Users/anna",
+        "/Users/anna/webshop"
+      ],
+      "values": [
+        "/Users/anna",
+        "Dev",
+        "~/"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "../",
+        "/Users/anna",
+        "/Users/anna/webshop"
+      ],
+      "values": [
+        "/Users/anna",
+        "",
+        "../"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "src/ap",
+        "/Users/anna",
+        "/Users/anna/webshop"
+      ],
+      "values": [
+        "/Users/anna/webshop/src",
+        "ap",
+        "src/"
+      ]
+    },
+    {
+      "op": "pathStep",
+      "args": [
+        "../../../../x",
+        "/Users/anna",
+        "/Users/anna/webshop"
+      ],
+      "values": [
+        "/",
+        "x",
+        "../../../../"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "/Users/anna/webshop/src/app.ts",
+        "/Users/anna/webshop",
+        "/Users/anna"
+      ],
+      "values": [
+        "src/app.ts"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "/Users/anna/webshop",
+        "/Users/anna/webshop",
+        "/Users/anna"
+      ],
+      "values": [
+        "~/webshop"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "/Users/anna/notes.md",
+        "/Users/anna/webshop",
+        "/Users/anna"
+      ],
+      "values": [
+        "~/notes.md"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "/Users/anna",
+        "/Users/anna/webshop",
+        "/Users/anna"
+      ],
+      "values": [
+        "~"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "/etc/hosts",
+        "/Users/anna/webshop",
+        "/Users/anna"
+      ],
+      "values": [
+        "/etc/hosts"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "/",
+        "/Users/anna/webshop",
+        "/Users/anna"
+      ],
+      "values": [
+        "/"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "/Users/anna/notes.md",
+        "",
+        "/Users/anna"
+      ],
+      "values": [
+        "~/notes.md"
+      ]
+    },
+    {
+      "op": "stepLabel",
+      "args": [
+        "/Users/anna",
+        "/Users/",
+        "/Users/anna/webshop",
+        "/Users/anna"
+      ],
+      "values": [
+        "/Users/anna"
+      ]
+    },
+    {
+      "op": "stepLabel",
+      "args": [
+        "/Users/anna/notes.md",
+        "../",
+        "/Users/anna/webshop",
+        "/Users/anna"
+      ],
+      "values": [
+        "/Users/anna/notes.md"
+      ]
+    },
+    {
+      "op": "stepLabel",
+      "args": [
+        "/Users/anna/notes.md",
+        "~/",
+        "/Users/anna/webshop",
+        "/Users/anna"
+      ],
+      "values": [
+        "~/notes.md"
+      ]
+    },
+    {
+      "op": "stepLabel",
+      "args": [
+        "/Users/anna/webshop/src",
+        "/Users/anna/webshop/",
+        "/Users/anna/webshop",
+        "/Users/anna"
+      ],
+      "values": [
+        "src"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "/work/src/app.ts",
+        "/work/",
+        "/Users/anna"
+      ],
+      "values": [
+        "src/app.ts"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "/a/b/c.txt",
+        "/a/./b",
+        "/Users/anna"
+      ],
+      "values": [
+        "c.txt"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "/",
+        "",
+        "/"
+      ],
+      "values": [
+        "/"
+      ]
+    },
+    {
+      "op": "pathLabel",
+      "args": [
+        "/etc/hosts",
+        "",
+        "/"
+      ],
+      "values": [
+        "/etc/hosts"
+      ]
+    },
+    {
+      "op": "scope",
+      "args": [
+        "machine-1",
+        "/work/notes",
+        "~/notes/",
+        "w1"
+      ],
+      "values": [
+        "w1",
+        "machine-1",
+        "/work/notes"
+      ]
+    },
+    {
+      "op": "scope",
+      "args": [
+        "machine-1",
+        "/work/a.md",
+        "a.md",
+        "w1"
+      ],
+      "values": []
+    },
+    {
+      "op": "key",
+      "args": [
+        "machine-1",
+        "/a"
+      ],
+      "values": [
+        "machine-1 /a"
+      ]
+    },
+    {
+      "op": "key",
+      "args": [
+        "machine-2",
+        "/a"
+      ],
+      "values": [
+        "machine-2 /a"
+      ]
+    },
+    {
+      "op": "key",
+      "args": [
+        "machine-1",
+        "/a b"
+      ],
+      "values": [
+        "machine-1 /a b"
+      ]
+    },
+    {
+      "op": "key",
+      "args": [
+        "machine-1",
+        "/a b"
+      ],
+      "values": [
+        "machine-1 /a b"
+      ]
+    }
+  ]
+}

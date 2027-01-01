@@ -5248,6 +5248,73 @@ baseline --test-name-pattern='uploads in the Files pane' plugins/files/test/pane
 
 These browser results exercise Pi. Hashish supplies a callable native panel model and link parser. Browser rendering, end-to-end remote credentials and real-device assistive technology still need their own tests. The proof boundary excludes native calls, operating system crash behavior, UI scheduling and callbacks that block while reading.
 
+## Signed-in checks
+
+On Linux, build the [CLI](../platforms.md) and run the real sign-in workflows with Node 24, curl, OpenSSL, a private D-Bus and GNOME Keyring. Each named case creates a new temporary home, local TLS issuer, synthetic account and credential store. The two-user workflows add an independently signed-in reviewer. Each product gets its own reviewed policy. The compiler builds test workers for ephemeral loopback endpoints. No external account or model is required.
+
+```sh
+node --test test/integration/oauth.test.mjs
+node --test --test-name-pattern='signed-in recovery' test/integration/oauth.test.mjs
+node --test --test-name-pattern='signed-in workflow' test/integration/oauth.test.mjs
+```
+
+The first command runs every default case. The next two select individual checks. For Chromium coverage, install Playwright from the locked integration dependencies, set `CHROMIUM_PATH` to a trusted Chromium binary and export `HASHISH_VROOM_BROWSER=1` before running the same commands. The CI job also builds `bin/vroom-reader` from `examples/vroom/remote` and sets `HASHISH_VROOM_READER=bin/vroom-reader` and `HASHISH_LIVE_PROVIDER_TEST=1` for the native client and local stream.
+
+| Test name prefix after `signed-in` | Coverage |
+| --- | --- |
+| `service` | Concurrent start, crash recovery, key rotation, worker recovery and revocation |
+| `recovery` | Interrupted private tool arguments, queued resets, two pending provider polls and a lost cancellation response |
+| `model tools` | Catalog visibility, tool budgets, private summaries and replay after failure |
+| `role access` | Owner grants, invitation redemption, directory changes and backup restoration |
+| `lifecycle files` | Lost upload receipt in Chromium, confirmed replacement, restart, peer and revoked access |
+| `product map` | Map edits, context, forks, stale references, terminal, signed links and optional desktop and mobile viewports |
+| `generation` | Provider choice, retry, usage, streams and model output isolation |
+| `context pressure` | Budget decisions, compacted context and approved overflow recovery |
+| `room workers` | Supervisor, views, terminal browser and remote session transport |
+| `model policy` | Stream status, cache behavior and access withdrawal |
+| `extension workers` | Build four extension workers, route approved calls and reject disallowed ones |
+| `workflow` | Credentials, scoped MCP tools, activity, telemetry, logout and migration races |
+
+A single shared sign-in used to run out of time before later checks could report. Each case now has its own eight-minute deadline, or twelve minutes with the browser enabled. Per-call, worker build and service recovery deadlines are unchanged. Tests in this file run sequentially by default. The [issuer fixture](../../test/integration/oauth.test.mjs) releases resources in reverse acquisition order, including on cancellation.
+
+All 12 named groups passed across focused Linux x64 runs with Node 24.22.3 and the CLI built at `5b25b1e`. The new V navigation API ran separately in the workspace example and native tests. This was a set of local runs. It does not establish the duration of a single CI job.
+
+- The service recovered a held room in 1.374 seconds against a four-second limit. The separate interruption test took 365.857 seconds including builds and confirmed that a partially received tool request led to one approved read and one answer. The provider resumed two polls and recovered a lost cancellation response.
+- The map, Chromium, terminal and signed link group took 628.188 seconds. The test closes the mobile dialog before selecting the desktop Files control. Both the browser and CLI file checks recovered two revisions after restart and refused conflicting, cross-user and revoked retries. An induced cancellation also released the map process, listeners and temporary credential homes.
+- The supervisor and model tools initially timed out under load. They passed on separate reruns. Later worker builds used `VFLAGS='-cflags -pipe -d use_openssl'`. The local stream initially missed a preview timing observation. The test provider now waits for an independent CLI read of the persisted preview before closing the stream. Both providers returned timing samples for completed and interrupted text, and neither produced a text sample for a refusal. The artificial delays make these unsuitable for measuring production response time.
+
+The [local benchmark](../../test/integration/vroom-quality.mjs) used a separate synthetic product with five warm-up cycles and 50 measured cycles. Each cycle appended a message and checked the replay receipt, changed entry, complete history, bounded context and referenced handoff. The server reached 29,032 KiB of resident memory. These milliseconds include authentication and concurrent test activity on a shared host. Use `HASHISH_VROOM_BENCH=1` with the signed-in product map case to run the same measurements inside the broader workflow.
+
+| Operation | Median (ms) | P95 (ms) | P99 (ms) |
+| --- | ---: | ---: | ---: |
+| Append a message | 326.1 | 517.7 | 670.1 |
+| Repeat the same write | 325.1 | 548.0 | 641.6 |
+| Read one change | 333.2 | 557.0 | 646.6 |
+| Read full history | 315.4 | 458.6 | 521.9 |
+| Build context | 339.1 | 561.8 | 759.2 |
+| Prepare a handoff | 616.3 | 955.5 | 1020.2 |
+
+## File navigation
+
+The [comparison generator](../../scripts/lib-pinned-file-open.mjs) runs all 16 [Pi file-open tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/files/test/file-open.test.ts) and records 99 calls. The page uses stand-ins for pane tokens and workspace identity. The schema adapter checks the pinned machine and path constraints. The [V tests](../../hashish/internal/roomfiles/paths_test.v) replay the recorded results and check invalid inputs, UTF-8 boundaries and ambiguous routes.
+
+| Behavior | Results |
+| --- | ---: |
+| Accept or refuse a stored subject | 31 |
+| Identify a query, split the path and join a listed name | 40 |
+| Display paths and completion labels | 20 |
+| Choose the pane, folder scope and cross-machine key | 8 |
+
+All 99 results matched on Linux x64. The V compiler also checked the path and navigation tests for Linux arm64 and for both x64 and arm64 on macOS and Windows. These five checks do not execute target binaries. The [decision functions](../../hashish/internal/contracts/file_open.v) and [composed checks](../../test/verification/file_open_steps.v) proved 38 obligations across six functions with zero skipped, disproved or unknown. The proof covers decisions given validated inputs. The fixture exercises actual parsing. Neither grants access to a mounted folder.
+
+```sh
+node scripts/vroom-workspace-files-conformance.mjs "$PI_REPO" --check
+.tools/v/v -cc gcc hashish/internal/roomfiles/paths_test.v
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/file_open.v test/verification/file_open_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"
+```
+
 ## Lifecycle uploads
 
 Open [Lifecycle files](files.md#upload-from-the-map) from a signed-in product. The V [rules](../../cmd/vroom_files/file_panel.v) govern selection, drafts, name conflicts, confirmation, content and receipt recovery. The [browser adapter](../../hashish/internal/canvas/transfers.js) supplies the file picker, strict decoding, hashing, network calls and controls. The map has no access to the native machine mounts.

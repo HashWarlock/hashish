@@ -15,10 +15,7 @@ fn (w Workspace) file_ref(r roommentions.Request) !(string, string) {
 	obj := r.subject.as_map()
 	machine := str_field(obj, 'machine')
 	path := str_field(obj, 'path')
-	if obj.len != 2 || machine.len !in 1 .. 201 || machine in ['.', '..']
-		|| machine.bytes().any(it <= 32 || it in [`/`, `\\`, `?`, `#`, `%`]) || !clean(machine) {
-		return error(unavailable)
-	}
+	if obj.len != 2 || !mention_machine(machine) { return error(unavailable) }
 	parts(path)!
 	return machine, path
 }

@@ -13,25 +13,34 @@ import { promisify } from 'node:util';
 import { exerciseExtensions } from './extensions.mjs';
 import { exerciseCredentials } from './credentials.mjs';
 import { isolatedKeyring } from './keyring.mjs';
-import { exerciseMap } from './map.mjs';
+import { mapChecks, withMapUsers } from './map.mjs';
 import { exerciseModelPolicy } from './model-policy.mjs';
 import { exerciseService } from './vroom-service.mjs';
 
 const run = promisify(execFile);
 const cli = resolve('bin/hashish');
-// The browser run also compiles the worker fixtures, drives mobile and
-// desktop sessions, and exercises process recovery before revoking access.
-// Keep the per-request and individual worker deadlines independent.
+// Each case gets a fresh identity, issuer and private credential store.
 const suiteSeconds = process.env.HASHISH_VROOM_BROWSER === '1' ? 720 : 480;
 const read = name => JSON.parse(readFileSync(name, 'utf8'));
 const secrets = /fixture-token|fixture-device|fixture-subject/;
 
-test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', {
-  // Aggregate budget includes worker builds, the full map exercise and
-  // cleanup. Individual commands and HTTP requests have separate deadlines.
-  timeout: suiteSeconds * 1000, skip: process.platform !== 'linux',
-}, async t => {
+function signedIn(name, check) {
+  test('signed-in ' + name, { timeout: suiteSeconds * 1000, skip: process.platform !== 'linux' }, async t => {
+    // Cancellation can arrive while a case is still awaiting I/O. Dispose
+    // children and listeners before their private homes, even on timeout.
+    const resources = new AsyncDisposableStack();
+    let done;
+    const close = () => done ??= resources.disposeAsync();
+    t.after(close);
+    // The hook awaits the same promise and reports any cleanup errors.
+    t.signal.addEventListener('abort', () => { close().catch(() => {}); }, { once: true });
+    await withIssuer({ after: fn => resources.defer(fn) }, check);
+  });
+}
+
+async function withIssuer(t, check) {
   const home = mkdtempSync(join(tmpdir(), 'hashstack-login-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
   const root = join(home, 'dispatch');
   const cert = join(home, 'cert.pem');
   const key = join(home, 'key.pem');
@@ -80,8 +89,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
       }
       if (req.url === '/token' && params.get('device_code') === device
           && params.get('grant_type') === 'urn:ietf:params:oauth:grant-type:device_code') {
-        // Worker compilation and browser checks share the same synthetic
-        // session. Test explicit revocation and logout before it expires.
+        // Only the explicit revocation and logout checks should expire this grant.
         return reply({ token_type: 'Bearer',
           access_token: peer ? 'fixture-token-peer' : 'fixture-token', expires_in: suiteSeconds + 60 });
       }
@@ -89,7 +97,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
     });
   t.after(() => {
     provider.close();
-    rmSync(home, { recursive: true, force: true });
+    provider.closeAllConnections();
   });
   provider.listen(0, '127.0.0.1');
   await once(provider, 'listening');
@@ -115,8 +123,24 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   assert.equal(existsSync(cache), false);
   assert.match(user, /^sha256:[0-9a-f]{64}$/);
   assert.deepEqual(await command('whoami'), { user });
-  await exerciseModelPolicy({cli,home,session:env,user,secrets});
-  await exerciseService({cli,home,session:env,user,secrets,setRevoked(value){revoked=value;}});
+  await check({ t, cli, home, root, user, session: env, secrets, directory, command, output,
+    cache, broken, unavailable, issuer,
+    watchIdentity(fn) { onIdentity = fn; },
+    pauseIdentity(fn) { pauseUserInfo = fn; },
+    setRevoked(value) { revoked = value; } });
+}
+
+signedIn('service restart and revocation', exerciseService);
+for (const [name, check] of Object.entries(mapChecks)) {
+  signedIn(name, fixture => withMapUsers(fixture, check));
+}
+signedIn('model policy and stream isolation', exerciseModelPolicy);
+signedIn('extension workers, routing and policy enforcement', ({ home, session, user }) =>
+  exerciseExtensions(cli, home, session, user));
+signedIn('workflow, scoped MCP access, telemetry, revocation and logout', async ({
+  home, root, user, session: env, command, output, cache, broken, unavailable, issuer,
+  pauseIdentity, setRevoked,
+}) => {
   await exerciseCredentials(cli, home, env, user);
   const policy = read('examples/harness/dispatch.json');
   policy.principals[user] = { agents: ['orchestrator'], workflowOnly: true, audit: false };
@@ -140,9 +164,6 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   const inspected = await run(cli, ['run', 'examples/harness/hashish.json', '--root', native],
     { env: localEnv, timeout: 15000 });
   assert.equal(JSON.parse(inspected.stdout).output.id, 'product:hashish');
-
-  await exerciseMap(t, cli, home, env, user, secrets, fn => { onIdentity = fn; }, directory);
-  await exerciseExtensions(cli, home, env, user);
 
   const child = spawn(cli, ['harness-mcp', '--root', root], { env, timeout: 30000 });
   const finished = once(child, 'close');
@@ -199,7 +220,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
       e => e.code === 1 && !e.stdout && /--format/.test(e.stderr));
     await assert.rejects(output('telemetry', '--user', 'anonymous', '--format', 'prometheus'),
       e => e.code === 1 && !e.stdout && /Audit permission/.test(e.stderr));
-    revoked = true;
+    setRevoked(true);
     assert.equal((await call('tools/list')).error.code, -32001);
   } finally {
     child.stdin.end();
@@ -209,7 +230,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   await assert.rejects(output('telemetry', '--format=prometheus'), e => denied(e) && !e.stdout);
   await assert.rejects(command('whoami'), denied);
   assert.deepEqual(await command('logout'), { signedOut: true });
-  revoked = false;
+  setRevoked(false);
   await assert.rejects(command('whoami'), denied);
   // Upgrade from the legacy Unix session. Missing Secret Service must
   // never authorize directly from the file, even for a valid grant.
@@ -228,7 +249,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   // Hold UserInfo open while a separate process signs out. The delayed
   // migration must never re-create the credential that logout just erased.
   writeLegacy();
-  const paused = new Promise(resolve => { pauseUserInfo = resolve; });
+  const paused = new Promise(pauseIdentity);
   const slow = command('whoami');
   const resume = await Promise.race([paused, slow.then(() => assert.fail('Expected live verification'))]);
   try {
