@@ -193,6 +193,10 @@ test('Live review in two browsers survives an interrupted listener and a repeate
   await restored.locator('#send').click();
   await restored.getByText('Review received',{exact:true}).waitFor();
   assert.deepEqual(sent,[1]);
+  assert.equal(await restored.locator('#sent li').textContent(),'Its text was deleted.'+note);
+  assert.equal(await restored.locator('#sent scope').count(),0);
+  assert.ok((await ben.call({op:'sent',request:draft.request})).error);
+  assert.equal(await phone.locator('#sent').textContent(),'');
   assert.equal(await anna.call({op:'send',request:draft.request}),1);
   assert.equal((await anna.call({op:'view'})).request,'');
   await select(restored,'step');
@@ -211,6 +215,7 @@ test('Live review in two browsers survives an interrupted listener and a repeate
   // controls. The authorized writer can still recover their own draft.
   denyRead = true;
   await restored.getByText('Document unavailable.').waitFor();
+  assert.equal(await restored.locator('#sent').textContent(),'');
   assert.deepEqual(await restored.evaluate(()=>[
     document.querySelector('#preview').textContent,document.querySelector('#source').value,
     document.querySelector('#notes').textContent,document.querySelector('#location').textContent,

@@ -27,6 +27,11 @@ textarea:focus,button:focus-visible{outline:2px solid #926700;outline-offset:2px
 button{padding:10px 16px;font:600 .95rem system-ui;border:none;border-radius:8px;cursor:pointer;background:#eeefe9;color:inherit;margin:12px 4px 0 0}
 button:disabled{cursor:default;opacity:.5}
 #send{background:var(--gold)}
+#sent{overflow-wrap:anywhere;border-top:1px solid #d4cebd;margin-top:1rem;padding-top:1.1rem}
+#sent h2{line-height:1.65}
+#sent [data-mention-words]{display:block;color:#775200;letter-spacing:0;text-transform:none;font-size:1rem}
+#sent ol{padding:0}
+#sent li{white-space:pre-wrap;margin-bottom:1rem}
 ::highlight(saved-notes){color:inherit;background:#f8d96c;text-decoration:underline #956200}
 #notes button{display:block;margin:6px 0;padding:4px 10px;font-size:.88rem}
 #picked,blockquote{display:block;margin:0 0 12px;font-size:.94rem;border-left:3px solid var(--gold);padding:6px 12px;background:#fff8e6}
@@ -82,6 +87,7 @@ aside li{margin-bottom:1em;white-space:pre-wrap}
 <button id="send" data-markdown-documents-comments-send disabled>Send to agent</button>
 <button id="discard" data-markdown-documents-comments-clear hidden>Clear all</button>
 <p id="status" role="status"></p>
+<section id="sent" hidden aria-label="Last sent review"></section>
 <button id="reload" hidden>Load saved text</button>
 </aside>
 </div>
@@ -209,7 +215,27 @@ async function read() {
     top:place.top?.key ?? '',heading:place.heading?.key ?? ''})
   return {state,place}
 }
+function presentSent(data) {
+  const receipt = el('sent')
+  receipt.replaceChildren()
+  receipt.hidden = !data
+  receipt.toggleAttribute('data-markdown-documents-sent',!!data)
+  if (!data) return
+  const title = document.createElement('h2'), name = document.createElement('span')
+  name.setAttribute('data-mention-words','')
+  name.textContent = '@'+data.name
+  title.append('Sent to agent',name)
+  const list = document.createElement('ol')
+  for (const row of data.comments) {
+    const item = document.createElement('li'), quote = document.createElement('blockquote')
+    quote.textContent = row.deleted ? 'Its text was deleted.' : row.quote
+    item.append(quote,row.text)
+    list.append(item)
+  }
+  receipt.append(title,list)
+}
 function present({state,place}) {
+  if (!state.may_send) presentSent(null)
   const {view} = state
   const switched = editing !== state.editing
   editing = state.editing
@@ -297,6 +323,7 @@ async function interact(fn) {
   }
 }
 function pauseSync(lostRead = false) {
+  presentSent(null)
   CSS.highlights?.delete('saved-notes')
   paused = true
   if (lostRead) {
@@ -432,7 +459,8 @@ el('discard').onclick = () => interact(async () => {
   statusLine.textContent = 'Notes discarded'
 })
 el('send').onclick = () => interact(async () => {
-  const reply = await call({op:'send',request:saved.request})
+  const request = saved.request
+  const reply = await call({op:'send',request})
   present(await read())
   if (reply.refused || reply.pending) {
     el('sendError').textContent = reply.pending ? 'Delivery is pending. Retry to confirm.' :
@@ -440,6 +468,13 @@ el('send').onclick = () => interact(async () => {
     el('sendError').hidden = false
     return
   }
+  // A delivery may already be acknowledged if access changes between
+  // these calls. Never retry or display an older receipt on a read error.
+  presentSent(null)
+  try {
+    presentSent(await call({op:'sent',request}))
+    el('sent').scrollIntoView({block:'nearest'})
+  } catch {}
   statusLine.textContent = 'Review received'
 })
 if (window.reviewCall) {refresh(); setInterval(refresh,350)}

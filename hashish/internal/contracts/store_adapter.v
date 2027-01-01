@@ -56,3 +56,33 @@ pub fn store_visible(importing bool, requested int, accepted int, committed bool
 	if importing && accepted != requested { return 0 }
 	return accepted
 }
+
+// Recover a single logical Durable batch across physical Chord revisions.
+// All pieces except the last contain exactly 720 KiB before base64 encoding.
+// A nonempty series can publish only after the final byte arrived in order.
+pub fn store_fragment(total int, used int, offset int, bytes int, same bool) int
+	ensures
+		result >= 0 && result <= 2
+		(result > 0) == (same && total > 1048571 && total <= 16781312
+			&& offset == used && used >= 0 && used < total && bytes > 0 && bytes <= 737280
+			&& bytes <= total - used && (bytes == 737280 || bytes == total - used))
+		result != 1 || (bytes == 737280 && used + bytes < total)
+		result != 2 || (same && used + bytes == total && offset == used)
+{
+	if !same || total <= 1048571 || total > 16781312 || used < 0 || used >= total
+		|| offset != used || bytes < 1 || bytes > 737280 || bytes > total - used { return 0 }
+	if bytes == total - used { return 2 }
+	return if bytes == 737280 { 1 } else { 0 }
+}
+
+pub fn store_group_head(expected int, head int, count int) int
+	ensures
+		(result != -1) == (head == expected && head >= 1 && count >= 2 && count <= 23
+			&& head <= 2147483647 - count)
+		result == -1 || (result == head + count && result > expected && result <= 2147483647)
+{
+	if head != expected || head < 1 || count < 2 || count > 23 || head > 2147483647 - count {
+		return -1
+	}
+	return head + count
+}

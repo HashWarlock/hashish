@@ -168,8 +168,8 @@ fn (mut d TurnDraft) input(host TurnHost, kind string, raw json2.Any) ! {
 	drawn := 'drawn' in event
 	if drawn {
 		raw_draft := field(event,'drawn')
-		draft := drawn_proposal(raw_draft)!
-		if kind != 'input' || !valid_drawn_key(key) || mode != 'followUp' || digest(raw_draft) != content {
+		draft := drawn_proposal(raw_draft,key)!
+		if kind != 'input' || mode != 'followUp' || digest(raw_draft) != content {
 			return error(turn_invalid)
 		}
 		for k in ['entry','content','onAbort'] { proposal[k] = field(draft,k) }

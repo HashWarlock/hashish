@@ -97,8 +97,18 @@ pub fn (s TurnSession) close() {
 }
 
 fn (mut r TurnRunner) write_batch(seq i64, writes []json2.Any) ! {
+	r.write_guarded_batch(seq,writes,fn () bool { return true })!
+}
+
+// Only the local reducer constructs these records. Keep the untrusted commit
+// endpoint bounded and recheck a held grant after acquiring the SQLite writer.
+fn (mut r TurnRunner) write_guarded_batch(seq i64, writes []json2.Any, guard fn () bool) ! {
 	frame := encode({'expectedSequence': json2.Any(seq), 'batches': [json2.Any(writes)]})
-	published := r.store.commit(frame,ignore_memory_receipt)!
+	request := bounded_commit_request(frame, recovery_max_bytes)!
+	mut owner := r.store.owner
+	published := owner.write_guarded(seq, field(request,'batches').as_array(),false,true,fn [guard] () ! {
+		if !guard() { return error(turn_invalid) }
+	})!
 	if published.refused || published.previous != seq || published.receipts != [seq + 1] {
 		return error(turn_invalid)
 	}
@@ -139,6 +149,10 @@ fn (mut r TurnRunner) publish(op string, raw json2.Any) ! {
 }
 
 fn (mut r TurnRunner) publish_observed(op string, raw json2.Any, observation TurnObservation) ! {
+	r.publish_checked(op,raw,observation,fn () bool { return true })!
+}
+
+fn (mut r TurnRunner) publish_checked(op string, raw json2.Any, observation TurnObservation, guard fn () bool) ! {
 	draft := r.bindings.reduce(r.state,op,raw) or {
 		r.signals.rejected_step(observation,false,false)
 		return error(turn_invalid)
@@ -146,7 +160,7 @@ fn (mut r TurnRunner) publish_observed(op string, raw json2.Any, observation Tur
 	obs := if op in ['abort','stopSummary'] {
 		r.signals.invocation(r.state,op == 'stopSummary',true)
 	} else { observation }
-	r.write_batch(r.state.seq,draft.writes) or {
+	r.write_guarded_batch(r.state.seq,draft.writes,guard) or {
 		r.signals.rejected_step(obs,false,true)
 		// A failed persistence attempt must be reconciled by reopening.
 		r.closing = true
@@ -240,7 +254,7 @@ fn (s TurnSession) admit_payload(kind string, request_id string, content string,
 	trace := obs.carrier()
 	if trace != '' { event['trace'] = trace }
 	op := if kind == 'input' { 'submit' } else { kind }
-	r.publish_observed(op,event,obs)!
+	r.publish_checked(op,event,obs,guard)!
 	return r.state.requests.last().view()
 }
 

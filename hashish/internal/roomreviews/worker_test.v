@@ -278,6 +278,14 @@ fn test_document_tool_envelope_and_size_limits() ! {
 }
 
 fn test_document_worker_role_and_operation_matrix() {
+	spec := document_kind()
+	assert spec.name == spec.plugin + '.document'
+	assert spec.people == 'editor' && spec.agents == 'editor'
+	for role in ['none', 'unregistered', ''] {
+		assert document_members(role).len == 0
+	}
+	assert 'send' in document_members('viewer') && 'edit' !in document_members('viewer')
+	assert 'write' in document_members('participant')
 	for rank in -1 .. 6 {
 		for op in -1 .. 6 {
 			for mask in 0 .. 32 {

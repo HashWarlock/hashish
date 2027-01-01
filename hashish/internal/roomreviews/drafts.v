@@ -58,19 +58,20 @@ fn (w Editor) quoted(db &sqlite.Connection, p Page) ![]roomfs.Quoted {
 		start := number(row[1])!
 		end := number(row[2])!
 		if number(row[0])! != i || !valid_note(row[3]) { return error(refused) }
-		if start == 0 && end == 0 {
-			result << roomfs.Quoted{ text: row[3], deleted: true }
-			continue
-		}
-		if end <= start || !boundary(source, start) || !boundary(source, end) {
-			return error(refused)
-		}
-		mut stop := int_min(start + 2000, end)
-		if !boundary(source, stop) { stop-- }
-		quote := utf16.decode(source[start..stop]) + if stop < end { '…' } else { '' }
-		result << roomfs.Quoted{ start: start, end: end, text: row[3], quote: quote }
+		result << live_quote(source,start,end,row[3])!
 	}
 	return result
+}
+
+fn live_quote(source []u16, start int, end int, text string) !roomfs.Quoted {
+	if start == 0 && end == 0 { return roomfs.Quoted{ text: text, deleted: true } }
+	if end <= start || !boundary(source, start) || !boundary(source, end) {
+		return error('invalid/textSplitsCharacter')
+	}
+	mut stop := int_min(start + 2000, end)
+	if !boundary(source, stop) { stop-- }
+	quote := utf16.decode(source[start..stop]) + if stop < end { '…' } else { '' }
+	return roomfs.Quoted{start:start,end:end,text:text,quote:quote}
 }
 
 pub fn (w Editor) view() !View {

@@ -48,7 +48,11 @@ fn turns_for(s Scope, mode string, mut p AccessProbe) !durable.TurnSession {
 		generate:  fn [mut p] (request json2.Any) !json2.Any {
 			for msg in request.as_map()['messages']!.as_array() {
 				if str_field(msg.as_map(), 'role') == 'user' {
-					p.seen << str_field(msg.as_map(), 'content')
+					content := msg.as_map()['content']!
+					if content is []json2.Any {
+						assert content.len == 2
+						p.seen << content.map(str_field(it.as_map(),'text')).join('\n')
+					} else { p.seen << str_field(msg.as_map(), 'content') }
 				}
 			}
 			return {
@@ -128,7 +132,8 @@ fn test_reopen_after_queue_commit_resends_identical_message_once() ! {
 	assert fresh.view()!.notes.len == 0
 	second.step()!
 	assert p.seen.len == 1
-	assert p.seen[0] == d.message
+	assert encode(fresh.sent_entry(key,second)!.as_map()['data']!.as_map()['drawn']!) == d.message
+	assert p.seen[0].starts_with('<sender kind="person"')
 	assert p.seen[0].all_after('\n') == str_field(f, 'xml')
 	assert p.seen[0].contains('<quote>A &amp; B</quote>')
 	assert p.seen[0].contains('<text>&lt;approved&gt; &amp; &quot;why&quot;</text>')

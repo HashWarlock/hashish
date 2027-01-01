@@ -11,6 +11,7 @@ struct ReaderGate {
 mut:
 	read        bool = true
 	write       bool = true
+	send        bool = true
 	epoch       i64  = 1
 	write_epoch i64  = 1
 	read_calls  int
@@ -30,7 +31,7 @@ fn for_reader(s Scope, mut gate ReaderGate) !Editor {
 			if gate.read_calls == gate.revoke_at { gate.read = false }
 		}
 		write := r.action == 'type'
-		return Grant{gate.read, !write || gate.write, true,
+		return Grant{gate.read, (!write || gate.write) && (r.action != 'send' || gate.send), true,
 			if write { gate.write_epoch } else { gate.epoch }, 4102444800000}
 	})!
 }
@@ -47,6 +48,10 @@ fn test_remembered_mode_is_personal_and_cannot_grant_access() ! {
 	agent := for_reader(Scope{...s, kind: 'agent', principal: sha('worker')}, mut gate)!
 	initial := w.reader(0, ReadingPlace{})!
 	assert initial.writable && !initial.editing && initial.redraw && initial.blocks.len == 1
+	assert initial.may_send
+	gate.send = false
+	assert !w.reader(1, ReadingPlace{})!.may_send
+	gate.send = true
 	assert w.reader(-1, ReadingPlace{}) == none
 	assert w.reader(0, ReadingPlace{heading: 'x'.repeat(97)}) == none
 	assert agent.reader(1, ReadingPlace{}) == none

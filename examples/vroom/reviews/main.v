@@ -55,7 +55,12 @@ fn queue(root string, mode string) !hashish.VroomTurns {
 		authorize: fn (action string, id string) bool { return action == 'model' && id == 'local' }
 		generate:  fn (input json2.Any) !json2.Any {
 			last := input.as_map()['messages']!.as_array().last().as_map()
-			if !last['content']!.str().contains('<text>') { return error('Missing note') }
+			content := last['content']!
+			message := if content is []json2.Any {
+				if content.len != 2 { return error('Missing sender') }
+				content[1].as_map()['text']!.str()
+			} else { content.str() }
+			if !message.contains('<text>') { return error('Missing note') }
 			return {
 				'answer': json2.Any('Review received')
 			}
@@ -149,6 +154,12 @@ fn handle(root string, w hashish.VroomEditor, line string) !string {
 		'discard' { w.discard(c.request)! }
 		'fold' { w.fold()! }
 		'caret' { w.move_caret(c.rev, c.start)! }
+		'sent' {
+			q := queue(root, 'write')!
+			defer { q.close() }
+			entry := w.sent_entry(c.request, q)!
+			return json2.encode(entry.as_map()['data']!.as_map()['drawn']!)
+		}
 		'send' {
 			q := queue(root, 'write')!
 			defer { q.close() }

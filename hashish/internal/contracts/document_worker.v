@@ -1,5 +1,17 @@
 module contracts
 
+// Operations 1 through 4 are read, change, create and expand a mention.
+// This is the role floor shared by discovery and live authorization.
+pub fn document_role(rank int, operation int) bool
+	ensures
+		result == (rank >= 1 && rank <= 4 && operation >= 1 && operation <= 4
+			&& (operation != 2 || rank >= 2) && (operation != 3 || rank >= 3))
+{
+	if rank < 1 || rank > 4 || operation < 1 || operation > 4 { return false }
+	if operation == 3 { return rank >= 3 }
+	return operation != 2 || rank >= 2
+}
+
 // Role ranks follow the workspace resolver. A signed-in worker has
 // no implicit ownership of what it creates. Each tool also needs Work
 // and its own live approval. 1 read, 2 write/edit, 3 make, 4 mention.
@@ -15,12 +27,8 @@ pub fn document_worker_allowed(rank int, operation int, member bool, work bool,
 		!result || operation != 2 || rank >= 2
 		!result || (bound && approved && epoch > 0 && expires > now)
 {
-	if !member || !work || !approved || !bound || epoch <= 0 || now < 0 || now >= expires
-		|| rank < 1 || rank > 4 { return false }
-	if operation == 3 { return rank >= 3 }
-	if operation == 2 { return rank >= 2 }
-	if operation == 4 { return context }
-	return operation == 1
+	return document_role(rank, operation) && member && work && approved && bound
+		&& epoch > 0 && now >= 0 && now < expires && (operation != 4 || context)
 }
 
 // No cross-scope substitutions or epoch changes between admission and

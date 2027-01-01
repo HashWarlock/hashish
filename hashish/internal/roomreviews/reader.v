@@ -16,6 +16,7 @@ pub struct Reader {
 pub:
 	view     View
 	writable bool
+	may_send bool
 	editing  bool
 	redraw   bool
 	blocks   []ReaderBlock
@@ -71,8 +72,12 @@ pub fn (w Editor) reader(previous int, place ReadingPlace) !Reader {
 		mode = contracts.document_mode(true, true, w.current(write), read.grant.epoch == write.grant.epoch,
 			stored)
 	}
+	mut may_send := false
+	if send := w.permit('send') {
+		may_send = send.grant.epoch == read.grant.epoch && w.current(send)
+	}
 	w.finish(db, read)!
-	return Reader{...screen, writable: mode >= 2, editing: mode == 3}
+	return Reader{...screen, writable: mode >= 2, editing: mode == 3, may_send: may_send}
 }
 
 // Use the ordinal of the same tag and text, falling back to the heading

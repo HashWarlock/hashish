@@ -16,7 +16,7 @@ fn drawn_name(value json2.Any, limit int) bool {
 	return value.len <= limit && !value.contains('\x00') && utf8.validate_str(value)
 }
 
-fn drawn_proposal(value json2.Any) !map[string]json2.Any {
+fn drawn_proposal(value json2.Any, request string) !map[string]json2.Any {
 	if value !is map[string]json2.Any { return error(turn_invalid) }
 	m := value.as_map()
 	query_keys(m, ['type', 'entry', 'content', 'onAbort'])!
@@ -25,7 +25,19 @@ fn drawn_proposal(value json2.Any) !map[string]json2.Any {
 	}
 	entry := query_object(m, 'entry')!
 	query_keys(entry, ['kind', 'data'])!
-	if str_field(entry, 'kind') != 'pi.canvas.send' { return error(turn_invalid) }
+	kind := str_field(entry, 'kind')
+	if kind == review_entry_kind {
+		// Rebuild both the stored entry and its model parts. No user-supplied
+		// text or extra fields can substitute for the derived projection.
+		data := query_object(entry, 'data')!
+		body := query_object(data, 'drawn')!
+		author := query_object(data, 'author')!
+		proposal := review_projection(request, str_field(author, 'person'), body)!
+		store_same(value,proposal)!
+		inbox_validate_submission(proposal)!
+		return proposal
+	}
+	if kind != 'pi.canvas.send' || !valid_drawn_key(request) { return error(turn_invalid) }
 	data := query_object(entry, 'data')!
 	query_keys(data, ['author', 'harness', 'drawn'])!
 	if str_field(data, 'harness') != 'drawn' { return error(turn_invalid) }
@@ -91,7 +103,7 @@ pub fn (s TurnSession) submit_drawn(root string, product string, session string,
 	mut budget := JsonlBudget{ values: 128, bytes: 131072 }
 	if !budget.accepts(draft, 0) { return error(turn_invalid) }
 	frozen := tail_snapshot(draft)
-	drawn_proposal(frozen)!
+	drawn_proposal(frozen,request)!
 	s.admit_payload('input', request, digest(frozen), 'followUp', '', guard, frozen)!
 }
 

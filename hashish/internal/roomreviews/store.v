@@ -174,9 +174,15 @@ fn (w Editor) begin(action string) !(&sqlite.Connection, Ticket) {
 			return error(refused)
 		}
 		db.exec(schema)!
-	} else if tag != [['1213418837']] || (version != [['1']] && version != [['2']] && version != [['3']])
-		|| read_rows(db, 'SELECT id FROM page', [], 1)! != [[w.key]] {
+	} else if tag != [['1213418837']] || (version != [['1']] && version != [['2']] && version != [['3']]) {
 		return error(refused)
+	} else {
+		ids := read_rows(db, 'SELECT id FROM page', [], 1)!
+		retired := ids.len == 0 && action == 'retire'
+			&& read_rows(db, 'SELECT id FROM retired', [], 1)! == [[w.key]]
+		if contracts.review_lifecycle(ids == [[w.key]], retired, action == 'retire') == 0 {
+			return error(refused)
+		}
 	}
 	// Legacy notes remain usable with no stored highlight. Upgrade on
 	// the first authorized write inside its rollback boundary.
@@ -188,6 +194,22 @@ fn (w Editor) begin(action string) !(&sqlite.Connection, Ticket) {
 	}
 	ok = true
 	return db, t
+}
+
+// Only the trusted deletion hook may hold the retire grant. Retain the
+// scoped tombstone in the same private file so an old handle can never
+// recreate the document. Repeated delivery of the hook is harmless.
+pub fn (w Editor) retire() ! {
+	mut db, t := w.begin('retire')!
+	defer { db.close() }
+	if read_rows(db, 'SELECT id FROM page', [], 1)!.len != 0 {
+		db.exec('CREATE TABLE retired (id TEXT PRIMARY KEY);
+			DELETE FROM notes; DELETE FROM drafts; DELETE FROM receipts;
+			DELETE FROM moves; DELETE FROM caret; DELETE FROM editing; DELETE FROM page;
+			DROP TABLE IF EXISTS outgoing;')!
+		change(db, 'INSERT INTO retired VALUES(?)', [w.key])!
+	}
+	w.finish(db, t)!
 }
 
 fn page(db &sqlite.Connection) !Page {

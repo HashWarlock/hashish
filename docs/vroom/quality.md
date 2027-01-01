@@ -2481,6 +2481,23 @@ One local Linux x64 run used a short release note and one anchored comment. Each
 
 The [V contracts](../../hashish/internal/contracts/review_host.v) and [transition checks](../../test/verification/review_steps.v) cover authorization, epoch changes, input limits, edit coordinates, permanent deletion, revision floors and delivery choices. Authentication, SQLite, DOM ranges, text conversion and external callbacks remain runtime boundaries.
 
+## Document delivery
+
+The [comparison](../../scripts/vroom-document-delivery-conformance.mjs) runs all 32 callbacks in the pinned Markdown send, server and sent-row suites. Eleven exercise delivery to a simulated local model, 19 exercise the server and two exercise the receipt in Chromium. The [V fixture](../../test/integration/document_session/main.v) checks signed test identities and current item roles, binds creation and deletion hooks and reads real turn submissions, model blocks, answers and author-scoped receipts. It reopens the directory while a document is held and rejects reads through a released handle.
+
+The fixture maps Pi's anchor tuples to a revision and UTF-16 offsets. It maps single changes back to insertion rows. A folded or multi-step change gives native clients a new snapshot. The reference collection check covers JavaScript wrappers and explicit release of the corresponding V handle. The test uses a shared V role declaration for discovery. People create through the registry and agents use the separately authorized document tool. Large seeds use a bounded editor write after empty creation because the test directory limits RPCs to 1 MiB. The sender is a document-specific alias. These runs leave wire interoperability, live providers and native device behavior to separate checks.
+
+The [passage tests](../../hashish/internal/roomreviews/passages_test.v) cover revision changes, deletion, retry after restart, private drafts, retirement, and interrupted legacy XML sends. The [recovery tests](../../hashish/internal/durable/turn_review_test.v) verify that a denied final permission check rolls back the entire publication. A replay rejects missing or reordered fragments, inconsistent digests and foreign senders. The local store retains individual Chord receipts and publishes all pieces in one SQLite transaction. Replica import still has its own size cap.
+
+One Linux x64 sample with V 0.5.3 and TCC used 50 comments of 4,000 emoji each and 2,000 double quotes per selection. The frozen data took 1,001,229 bytes. Publishing the full turn in seven physical records took 4,502 ms. Reopening took 3,251 ms. This single stress sample includes local storage and validation. It excludes network and model latency. The focused V and Z3 run proved 607 obligations across 50 functions with zero skipped, unknown or disproved. The solver covers the [decisions](../../hashish/internal/contracts/review_host.v) and [transition checks](../../test/verification/review_steps.v). SQLite transactions, encoding, callbacks and rendering use runtime tests.
+
+```sh
+v -cc gcc hashish/internal/roomreviews/passages_test.v
+v -cc gcc hashish/internal/durable/turn_review_test.v
+CHROMIUM_PATH="$(command -v chromium)" node --disable-warning=ExperimentalWarning scripts/vroom-document-delivery-conformance.mjs ../pi --check
+bash scripts/verify.sh --recovery
+```
+
 ## Test session defaults
 
 The [reference run](../../scripts/vroom-plugin-testing-conformance.mjs) reads Pi's placed path pattern and the Durable root conversation number from the pinned checkout. It calls the original conversation key, test harness, workspace creation helper and session model writer. A synthetic store checks which session and agent receive the model. No machine, provider account or private directory is needed.

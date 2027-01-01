@@ -48,9 +48,20 @@ fn (m Move) range(lo int, hi int, gone bool) !(int, int, bool) {
 // Only disjoint edits can pass an intervening change. Never substitute a
 // text search when the client's base has fallen out of the retained log.
 fn rebase(db &sqlite.Connection, p Page, rev int, start int, end int) !(int, int) {
-	if !contracts.review_base(rev, p.floor, p.rev) { return error(conflict) }
+	history := movements(db,p,rev)!
 	mut lo := start
 	mut hi := end
+	for m in history {
+		lo, hi = contracts.review_rebase(lo, hi, m.left, m.right, m.added, m.units)
+		if lo < 0 { return error(conflict) }
+	}
+	if lo < 0 || hi < lo || hi > p.units { return error(conflict) }
+	return lo, hi
+}
+
+fn movements(db &sqlite.Connection, p Page, rev int) ![]Move {
+	if !contracts.review_base(rev, p.floor, p.rev) { return error(conflict) }
+	mut history := []Move{}
 	if rev < p.rev {
 		rows := read_rows(db, 'SELECT rev,step,first_unit,last_unit,added,units FROM moves WHERE rev>? ORDER BY rev,step', [rev.str()], 12800)!
 		mut prior := rev
@@ -68,14 +79,13 @@ fn rebase(db &sqlite.Connection, p Page, rev int, start int, end int) !(int, int
 			next++
 			m := Move{number(row[2])!, number(row[3])!, number(row[4])!, number(row[5])!}
 			if length >= 0 && length != m.units { return error(conflict) }
-			lo, hi = contracts.review_rebase(lo, hi, m.left, m.right, m.added, m.units)
-			if lo < 0 { return error(conflict) }
+			if !contracts.review_change(m.left,m.right,m.added,m.units) { return error(conflict) }
+			history << m
 			length = m.after()
 		}
 		if prior != p.rev || length != p.units { return error(conflict) }
 	}
-	if lo < 0 || hi < lo || hi > p.units { return error(conflict) }
-	return lo, hi
+	return history
 }
 
 fn (w Editor) update(db &sqlite.Connection, t Ticket, p Page, body string, moves []Move, typing bool) !int {
@@ -83,6 +93,7 @@ fn (w Editor) update(db &sqlite.Connection, t Ticket, p Page, body string, moves
 		w.finish(db, t)!
 		return p.rev
 	}
+	if !typing && body.len > 2097152 && w.current(t) { return error('invalid/tooLarge') }
 	if !safe(body) || p.rev >= 2147483646 || !contracts.review_size(typing, units(body), body.len) {
 		return error(refused)
 	}
@@ -115,6 +126,7 @@ pub fn (w Editor) type_at(revision int, start int, end int, text string) !int {
 	lo, hi := rebase(db, p, revision, start, end)!
 	source := utf16.encode(p.body)
 	move := Move{lo, hi, units(text), p.units}
+	if move.after() > 2097152 && w.current(t) { return error('invalid/textTooLong') }
 	if !boundary(source, lo) || !boundary(source, hi)
 		|| !contracts.review_change(lo, hi, move.added, p.units) {
 		return error(conflict)
@@ -135,7 +147,8 @@ fn (w Editor) write_current(markdown string) !int {
 }
 
 fn (w Editor) apply_write(revision int, markdown string, compare bool) !int {
-	if markdown.len > 2097152 || !safe(markdown) { return error(refused) }
+	if markdown.len > 2097152 { return error('invalid/tooLarge') }
+	if !safe(markdown) { return error(refused) }
 	mut db, t := w.begin('write')!
 	defer { db.close() }
 	p := page(db)!

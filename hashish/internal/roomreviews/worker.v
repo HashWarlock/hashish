@@ -245,8 +245,10 @@ pub fn (w DocumentWorker) mention(document string, bytes int, lines int) !roomfs
 // Only echo a bounded preview of text the authorized caller supplied.
 // Never include any other part of the stored document or an error trace.
 fn (w Editor) replacement_error(t Ticket, old string, detail bool, duplicate bool) IError {
-	if !detail { return error(conflict) }
 	if !w.current(t) { return error(refused) }
+	if !detail {
+		return if duplicate { error('invalid/textNotUnique') } else { error('invalid/textNotFound') }
+	}
 	mut preview := old
 	if units(old) > 80 {
 		mut stop := 0

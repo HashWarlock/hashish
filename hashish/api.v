@@ -930,6 +930,7 @@ pub type VroomEditorScope = roomreviews.Scope
 pub type VroomReviewCheck = roomreviews.Check
 pub type VroomReviewGrant = roomreviews.Grant
 pub type VroomReviewView = roomreviews.View
+pub type VroomPassageComment = roomreviews.PassageComment
 pub type VroomReadingPlace = roomreviews.ReadingPlace
 pub type VroomDocumentReader = roomreviews.Reader
 pub type VroomReaderBlock = roomreviews.ReaderBlock
@@ -941,6 +942,16 @@ pub type VroomDocumentScope = roomreviews.WorkerScope
 pub type VroomDocumentCheck = roomreviews.WorkerCheck
 pub type VroomDocumentGrant = roomreviews.WorkerGrant
 pub type VroomDocumentSummary = roomfs.DocumentSummary
+pub type VroomDocumentKind = roomreviews.DocumentKind
+pub type VroomTextDelta = roomreviews.TextDelta
+
+pub fn vroom_document_kind() VroomDocumentKind {
+	return VroomDocumentKind(roomreviews.document_kind())
+}
+
+pub fn vroom_document_members(role string) []string {
+	return roomreviews.document_members(role)
+}
 
 pub fn open_vroom_document_worker(scope VroomDocumentScope,
 	check fn (VroomDocumentCheck) VroomDocumentGrant) !VroomDocumentWorker {
@@ -970,6 +981,12 @@ pub fn (editor VroomEditor) save_selection(request string, revision int,
 
 pub fn (editor VroomEditor) replace_passages(edits []VroomReviewEdit) !int {
 	return roomreviews.Editor(editor).edit(edits.map(roomfs.Edit(it)))!
+}
+
+pub fn (editor VroomEditor) send_comments(request string, revision int, comments []VroomPassageComment,
+	turns VroomTurns) !string {
+	return roomreviews.Editor(editor).send_passages(request, revision,
+		comments.map(roomreviews.PassageComment(it)), durable.TurnSession(turns))!
 }
 
 pub fn open_vroom_editor(scope VroomEditorScope,

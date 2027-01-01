@@ -136,3 +136,29 @@ pub fn review_route(grant bool, receipt bool, owned bool, pending bool, count in
 	if !owned || count < 1 || count > 50 { return 0 }
 	return if pending { 2 } else { 3 }
 }
+
+// The session input limit counts the escaped element in Unicode scalars.
+// The independent sender block and the stored data do not count against it.
+pub fn review_input(count int, characters int, anchored bool, author bool, scoped bool) bool
+	ensures
+		result == (count > 0 && count <= 50 && characters > 0 && characters <= 1000000
+			&& anchored && author && scoped)
+		!result || (author && scoped && anchored)
+{
+	return count > 0 && count <= 50 && characters > 0 && characters <= 1000000
+		&& anchored && author && scoped
+}
+
+// Every retired document remains a tombstone. Retrying a completed retirement
+// succeeds without granting a stale handle access to any other operation.
+pub fn review_lifecycle(live bool, retired bool, removing bool) int
+	ensures
+		result >= 0 && result <= 2
+		(result == 1) == (live && !retired)
+		(result == 2) == (removing && retired && !live)
+		!retired || removing || result == 0
+{
+	if live && !retired { return 1 }
+	if removing && retired && !live { return 2 }
+	return 0
+}
