@@ -5248,6 +5248,17 @@ baseline --test-name-pattern='uploads in the Files pane' plugins/files/test/pane
 
 These browser results exercise Pi. Hashish supplies a callable native panel model and link parser. Browser rendering, end-to-end remote credentials and real-device assistive technology still need their own tests. The proof boundary excludes native calls, operating system crash behavior, UI scheduling and callbacks that block while reading.
 
+## Test server bases
+
+The [comparison](../../scripts/vroom-plugin-testing-conformance.mjs) runs the three [pinned Pi cases](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/testing-bases.test.ts#L16) using Pi's test server setup and restart functions. It substitutes a local registry and recording methods for the actual compiler. Both default and explicit recorded mode select the checkout recorder twice. Installed mode selects the installed implementation twice, without reading checkout inputs.
+
+The [V tests](../../hashish/testing/server_bases_test.v) exercise the three choices, an unavailable reader, malformed fingerprints, changed inputs, restoration, unregistered workers, stale edits and stop during an outstanding read. The [production decisions](../../hashish/internal/contracts/fixture_bases.v) and [composed transitions](../../test/verification/fixture_base_steps.v) proved 35 obligations across five functions with no skipped, unknown or cached results. The proof assumes the supplied comparison and worker authorization results. The runtime checks cover digest validation and concurrency. Full dependency discovery in an external build system remains outside the fixture.
+
+```sh
+node scripts/vroom-plugin-testing-conformance.mjs "$PI_REPO" --check
+v hashish/testing/server_bases_test.v
+```
+
 ## Signed-in checks
 
 On Linux, build the [CLI](../platforms.md) and run the real sign-in workflows with Node 24, curl, OpenSSL, a private D-Bus and GNOME Keyring. Each named case creates a new temporary home, local TLS issuer, synthetic account and credential store. The two-user workflows add an independently signed-in reviewer. Each product gets its own reviewed policy. The compiler builds test workers for ephemeral loopback endpoints. No external account or model is required.

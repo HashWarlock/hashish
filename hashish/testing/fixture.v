@@ -120,6 +120,8 @@ pub:
 	idle_ms   int = -1
 	machines  ?SessionMachines
 	providers ?SessionProviders
+	bases BaseMode
+	base_reader ?BaseReader
 }
 
 pub struct Facet {
@@ -195,6 +197,8 @@ struct Plan {
 	plugins   []Plugin
 	machines  ?SessionMachines
 	providers ?SessionProviders
+	bases BaseMode
+	base_reader ?BaseReader
 }
 
 @[heap]
@@ -208,6 +212,8 @@ struct Instance {
 	binding   &sync.Mutex = sync.new_mutex()
 mut:
 	revision int = 1
+	base_record ?BaseInputs
+	reading_bases bool
 	sources  map[string]Source
 	runner   chord.RunnerIdle
 	file_queue &FileQueue = &FileQueue{}
@@ -245,7 +251,16 @@ pub fn test_server(options Options) !Host {
 	idle := contracts.fixture_runtime(3, false, options.idle_ms)
 	if idle == 0 { return error(unavailable) }
 	plugins := selected(options)!
-	return start(Plan{3, '', idle, options.recording, plugins, options.machines, options.providers}, none)!
+	return start(Plan{
+		tier: 3
+		idle_ms: idle
+		recording: options.recording
+		plugins: plugins
+		machines: options.machines
+		providers: options.providers
+		bases: options.bases
+		base_reader: options.base_reader
+	}, none)!
 }
 
 pub fn test_plugin(plugin Plugin, facet Facet) !Host {
@@ -270,7 +285,7 @@ pub fn test_plugin(plugin Plugin, facet Facet) !Host {
 			}
 		}
 	}
-	return start(Plan{tier, facet.session, idle, false, plugins, none, none}, none, standins: facet.server, on_idle: facet.on_idle)!
+	return start(Plan{tier: tier, session: facet.session, idle_ms: idle, plugins: plugins}, none, standins: facet.server, on_idle: facet.on_idle)!
 }
 
 @[params]
