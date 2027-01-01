@@ -41,7 +41,7 @@ fn server_at(root string, mut probe ServerProbe, relay string) !FileServer {
 			read:          probe.deny != 'read'
 			home:          '/review'
 			attachments:   if probe.deny == 'uploads' { '' } else { '/review/uploads' }
-			use_machine:   probe.use_machine
+			use_machine:   probe.use_machine && !(probe.deny == 'discovery' && r.action == 'list')
 			replace_files: probe.replace_files
 			folders:       if probe.moved {
 				['/next']
@@ -1086,4 +1086,73 @@ fn test_file_drag_names_match_pi_and_download_only_on_demand() ! {
 	probe.extra = false
 	probe.use_machine = true
 	if _ := drag.download() { assert false }
+}
+
+fn test_signed_in_file_suggestions_across_places_and_revocation() ! {
+	root := server_root()!
+	defer { os.rmdir_all(root) or {} }
+	for name in ['My Notes', 'src'] {
+		os.mkdir(os.join_path(root, 'review', name), mode: 0o700)!
+	}
+	os.write_file(os.join_path(root, 'review', 'src', 'app.v'), 'code')!
+	mut p := &ServerProbe{use_machine: true}
+	id := sha('one')
+	h := server_at(root, mut p, '')!.hold(id, 'docs')!
+	checks := p.checks
+	access := p.access
+	for path in ['../', '~/', '/', 'src/a', 'C:\\work\\'] {
+		assert h.suggest_files(path, other: true)!.items.len == 0
+	}
+	assert checks == p.checks && access == p.access
+	here := h.suggest_files('app.v')!.items
+	assert here.len == 1 && here[0].label == 'src/app.v'
+	assert here[0].key == 'docs /review/src/app.v'
+	away := h.suggest_files('app.v', folder: '/review/src', other: true, hint: 'Design')!.items
+	assert away.len == 1 && away[0].label == '~/src/app.v' && away[0].hint == 'Design'
+	assert away[0].key == here[0].key
+	assert away[0].subject.open_mention(away[0].label, 'Design')!.key == here[0].key
+	entries := h.suggest_files('./', mention_folder: 'Use folder')!.items
+	assert entries.len == 5
+	assert entries.last().score == entries.len && entries.last().hint == 'Use folder'
+	assert entries.filter(it.label == 'My Notes/')[0].continuation == ''
+	assert entries.filter(it.label == 'src/')[0].continuation == './src/'
+	found := h.suggest_files('src/a')!.items
+	assert found.len == 2 && found[0].key == here[0].key && found.last().score == 0
+	assert h.suggest_files('./missing/')!.items.len == 0
+	assert h.suggest_files('./a.txt/')!.items.len == 0
+	if _ := h.suggest_files('./../.git/') { assert false }
+	if _ := h.suggest_files('a', folder: '/ungranted', other: true) { assert false }
+	if _ := h.suggest_files('a', cancelled: fn () bool { return true }) { assert false }
+	$if !windows {
+		os.symlink('src', os.join_path(root, 'review', 'alias'))!
+		os.symlink('src/app.v', os.join_path(root, 'review', 'linked'))!
+		alias := h.suggest_files('alias/a')!.items
+		assert alias[0].key == here[0].key && alias[0].typed == 'alias/app.v'
+		linked := h.suggest_files('./link')!.items
+		assert linked[0].key == here[0].key && linked[0].label == 'linked'
+	}
+	// Keep Use on the machine hold but revoke it on individual list calls.
+	p.deny = 'discovery'
+	if _ := h.suggest_files('app') { assert false }
+	if _ := h.suggest_files('./') { assert false }
+	assert h.read('/review/a.txt')!.text == '0123456789'
+	p.deny = 'rotated'
+	if _ := h.suggest_files('./missing/') { assert false }
+	p.deny = ''
+	p.moved = true
+	if _ := h.suggest_files('app') { assert false }
+	p.moved = false
+	p.use_machine = false
+	if _ := h.suggest_files('app') { assert false }
+	read_hold := h.server.hold(id, 'docs')!
+	assert read_hold.read('/review/a.txt')!.text == '0123456789'
+	if _ := read_hold.suggest_files('app') { assert false }
+	p.use_machine = true
+	if _ := read_hold.suggest_files('app') { assert false }
+	// Revoke the reader between the first check and release of a confirmed miss.
+	p.at = p.checks + 4
+	if _ := h.suggest_files('./missing/') { assert false }
+	p.at = 0
+	p.revoked = id
+	if _ := h.suggest_files('app') { assert false }
 }

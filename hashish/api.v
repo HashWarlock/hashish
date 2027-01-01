@@ -957,6 +957,9 @@ pub fn fit_vroom_tool_images(result json2.Any, nested bool, limits VroomImageLim
 pub type VroomFileHit = roomfiles.FileHit
 pub type VroomFileMatches = roomfiles.FileMatches
 pub type VroomFileLookupOptions = roomfiles.LookupOptions
+pub type VroomFileSuggestion = roomfiles.FileSuggestion
+pub type VroomFileSuggestions = roomfiles.FileSuggestions
+pub type VroomFileSuggestOptions = roomfiles.FileSuggestOptions
 pub type VroomFileIndexRequest = roomfiles.FileIndexRequest
 pub type VroomFileIndexResult = roomfiles.FileIndexResult
 pub type VroomFileIndexLink = roomfiles.FileIndexLink

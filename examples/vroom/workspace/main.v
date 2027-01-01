@@ -52,6 +52,13 @@ fn run() ! {
 			expires_ms:  until
 			member:      request.principal == person && request.product == 'billing' && request.room == room
 			read:        request.machine == 'docs'
+			// The broker permits discovery only on this mount and only
+			// below the review folder. File reads keep their own grants.
+			home:        '/review'
+			use_machine: request.machine == 'docs' && (request.action == 'hold'
+				|| (request.action == 'download' && request.path == '/review/release.md')
+				|| (request.action in ['search', 'complete', 'list']
+				&& (request.path == '/review' || request.path.starts_with('/review/'))))
 			folders:     ['/review']
 			attachments: '/review/notes'
 			work:        true
@@ -82,7 +89,18 @@ fn run() ! {
 			expires_ms: until
 		}
 	}, '')!
-	drag := files.hold(sign_in, 'docs')!.drag('/review/release.md', 'release.md')!
+	hold := files.hold(sign_in, 'docs')!
+	// The same suggestion in two places has one key. A typed path can
+	// continue only in the composer's own workspace.
+	local := hold.suggest_files('./rel', folder: '/review')!.items
+	remote := hashish.VroomFileSuggestOptions{ folder: '/review', other: true, hint: 'Billing' }
+	related := hold.suggest_files('release', remote)!.items
+	if local.len != 2 || related.len != 1 || local[0].key != related[0].key
+		|| local[0].label != 'release.md' || related[0].hint != 'Billing'
+		|| hold.suggest_files('./rel', remote)!.items.len != 0 {
+		return error('Unexpected file suggestions')
+	}
+	drag := hold.drag(local[0].subject.path, local[0].label)!
 	if drag.name != 'release.md' { return error('Unexpected drag name') }
 	url := drag.download()!
 	reply := files.serve('GET', url, '', 'bytes=8-')
@@ -177,7 +195,6 @@ fn run() ! {
 	// A person with Read can fill one attachment slot. The URL stays
 	// in memory and never appears in the example output.
 	slot := files.attach(sign_in, 'docs', 'status.txt')!
-	hold := files.hold(sign_in, 'docs')!
 	watch := hold.watch(slot.path)!
 	defer { watch.close() }
 	mut body := &Body{}

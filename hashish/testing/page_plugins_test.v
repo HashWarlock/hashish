@@ -4,6 +4,9 @@ import hashish.internal.roomplugins
 import hashish.internal.model { field, parse_json, sha, str_field }
 import json2
 import os
+import net
+import time
+import hashish.internal.contracts
 
 @[heap]
 struct RootRoles {
@@ -235,9 +238,9 @@ fn (lab ReportLab) submit_as(actor string, args json2.Any) ! {
 
 fn replay_page_server(lab ReportLab) ! {
 	defer { lab.host.close() or {} }
-	owner := lab.site.client('person', 'anna')!
+	owner := lab.site.client('person', 'anna') or { return error('Page fixture owner connection failed') }
 	defer { owner.close() }
-	root := lab.plugins.mount(owner, fn (_ Actor, _ WebScript) i64 { return 1 }, invoke_web)!
+	root := lab.plugins.mount(owner, fn (_ Actor, _ WebScript) i64 { return 1 }, invoke_web) or { return error('Page fixture root registration failed') }
 	defer { root.close() }
 	for {
 		command := projection_input()!
@@ -245,7 +248,7 @@ fn replay_page_server(lab ReportLab) ! {
 		if op in ['quit', 'close'] {
 			root.close()
 			owner.close()
-			lab.host.close()!
+			lab.host.close() or { return error('Page fixture shutdown failed') }
 			projection_out(json2.Any(true))
 			return
 		}
@@ -260,13 +263,13 @@ fn replay_page_server(lab ReportLab) ! {
 					item := raw.as_map()
 					builds << WebBuild{ plugin: str_field(item, 'plugin'), digest: str_field(item, 'digest'), failed: model.string_list(item, 'failed') }
 				}
-				lab.plugins.apply_web(builds, allow_test_page)!
+				lab.plugins.apply_web(builds, allow_test_page) or { return error('Page fixture apply failed') }
 			}
 			'report' {
 				lab.submit_as(str_field(command, 'person'), field(command, 'args')) or { denied = true }
 			}
 			'mount' {
-				frame := root.refresh()!
+				frame := root.refresh() or { return error('Page fixture mount failed') }
 				assert frame.failed.len == 0 || frame.reported
 				markup = frame.markup
 				attempts = frame.attempts.filter(it != 'shell')
@@ -277,7 +280,7 @@ fn replay_page_server(lab ReportLab) ! {
 			}
 			else { return error(unavailable) }
 		}
-		status := lab.plugins.failures()!
+		status := lab.plugins.failures() or { return error('Page fixture failure snapshot failed') }
 		mut shown := []json2.Any{}
 		for row in status.hosts {
 			if row.host.kind == 'web' {
@@ -297,6 +300,38 @@ fn replay_page_server(lab ReportLab) ! {
 	}
 }
 
+// Simulate a page that takes longer than one poll interval to answer,
+// then deschedule the only reader across the next polling boundary.
+fn test_page_reply_survives_idle_poll_and_late_reader() ! {
+	mut listener := net.listen_tcp(.ip, '127.0.0.1:0')!
+	defer { listener.close() or {} }
+	mut client := net.dial_tcp(listener.addr()!.str())!
+	defer { client.close() or {} }
+	mut conn := listener.accept()!
+	defer { conn.close() or {} }
+	net.set_blocking(conn.handle, false)!
+	conn.set_read_timeout(2 * time.second)
+	assert frame_ready(mut conn, contracts.fixture_poll(0, 0, false))!
+	assert conn.read_deadline()! > time.now()
+	assert !frame_ready(mut conn, contracts.fixture_poll(1, 0, false))!
+	assert client.write_string('reply')! == 5
+	assert frame_ready(mut conn, contracts.fixture_poll(1, 0, false))!
+	if _ := conn.read_deadline() { assert false }
+	time.sleep(225 * time.millisecond)
+	mut buf := []u8{len: 5}
+	mut pos := 0
+	for pos < buf.len {
+		n := conn.read(mut buf[pos..])!
+		assert n > 0
+		pos += n
+	}
+	assert buf.bytestr() == 'reply'
+	assert frame_ready(mut conn, contracts.fixture_poll(1, 1, false))!
+	assert conn.read_deadline()! > time.now()
+	assert frame_ready(mut conn, contracts.fixture_poll(1, 0, true))!
+	assert conn.read_deadline()! > time.now()
+}
+
 fn test_plugin_page_pipe() ! {
 	if os.getenv('HASHISH_PAGE_REPORTS_PIPE') != '1' { return }
 	projection_out(json2.Any(true))
@@ -305,7 +340,7 @@ fn test_plugin_page_pipe() ! {
 		op := str_field(command, 'op')
 		if op == 'quit' { break }
 		if op != 'start' { return error(unavailable) }
-		lab := report_lab()!
+		lab := report_lab() or { return error('Page fixture startup failed') }
 		projection_out(json2.Any(true))
 		replay_page_server(lab)!
 	}

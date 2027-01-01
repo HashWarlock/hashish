@@ -294,6 +294,8 @@ V 0.5.3 and GCC 14.2 on Linux x64 produced [100 paired samples](source-control-m
 
 ## Page plugins and failure recovery
 
+The [loopback reader](../../hashish/testing/loopback.v) polls an established connection for 200 ms between complete messages. The deadline applies to readiness. Clearing it before receiving avoids losing bytes if the pinned V socket library checks the clock after a successful read. Initial, partial and fragmented messages keep a two-second read limit. An actual read error closes the session. The [page test](../../hashish/testing/page_plugins_test.v) lets the reader sleep beyond a polling interval with a reply ready and checks the exact bytes. The [polling decision](../../hashish/internal/contracts/fixture_transport.v) and [release check](../../test/verification/fixture_transport_steps.v) cover when to poll and whether the host can still release a reply. The proof excludes OS timing and socket I/O.
+
 The [V page host](plugin-testing.md#mount-a-reviewed-page-plugin) and the two [source comparisons](comparisons.md) cover **32 pinned Pi callbacks** across six files. Two of the six belong to the bundled control plugin. With the [rollout checks](#plugin-rollout-recovery), all fourteen control test files now have [case-level links](control-replays.md). This is partial evidence for acceptance checks 06.12 and 06.13.
 
 | Check | Observed behavior |
@@ -5345,6 +5347,16 @@ The [local benchmark](../../test/integration/vroom-quality.mjs) used a separate 
 | Read full history | 315.4 | 458.6 | 521.9 |
 | Build context | 339.1 | 561.8 | 759.2 |
 | Prepare a handoff | 616.3 | 955.5 | 1020.2 |
+
+## File suggestions
+
+The [Files source comparison](../../scripts/vroom-file-source-conformance.mjs) runs all six [Pi tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/files/test/file-source.test.ts#L55). The original tests issue 14 queries. Four more exercise a folder alias, punctuation, and two failures with the same message but different owners. Pi supplies the search, path and ranking logic. Its machine, translated errors, icons and context are stand-ins.
+
+The [V replay](../../hashish/internal/roomfiles/source_test.v) checks routing, the 25 returned suggestions and the combined order across workspaces. It compares keys, machine and path, labels, typed text, file kinds, hints, scores and continuations. It also checks that invalid rows, cancellation and stale grants cannot publish results.
+
+The [signed-in host](../../hashish/internal/roomfiles/server_test.v) exercises an actual temporary mount with synthetic sessions. A typed path skips other machines before authorization. A folder with spaces can be mentioned directly. A local folder such as `src/` can continue a path. Aliases resolve to the same key on systems with link support. The test checks a role downgrade, a changed generation, lost listing permission, a revoked session and a change of folder grants. Explicit absence produces no suggestions for completion. Denial fails the call.
+
+The [five decisions](../../hashish/internal/contracts/file_suggestions.v) and [two composition checks](../../test/verification/file_suggestion_steps.v) prove 51 obligations under the 2,000,000 resource limit. The solver covers routing, grant and release conditions, folder continuation and score order. Filesystem calls, session callbacks, Unicode collation and UI rendering remain outside that proof. The [workspace example](../../examples/vroom/workspace/main.v) takes a selected suggestion through an authenticated partial download. This native test does not establish remote browser or phone behavior.
 
 ## File navigation
 

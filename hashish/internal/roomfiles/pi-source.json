@@ -1,0 +1,742 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "keep the server's scores, so an exact match in one place ranks above another place's loose ones",
+      "start": 0,
+      "count": 2
+    },
+    {
+      "name": "names the share's folder row by the text as typed",
+      "start": 2,
+      "count": 3
+    },
+    {
+      "name": "is mentioned, not gone into; a plain folder is gone into",
+      "start": 5,
+      "count": 1
+    },
+    {
+      "name": "is nothing found for no such folder; any other fails the search, so the list says why",
+      "start": 6,
+      "count": 2
+    },
+    {
+      "name": "are said from home or in full, never relative, beside the place's name; a folder is mentioned",
+      "start": 8,
+      "count": 2
+    },
+    {
+      "name": "are none for a path-shaped query, the machine not asked",
+      "start": 10,
+      "count": 4
+    }
+  ],
+  "ranked": [
+    "machine-1 /srv/notes/todo",
+    "machine-1 /work/src/to-do-list.ts",
+    "machine-1 /work/docs/tools/odd.md"
+  ],
+  "rows": [
+    {
+      "machine": "machine-1",
+      "home": "/Users/anna",
+      "folder": "/work",
+      "other": false,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "todo",
+      "op": "search",
+      "under": "/work",
+      "term": "todo",
+      "placed": "/work",
+      "hits": [
+        {
+          "path": "src/to-do-list.ts",
+          "kind": "file",
+          "score": 40,
+          "placed": ""
+        },
+        {
+          "path": "docs/tools/odd.md",
+          "kind": "file",
+          "score": 30,
+          "placed": ""
+        }
+      ],
+      "outcome": "ok",
+      "items": [
+        {
+          "key": "machine-1 /work/src/to-do-list.ts",
+          "machine": "machine-1",
+          "path": "/work/src/to-do-list.ts",
+          "label": "src/to-do-list.ts",
+          "typed": "",
+          "kind": "file",
+          "score": 40,
+          "hint": "",
+          "continuation": ""
+        },
+        {
+          "key": "machine-1 /work/docs/tools/odd.md",
+          "machine": "machine-1",
+          "path": "/work/docs/tools/odd.md",
+          "label": "docs/tools/odd.md",
+          "typed": "",
+          "kind": "file",
+          "score": 30,
+          "hint": "",
+          "continuation": ""
+        }
+      ]
+    },
+    {
+      "machine": "machine-1",
+      "home": "/Users/anna",
+      "folder": "/srv/notes",
+      "other": true,
+      "hint": "notes",
+      "action": "Mention this folder",
+      "query": "todo",
+      "op": "search",
+      "under": "/srv/notes",
+      "term": "todo",
+      "placed": "/srv/notes",
+      "hits": [
+        {
+          "path": "todo",
+          "kind": "file",
+          "score": 100,
+          "placed": ""
+        }
+      ],
+      "outcome": "ok",
+      "items": [
+        {
+          "key": "machine-1 /srv/notes/todo",
+          "machine": "machine-1",
+          "path": "/srv/notes/todo",
+          "label": "/srv/notes/todo",
+          "typed": "",
+          "kind": "file",
+          "score": 100,
+          "hint": "notes",
+          "continuation": ""
+        }
+      ]
+    },
+    {
+      "machine": "machine-1",
+      "home": "C:\\Users\\anna",
+      "folder": "/work",
+      "other": false,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "\\\\server\\share",
+      "op": "complete",
+      "under": "\\\\server\\share\\",
+      "term": "",
+      "placed": "\\\\server\\share\\",
+      "hits": [],
+      "outcome": "ok",
+      "items": [
+        {
+          "key": "machine-1 \\\\server\\share\\",
+          "machine": "machine-1",
+          "path": "\\\\server\\share\\",
+          "label": "//server/share/",
+          "typed": "\\\\server\\share",
+          "kind": "directory",
+          "score": 1,
+          "hint": "Mention this folder",
+          "continuation": ""
+        }
+      ]
+    },
+    {
+      "machine": "machine-1",
+      "home": "C:\\Users\\anna",
+      "folder": "/work",
+      "other": false,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "\\\\server/share",
+      "op": "complete",
+      "under": "\\\\server\\share\\",
+      "term": "",
+      "placed": "\\\\server\\share\\",
+      "hits": [],
+      "outcome": "ok",
+      "items": [
+        {
+          "key": "machine-1 \\\\server\\share\\",
+          "machine": "machine-1",
+          "path": "\\\\server\\share\\",
+          "label": "//server/share/",
+          "typed": "\\\\server/share",
+          "kind": "directory",
+          "score": 1,
+          "hint": "Mention this folder",
+          "continuation": ""
+        }
+      ]
+    },
+    {
+      "machine": "machine-1",
+      "home": "C:\\Users\\anna",
+      "folder": "/work",
+      "other": false,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "\\\\server\\share\\",
+      "op": "complete",
+      "under": "\\\\server\\share\\",
+      "term": "",
+      "placed": "\\\\server\\share\\",
+      "hits": [],
+      "outcome": "ok",
+      "items": [
+        {
+          "key": "machine-1 \\\\server\\share\\",
+          "machine": "machine-1",
+          "path": "\\\\server\\share\\",
+          "label": "//server/share/",
+          "typed": "\\\\server\\share\\",
+          "kind": "directory",
+          "score": 1,
+          "hint": "Mention this folder",
+          "continuation": ""
+        }
+      ]
+    },
+    {
+      "machine": "machine-1",
+      "home": "/Users/anna",
+      "folder": "/work",
+      "other": false,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "./",
+      "op": "complete",
+      "under": "/work",
+      "term": "",
+      "placed": "/work",
+      "hits": [
+        {
+          "path": "My Notes",
+          "kind": "directory",
+          "score": 0,
+          "placed": ""
+        },
+        {
+          "path": "src",
+          "kind": "directory",
+          "score": 0,
+          "placed": ""
+        }
+      ],
+      "outcome": "ok",
+      "items": [
+        {
+          "key": "machine-1 /work/My Notes",
+          "machine": "machine-1",
+          "path": "/work/My Notes",
+          "label": "My Notes/",
+          "typed": "./My Notes/",
+          "kind": "directory",
+          "score": 2,
+          "hint": "",
+          "continuation": ""
+        },
+        {
+          "key": "machine-1 /work/src",
+          "machine": "machine-1",
+          "path": "/work/src",
+          "label": "src/",
+          "typed": "./src/",
+          "kind": "directory",
+          "score": 1,
+          "hint": "",
+          "continuation": "./src/"
+        },
+        {
+          "key": "machine-1 /work",
+          "machine": "machine-1",
+          "path": "/work",
+          "label": "/work/",
+          "typed": "./",
+          "kind": "directory",
+          "score": 3,
+          "hint": "Mention this folder",
+          "continuation": ""
+        }
+      ]
+    },
+    {
+      "machine": "machine-1",
+      "home": "/Users/anna",
+      "folder": "/work",
+      "other": false,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "./x/",
+      "op": "complete",
+      "under": "/work/x",
+      "term": "",
+      "placed": "",
+      "hits": [],
+      "outcome": "absent",
+      "items": []
+    },
+    {
+      "machine": "machine-1",
+      "home": "/Users/anna",
+      "folder": "/work",
+      "other": false,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "./x/",
+      "op": "complete",
+      "under": "/work/x",
+      "term": "",
+      "placed": "",
+      "hits": [],
+      "outcome": "failed",
+      "items": []
+    },
+    {
+      "machine": "machine-1",
+      "home": "/Users/anna",
+      "folder": "/Users/anna/shop",
+      "other": true,
+      "hint": "webshop",
+      "action": "Mention this folder",
+      "query": "app",
+      "op": "search",
+      "under": "/Users/anna/shop",
+      "term": "app",
+      "placed": "/Users/anna/shop",
+      "hits": [
+        {
+          "path": "src/app.ts",
+          "kind": "file",
+          "score": 80,
+          "placed": ""
+        },
+        {
+          "path": "notes",
+          "kind": "directory",
+          "score": 60,
+          "placed": ""
+        }
+      ],
+      "outcome": "ok",
+      "items": [
+        {
+          "key": "machine-1 /Users/anna/shop/src/app.ts",
+          "machine": "machine-1",
+          "path": "/Users/anna/shop/src/app.ts",
+          "label": "~/shop/src/app.ts",
+          "typed": "",
+          "kind": "file",
+          "score": 80,
+          "hint": "webshop",
+          "continuation": ""
+        },
+        {
+          "key": "machine-1 /Users/anna/shop/notes",
+          "machine": "machine-1",
+          "path": "/Users/anna/shop/notes",
+          "label": "~/shop/notes/",
+          "typed": "",
+          "kind": "directory",
+          "score": 60,
+          "hint": "webshop",
+          "continuation": ""
+        }
+      ]
+    },
+    {
+      "machine": "machine-1",
+      "home": "/Users/anna",
+      "folder": "/srv/data",
+      "other": true,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "app",
+      "op": "search",
+      "under": "/srv/data",
+      "term": "app",
+      "placed": "/srv/data",
+      "hits": [
+        {
+          "path": "src/app.ts",
+          "kind": "file",
+          "score": 80,
+          "placed": ""
+        },
+        {
+          "path": "notes",
+          "kind": "directory",
+          "score": 60,
+          "placed": ""
+        }
+      ],
+      "outcome": "ok",
+      "items": [
+        {
+          "key": "machine-1 /srv/data/src/app.ts",
+          "machine": "machine-1",
+          "path": "/srv/data/src/app.ts",
+          "label": "/srv/data/src/app.ts",
+          "typed": "",
+          "kind": "file",
+          "score": 80,
+          "hint": "",
+          "continuation": ""
+        },
+        {
+          "key": "machine-1 /srv/data/notes",
+          "machine": "machine-1",
+          "path": "/srv/data/notes",
+          "label": "/srv/data/notes/",
+          "typed": "",
+          "kind": "directory",
+          "score": 60,
+          "hint": "",
+          "continuation": ""
+        }
+      ]
+    },
+    {
+      "machine": "machine-1",
+      "home": "/Users/anna",
+      "folder": "/srv/data",
+      "other": true,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "../",
+      "op": "skip",
+      "under": "",
+      "term": "",
+      "placed": "",
+      "hits": [],
+      "outcome": "ok",
+      "items": []
+    },
+    {
+      "machine": "machine-1",
+      "home": "/Users/anna",
+      "folder": "/srv/data",
+      "other": true,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "~/",
+      "op": "skip",
+      "under": "",
+      "term": "",
+      "placed": "",
+      "hits": [],
+      "outcome": "ok",
+      "items": []
+    },
+    {
+      "machine": "machine-1",
+      "home": "/Users/anna",
+      "folder": "/srv/data",
+      "other": true,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "/",
+      "op": "skip",
+      "under": "",
+      "term": "",
+      "placed": "",
+      "hits": [],
+      "outcome": "ok",
+      "items": []
+    },
+    {
+      "machine": "machine-1",
+      "home": "/Users/anna",
+      "folder": "/srv/data",
+      "other": true,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "src/a",
+      "op": "skip",
+      "under": "",
+      "term": "",
+      "placed": "",
+      "hits": [],
+      "outcome": "ok",
+      "items": []
+    },
+    {
+      "machine": "machine-1",
+      "home": "/home/me",
+      "folder": "/work",
+      "other": false,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "alias/a",
+      "op": "complete",
+      "under": "/work/alias",
+      "term": "a",
+      "placed": "/work/actual",
+      "hits": [
+        {
+          "path": "apple",
+          "kind": "file",
+          "score": 0,
+          "placed": "/work/target"
+        },
+        {
+          "path": "apps",
+          "kind": "directory",
+          "score": 0,
+          "placed": ""
+        },
+        {
+          "path": "a,b",
+          "kind": "directory",
+          "score": 0,
+          "placed": ""
+        }
+      ],
+      "outcome": "ok",
+      "items": [
+        {
+          "key": "machine-1 /work/target",
+          "machine": "machine-1",
+          "path": "/work/target",
+          "label": "actual/apple",
+          "typed": "alias/apple",
+          "kind": "file",
+          "score": 3,
+          "hint": "",
+          "continuation": ""
+        },
+        {
+          "key": "machine-1 /work/actual/apps",
+          "machine": "machine-1",
+          "path": "/work/actual/apps",
+          "label": "actual/apps/",
+          "typed": "alias/apps/",
+          "kind": "directory",
+          "score": 2,
+          "hint": "",
+          "continuation": "alias/apps/"
+        },
+        {
+          "key": "machine-1 /work/actual/a,b",
+          "machine": "machine-1",
+          "path": "/work/actual/a,b",
+          "label": "actual/a,b/",
+          "typed": "alias/a,b/",
+          "kind": "directory",
+          "score": 1,
+          "hint": "",
+          "continuation": ""
+        },
+        {
+          "key": "machine-1 /work/actual",
+          "machine": "machine-1",
+          "path": "/work/actual",
+          "label": "actual/",
+          "typed": "alias/",
+          "kind": "directory",
+          "score": 0,
+          "hint": "Mention this folder",
+          "continuation": ""
+        }
+      ]
+    },
+    {
+      "machine": "machine-1",
+      "home": "/home/me",
+      "folder": "/work",
+      "other": false,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "a",
+      "op": "search",
+      "under": "/work",
+      "term": "a",
+      "placed": "/work",
+      "hits": [
+        {
+          "path": "docs",
+          "kind": "directory",
+          "score": 100,
+          "placed": ""
+        },
+        {
+          "path": "My Notes",
+          "kind": "directory",
+          "score": 99,
+          "placed": ""
+        },
+        {
+          "path": "a:b",
+          "kind": "directory",
+          "score": 98,
+          "placed": ""
+        },
+        {
+          "path": "a!b",
+          "kind": "directory",
+          "score": 97,
+          "placed": ""
+        },
+        {
+          "path": "a\"b",
+          "kind": "directory",
+          "score": 96,
+          "placed": ""
+        },
+        {
+          "path": "a;b",
+          "kind": "directory",
+          "score": 95,
+          "placed": ""
+        },
+        {
+          "path": "a?b",
+          "kind": "directory",
+          "score": 94,
+          "placed": ""
+        },
+        {
+          "path": "a b",
+          "kind": "directory",
+          "score": 93,
+          "placed": ""
+        }
+      ],
+      "outcome": "ok",
+      "items": [
+        {
+          "key": "machine-1 /work/docs",
+          "machine": "machine-1",
+          "path": "/work/docs",
+          "label": "docs/",
+          "typed": "",
+          "kind": "directory",
+          "score": 100,
+          "hint": "",
+          "continuation": "docs/"
+        },
+        {
+          "key": "machine-1 /work/My Notes",
+          "machine": "machine-1",
+          "path": "/work/My Notes",
+          "label": "My Notes/",
+          "typed": "",
+          "kind": "directory",
+          "score": 99,
+          "hint": "",
+          "continuation": ""
+        },
+        {
+          "key": "machine-1 /work/a:b",
+          "machine": "machine-1",
+          "path": "/work/a:b",
+          "label": "a:b/",
+          "typed": "",
+          "kind": "directory",
+          "score": 98,
+          "hint": "",
+          "continuation": ""
+        },
+        {
+          "key": "machine-1 /work/a!b",
+          "machine": "machine-1",
+          "path": "/work/a!b",
+          "label": "a!b/",
+          "typed": "",
+          "kind": "directory",
+          "score": 97,
+          "hint": "",
+          "continuation": ""
+        },
+        {
+          "key": "machine-1 /work/a\"b",
+          "machine": "machine-1",
+          "path": "/work/a\"b",
+          "label": "a\"b/",
+          "typed": "",
+          "kind": "directory",
+          "score": 96,
+          "hint": "",
+          "continuation": ""
+        },
+        {
+          "key": "machine-1 /work/a;b",
+          "machine": "machine-1",
+          "path": "/work/a;b",
+          "label": "a;b/",
+          "typed": "",
+          "kind": "directory",
+          "score": 95,
+          "hint": "",
+          "continuation": ""
+        },
+        {
+          "key": "machine-1 /work/a?b",
+          "machine": "machine-1",
+          "path": "/work/a?b",
+          "label": "a?b/",
+          "typed": "",
+          "kind": "directory",
+          "score": 94,
+          "hint": "",
+          "continuation": ""
+        },
+        {
+          "key": "machine-1 /work/a b",
+          "machine": "machine-1",
+          "path": "/work/a b",
+          "label": "a b/",
+          "typed": "",
+          "kind": "directory",
+          "score": 93,
+          "hint": "",
+          "continuation": ""
+        }
+      ]
+    },
+    {
+      "machine": "machine-1",
+      "home": "/home/me",
+      "folder": "/work",
+      "other": false,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "./file/",
+      "op": "complete",
+      "under": "/work/file",
+      "term": "",
+      "placed": "",
+      "hits": [],
+      "outcome": "absent",
+      "items": []
+    },
+    {
+      "machine": "machine-1",
+      "home": "/home/me",
+      "folder": "/work",
+      "other": false,
+      "hint": "",
+      "action": "Mention this folder",
+      "query": "./file/",
+      "op": "complete",
+      "under": "/work/file",
+      "term": "",
+      "placed": "",
+      "hits": [],
+      "outcome": "failed",
+      "items": []
+    }
+  ]
+}

@@ -837,6 +837,15 @@ The controller stores the automatic setting and completed checks in `.hashstack/
 
 The [provider, transcript and Coding replays](quality.md#provider-transcript-and-coding-replays) compare refresh authorization, card notifications and resolved message links with Pi. Each observer belongs to one authorized session. Destroy it when access changes. The cache worker uses only caller-supplied timers and snapshots. It makes no provider requests on its own.
 
+Use a signed-in `VroomFileHold` for [file suggestions](quality.md#file-suggestions). Machine Use must be current for the hold, the lookup and any link target. A read-only file grant still permits an authorized read. The [workspace example](../../examples/vroom/workspace/main.v) limits discovery to the review folder.
+
+```v
+current := hold.suggest_files('./rel', folder: '/review')!
+related := hold.suggest_files('release', folder: '/review', other: true, hint: 'Billing')!
+```
+
+Use each workspace's own hold. Combine rows by `key` and preserve `score`. A nonempty `continuation` replaces the current query when a folder is selected. Otherwise use `subject` and `label` for the mention. Keep `partial` visible when a listing hits a bound. Opening the result or sending it to a model needs a fresh authorization check.
+
 The [file navigation comparison](quality.md#file-navigation) checks file and folder destinations, workspace search scopes and POSIX and Windows completion. The [Files server comparison](quality.md#files-server) exercises short-lived links, mounted folders, role changes, attachment slots and byte responses. The [transfer comparison](quality.md#file-transfers) adds staged writes, cancellation, ordered replacements, change notification and share links. [Lifecycle uploads](quality.md#lifecycle-uploads) run in the signed-in browser with revision checks and a durable manifest. The native Files host supports lazy drag downloads. Live machine-file transfers from the browser, remote deployments and other plugin workflows keep 06.13 open.
 
 The [control comparison](quality.md#page-plugins-and-failure-recovery) adds the 13 tool names and the page error summaries. Use `hashish.vroom_control_tool_names()` for discovery. Format an already authorized selection with `hashish.vroom_page_error_lines(rows, dropped)` or `hashish.vroom_applied_errors_line(rows)`. Empty results produce a short empty-state message for the list and no line for an apply. These [formatters](../../hashish/page_errors_test.v) take public fields only. The caller still needs to enforce access to the data and approval for each operation. The [test host](plugin-testing.md#mount-a-reviewed-page-plugin) exercises owner and reader behavior over local Chord.
