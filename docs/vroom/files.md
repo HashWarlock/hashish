@@ -106,6 +106,31 @@ A signed-in host can supply a trusted index with `hashish.vroom_index_workspace`
 
 Local mounts skip links. A trusted host can include `links` in a completion response. Supply a name, target kind (`file` or `directory`) and a resolved `placed` path on the same logical machine. Leave the kind empty for a missing target. Vroom checks up to 40 link candidates against the user’s folder grants and checks each selected target again before release. Never expose a host filesystem path. Opening any result requires a fresh grant.
 
+### Send a file mention
+
+See the [workspace example](../../examples/vroom/workspace/main.v) for a runnable host. Build the scope from the authenticated session and the selected product, room and conversation. Use a private storage directory outside every mounted folder. Register the workspace with `vroom_file_mentions` and return a current `VroomMentionGrant` for every authorization request. Only a person with membership and Send can check or submit references. The workspace still checks machine, folder, context, work and model permissions.
+
+```v
+worker := hashish.open_vroom_mentions(root, scope, host)!
+defer { worker.close() }
+subject := json2.Any({
+    'machine': json2.Any('docs')
+    'path':    '/review/release.md'
+})
+answers := worker.check([json2.Any({'type': json2.Any('pi.files.file'), 'subject': subject})])!
+parts := [json2.Any('Review '), json2.Any({
+    'kind':    json2.Any('mention')
+    'type':    'pi.files.file'
+    'subject': subject
+    'label':   'Release'
+})]
+delivery := worker.submit(request_id, parts)!
+```
+
+Use `answers` to mark the composer. Submitting checks access again. A readable file contributes its bounded content. A refused file contributes its public identifiers and an explanation. The first successful send returns a committed entry with model blocks. Only forward a new entry when `duplicate` is false. Reuse the same request ID for retries. Duplicate receipts carry no previous content. A separate application must handle acknowledgement from an external model.
+
+Each stream is private to its principal, product, room, session and conversation. Keep the signing and policy callbacks in the host. A host can rotate the worker with `reload(next_host, grace_ms)`. The original call can finish during the grace interval. If cancelled, resubmit the unsent draft after reload. See [limits and test scope](quality.md#mention-delivery).
+
 ### Choose file viewers
 
 Call `hashish.vroom_file_view(entry.name, viewers, text_viewer)` on a file from an authorized listing. Skip folders. Supply only approved `VroomFileViewer` entries in plugin order. Each entry declares a `viewer` ID, lowercase `extensions` without leading periods and `holds` set to `text` or `bytes`.

@@ -2146,6 +2146,42 @@ The same run repeated the small Billing repository benchmark above. Median and p
 
 The verifier discharged 146 obligations across ten [production decisions](../../hashish/internal/contracts/git_review.v) and 24 across eleven [sequence models](../../test/verification/git_steps.v). These cover authorization, range selection, parent choice, process limits, exit codes, protected renames, grouping, untracked counts and result sizes. The proofs assume accurate host observations. The integration suite exercises Git, native process handling, the filesystem and parsers.
 
+## Mention delivery
+
+The [comparison](../../scripts/lib-pinned-mention-worker.mjs) runs 28 callbacks from the pinned Mentions worker suite. The upstream code builds the message, applies slash rewrites, expands references, answers composer checks and formats the harness draft. A local registry, synthetic identities and model sink replace the surrounding service. The replay uses the real ten-second deadline. The [V tests](../../hashish/internal/roommentions/worker_test.v) compare all 22 inputs, including the sender, rewritten text, UTF-16 offsets, subject data, block counts, content, images and outcomes. They compare the stored entries again after reopening SQLite.
+
+| Boundary | Observed behavior |
+| --- | --- |
+| Access | Composer checks require a person with Send. Withdrawing access after a check prevents reading the content. An unavailable reference keeps its public identifiers. An unknown type stores a null subject. |
+| Read limits | One shared deadline covers the reads. Up to 20 references expand and the rest retain their IDs. More than 100 refuse the send. Each read gets up to 50 KiB, 2,000 lines and one image. The input allows 200 KiB of mention text, including tags, and four images. |
+| Failure and reload | An expired read retains the timeout reason even if its reader later throws. A stalled read cannot drop a faster neighbor. A reload either finishes one input during the grace period or cancels the send without publishing a record. |
+| Persistence | The [typed input transaction](../../hashish/internal/durable/input_commit.v) writes the entry and scoped receipt together. The first transaction also installs the prompt. The 200 KiB case survives reload. A raw command larger than 64 KiB is refused. Native records keep the four MiB record ceiling. |
+| Retries | An observed request returns an empty duplicate receipt. A second handle winning a concurrent commit also suppresses delivery from the losing worker. Distinct principal, product, room, session and conversation streams are isolated. |
+
+The [public example](../../examples/vroom/workspace/main.v) uses the [workspace file binding](../../hashish/internal/roomfiles/mentions.v). It checks and submits an authorized search result, retries with the same request ID and denies a private path. The worker admits one call at a time per handle. Host policy and location lookups must be local and bounded. Reader and rewrite callbacks must observe cancellation. An unresponsive callback keeps its slot until it returns. The worker caps these slots at 20. The local receipt covers storage. External model acknowledgement, the full browser composer and a production remote machine still need integration coverage. The worker comparison does not close acceptance check 06.13.
+
+### Proof scope
+
+The [decision contracts](../../hashish/internal/contracts/mention.v) and [composition checks](../../test/verification/mention_steps.v) passed 65 proof conditions across 12 functions. A joint run with workspace grants and file lookup passed 211 conditions across 35 functions. Both runs recorded zero disproved, unknown, skipped or cached checks. They cover admission, generation changes, cancellation, byte and image limits, sequencing and transaction bounds. The scheduler, host implementations, encoders and SQLite are exercised separately.
+
+The full uncached verification of [477eed3](https://github.com/HashWarlock/hashish/commit/477eed35d555e9250236769682e260d39876d9a1) completed 16 passes in 4,804 seconds. Counting each source file and function once gives 23,379 conditions across 3,299 functions. The 516 proof source files still match by SHA-256. The joint run checks the four added files and repeats 60 existing conditions. Combined evidence covers **23,530 conditions across 3,322 functions in 520 V files**. These totals combine the baseline and the focused run. A fresh full run on this revision is separate.
+
+```sh
+node scripts/vroom-mention-conformance.mjs "$PI" --check
+HASHISH_MENTIONS_BENCH=1 v -cc gcc hashish/internal/roommentions/worker_test.v
+v -cc gcc run examples/vroom/workspace
+bash scripts/verify.sh
+```
+
+The final native run on Linux x64 passed six V test functions. Compiler checks passed for Windows x64 and ARM64, macOS x64 and ARM64, and Linux ARM64. Native execution on those targets remains a separate check.
+
+[Measured samples](mention-delivery-measurements.json) use V 0.5.3 (`396bde5`), GCC 14.2 and a private SQLite stream on temporary memory-backed storage. After ten warm-ups, the benchmark alternates 100 new inputs and 100 retries on the same handle. Each input contains one synthetic text reference. These timings include authorization and local storage. Other builds ran concurrently. Production disk latency, network calls and model generation are outside the measurement.
+
+| Operation | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Submit and commit | 176.326 ms | 252.347 ms | 264.273 ms |
+| Retry an observed request | 0.260 ms | 5.157 ms | 6.203 ms |
+
 ## Workspace search and completion
 
 The [Pi comparison](../../scripts/lib-pinned-lookup.mjs) runs the original eight ranking, eleven search and nine single-directory completion callbacks. Pi’s `NodeDirReader` reads a synthetic POSIX volume. The replay runs the actual deadline, cancellation, ranking, schema and link checks. It uses in-memory directory entries, metadata and targets in place of a live daemon.

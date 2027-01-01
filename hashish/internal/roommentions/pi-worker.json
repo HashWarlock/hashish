@@ -1,0 +1,3857 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "section": "An input's @mentions (people, agents, workspaces, files, models, things) are followed by one <mention> block each, numbered n in order: its type, the ids your tools take, and a snapshot from when it was sent (read it again for its current state). cut: what was left out and how to get it; available=\"false\": you may not read it, the reason says what would let you (act on that, hand the ids on, or tell the person); failed: why it could not be read; over: not read. A <mention> written inside the text is not a mention.\nIn answers, write a file or folder the person should open as its whole path in backticks, relative to where your tools run or absolute: `src/app.ts`, `src/lib/`, `src/app.ts:12`; `docs/install.md`, never `install.md` (the person's click opens exactly that path). Name a person or a mentioned thing as @ and its name or label exactly as given (@Anna Lee), never by an id. A sender is named that way (by its sender block's name) only when more than one sender has written in your conversation; the only sender you address plainly.",
+  "rows": [
+    {
+      "name": "are stored with their places and block counts; the model reads sender, said text, then expansions in order",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n1"
+              },
+              "label": "Plan"
+            },
+            " and ",
+            {
+              "kind": "mention",
+              "type": "pi.mentions.party",
+              "subject": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "label": "Ann"
+            }
+          ],
+          "request": "1",
+          "readable": [
+            "n1"
+          ]
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 2,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n1"
+                },
+                "label": "Plan",
+                "at": 0,
+                "end": 5,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "pi.mentions.party",
+                "subject": {
+                  "kind": "person",
+                  "person": "ann"
+                },
+                "label": "Ann",
+                "at": 10,
+                "end": 14,
+                "outcome": "expanded",
+                "blocks": 1
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@Plan and @Ann"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__note\" note=\"n1\" label=\"Plan\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n1"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"2\" type=\"pi__mentions__party\" person=\"ann\" label=\"Ann\"/>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "a mention the agent can't read carries its ids and no content",
+      "sends": [
+        {
+          "parts": [
+            "see ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "secret"
+              },
+              "label": "Q3 plan"
+            }
+          ],
+          "request": "1",
+          "readable": []
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 1,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "secret"
+                },
+                "label": "Q3 plan",
+                "at": 4,
+                "end": 12,
+                "outcome": "unavailable",
+                "blocks": 1
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "see @Q3 plan"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__note\" note=\"secret\" label=\"Q3 plan\" available=\"false\" reason=\"this session's agents may not read it; a person can give them a role where it is\"/>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "a grant withdrawn after the check expands unavailable",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n1"
+              },
+              "label": "Plan"
+            }
+          ],
+          "request": "1",
+          "readable": []
+        }
+      ],
+      "checks": [
+        {
+          "mentions": [
+            {
+              "type": "test.note",
+              "subject": {
+                "id": "n1"
+              }
+            }
+          ],
+          "answers": [
+            "readable"
+          ]
+        }
+      ],
+      "denied": [],
+      "cuts": [],
+      "expansions": 1,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n1"
+                },
+                "label": "Plan",
+                "at": 0,
+                "end": 5,
+                "outcome": "unavailable",
+                "blocks": 1
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@Plan"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__note\" note=\"n1\" label=\"Plan\" available=\"false\" reason=\"this session's agents may not read it; a person can give them a role where it is\"/>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "each mention read gets its share of the input's bytes: all cut, with ids, within the input's total",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "a"
+              },
+              "label": "a"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "b"
+              },
+              "label": "b"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "c"
+              },
+              "label": "c"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "d"
+              },
+              "label": "d"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "e"
+              },
+              "label": "e"
+            },
+            " "
+          ],
+          "request": "1",
+          "readable": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "e"
+          ]
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 5,
+      "cut": 5,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "a"
+                },
+                "label": "a",
+                "at": 0,
+                "end": 2,
+                "outcome": "cut",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "b"
+                },
+                "label": "b",
+                "at": 3,
+                "end": 5,
+                "outcome": "cut",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "c"
+                },
+                "label": "c",
+                "at": 6,
+                "end": 8,
+                "outcome": "cut",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "d"
+                },
+                "label": "d",
+                "at": 9,
+                "end": 11,
+                "outcome": "cut",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "e"
+                },
+                "label": "e",
+                "at": 12,
+                "end": 14,
+                "outcome": "cut",
+                "blocks": 3
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@a @b @c @d @e "
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__note\" note=\"a\" label=\"a\" cut=\"the text past this message's limit was left out; read it with your tools\">"
+                },
+                {
+                  "type": "text",
+                  "repeatX": 40960
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"2\" type=\"test__note\" note=\"b\" label=\"b\" cut=\"the text past this message's limit was left out; read it with your tools\">"
+                },
+                {
+                  "type": "text",
+                  "repeatX": 40960
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"3\" type=\"test__note\" note=\"c\" label=\"c\" cut=\"the text past this message's limit was left out; read it with your tools\">"
+                },
+                {
+                  "type": "text",
+                  "repeatX": 40960
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"4\" type=\"test__note\" note=\"d\" label=\"d\" cut=\"the text past this message's limit was left out; read it with your tools\">"
+                },
+                {
+                  "type": "text",
+                  "repeatX": 40960
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"5\" type=\"test__note\" note=\"e\" label=\"e\" cut=\"the text past this message's limit was left out; read it with your tools\">"
+                },
+                {
+                  "type": "text",
+                  "repeatX": 40255
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "a mention past the first 20 is over, with its ids; the counter counts the 20 expansions",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " "
+          ],
+          "request": "1",
+          "readable": [
+            "n"
+          ]
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 20,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 0,
+                "end": 2,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 3,
+                "end": 5,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 6,
+                "end": 8,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 9,
+                "end": 11,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 12,
+                "end": 14,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 15,
+                "end": 17,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 18,
+                "end": 20,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 21,
+                "end": 23,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 24,
+                "end": 26,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 27,
+                "end": 29,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 30,
+                "end": 32,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 33,
+                "end": 35,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 36,
+                "end": 38,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 39,
+                "end": 41,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 42,
+                "end": 44,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 45,
+                "end": 47,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 48,
+                "end": 50,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 51,
+                "end": 53,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 54,
+                "end": 56,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 57,
+                "end": 59,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n"
+                },
+                "label": "n",
+                "at": 60,
+                "end": 62,
+                "outcome": "over",
+                "blocks": 1
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@n @n @n @n @n @n @n @n @n @n @n @n @n @n @n @n @n @n @n @n @n "
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"2\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"3\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"4\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"5\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"6\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"7\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"8\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"9\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"10\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"11\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"12\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"13\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"14\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"15\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"16\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"17\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"18\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"19\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"20\" type=\"test__note\" note=\"n\" label=\"n\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"21\" type=\"test__note\" note=\"n\" label=\"n\" over=\"past this message's first 20 mentions: not read\"/>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "more than 100 mentions refuse the send",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n"
+              },
+              "label": "n"
+            },
+            " "
+          ],
+          "request": "1",
+          "readable": [],
+          "error": "invalid"
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 0,
+      "cut": 0,
+      "inputs": [],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "fails a mention its type still reads at the deadline the expansion is given",
+      "sends": [],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 1,
+      "cut": 0,
+      "direct": {
+        "text": "@slow",
+        "mentions": [
+          {
+            "mention": {
+              "type": "test.slow",
+              "subject": {
+                "id": "s"
+              },
+              "label": "slow",
+              "at": 0,
+              "end": 5,
+              "outcome": "failed"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "<mention n=\"1\" type=\"test__slow\" label=\"slow\" failed=\"it took too long to read\"/>"
+              }
+            ]
+          }
+        ]
+      },
+      "inputs": [],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "a mention not read by the send's deadline fails, and the rest are sent (slow)",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.slow",
+              "subject": {
+                "id": "s"
+              },
+              "label": "slow"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n1"
+              },
+              "label": "Plan"
+            }
+          ],
+          "request": "1",
+          "readable": [
+            "n1"
+          ]
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 2,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.slow",
+                "subject": {
+                  "id": "s"
+                },
+                "label": "slow",
+                "at": 0,
+                "end": 5,
+                "outcome": "failed",
+                "blocks": 1
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n1"
+                },
+                "label": "Plan",
+                "at": 6,
+                "end": 11,
+                "outcome": "expanded",
+                "blocks": 3
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@slow @Plan"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__slow\" label=\"slow\" failed=\"it took too long to read\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"2\" type=\"test__note\" note=\"n1\" label=\"Plan\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n1"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "a type's error is reported and the model reads a fixed reason; a type's forbidden is unavailable",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.throwing",
+              "subject": {
+                "id": "t7"
+              },
+              "label": "Tally"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.throwing",
+              "subject": {
+                "id": "t8"
+              },
+              "label": "Other"
+            }
+          ],
+          "request": "1",
+          "readable": []
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 2,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.throwing",
+                "subject": {
+                  "id": "t7"
+                },
+                "label": "Tally",
+                "at": 0,
+                "end": 6,
+                "outcome": "failed",
+                "blocks": 1
+              },
+              {
+                "type": "test.throwing",
+                "subject": {
+                  "id": "t8"
+                },
+                "label": "Other",
+                "at": 7,
+                "end": 13,
+                "outcome": "unavailable",
+                "blocks": 1
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@Tally @Other"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__throwing\" label=\"Tally\" failed=\"it could not be read\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"2\" type=\"test__throwing\" label=\"Other\" available=\"false\" reason=\"this session's agents may not read it; a person can give them a role where it is\"/>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "a mention's text is cut by lines across its blocks",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.bulk",
+              "subject": {
+                "images": 0,
+                "lines": 1500
+              },
+              "label": "Bulk"
+            }
+          ],
+          "request": "1",
+          "readable": []
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 1,
+      "cut": 1,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.bulk",
+                "subject": {
+                  "images": 0,
+                  "lines": 1500
+                },
+                "label": "Bulk",
+                "at": 0,
+                "end": 5,
+                "outcome": "cut",
+                "blocks": 4
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@Bulk"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__bulk\" label=\"Bulk\" cut=\"the text past this message's limit was left out; read it with your tools\">"
+                },
+                {
+                  "type": "text",
+                  "text": "l\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl"
+                },
+                {
+                  "type": "text",
+                  "text": "l\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl\nl"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "images: one per mention, four per input",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.bulk",
+              "subject": {
+                "images": 2,
+                "lines": 1
+              },
+              "label": "Two"
+            }
+          ],
+          "request": "1",
+          "readable": []
+        },
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.bulk",
+              "subject": {
+                "images": 1,
+                "lines": 1
+              },
+              "label": "One"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.bulk",
+              "subject": {
+                "images": 1,
+                "lines": 1
+              },
+              "label": "One"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.bulk",
+              "subject": {
+                "images": 1,
+                "lines": 1
+              },
+              "label": "One"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.bulk",
+              "subject": {
+                "images": 1,
+                "lines": 1
+              },
+              "label": "One"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.bulk",
+              "subject": {
+                "images": 1,
+                "lines": 1
+              },
+              "label": "One"
+            },
+            " "
+          ],
+          "request": "2",
+          "readable": []
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 6,
+      "cut": 2,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.bulk",
+                "subject": {
+                  "images": 2,
+                  "lines": 1
+                },
+                "label": "Two",
+                "at": 0,
+                "end": 4,
+                "outcome": "cut",
+                "blocks": 5
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@Two"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__bulk\" label=\"Two\" cut=\"images past this message's limit were left out\">"
+                },
+                {
+                  "type": "text",
+                  "text": "l"
+                },
+                {
+                  "type": "text",
+                  "text": "l"
+                },
+                {
+                  "type": "image",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+                  "mimeType": "image/png"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.bulk",
+                "subject": {
+                  "images": 1,
+                  "lines": 1
+                },
+                "label": "One",
+                "at": 0,
+                "end": 4,
+                "outcome": "expanded",
+                "blocks": 5
+              },
+              {
+                "type": "test.bulk",
+                "subject": {
+                  "images": 1,
+                  "lines": 1
+                },
+                "label": "One",
+                "at": 5,
+                "end": 9,
+                "outcome": "expanded",
+                "blocks": 5
+              },
+              {
+                "type": "test.bulk",
+                "subject": {
+                  "images": 1,
+                  "lines": 1
+                },
+                "label": "One",
+                "at": 10,
+                "end": 14,
+                "outcome": "expanded",
+                "blocks": 5
+              },
+              {
+                "type": "test.bulk",
+                "subject": {
+                  "images": 1,
+                  "lines": 1
+                },
+                "label": "One",
+                "at": 15,
+                "end": 19,
+                "outcome": "expanded",
+                "blocks": 5
+              },
+              {
+                "type": "test.bulk",
+                "subject": {
+                  "images": 1,
+                  "lines": 1
+                },
+                "label": "One",
+                "at": 20,
+                "end": 24,
+                "outcome": "cut",
+                "blocks": 4
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@One @One @One @One @One "
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__bulk\" label=\"One\">"
+                },
+                {
+                  "type": "text",
+                  "text": "l"
+                },
+                {
+                  "type": "text",
+                  "text": "l"
+                },
+                {
+                  "type": "image",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+                  "mimeType": "image/png"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"2\" type=\"test__bulk\" label=\"One\">"
+                },
+                {
+                  "type": "text",
+                  "text": "l"
+                },
+                {
+                  "type": "text",
+                  "text": "l"
+                },
+                {
+                  "type": "image",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+                  "mimeType": "image/png"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"3\" type=\"test__bulk\" label=\"One\">"
+                },
+                {
+                  "type": "text",
+                  "text": "l"
+                },
+                {
+                  "type": "text",
+                  "text": "l"
+                },
+                {
+                  "type": "image",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+                  "mimeType": "image/png"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"4\" type=\"test__bulk\" label=\"One\">"
+                },
+                {
+                  "type": "text",
+                  "text": "l"
+                },
+                {
+                  "type": "text",
+                  "text": "l"
+                },
+                {
+                  "type": "image",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+                  "mimeType": "image/png"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"5\" type=\"test__bulk\" label=\"One\" cut=\"images past this message's limit were left out\">"
+                },
+                {
+                  "type": "text",
+                  "text": "l"
+                },
+                {
+                  "type": "text",
+                  "text": "l"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "a retry with one request id places one input",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n1"
+              },
+              "label": "Plan"
+            }
+          ],
+          "request": "same",
+          "readable": [
+            "n1"
+          ]
+        },
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n1"
+              },
+              "label": "Plan"
+            }
+          ],
+          "request": "same",
+          "readable": [
+            "n1"
+          ]
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 1,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n1"
+                },
+                "label": "Plan",
+                "at": 0,
+                "end": 5,
+                "outcome": "expanded",
+                "blocks": 3
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@Plan"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__note\" note=\"n1\" label=\"Plan\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n1"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "a subject its type refuses refuses the send; a type this worker doesn't have fails, stored without its subject",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "other": 1
+              },
+              "label": "Plan"
+            }
+          ],
+          "request": "1",
+          "readable": [],
+          "error": "invalid"
+        },
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.gone",
+              "subject": {
+                "secret": "s1"
+              },
+              "label": "Gone"
+            }
+          ],
+          "request": "2",
+          "readable": []
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 0,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.gone",
+                "subject": null,
+                "label": "Gone",
+                "at": 0,
+                "end": 5,
+                "outcome": "failed",
+                "blocks": 1
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@Gone"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__gone\" label=\"Gone\" failed=\"this Pi has no mention type test__gone\"/>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "the session's own agent is told it is the one meant",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "pi.mentions.party",
+              "subject": {
+                "kind": "agent",
+                "session": "robot"
+              },
+              "label": "pi"
+            },
+            " look"
+          ],
+          "request": "1",
+          "readable": []
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 1,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "pi.mentions.party",
+                "subject": {
+                  "kind": "agent",
+                  "session": "robot"
+                },
+                "label": "pi",
+                "at": 0,
+                "end": 3,
+                "outcome": "expanded",
+                "blocks": 3
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@pi look"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"pi__mentions__party\" session=\"robot\" label=\"pi\">"
+                },
+                {
+                  "type": "text",
+                  "text": "You: this session's agent."
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "the mentions section is in the prompt, fixed text",
+      "sends": [
+        {
+          "parts": [
+            "hi"
+          ],
+          "request": "1",
+          "readable": []
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 0,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            }
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "hi"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "is placed as the slash rewrite gives it, its mentions at their new places, numbered in that order",
+      "sends": [
+        {
+          "parts": [
+            "/swap ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "a"
+              },
+              "label": "A"
+            },
+            " ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "b"
+              },
+              "label": "B"
+            }
+          ],
+          "request": "1",
+          "readable": [
+            "a",
+            "b"
+          ]
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 2,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "b"
+                },
+                "label": "B",
+                "at": 5,
+                "end": 7,
+                "outcome": "expanded",
+                "blocks": 3
+              },
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "a"
+                },
+                "label": "A",
+                "at": 14,
+                "end": 16,
+                "outcome": "expanded",
+                "blocks": 3
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "B is @B, A is @A"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__note\" note=\"b\" label=\"B\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note b"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"2\" type=\"test__note\" note=\"a\" label=\"A\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note a"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        "/swap @A @B"
+      ],
+      "cancelled": false
+    },
+    {
+      "name": "is rewritten when it has no mentions too",
+      "sends": [
+        {
+          "parts": [
+            "/hello"
+          ],
+          "request": "1",
+          "readable": []
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 0,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            }
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "Hello there."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        "/hello"
+      ],
+      "cancelled": false
+    },
+    {
+      "name": "is sent as typed when the rewrite gives nothing",
+      "sends": [
+        {
+          "parts": [
+            "/nope something"
+          ],
+          "request": "1",
+          "readable": []
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 0,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            }
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "/nope something"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        "/nope something"
+      ],
+      "cancelled": false
+    },
+    {
+      "name": "is not rewritten when the / is not the text's first character",
+      "sends": [
+        {
+          "parts": [
+            "say /hello"
+          ],
+          "request": "1",
+          "readable": []
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 0,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            }
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "say /hello"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "is sent as typed when the rewrite fails, and the error is reported",
+      "sends": [
+        {
+          "parts": [
+            "/review ",
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "a"
+              },
+              "label": "A"
+            }
+          ],
+          "request": "1",
+          "readable": [
+            "a"
+          ]
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 1,
+      "cut": 0,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "a"
+                },
+                "label": "A",
+                "at": 8,
+                "end": 10,
+                "outcome": "expanded",
+                "blocks": 3
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "/review @A"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__note\" note=\"a\" label=\"A\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note a"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [
+        "/review @A"
+      ],
+      "cancelled": false
+    },
+    {
+      "name": "of the plugin's worker facet while a send's expansion runs: the old facet finishes it, one input",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.gated",
+              "subject": {
+                "id": "g"
+              },
+              "label": "Gated"
+            }
+          ],
+          "request": "1",
+          "readable": []
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 1,
+      "cut": 0,
+      "reloaded": true,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.gated",
+                "subject": {
+                  "id": "g"
+                },
+                "label": "Gated",
+                "at": 0,
+                "end": 6,
+                "outcome": "expanded",
+                "blocks": 3
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@Gated"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__gated\" label=\"Gated\">"
+                },
+                {
+                  "type": "text",
+                  "text": "gated"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": true
+    },
+    {
+      "name": "of the plugin's worker facet while an expansion never ends: the send is refused, nothing placed or running",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.gated",
+              "subject": {
+                "id": "g"
+              },
+              "label": "Gated"
+            }
+          ],
+          "request": "1",
+          "readable": [],
+          "error": "released"
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 0,
+      "cut": 0,
+      "reloaded": true,
+      "inputs": [],
+      "asked": [],
+      "cancelled": true
+    },
+    {
+      "name": "of the plugin's worker facet between sends: the next send expands, nothing reported",
+      "sends": [
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n1"
+              },
+              "label": "Plan"
+            }
+          ],
+          "request": "1",
+          "readable": [
+            "n1"
+          ]
+        },
+        {
+          "parts": [
+            {
+              "kind": "mention",
+              "type": "test.note",
+              "subject": {
+                "id": "n1"
+              },
+              "label": "Plan"
+            },
+            " again"
+          ],
+          "request": "2",
+          "readable": [
+            "n1"
+          ]
+        }
+      ],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 2,
+      "cut": 0,
+      "reloaded": true,
+      "inputs": [
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n1"
+                },
+                "label": "Plan",
+                "at": 0,
+                "end": 5,
+                "outcome": "expanded",
+                "blocks": 3
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@Plan"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__note\" note=\"n1\" label=\"Plan\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n1"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "pi.harness.input",
+          "data": {
+            "author": {
+              "kind": "person",
+              "person": "ann",
+              "name": "Ann"
+            },
+            "mentions": [
+              {
+                "type": "test.note",
+                "subject": {
+                  "id": "n1"
+                },
+                "label": "Plan",
+                "at": 0,
+                "end": 5,
+                "outcome": "expanded",
+                "blocks": 3
+              }
+            ]
+          },
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "<sender kind=\"person\" person=\"ann\" name=\"Ann\"/>"
+                },
+                {
+                  "type": "text",
+                  "text": "@Plan again"
+                },
+                {
+                  "type": "text",
+                  "text": "<mention n=\"1\" type=\"test__note\" note=\"n1\" label=\"Plan\">"
+                },
+                {
+                  "type": "text",
+                  "text": "note n1"
+                },
+                {
+                  "type": "text",
+                  "text": "</mention>"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "answers per mention, in order, for a holder of Send",
+      "sends": [],
+      "checks": [
+        {
+          "mentions": [
+            {
+              "type": "test.note",
+              "subject": {
+                "id": "n1"
+              }
+            },
+            {
+              "type": "test.note",
+              "subject": {
+                "id": "n2"
+              }
+            },
+            {
+              "type": "pi.mentions.party",
+              "subject": {
+                "kind": "person",
+                "person": "ann"
+              }
+            },
+            {
+              "type": "test.note",
+              "subject": {
+                "wrong": true
+              }
+            },
+            {
+              "type": "test.gone",
+              "subject": {}
+            }
+          ],
+          "answers": [
+            "readable",
+            "unavailable",
+            "readable",
+            "unavailable",
+            "unavailable"
+          ]
+        }
+      ],
+      "denied": [],
+      "cuts": [],
+      "expansions": 0,
+      "cut": 0,
+      "inputs": [],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "is a Send holder's: a reader gets no check; the session's worker and the server are refused",
+      "sends": [],
+      "checks": [],
+      "denied": [
+        "worker",
+        "server"
+      ],
+      "cuts": [],
+      "expansions": 0,
+      "cut": 0,
+      "inputs": [],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "is the conversation's location read once, its environment asked for exactly that place",
+      "sends": [],
+      "checks": [],
+      "denied": [],
+      "cuts": [],
+      "expansions": 0,
+      "cut": 0,
+      "inputs": [],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "keeps nothing for no lines, whole lines up to the limit, and never cuts inside a character",
+      "sends": [],
+      "checks": [],
+      "denied": [],
+      "cuts": [
+        {
+          "text": "first\nsecond",
+          "size": 12,
+          "lines": 0,
+          "bytes": 100,
+          "result": {
+            "text": "",
+            "bytes": 0,
+            "lines": 0
+          }
+        },
+        {
+          "text": "first\nsecond",
+          "size": 12,
+          "lines": 1,
+          "bytes": 100,
+          "result": {
+            "text": "first",
+            "bytes": 5,
+            "lines": 1
+          }
+        },
+        {
+          "text": "first\nsecond",
+          "size": 12,
+          "lines": 2,
+          "bytes": 100,
+          "result": {
+            "text": "first\nsecond",
+            "bytes": 12,
+            "lines": 2
+          }
+        },
+        {
+          "text": "aé€",
+          "size": 3,
+          "lines": 10,
+          "bytes": 5,
+          "result": {
+            "text": "aé",
+            "bytes": 3,
+            "lines": 1
+          }
+        },
+        {
+          "text": "a😀b",
+          "size": 4,
+          "lines": 10,
+          "bytes": 4,
+          "result": {
+            "text": "a",
+            "bytes": 1,
+            "lines": 1
+          }
+        },
+        {
+          "text": "a😀b",
+          "size": 4,
+          "lines": 10,
+          "bytes": 5,
+          "result": {
+            "text": "a😀",
+            "bytes": 5,
+            "lines": 1
+          }
+        }
+      ],
+      "expansions": 0,
+      "cut": 0,
+      "inputs": [],
+      "asked": [],
+      "cancelled": false
+    },
+    {
+      "name": "reads no further than the limit",
+      "sends": [],
+      "checks": [],
+      "denied": [],
+      "cuts": [
+        {
+          "text": "",
+          "size": 10000000,
+          "lines": 1,
+          "bytes": 10,
+          "result": {
+            "text": "xxxxxxxxxx",
+            "bytes": 10,
+            "lines": 1
+          }
+        }
+      ],
+      "expansions": 0,
+      "cut": 0,
+      "inputs": [],
+      "asked": [],
+      "cancelled": false
+    }
+  ]
+}

@@ -73,6 +73,49 @@ fn run() ! {
 		return error('Unexpected search results')
 	}
 	println('Billing  |  Found ' + found.entries[0].path)
+	scope := hashish.VroomMentionScope{
+		product:   'billing'
+		room:      room
+		principal: person
+		session:   room
+	}
+	host := hashish.vroom_file_mentions(client, fn [person, room, until] (s hashish.VroomMentionScope) hashish.VroomMentionGrant {
+		return hashish.VroomMentionGrant{
+			kind:       'person'
+			person:     'reviewer'
+			name:       'Reviewer'
+			member:     s.principal == person && s.room == room && s.product == 'billing'
+			send:       true
+			generation: 1
+			expires_ms: until
+		}
+	})
+	worker := hashish.open_vroom_mentions(root, scope, host)!
+	defer { worker.close() }
+	subject := json2.Any({
+		'machine': json2.Any('docs')
+		'path':    '/review/' + found.entries[0].path
+	})
+	if worker.check([json2.Any({
+		'type':    json2.Any('pi.files.file')
+		'subject': subject
+	})])! != ['readable'] {
+		return error('Missing permission')
+	}
+	parts := [json2.Any('Review '), json2.Any({
+		'kind':    json2.Any('mention')
+		'type':    'pi.files.file'
+		'subject': subject
+		'label':   'Release'
+	})]
+	sent := worker.submit('review-1', parts)!
+	input := sent.entry.as_map()['model']!.as_array()[0].as_map()['content']!.as_array()
+	if input.len != 5 || input[1].as_map()['text']!.str() != 'Review @Release'
+		|| input[3].as_map()['text']!.str() != 'Release approved'
+		|| !worker.submit('review-1', parts)!.duplicate {
+		return error('Unexpected delivery')
+	}
+	println('Billing  |  Saved @Release once')
 	// The host supplies its approved viewers in plugin order. A name
 	// chooses tabs only. Opening the content still requires a fresh grant.
 	viewers := [

@@ -18,6 +18,7 @@ import hashish.internal.roomcontext
 import hashish.internal.roomdebug
 import hashish.internal.roomenv
 import hashish.internal.roomfiles
+import hashish.internal.roommentions
 import hashish.internal.roomfs
 import hashish.internal.roomgit
 import hashish.internal.roomimages
@@ -959,6 +960,23 @@ pub type VroomFileIndexRequest = roomfiles.FileIndexRequest
 pub type VroomFileIndexResult = roomfiles.FileIndexResult
 pub type VroomFileIndexLink = roomfiles.FileIndexLink
 pub type VroomMentionRank = roomfiles.MentionRank
+pub type VroomMentionScope = roommentions.Scope
+pub type VroomMentionGrant = roommentions.Grant
+pub type VroomMentionHost = roommentions.Host
+pub type VroomMentionWorker = roommentions.Worker
+pub type VroomMentionDelivery = roommentions.Delivery
+pub type VroomMentionOptions = roommentions.Options
+
+pub fn vroom_file_mentions(workspace VroomWorkspace,
+	authorize fn (VroomMentionScope) VroomMentionGrant) VroomMentionHost {
+	return VroomMentionHost(roomfiles.Workspace(workspace).file_mentions(fn [authorize] (s roommentions.Scope) roommentions.Grant {
+		return roommentions.Grant(authorize(VroomMentionScope(s)))
+	}))
+}
+
+pub fn open_vroom_mentions(root string, scope VroomMentionScope, host VroomMentionHost) !VroomMentionWorker {
+	return VroomMentionWorker(roommentions.open(root, roommentions.Scope(scope), roommentions.Host(host))!)
+}
 
 pub fn vroom_mention_score(query string, label string) !int {
 	return roomfiles.mention_score(query, label)!

@@ -1,6 +1,7 @@
 // Node 24. Execute Pi's actual file ranking, search and single-directory
-// completion on a saved-file index, then the plugin tests on a synthetic volume.
+// completion, then replay the plugin tests with a local volume and worker.
 import {checkLookup} from './lib-pinned-lookup.mjs';
+import {checkMentionWorker} from './lib-pinned-mention-worker.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -31,7 +32,7 @@ function load(ts,names,deps={}) {
 const fold=load(roam('src/things/fold'),'foldName,wordsOf');
 const {rankLabel}=load(roam('plugins/mentions/rank'),'rankLabel',fold);
 const {dotted}=load(roam('plugins/files/dotted'),'dotted');
-const context=load(source('packages/chord/src/context/index.ts'),'BACKGROUND_CONTEXT,awaitWithContext,withCancel,withAbortSignal');
+const context=load(source('packages/chord/src/context/index.ts'),'BACKGROUND_CONTEXT,awaitWithContext,withCancel,withAbortSignal,withTelemetry');
 const mustFunction=roam('plugins/files/places').match(/^export function must<[^]*?^\}/m);
 assert.ok(mustFunction);
 const {must}=load(mustFunction[0],'must');
@@ -156,3 +157,4 @@ else assert.equal(readFileSync(target,'utf8'),fixture,'Roam mention scores or fi
 console.log('Roam file mentions',labels.length*ranks.length,'rank scores,',searches,'searches,',steps,'completions',mode);
 
 await checkLookup({git,source,roam,fold,context,must,dotted});
+await checkMentionWorker({git,roam,context});
