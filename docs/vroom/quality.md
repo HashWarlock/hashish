@@ -2,6 +2,30 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Session composer
+
+The [session replay](../../scripts/vroom-transcript-composer-conformance.mjs) compares the V browser module with Pi's field and panel handlers and its declared command bindings. The [page fixture](../../test/integration/transcript-composer-fixture.mjs) runs eight original callbacks on synthetic session pages in each of Chromium, Firefox and WebKit. These tests exercise the session host API. The product board keeps its deliberate Ctrl or Command with Enter shortcut.
+
+| Check | Result |
+| --- | --- |
+| Keyboard | 16,384 combinations matched the pinned handlers. Personal Send and Queue matches take precedence over Send other. An input method, a key code of 229 and an open suggestion list retain control of the event. Touch Enter passes to the editor. |
+| Send | 512 combinations checked the destination, queue choice, current grant, pending access, failed files and empty content. Unknown modes and alternate sends without a shared session were rejected. All eight callbacks passed in each engine, including Stop while a send is outstanding. |
+| Notices | The header stayed before the notice. Identical words skipped the redraw while keeping the newest dismiss action. Detaching released the callbacks. |
+| V proofs | 527 obligations passed across 20 functions. 175 belong to six new functions, 228 to the five optimized prompt functions and 124 to existing chat decisions. The 228 replace 109 earlier obligations for the same functions in the index. No skips, cached results, unknowns or counterexamples remained. |
+| Size | The compiler produced 7,938 bytes of Wasm under the 8,192-byte limit. The same module still checks UTF-16 boundaries, duplicate chips, prompt length and upload readiness. The repository build reproduced the embedded bytes. |
+
+Bind the [browser API](../../cmd/vroom_prompt/loader.js) with `VroomPrompt.session(read)`. Each press reads current session state. Supply `mode` as `solo`, `direct` or `chat`, a fresh boolean `grant`, explicit `pending`, and the content and upload flags. Register the latest Send, Stop and notice callbacks using `update`. Use the return value to decide whether to redraw the notice. Use `sessionKey` with the event, approved key matches and the editor state. Only consume a key if the result differs from `pass`. Dispatch `send`, `queue` or `other` through the session handle. Keep the draft when the handle returns null. Each accepted submission returns its own promise. Recheck permissions on the server and `detach` the handle when the view closes.
+
+Reproduce with the same pinned checkout and browser setup as the sender tests.
+
+```sh
+.tools/v/v -cc gcc run scripts/build-vroom-canvas.v --check
+node test/integration/pane-prompt.test.mjs
+node --disable-warning=ExperimentalWarning scripts/vroom-transcript-composer-conformance.mjs ../pi --check
+```
+
+The fixture uses browser keyboard events, synthetic permission snapshots and deferred send functions. It exercises the host callbacks independently of real identity providers and network delivery. Native phone keyboard and screen-reader behavior still requires device tests.
+
 ## Transcript senders and chat
 
 The [sender replay](../../scripts/vroom-transcript-senders-conformance.mjs) runs **15 original callbacks across six pinned Pi files**. Four sender cases produced [11 display decisions and 13 comparisons](../../hashish/internal/roomtranscript/testdata/pi-senders.json), including three extra plugin identity pairs and one plugin display case. Chromium, Firefox and WebKit each ran the other 11 callbacks through a [page fixture](../../test/integration/transcript-senders-fixture.mjs) and the compiled [V host](../../test/integration/transcript_senders/main.v).

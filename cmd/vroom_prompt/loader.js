@@ -62,5 +62,51 @@ globalThis.VroomPrompt = (() => {
     if ([start,end,chip].some(n=>(n|0)!==n)) return false;
     return !!v.prompt_revert(!!backspace,start,end,chip);
   }
-  return Object.freeze({splice,key,ready,revert});
+  // Each session host supplies its approved command matches and current
+  // mode. Bindings may overlap. The V module decides which one wins.
+  const commands = ['pass','consume','send','queue','other','toggle','stop'];
+  const modes = ['solo','direct','chat'];
+  function sessionKey(event,match,state) {
+    const editor = event.key === 'Enter' && !event.shiftKey && (event.ctrlKey || event.metaKey);
+    return commands[v.prompt_session(!!event.isComposing,event.keyCode,!!event.defaultPrevented,
+      !!state.popup,!!state.touch,!!match.queue,!!match.send,!!match.toggle,!!match.other,
+      modes.indexOf(state.mode)>0,!!editor,!!match.stop,!!state.running,!!state.empty)];
+  }
+  // Keyboard, button and replacement submissions pass through the same
+  // gate before the draft is cleared. The server revalidates on receipt.
+  const routes = [null,
+    Object.freeze({whenBusy:'steer',to:'agent'}),
+    Object.freeze({whenBusy:'followUp',to:'agent'}),
+    Object.freeze({whenBusy:'steer',to:'people'}),
+    Object.freeze({whenBusy:'followUp',to:'people'})];
+  function delivery(command,state) {
+    return routes[v.prompt_delivery(commands.indexOf(command),modes.indexOf(state.mode),
+      state.grant===true,state.pending!==false,!!state.content,!!state.failed)];
+  }
+  function noticeChanged(before,after) {
+    return !!v.prompt_notice(!!before,before?.header===after.header,
+      before?.notice?.text===after.notice?.text);
+  }
+  // The browser owns callback references, native events and promises.
+  // Read fresh state on every press. No in-flight promise is kept here,
+  // so each send and stop returns its own completion to the placing view.
+  function session(read) {
+    let current;
+    return Object.freeze({
+      update(next) {
+        const changed = noticeChanged(current,next);
+        current = next;
+        return changed;
+      },
+      dismiss() { current?.notice?.onClose?.(); },
+      send(command,parts) {
+        const how = delivery(command,read());
+        if (!how || !current?.send) return null;
+        return current.send(parts,how);
+      },
+      stop() { return current?.stop?.(); },
+      detach() { current = undefined; }
+    });
+  }
+  return Object.freeze({splice,key,ready,revert,sessionKey,delivery,noticeChanged,session});
 })();
