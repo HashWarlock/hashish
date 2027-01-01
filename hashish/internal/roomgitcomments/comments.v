@@ -146,3 +146,9 @@ pub fn (s Session) resolve(id string, resolved bool) ! {
 	}
 	s.commit(db, false)!
 }
+
+// Host-derived ownership controls affordances. The store checks it again
+// inside the write transaction.
+pub fn (s Session) mine(c Comment) bool {
+	return c.author.kind == s.scope.kind && c.author.id == s.owner
+}

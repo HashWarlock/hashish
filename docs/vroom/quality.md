@@ -2250,7 +2250,7 @@ The [pinned runner](../../scripts/vroom-changes-pane-conformance.mjs) executed 1
 
 The [Git integration tests](../../test/integration/git-review.test.mjs) compare direct and queued results, cancel a dismissed request, rotate a grant and remove access between admission and dispatch. The [native example](../../examples/vroom/git-review/main.v) exercises the public API on a disposable local repository. Set `VROOM_GIT_BENCH=1` for 20 timing samples per operation after two warmups. The benchmark compares each queued patch with the direct response.
 
-With the [session comment tests](#session-git-comments), nine of ten VCS test files now have direct references. The [source index](bundled-replay.md) leaves the interactive Changes pane open.
+See also [session Git comments](#session-git-comments) and [interactive Changes](#interactive-changes) for the session service and browser replays.
 
 ```sh
 node scripts/vroom-changes-pane-conformance.mjs ../pi --check
@@ -2276,6 +2276,33 @@ mkdir -p bin
 VROOM_REVIEWER=bin/git-review node --disable-warning=ExperimentalWarning scripts/vroom-git-comments-conformance.mjs ../pi --check
 VROOM_COMMENT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomgitcomments/comments_test.v
 node --test --test-concurrency=1 test/integration/git-review.test.mjs
+```
+
+### Interactive Changes
+
+The [comparison](../../scripts/vroom-git-pane-conformance.mjs) runs all 29 original Changes pane callbacks from `changes-pane.stand-ins.test.tsx` in an isolated browser. The page fixture replaces the Pi mount, RPC transport, identity, translation environment and test helpers. The [V controller](../../hashish/internal/roomgitpane/pane.v) selects ranges, schedules reads, processes replies, retains draft state and returns escaped HTML. The [test-only browser adapter](../../test/integration/git-pane-fixture.mjs) applies keyed updates, dispatches input and simulates the upstream delayed file, patch and save responses. Assertions run in the browser against its actual DOM. A separate [workspace check](../../test/integration/git_pane/local.v) uses Git and SQLite to select a changed line, reopen a saved draft, attach a reply and refuse access after revocation.
+
+The range suite has six cases. The ten editor cases include stale reads, retained keyboard focus, detached lines and late saves. Three cases cover full context, and ten cover file selection, lazy loading, refresh failures and count display. Long code lines scroll horizontally. This addressed a WebKit timeout on a single unbroken line in the large patch case.
+
+| Linux x64 engine | Original cases passed | V frames | Median | p95 | Large patch case |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chromium | 29 | 280 | 4.00 ms | 14.81 ms | 1.66 s |
+| Firefox | 29 | 280 | 2.98 ms | 15.91 ms | 0.84 s |
+| WebKit | 29 | 280 | 5.73 ms | 26.56 ms | 2.27 s |
+
+The frame measurements use nearest ranks for a local JSON request, V update and response, excluding Git calls and browser paint. The large patch measurement includes browser interactions, fixture delays and rendering. These runs used V 0.5.3 `396bde5` and GCC with concurrent builds. Browser runs use synthetic page services and do not establish production login, native phone accessibility or visual equivalence.
+
+Five [native tests](../../hashish/internal/roomgitpane/pane_test.v) cover shifted ranges, close and revocation, stale or duplicate frames, a four-read bound, partial patches, escaping and save retries. The [five new decisions](../../hashish/internal/contracts/git_reader.v) and [five sequence checks](../../test/verification/git_reader_steps.v) add 60 proof obligations. The uncached joint run covered Git history, pane behavior, comments and workspace access. All 436 obligations across 61 functions passed, including 376 previously checked obligations. The sequence checks include revoking a grant between selection and commit, retaining a draft through refresh and refusing a frozen delivery after a permission change.
+
+All ten VCS test files now have direct [source references](bundled-replay.md). The remaining bundle still requires behavioral replay. Run the following from the repository root with Node 24, the [browser dependencies](../../test/integration/package.json), the chosen Playwright engines and the pinned Pi checkout.
+
+```sh
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/git-pane test/integration/git_pane
+.tools/v/v -cc gcc hashish/internal/roomgitpane/pane_test.v
+for browser in chromium firefox webkit; do
+  VROOM_PANE_BROWSER="$browser" VROOM_GIT_PANE=bin/git-pane node --disable-warning=ExperimentalWarning scripts/vroom-git-pane-conformance.mjs ../pi --check
+done
 ```
 
 ## Mention delivery

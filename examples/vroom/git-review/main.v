@@ -74,7 +74,9 @@ fn run() ! {
 			member:     req.principal == person && req.product == 'billing' && req.room == room
 			read:       req.machine == 'build'
 			folders:    ['/project']
-			git_review: req.action in ['git_stack', 'git_files', 'git_patch']
+			git_review: req.action in ['git_stack', 'git_files', 'git_patch', 'git_comments']
+			git_author: 'person'
+			git_name:   'Reviewer'
 		}
 	}, fn (_ string, _ string, _ json2.Any) !json2.Any {
 		return error('Offline review')
@@ -114,4 +116,26 @@ fn run() ! {
 	for line in patch.text.split_into_lines() {
 		if line.starts_with('+') && !line.starts_with('+++') { println('Billing  |  ' + line) }
 	}
+	// Drive one pane through the same workspace. This example has a
+	// single file, so each step has at most one outstanding read.
+	mut pane := hashish.vroom_git_pane()
+	mut frame := pane.update(hashish.VroomGitPaneEvent{ op: 'refresh' })!
+	for _ in 0 .. 2 {
+		if frame.calls.len != 1 { return error('Expected a review request') }
+		frame = pane.update(client.answer_git_pane('build', '/project', frame.calls[0])!)!
+	}
+	frame = pane.update(hashish.VroomGitPaneEvent{ op: 'visible', path: file.path })!
+	if frame.calls.len != 1 { return error('Expected a patch request') }
+	frame = pane.update(client.answer_git_pane('build', '/project', frame.calls[0])!)!
+	if !frame.markup.contains('Ship on Friday') { return error('Missing working change') }
+	editor := pane.update(hashish.VroomGitPaneEvent{ op: 'line', path: file.path, key: 'new:2' })!
+	pane.update(hashish.VroomGitPaneEvent{ op: 'type', key: editor.focus, value: 'Confirm the release date.' })!
+	submit := pane.update(hashish.VroomGitPaneEvent{ op: 'save', key: editor.focus })!
+	if submit.calls.len != 1 { return error('Expected a comment request') }
+	pane.update(client.answer_git_pane('build', '/project', submit.calls[0])!)!
+	notes := client.git_comments('build', '/project')!.list()!
+	if notes.len != 1 || notes[0].anchor.quote != ['Ship on Friday'] || notes[0].state != 'draft' {
+		return error('Expected a draft on the working change')
+	}
+	println('Billing  |  Draft restored on line 2')
 }

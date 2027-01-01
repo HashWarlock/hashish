@@ -67,6 +67,7 @@ Billing  |  Clear the billing check
 Billing  |  release.md  +2  -1
 Billing  |  +Ready for review
 Billing  |  +Ship on Friday
+Billing  |  Draft restored on line 2
 ```
 
 ### Authorize a repository
@@ -131,6 +132,31 @@ Use `git_repository` to distinguish an approved folder without Git metadata from
 Comments are shared within the authorized product, session, machine and repository. A person's draft is visible in that review, including to agents. Only its author can edit or send it. Replies share the start's anchor. `resolve(id, true)` affects all non-drafts in the thread. `remove(id)` removes a reply or, for a start, the entire thread. A pending delivery protects the rows it needs.
 
 Keep the session root private. On Unix it must grant no access to other users. The store under `.hashstack` accepts up to 3,000 comments within a 7 MiB budget, with 8,000 UTF-16 units per body. For delivery call `discussion.send(request_id, turns)!` with the matching durable turn session. At most 500 of the caller's drafts can fit in one batch and the encoded turn input must fit in 1,024 bytes. Shorten an oversized batch before trying again. Reuse the same request ID on recovery. The returned count covers only the acknowledged batch. See [session Git checks](quality.md#session-git-comments).
+
+### Run the interactive Changes pane
+
+Create one `hashish.vroom_git_pane()` per authorized repository view. [The Billing example](../../examples/vroom/git-review/main.v) takes a draft from the displayed working patch through a fresh read from SQLite. [The controller](../../hashish/internal/roomgitpane/pane.v) and [renderer](../../hashish/internal/roomgitpane/render.v) run in V. An embedding application supplies browser events, reconciles the returned HTML and executes commands on its signed-in workspace. The test fixture uses a disposable host.
+
+```v
+mut pane := hashish.vroom_git_pane()
+frame := pane.update(hashish.VroomGitPaneEvent{ op: 'refresh' })!
+for call in frame.calls {
+    response := client.answer_git_pane('build', '/project', call)!
+    next := pane.update(response)!
+    // Paint next.markup and dispatch next.calls in the same way.
+}
+```
+
+Keep the controller and the list of outstanding calls in the trusted host. Never dispatch a client-supplied call or accept a browser event of type `result`. Only accept a user action for a control in the current view. Recheck the live grant before releasing each response. On sign-out, a change of repository or loss of access, discard the handle and clear the view immediately. Use `close` to invalidate replies and remove titles and notes. A failed read can return `result` with the request ID and a safe error message in `failed`. Avoid exposing a native error or a physical path.
+
+| Input | Host behavior |
+| --- | --- |
+| `frame.markup` | Apply `hashish.vroom_git_pane_styles()` once. Match retained elements by `data-vkey`. Preserve focus, text selection and uncommitted typing. Use `frame.focus` only when a new editor requests focus. Scroll to `frame.jump` when present. |
+| `frame.calls` | Execute each pending request once with `client.answer_git_pane`. Return results to the originating controller in a serialized event loop. Up to four visible patch reads are scheduled together. Refresh after a successful edit or reply to show the latest stored comments. |
+| Buttons and inputs | Use `data-action`, `data-key` and `data-path` for `op`, `key` and `path`. Supply the shift state for spans. Forward each text change with `op: 'type'` and the current value. |
+| File in view | Submit `visible` with its repository-relative path when the file first enters the viewport. Expand a new folder with `folder`. An existing selection is kept only while the path remains in the same revision range. |
+
+When the range exceeds 100 files, pick one to see its diff. Files above 2,000 changed lines start collapsed. A patch over 256 Ki UTF-16 units waits for explicit display. Partial diffs allow inspection, but cannot supply a new saved line comment. If a refresh changes the selected text, the editor keeps the typed note and shows the earlier quote separately. Cancel that draft and select the new text before saving. See [interactive checks](quality.md#interactive-changes).
 
 ## Native workspace files
 

@@ -23,6 +23,7 @@ import hashish.internal.roommentions
 import hashish.internal.roomfs
 import hashish.internal.roomgit
 import hashish.internal.roomgitcomments
+import hashish.internal.roomgitpane
 import hashish.internal.roomimages
 import hashish.internal.roommodels
 import hashish.internal.roomplugins
@@ -1090,6 +1091,19 @@ pub type VroomGitPatch = roomgit.Patch
 pub type VroomReviewComment = roomgit.ReviewComment
 pub type VroomReviewPatch = roomgit.ReviewPatch
 pub type VroomReviewThread = roomgit.ReviewThread
+
+pub type VroomGitPane = roomgitpane.Pane
+pub type VroomGitPaneEvent = roomgitpane.Event
+pub type VroomGitPaneCall = roomgitpane.Call
+pub type VroomGitPaneFrame = roomgitpane.Frame
+
+pub fn vroom_git_pane_styles() string {
+	return $embed_file('@VMODROOT/hashish/internal/roomgitpane/pane.css').to_string()
+}
+
+pub fn vroom_git_pane() VroomGitPane {
+	return VroomGitPane(roomgitpane.create())
+}
 
 pub type VroomChangesRoute = roomgit.ChangesRoute
 pub type VroomPatchSlots = roomgit.PatchSlots
