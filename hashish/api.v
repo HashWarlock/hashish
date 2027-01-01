@@ -1913,6 +1913,21 @@ pub fn open_vroom_code(root string, name string, mode string, owner string, host
 		tools.map(durable.CodeTool(it)))!)
 }
 
+// The caller owns the catalog. Use its current refresh revision and
+// explicitly grant the script tools, discovery and Things list.
+pub fn open_vroom_mcp_code(root string, name string, mode string, owner string, host VroomCodeHost,
+	peers VroomMcpCatalog, revision string) !VroomCodeSession {
+	return VroomCodeSession(durable.open_mcp_code_session(root, name, mode, owner, durable.CodeHost(host),
+		durable.McpCatalog(peers), revision)!)
+}
+
+// Reserve a host-approved tool while its first MCP listing is pending.
+pub fn open_vroom_connecting_mcp_code(root string, name string, mode string, owner string,
+	host VroomCodeHost, peers VroomMcpCatalog, server string, raw string) !VroomCodeSession {
+	return VroomCodeSession(durable.open_connecting_mcp_code(root, name, mode, owner,
+		durable.CodeHost(host), durable.McpCatalog(peers), server, raw)!)
+}
+
 pub type VroomTasks = durable.TaskSession
 pub type VroomTaskTool = durable.TaskTool
 

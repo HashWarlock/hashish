@@ -66,3 +66,31 @@ pub fn mcp_tools_grant_step(present bool, server bool, grant bool, current bool)
 	stage := mcp_tool_stage(present, true, false, false)
 	return mcp_exchange(stage, 4, current, server, grant)
 }
+
+// Even after discovery, dispatch fails on a changed listing or a revoked
+// grant at the second check.
+pub fn mcp_script_step(current bool, same bool, enabled bool, granted bool, server bool, tool bool,
+	revoked bool, changed bool) bool
+	ensures
+		result == (current && same && enabled && granted && server && tool && !revoked && !changed)
+		!result || (same && !revoked && !changed)
+{
+	shown := mcp_script_visible(current, same, enabled, enabled, granted, server, tool)
+	live := mcp_script_visible(current && !changed, same, enabled, enabled, granted && !revoked, server, tool)
+	return mcp_dispatch(live, !changed, shown, server, tool, same)
+}
+
+// Restoring a sleeping call cannot start the clock over, even when a
+// connection finishes exactly at the original minute boundary.
+pub fn mcp_wait_restart_step(start i64, resumed i64, state int) int
+	requires
+		start > 0 && start <= 9007199254680991 && resumed >= start
+	ensures
+		result == 0 || result == 2 || result == 3
+		(result == 3) == (state == 2 && resumed < start + 60000)
+		(result == 2) == (state == 1 && resumed < start + 60000)
+{
+	deadline := mcp_wait_until(start, 0)
+	restored := mcp_wait_until(resumed, deadline)
+	return mcp_wait(state, resumed, restored)
+}

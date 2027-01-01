@@ -142,6 +142,7 @@ fn run() ! {
 	earlier := rows.filter((it.as_map()['description'] or { json2.Any('') }) == json2.Any('Verify a component'))
 	check(earlier.len == 1)!
 	billing := earlier[0].as_map()['name']!.str()
+	worker_script(catalog, os.args[3], principal, ticket, billing)!
 	value := catalog.call(ticket, billing, '{"id":7}')!
 	check(value.as_map()['output']!.as_array()[0].as_map()['text']!.str() == 'Component ready')!
 	session := hashish.open_vroom_turns(os.args[3], 'review', 'create', 'demo', review(catalog), [reader(catalog)])!

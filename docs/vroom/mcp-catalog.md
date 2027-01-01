@@ -22,6 +22,55 @@ The [two-server example](../../test/integration/mcp_catalog/main.v) also shows h
 
 Use [managed connections](#connect-a-registered-mcp-server) for an approved HTTP endpoint or installed local worker. If your host already owns a transport, supply a callback as described below.
 
+## Run a private MCP script
+
+Use `hashish.open_vroom_mcp_code(root, store, mode, owner, host, peers, revision)`
+with a current catalog revision and a trusted `VroomCodeHost` for the same
+principal. The host supplies the product and room. Each store holds one
+program. See the [two-server example](../../test/integration/mcp_catalog/worker.v).
+
+* Grant `session` and `model` for `codemode`. Grant `script` for each
+  approved published tool name. The server and original tool grants must
+  also remain live.
+* To allow discovery, grant `script` for `pi.codemode.api` and, separately,
+  `pi__things__workspace__things` for server rows. The first supports
+  `await api("mcp__Billing")`. The second returns `name` and `toolsIn` for
+  held servers with script-visible tools. A server ID resolves collisions.
+* Submit the source under `code` with `session.submit(request, 'codemode',
+  args)` and drive `session.run()`. Calls return the filtered MCP structured
+  result. Discovery rechecks the listing. An ordinary tool call checks
+  both grants again at the transport boundary.
+* Close the session before its catalog. A reopened store requires matching
+  identity, room, tool grants, route and schema fingerprints. Use a new
+  server ID when replacing a registration. Never reuse a server ID for
+  another endpoint.
+
+The V interpreter supports sequential calls, awaited result fields and
+fixed projections such as `.map((r) => [r.name, r.toolsIn ?? null])`.
+A projection accepts at most eight named fields. This adapter allows 30
+authorized MCP tools plus the two discovery operations. The private
+journal limits each value to 2 KiB. Large descriptions fall back to a
+name index. Complex schemas may display as `unknown`. Validation uses
+the original wire schema. Other JavaScript expressions, full Things
+metadata and general discovery searches remain outside this adapter.
+
+### Wait for an approved server
+
+Before the first refresh, reserve a specific registered server ID and
+raw tool name with `hashish.open_vroom_connecting_mcp_code(root, store,
+mode, owner, host, peers, server, raw)`. The host must choose both values.
+The session accepts just that script tool. Show `connecting_section()`
+while the first connection is pending. Run `peers.refresh()` on the
+host’s worker and call `session.run()` when the attempt settles or the
+earliest deadline arrives.
+
+A `sleeping` result carries an absolute `until` time in Unix milliseconds.
+The first wait lasts at most one minute. Honor an earlier script `deadline`.
+Repeated polls and restarts preserve the original times. Reopen with
+`write` and renegotiate the same listing before recovering a stored
+intent or result. Failed connections and missing tools end the wait.
+Reopening after an interrupted dispatch never retries the tool.
+
 ## Bind the host
 
 1. Authenticate the user. Create one catalog per product, principal and access scope. Pass the principal digest and reviewed `hashish.VroomMcpServer` entries to `hashish.open_vroom_mcp`. Give each connection an immutable ID, a name, an optional alias and an `exchange` callback.

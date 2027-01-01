@@ -42,6 +42,11 @@ fn (mut c McpClient) admitted(index int, action int, raw string) bool {
 // A call has exactly one transport attempt. A response racing revocation,
 // closure or a listing change cannot be used to resume or publish a result.
 fn (mut c McpClient) exchange(index int, action int, params map[string]json2.Any) !(map[string]json2.Any, int) {
+	return c.exchange_when(index, action, params, fn () bool { return true })!
+}
+
+fn (mut c McpClient) exchange_when(index int, action int, params map[string]json2.Any,
+	script fn () bool) !(map[string]json2.Any, int) {
 	method := match action {
 		1 { 'initialize' }
 		2 { 'notifications/initialized' }
@@ -60,10 +65,10 @@ fn (mut c McpClient) exchange(index int, action int, params map[string]json2.Any
 	}
 	name := str_field(params, 'name')
 	request := encode(message)
-	if !c.admitted(index, action, name) { return error(mcp_unavailable) }
+	if !c.admitted(index, action, name) || (action == 4 && (!script() || !c.current())) { return error(mcp_unavailable) }
 	server := c.servers[index]
 	wire := server.exchange(request) or { return error(mcp_unavailable) }
-	if !c.admitted(index, action, name) { return error(mcp_unavailable) }
+	if !c.admitted(index, action, name) || (action == 4 && (!script() || !c.current())) { return error(mcp_unavailable) }
 	if action == 2 {
 		if wire != '' { return error(mcp_unavailable) }
 		return map[string]json2.Any{}, 0
@@ -179,11 +184,11 @@ fn mcp_arguments(item McpTool, wire string) !map[string]json2.Any {
 	return args
 }
 
-fn (mut c McpClient) invoke(item McpTool, args map[string]json2.Any) !json2.Any {
-	result, _ := c.exchange(item.index, 4, {
+fn (mut c McpClient) invoke(item McpTool, args map[string]json2.Any, script fn () bool) !json2.Any {
+	result, _ := c.exchange_when(item.index, 4, {
 		'name':      json2.Any(item.raw)
 		'arguments': args
-	})!
+	}, script)!
 	blocks := field(result, 'content')
 	if blocks !is []json2.Any || ('isError' in result && field(result, 'isError') !is bool) {
 		return error(mcp_unavailable)

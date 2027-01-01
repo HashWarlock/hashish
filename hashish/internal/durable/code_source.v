@@ -37,6 +37,8 @@ mut:
 	pos    int
 	nodes  int
 	locals map[string]int
+	calls  []CodeCall
+	returning bool
 }
 
 fn code_word(b u8) bool {
@@ -96,6 +98,25 @@ fn (mut p CodeParser) expr(depth int) !CodeExpr {
 	p.nodes++
 	p.space()
 	if p.nodes > 512 || depth > 12 || p.pos == p.text.len { return error(code_invalid) }
+	// Only a result expression can append extra calls. Arguments cannot
+	// run nested calls or refer to an uncommitted slot.
+	if p.returning {
+		grouped := p.take('(')
+		if grouped || p.take('await') {
+			if grouped { p.need('await')! }
+			if p.calls.len >= 16 { return error(code_invalid) }
+			p.returning = false
+			call := p.call()!
+			p.returning = true
+			slot := p.calls.len
+			p.calls << call
+			if grouped {
+				p.need(')')!
+				return p.project(slot)!
+			}
+			return CodeExpr{kind: 'slot', slot: slot}
+		}
+	}
 	ch := p.text[p.pos]
 	if ch == 34 { return CodeExpr{ kind: 'literal', value: p.quoted()! } }
 	if p.take('{') {
@@ -103,11 +124,17 @@ fn (mut p CodeParser) expr(depth int) !CodeExpr {
 		mut members := []CodeExpr{}
 		for !p.take('}') {
 			if p.pos == p.text.len { return error(code_invalid) }
-			k := if p.text[p.pos] == 34 { p.quoted()! } else { p.word()! }
+			quoted := p.text[p.pos] == 34
+			k := if quoted { p.quoted()! } else { p.word()! }
 			if k in keys || k == '__proto__' { return error(code_invalid) }
-			p.need(':')!
 			keys << k
-			members << p.expr(depth + 1)!
+			if p.take(':') {
+				members << p.expr(depth + 1)!
+			} else {
+				if quoted || !p.returning { return error(code_invalid) }
+				slot := p.locals[k] or { return error(code_invalid) }
+				members << CodeExpr{kind: 'slot', slot: slot}
+			}
 			if !p.take(',') {
 				p.need('}')!
 				break
@@ -157,6 +184,7 @@ fn (mut p CodeParser) expr(depth int) !CodeExpr {
 fn (e CodeExpr) evaluate(values []json2.Any) !json2.Any {
 	match e.kind {
 		'literal' { return e.value }
+		'columns' { return e.columns(values)! }
 		'slot' {
 			mut value := values[e.slot] or { return error(code_invalid) }
 			for key in e.keys {
@@ -180,7 +208,57 @@ fn (e CodeExpr) evaluate(values []json2.Any) !json2.Any {
 	}
 }
 
+// A projection reads a fixed set of fields. No arbitrary function,
+// computed property or expression inside the mapping can run.
+fn (mut p CodeParser) project(slot int) !CodeExpr {
+	for token in ['.', 'map', '(', '('] { p.need(token)! }
+	item := p.word()!
+	if item in ['tools','await','return','api','null','true','false'] || item in p.locals {
+		return error(code_invalid)
+	}
+	for token in [')', '=>', '['] { p.need(token)! }
+	mut fields := []string{}
+	for {
+		if fields.len == 8 { return error(code_invalid) }
+		p.need(item)!
+		p.need('.')!
+		key := p.word()!
+		if key in ['__proto__', 'constructor', 'prototype'] { return error(code_invalid) }
+		fields << key
+		if p.take('??') { p.need('null')! }
+		if !p.take(',') { break }
+	}
+	p.need(']')!
+	p.need(')')!
+	return CodeExpr{kind: 'columns', slot: slot, keys: fields}
+}
+
+fn (e CodeExpr) columns(values []json2.Any) !json2.Any {
+	rows := values[e.slot] or { return error(code_invalid) }
+	if rows !is []json2.Any { return error(code_invalid) }
+	mut out := []json2.Any{}
+	for row in rows {
+		if row !is map[string]json2.Any { return error(code_invalid) }
+		// JSON arrays serialize absent JS properties as null.
+		mut cells := []json2.Any{}
+		for key in e.keys { cells << field(row, key) }
+		out << json2.Any(cells)
+	}
+	return out
+}
+
 fn (mut p CodeParser) call() !CodeCall {
+	if p.take('api') {
+		if 'api' in p.locals { return error(code_invalid) }
+		p.need('(')!
+		name := p.quoted()!
+		p.need(')')!
+		if !task_label(name) { return error(code_invalid) }
+		return CodeCall{code_discovery, CodeExpr{
+			kind: 'literal'
+			value: json2.Any({'namespace':json2.Any(name)})
+		}}
+	}
 	p.need('tools')!
 	p.need('.')!
 	name := p.word()!
@@ -235,10 +313,9 @@ fn code_parse(source string) !CodePlan {
 	timeout := p.timeout()!
 	caught := p.take('try')
 	if caught { p.need('{')! }
-	mut calls := []CodeCall{}
 	for p.take('const') {
 		key := p.word()!
-		if calls.len >= 16 || key in p.locals || key in ['tools', 'await', 'true', 'false', 'null',
+		if p.calls.len >= 16 || key in p.locals || key in ['tools', 'await', 'true', 'false', 'null',
 			'return', 'const'] {
 			return error(code_invalid)
 		}
@@ -246,19 +323,13 @@ fn code_parse(source string) !CodePlan {
 		p.need('await')!
 		call := p.call()!
 		p.need(';')!
-		p.locals[key] = calls.len
-		calls << call
+		p.locals[key] = p.calls.len
+		p.calls << call
 	}
 	display := p.display_slot()!
 	p.need('return')!
-	mut result := CodeExpr{}
-	if p.take('await') {
-		if calls.len >= 16 { return error(code_invalid) }
-		result = CodeExpr{ kind: 'slot', slot: calls.len }
-		calls << p.call()!
-	} else {
-		result = p.expr(0)!
-	}
+	p.returning = true
+	result := p.expr(0)!
 	p.take(';')
 	mut prefix := ''
 	if caught {
@@ -274,8 +345,8 @@ fn code_parse(source string) !CodePlan {
 		p.need('}')!
 	}
 	p.space()
-	if calls.len == 0 || p.pos != source.len { return error(code_invalid) }
-	return CodePlan{calls, result, timeout, caught, prefix, display}
+	if p.calls.len == 0 || p.pos != source.len { return error(code_invalid) }
+	return CodePlan{p.calls.clone(), result, timeout, caught, prefix, display}
 }
 
 fn code_plan(name string, args json2.Any) !CodePlan {

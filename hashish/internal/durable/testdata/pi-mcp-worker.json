@@ -116,6 +116,19 @@
                 }
               ]
             }
+          },
+          "script": {
+            "code": "\n\t\t\t\t\tconst result = await tools.mcp__Fake__echo({ text: \"hi\" });\n\t\t\t\t\treturn { result };\n\t\t\t\t",
+            "value": {
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hi"
+                  }
+                ]
+              }
+            }
           }
         },
         {
@@ -147,6 +160,19 @@
                   "text": "here"
                 }
               ]
+            }
+          },
+          "script": {
+            "code": "return { echoed: await tools.mcp__Local__echo({ text: \"here\" }) };",
+            "value": {
+              "echoed": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "here"
+                  }
+                ]
+              }
             }
           }
         },
@@ -180,6 +206,20 @@
                 }
               ],
               "isError": true
+            }
+          },
+          "script": {
+            "code": "return { result: await tools.mcp__Local__grown({}) };",
+            "value": {
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "no such tool"
+                  }
+                ],
+                "isError": true
+              }
             }
           }
         }
@@ -435,6 +475,94 @@
           "id": "ref3",
           "name": "Other",
           "alias": ""
+        }
+      ],
+      "steps": [
+        {
+          "test": 5,
+          "changed": "",
+          "listings": [
+            0,
+            1,
+            0
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Local__echo",
+            "mcp__Local__grown",
+            "mcp__Other__echo"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Local",
+            "mcp__Local",
+            "mcp__Other"
+          ],
+          "script": {
+            "code": "return { api: await api(\"mcp__Local\") };",
+            "value": {
+              "api": "type McpContent = { type: \"text\" | \"image\" | \"audio\" | \"resource_link\" | \"resource\"; text?: string; data?: string; mimeType?: string };\n\n// mcp__Local\n// Answers its text.\ntools.mcp__Local__echo(args: { text?: string }): Promise<{ content: McpContent[]; structuredContent?: unknown; isError?: boolean }>;\n// Grown.\ntools.mcp__Local__grown(args: {}): Promise<{ content: McpContent[]; structuredContent?: unknown; isError?: boolean }>;"
+            }
+          }
+        },
+        {
+          "test": 6,
+          "changed": "",
+          "listings": [
+            0,
+            1,
+            0
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Local__echo",
+            "mcp__Local__grown",
+            "mcp__Other__echo"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Local",
+            "mcp__Local",
+            "mcp__Other"
+          ],
+          "script": {
+            "code": "return { rows: (await tools.pi__things__workspace__things({})).map((row) => [row.name, row.toolsIn ?? null]) };",
+            "value": {
+              "rows": [
+                [
+                  "Fake",
+                  "mcp__Fake"
+                ],
+                [
+                  "Local",
+                  "mcp__Local"
+                ],
+                [
+                  "Other",
+                  "mcp__Other"
+                ]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "servers": [
+        {
+          "id": "ref1",
+          "name": "Fake",
+          "alias": ""
+        },
+        {
+          "id": "ref2",
+          "name": "Local",
+          "alias": ""
+        },
+        {
+          "id": "ref3",
+          "name": "Other",
+          "alias": ""
         },
         {
           "id": "ref5",
@@ -473,5 +601,26 @@
         }
       ]
     }
-  ]
+  ],
+  "wait": {
+    "name": "Slow",
+    "listing": 0,
+    "section": "Namespaces of tools scripts can call; a namespace is not a tool, api(\"<namespace>\") shows its tools:\n- mcp__Slow (connecting: its tools are not listed yet; a call to one by name waits for it): The MCP server \"Slow\".",
+    "code": "return { result: await tools.mcp__Slow__echo({ text: \"late\" }) };",
+    "duration": 60000,
+    "state": "sleeping",
+    "args": {
+      "text": "late"
+    },
+    "value": {
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "late"
+          }
+        ]
+      }
+    }
+  }
 }

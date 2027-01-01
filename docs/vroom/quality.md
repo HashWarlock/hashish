@@ -4979,7 +4979,7 @@ v verify --resource-limit 2000000 hashish/internal/contracts/mcp_catalog.v test/
 ## MCP worker calls and name changes
 
 The [worker comparison](../../scripts/vroom-mcp-worker-conformance.mjs)
-runs five callbacks from Pi’s pinned worker suite. It uses the original
+runs all eight callbacks from Pi’s pinned worker suite. It uses the original
 script bodies, assertions, naming rules and fake MCP server responses.
 The test supplies an in-memory workspace for server creation, edits and
 removal. The [V replay](../../hashish/internal/durable/mcp_catalog_test.v)
@@ -4992,14 +4992,32 @@ name and namespace in order.
 | Add a tool during a session | Keep the same connection. Reject the old revision on notification, refresh and return the new tool’s error payload. |
 | Duplicate a server name, then rename it | Only the nearest server keeps the plain name. Renaming restores both plain names. |
 | Set and clear an alias | Replace the public name and restore it when the alias is cleared. |
+| Inspect the server API | Compare the complete `api("mcp__Local")` text, including both signatures, argument types and the shared MCP content type. |
+| Inspect Things | Compare each display name and `toolsIn` entry in the host’s hold order. |
 | List two tools that normalize to the same name | Retain both disambiguated tool names and the plain echo name. |
+| Call a server before it finishes connecting | Compare the connecting prompt, sleeping state, deadline, original arguments and final result. |
 
-Seven configurations produce nine listings and three calls. The original
-worker suite also tests the script API display, namespace links in Things
-rows and waiting for a server that is still connecting. Those three cases
-remain outside this replay. Listing metadata alone cannot establish those
-behaviors. This comparison uses the catalog boundary and does not execute
-a live model or a remote provider.
+The comparison uses eight configurations with eleven catalog snapshots.
+For the first two cases and the discovery cases, V executes five original
+scripts and reopens each journal. The name, alias and collision cases
+compare the ordered declarations those scripts inspected. The tests also
+check three direct calls against their original JSON-RPC parameters.
+
+For the last case, the reference runs Pi’s first-connect, prompt, lookup
+and missing-tool functions. A test queue models the worker and a promise
+models its file signal. V holds the initialization callback on a channel,
+reopens the sleeping session, releases the connection and checks that the
+single dispatched call stays single after another reopen. The restart
+proof checks a wake immediately before, at and after the minute boundary.
+Additional tests cover a shorter script timeout, a failed connection, an
+absent tool, changed bindings, withdrawn access and an interrupted intent.
+
+The [HTTP test](../../test/integration/mcp-catalog.mjs) exercises the
+[public V adapter](../../test/integration/mcp_catalog/worker.v) against
+two local servers with a shared alias. The script sees one approved tool.
+The test checks its API, Things row, result and dispatch count after a
+restart. See [scope and limits](mcp-catalog.md#run-a-private-mcp-script).
+The fixtures use synthetic accounts and local peers.
 
 ```sh
 node --disable-warning=ExperimentalWarning scripts/vroom-mcp-catalog-conformance.mjs ../pi --check

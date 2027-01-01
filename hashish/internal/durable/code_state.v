@@ -3,7 +3,7 @@ module durable
 // A committed event describes one change to one keyed call. The entire
 // projection is derived again on open, without executing a tool or validator.
 import hashish.internal.contracts
-import hashish.internal.model { digest, field, str_field }
+import hashish.internal.model { digest, field, str_field, valid_digest }
 import json2
 
 struct CodeState {
@@ -13,6 +13,8 @@ mut:
 	phase      int
 	started    i64
 	updated    i64
+	wake       i64
+	resolution string
 	saved_safe bool
 	values     []json2.Any
 	result     json2.Any = json2.null
@@ -52,6 +54,10 @@ fn (s CodeState) view(registry CodeRegistry) json2.Any {
 		out['key'] = s.key()
 		out['tool'] = registry.tools[s.program.tools[s.values.len]].name
 		if s.program.plan.timeout != 0 { out['deadline'] = s.started + s.program.plan.timeout }
+		if s.wake != 0 {
+			out['status'] = 'sleeping'
+			out['until'] = s.wake
+		}
 		if s.phase == 2 {
 			out['arguments'] = tail_snapshot(s.args() or { return json2.null })
 		}
@@ -153,6 +159,25 @@ fn (r CodeRegistry) reduce_code(s CodeState, at i64, op string, key string, payl
 		event['arguments'] = digest(s.args()!)
 	}
 	match op {
+		'sleep', 'connect', 'missing' {
+			if s.phase != 1 || tool.connection == none || s.resolution != '' {
+				return error(code_invalid)
+			}
+			if op == 'sleep' {
+				if contracts.mcp_wait(1, at, s.wake) != 1 { return error(code_invalid) }
+				next.wake = contracts.mcp_wait_until(at, s.wake)
+				if next.wake == 0 { return error(code_invalid) }
+			} else if op == 'connect' {
+				if contracts.mcp_wait(2, at, s.wake) != 3 || payload !is string || !valid_digest(payload) {
+					return error(code_invalid)
+				}
+				event['value'] = payload
+				next.resolution = payload.str()
+				next.wake = 0
+			} else {
+				next.fail('Tool ' + tool.name + ' is not available', true)
+			}
+		}
 		'park' {
 			if !tool.gated || s.phase != 1 { return error(code_invalid) }
 			next.phase = 2
@@ -167,6 +192,9 @@ fn (r CodeRegistry) reduce_code(s CodeState, at i64, op string, key string, payl
 			}
 		}
 		'intent' {
+			if tool.connection != none && (s.resolution == '' || s.wake != 0 || payload != json2.Any(false)) {
+				return error(code_invalid)
+			}
 			if s.phase != (if tool.gated { 3 } else { 1 }) || payload !is bool {
 				return error(code_invalid)
 			}

@@ -20,8 +20,9 @@ jobs:
   native:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    # Include the native example builds, benchmarks and Linux browser tests.
-    timeout-minutes: ${{ matrix.os == 'windows-2025' && 100 || 60 }}
+    # Include the native builds, integration tests, examples and benchmarks.
+    # The individual test processes retain their own execution deadlines.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:

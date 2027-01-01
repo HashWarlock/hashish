@@ -100,3 +100,44 @@ pub fn mcp_tool_stage(present bool, object_value bool, change_flag bool, boolean
 	if !object_value || (change_flag && !boolean_flag) { return 0 }
 	return 2
 }
+
+// Only expose a name, its namespace or an earlier result when the same
+// principal still has both script authority and the raw peer grants.
+pub fn mcp_script_visible(live bool, same_scope bool, session bool, model bool, script bool, server bool, tool bool) bool
+	ensures
+		result == (live && same_scope && session && model && script && server && tool)
+		!result || (same_scope && script && server && tool)
+{
+	if !live || !same_scope || !session || !model { return false }
+	return script && server && tool
+}
+
+// First-connect states 0 absent or failed, 1 connecting, 2 listed.
+// Decisions 0 unavailable, 1 record the first sleep, 2 keep the original
+// deadline, 3 bind the actual listing. A wait can never extend its deadline.
+pub fn mcp_wait(state int, now i64, until i64) int
+	ensures
+		result >= 0 && result <= 3
+		(result == 1) == (state == 1 && now > 0 && until == 0)
+		(result == 2) == (state == 1 && now > 0 && until > now)
+		(result == 3) == (state == 2 && now > 0 && (until == 0 || until > now))
+		!(until > 0 && now >= until) || result == 0
+{
+	if now < 1 || until < 0 || (until != 0 && now >= until) { return 0 }
+	if state == 2 { return 3 }
+	if state != 1 { return 0 }
+	if until == 0 { return 1 }
+	return 2
+}
+
+// Zero means no existing wait. A recorded deadline survives replay.
+pub fn mcp_wait_until(at i64, existing i64) i64
+	ensures
+		existing == 0 || result == existing
+		existing != 0 || at <= 0 || at > 9007199254680991 || result == at + 60000
+		existing != 0 || (at > 0 && at <= 9007199254680991) || result == 0
+{
+	if existing != 0 { return existing }
+	if at <= 0 || at > 9007199254680991 { return 0 }
+	return at + 60000
+}

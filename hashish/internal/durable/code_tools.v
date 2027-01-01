@@ -17,7 +17,19 @@ pub:
 	authorize fn (string, string) bool @[required]
 }
 
+const code_discovery = 'pi.codemode.api'
+
+// Internal connection readiness is distinct from approval. Only a
+// catalog-bound script tool may request a durable first-connect wait.
+struct CodeConnection {
+	section string
+	inspect fn () (int, string) @[required]
+}
+
 pub struct CodeTool {
+	// Only a native code-mode adapter may bind the api() global.
+	discovery bool
+	connection ?CodeConnection
 pub:
 	name        string
 	version     int
@@ -50,7 +62,13 @@ fn code_registry(host CodeHost, tools []CodeTool, name string, owner string) !Co
 	mut definitions := []json2.Any{}
 	for t in tools {
 		if !task_label(t.name) || t.name in names || t.name == 'codemode'
-			|| t.name.starts_with('pi.codemode.') || t.version <= 0 || (!t.model && !t.script) {
+			|| (t.name.starts_with('pi.codemode.') && !t.discovery)
+			|| (t.discovery && (t.name != code_discovery || !t.script || t.model || t.binding == ''))
+			|| t.version <= 0 || (!t.model && !t.script) {
+			return error(code_invalid)
+		}
+		if t.connection != none && (tools.len != 1 || !t.script || t.model || t.gated
+			|| t.replay_safe || t.discovery || t.binding == '') {
 			return error(code_invalid)
 		}
 		names[t.name] = true
@@ -67,6 +85,7 @@ fn code_registry(host CodeHost, tools []CodeTool, name string, owner string) !Co
 			if t.available == none || !valid_digest(t.binding) { return error(code_invalid) }
 			definition['binding'] = t.binding
 		}
+		if t.connection != none { definition['connection'] = true }
 		if t.image_output {
 			if t.binding == '' || !t.script { return error(code_invalid) }
 			definition['imageOutput'] = true
@@ -106,7 +125,7 @@ fn (r CodeRegistry) resolve(name string, nested bool) !int {
 	for i, t in r.tools {
 		if nested && !t.script { continue }
 		if t.name == name { return i }
-		if nested && wanted == code_comparable(t.name) {
+		if nested && !t.discovery && t.connection == none && name != code_discovery && wanted == code_comparable(t.name) {
 			found = if found == -1 { i } else { -2 }
 		}
 	}
@@ -181,7 +200,7 @@ fn (r CodeRegistry) allowed(p CodeProgram) bool {
 fn (r CodeRegistry) direct_error(name string) string {
 	i := r.resolve(name, false) or { return code_invalid }
 	t := r.tools[i]
-	if t.model || !t.script || !r.host.authorize('session', 'codemode')
+	if t.discovery || t.model || !t.script || !r.host.authorize('session', 'codemode')
 		|| !r.host.authorize('model', 'codemode') || !r.host.authorize('script', t.name) || !r.current(t) {
 		return code_invalid
 	}
