@@ -1,5 +1,15 @@
 module contracts
 
+fn sub_mail_step(declared bool, mail_name bool, mail_namespace bool, inherit bool, nested bool,
+	named bool, namespace bool) bool
+	ensures
+		(!mail_name && !mail_namespace && !declared) || !result
+{
+	restricted := sub_main_only(declared, mail_name, mail_namespace)
+	given := sub_selected(restricted, inherit, false, !nested, named, namespace)
+	return sub_call(given, true, nested, !nested, restricted)
+}
+
 fn sub_revoked_step(use bool, enabled bool, generation i64, now i64) bool
 	ensures
 		result == (use && enabled && generation == 3 && now >= 10 && now < 50)

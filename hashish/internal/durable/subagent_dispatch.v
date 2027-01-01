@@ -53,7 +53,7 @@ fn (scope SubScope) plan(name string, data json2.Any) !SubPlan {
 		return SubPlan{call.name, args, -1}
 	}
 	for i, t in scope.tools {
-		if t.name == call.name && contracts.sub_call(true, true, nested, t.namespace == '', t.main_only) {
+		if t.name == call.name && contracts.sub_call(true, true, nested, t.namespace == '', t.restricted_to_main()) {
 			return SubPlan{t.name, args, i}
 		}
 	}
@@ -148,7 +148,7 @@ fn (b SubBinding) child_tool(scope SubScope, work ?&SubWork, name string) TurnTo
 			} else {
 				tool := scope.tools[plan.index]
 				if !contracts.sub_call(tool.name == plan.name, w.current('tool', tool.name),
-					name == 'codemode', tool.namespace == '', tool.main_only) {
+					name == 'codemode', tool.namespace == '', tool.restricted_to_main()) {
 					return error(sub_unavailable)
 				}
 				text = tool.execute(w.address, operation, tail_snapshot(plan.args))!

@@ -128,6 +128,8 @@ fn (f ToolFamily) write_row(c ToolChange) !ToolSettings {
 	if f.scope.agent && c.expected != none {
 		method := if f.scope.kind == context_family {
 			context_prefix + c.action
+		} else if f.scope.kind == mail_family {
+			mail_prefix + c.action
 		} else {
 			'pi__model_tools__tools__switch'
 		}

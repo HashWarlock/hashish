@@ -111,3 +111,35 @@ assert.deepEqual(steps.at(-1).grants,[]);
 assert.deepEqual(steps.at(-1).receipts,{});
 save('internal/roomplugins/testdata/pi-agent-mail.json',{tests,decisions,inboxes,steps});
 console.log(tests.length,'Pi rule tests,',decisions.length,'decisions,',inboxes.length,'inbox cases,',steps.length,'broker transitions');
+
+// Replay the six behavioral cases against the actual Pi store. Record
+// reads too, so the V test verifies ordering and the intermediate states.
+// The seventh callback targets Chord SQLite query plans. The V test runs
+// EXPLAIN on the corresponding native queries instead.
+const callbacks=[],operations=[];
+const recording=new Proxy(store,{get(target,op){
+  const method=target[op];
+  return async(args,ctx)=>{
+    const result=await method(args,ctx);
+    const {request='',session='',from='',to='',after='',limit=0,inbox='',whilePrivate=false}=args;
+    const value=typeof result==='string'?result:result?.kind??result?.inbox??'';
+    operations.push({op,request,session,from,to,after,limit,inbox,hidden:whilePrivate,
+      value,known:result?.as??'',grant:result?.grant?.request??args.grant?.request??'',
+      flag:result===true||result?.whilePrivate===true,senders:Array.isArray(result)?result:[]});
+    return result;
+  };
+}});
+const cases=ts('test/store.test');
+evaluate(cases.slice(cases.indexOf('describe("the store"'),cases.indexOf('describe("the plans')),{
+  assert,context:{},store:recording,ids:{session:id=>id},ANN:'ann',BOB:'bob',CID:'cid',
+  describe:(_,run)=>run(),beforeEach(){},afterEach(){},it:(label,run)=>callbacks.push({label,run})
+});
+assert.equal(callbacks.length,6);
+const sequences=[];
+for(const {label,run} of callbacks){
+  for(const table of Object.values(tables))table.rows.clear();
+  await run();
+  sequences.push({label,operations:operations.splice(0)});
+}
+save('internal/roomplugins/testdata/pi-agent-mail-store.json',{sequences});
+console.log(sequences.length,'Pi store callbacks,',sequences.flatMap(s=>s.operations).length,'operations');

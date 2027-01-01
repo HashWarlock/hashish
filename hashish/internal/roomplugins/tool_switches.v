@@ -10,6 +10,8 @@ const tool_invalid = 'Invalid Vroom tool settings'
 pub const coding_family = 'pi.tools.coding'
 pub const context_family = 'pi.context.tools'
 pub const model_family = 'pi.model-tools.tools'
+pub const mail_family = 'pi.agent-to-agent.messages'
+const mail_prefix = 'pi__agent_to_agent__messages__'
 
 // The trusted host binds a principal and its agent session once. Rows are
 // shared by authorized users of the same product, room, kind and thing.
@@ -39,6 +41,8 @@ pub:
 	nearest   string
 	locked    bool
 	loading   bool
+	// Only the authenticated main conversation may use mail tools.
+	main      bool
 }
 
 pub struct ToolHost {
@@ -93,7 +97,7 @@ pub fn (o ToolOffer) tools() []string {
 pub fn tool_family(root string, scope ToolScope, host ToolHost) !ToolFamily {
 	if root == '' || root.contains('\x00') || os.is_link(root) || !model.valid_principal(scope.principal)
 		|| !roomfs.valid_product(scope.product) || !roomfs.valid_room(scope.room)
-		|| scope.kind !in [coding_family, model_family, context_family] || scope.thing.len !in 1 .. 129
+		|| scope.kind !in [coding_family, model_family, context_family, mail_family] || scope.thing.len !in 1 .. 129
 		|| !scope.thing.bytes().all(it.is_alnum() || it in [45, 46, 58, 95]) {
 		return error(tool_denied)
 	}
@@ -106,6 +110,7 @@ fn (f ToolFamily) coding() bool {
 }
 
 fn (f ToolFamily) switches() []string {
+	if f.scope.kind == mail_family { return ['send', 'answer', 'stop', 'list', 'manage'] }
 	if f.scope.kind == context_family { return ['search', 'read', 'handoff', 'manage'] }
 	return if f.coding() {
 		['read', 'write', 'edit', 'bash', 'manage']
@@ -142,6 +147,9 @@ fn (f ToolFamily) access(op int, action string, name string, managed bool, wait 
 	role := ['viewer', 'participant', 'editor', 'admin'].index(grant.role) + 1
 	allowed := contracts.tool_family_access(op, role, f.scope.agent, grant.live && !grant.loading,
 		grant.approved, grant.cancelled, grant.nearest == f.scope.thing, managed)
+	if f.scope.kind == mail_family {
+		return contracts.mail_tool_access(allowed, op, role, f.scope.agent, grant.main), grant.locked
+	}
 	return allowed, grant.locked
 }
 
@@ -162,6 +170,13 @@ pub fn (f ToolFamily) read() !ToolSettings {
 // invocation. A stale offer cannot regain authority by recycling a thing ID.
 fn (f ToolFamily) enabled(row ToolRow, epoch int, name string, allowed bool) bool {
 	off := row.settings.disabled
+	if f.scope.kind == mail_family {
+		verb := name.trim_string_left(mail_prefix)
+		key := if verb in ['inbox', 'make', 'config', 'switch'] { 'manage' } else { verb }
+		known := name.starts_with(mail_prefix) && verb != 'manage' && key in f.switches()
+		return contracts.tool_switch_call(allowed, row.settings.present, epoch, row.epoch,
+			known, key !in off, false, false)
+	}
 	if f.scope.kind == context_family {
 		key := match name {
 			context_search { 'search' }
@@ -188,7 +203,9 @@ pub fn (f ToolFamily) offer() !ToolOffer {
 	f.require(5, 'offer', '', true)!
 	row := f.snapshot()!
 	if !row.settings.present { return error(tool_denied) }
-	tools := if f.scope.kind == context_family {
+	tools := if f.scope.kind == mail_family {
+		['send', 'answer', 'stop', 'list', 'inbox', 'make', 'config', 'switch'].map(mail_prefix + it)
+	} else if f.scope.kind == context_family {
 		[context_search, context_read, 'handoff']
 	} else if f.coding() {
 		['read', 'write', 'edit', 'bash']
@@ -251,6 +268,12 @@ pub fn (o ToolOffer) model_management(name string) !ToolSettings {
 pub fn (o ToolOffer) model_switch(name string, on bool) !ToolSettings {
 	o.model_management('pi__model_tools__tools__switch')!
 	if name !in o.family.switches() { return error(tool_invalid) }
+	return o.family.change(ToolChange{ op: 3, action: 'switch', name: name, on: on, expected: o.epoch })!
+}
+
+pub fn (o ToolOffer) mail_switch(name string, on bool) !ToolSettings {
+	if o.family.scope.kind != mail_family || name !in o.family.switches() { return error(tool_denied) }
+	o.check(mail_prefix + 'switch')!
 	return o.family.change(ToolChange{ op: 3, action: 'switch', name: name, on: on, expected: o.epoch })!
 }
 

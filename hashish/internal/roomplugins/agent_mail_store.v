@@ -12,6 +12,10 @@ const mail_sessions = "CREATE TABLE mail_sessions (session TEXT PRIMARY KEY, mod
 const mail_table = "CREATE TABLE mail (seq INTEGER PRIMARY KEY, request TEXT UNIQUE NOT NULL, sender TEXT NOT NULL, target TEXT NOT NULL, digest TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('message','reply')), outcome TEXT NOT NULL CHECK(outcome IN ('pending','message','reply')), spent TEXT NOT NULL DEFAULT '', CHECK(outcome='pending' OR outcome=kind))"
 const mail_index = 'CREATE INDEX mail_pair ON mail(target,sender,outcome,spent,seq)'
 const mail_reverse = 'CREATE INDEX mail_sent ON mail(sender)'
+const mail_owed_sql = "SELECT DISTINCT sender FROM mail WHERE target=? AND sender>?
+		AND outcome='message' AND spent='' ORDER BY sender LIMIT ?"
+const mail_grant_sql = "SELECT request FROM mail WHERE target=? AND sender=? AND outcome='message'
+		AND spent='' ORDER BY seq LIMIT 1"
 
 interface MailDb {
 	query(statement string, args []string) ![][]string
@@ -52,23 +56,27 @@ fn mail_current(db MailDb, sender string, target string, hidden bool) !MailInbox
 }
 
 fn (m AgentMail) read_inbox(target string, hidden bool) !MailInbox {
-	path := storage.private_sqlite_path(m.root,mail_file)!
-	if !os.exists(path) { return mail_inbox('',false,hidden) }
-	mut db := storage.private_sqlite_reader(m.root,mail_file)!
-	defer { db.close() }
-	if !mail_schema(db,false)! { return mail_inbox('',false,hidden) }
-	return mail_current(db,m.sender,target,hidden)!
+	return read_mail_inbox(m.root, m.sender, target, hidden)!
 }
 
-fn (m AgentMail) store_inbox(mode string, g MailGrant) ! {
-	mut db := storage.private_sqlite_writer(m.root,mail_file)!
+fn read_mail_inbox(root string, sender string, target string, hidden bool) !MailInbox {
+	path := storage.private_sqlite_path(root,mail_file)!
+	if !os.exists(path) { return mail_inbox('',false,hidden) }
+	mut db := storage.private_sqlite_reader(root,mail_file)!
+	defer { db.close() }
+	if !mail_schema(db,false)! { return mail_inbox('',false,hidden) }
+	return mail_current(db,sender,target,hidden)!
+}
+
+fn write_mail_inbox(root string, session string, mode string, hidden bool, current fn () bool) ! {
+	mut db := storage.private_sqlite_writer(root,mail_file)!
 	defer { db.close() }
 	mail_schema(db,true)!
-	mail_current(db,m.sender,m.sender,g.target_private)!
+	mail_current(db,session,session,hidden)!
 	stmt := db.prepare('INSERT OR REPLACE INTO mail_sessions(session,mode,hidden) VALUES(?,?,?)')!
 	defer { stmt.close() }
-	stmt.insert_one([model.sha(m.sender), mode, if g.target_private { '1' } else { '0' }],mail_denied)!
-	if m.require(m.sender,'set_inbox')! != g { return error(mail_denied) }
+	stmt.insert_one([model.sha(session), mode, if hidden { '1' } else { '0' }],mail_denied)!
+	if !current() { return error(mail_denied) }
 	db.commit()!
 }
 
@@ -76,6 +84,7 @@ struct Reservation {
 	known   bool
 	reply   bool
 	outcome string
+	refusal int
 }
 
 // Reserve the oldest grant and insert the pending receipt in one commit.
@@ -86,13 +95,15 @@ fn (m AgentMail) reserve(target string, request string, digest string, g MailGra
 	mail_schema(db,true)!
 	inbox := mail_current(db,m.sender,target,g.target_private)!
 	known := db.query('SELECT sender,target,digest,outcome FROM mail WHERE request=?',[request])!
-	grant := db.query("SELECT request FROM mail WHERE target=? AND sender=? AND outcome='message'
-		AND spent='' ORDER BY seq LIMIT 1",[m.sender,target])!
+	grant := db.query(mail_grant_sql, [m.sender,target])!
 	decision := mail_choice('send',m.sender == target,g,inbox,grant.len == 1)
 	same := known.len == 1 && known[0][0] == m.sender && known[0][1] == target
 		&& known[0][2] == digest && known[0][3] in ['pending','reply','message']
 	action := contracts.mail_reserve(g.approved, known.len != 0, same, decision,grant.len == 1)
-	if action == 0 { return error(mail_denied) }
+	if action == 0 {
+		if known.len == 0 { return Reservation{refusal: decision} }
+		return error(mail_denied)
+	}
 	if action == 1 { return Reservation{known: true, outcome: known[0][3]} }
 	if action == 3 {
 		debit := db.prepare("UPDATE mail SET spent=? WHERE request=? AND spent='' AND outcome='message'")!

@@ -1444,6 +1444,7 @@ pub const vroom_context_search = roomplugins.context_search
 pub const vroom_context_read = roomplugins.context_read
 pub const vroom_coding_tools = roomplugins.coding_family
 pub const vroom_model_tools = roomplugins.model_family
+pub const vroom_mail_tools = roomplugins.mail_family
 
 pub type VroomBoard = roomboard.Board
 pub type VroomBoardScope = roomboard.Scope
@@ -1656,6 +1657,69 @@ pub type VroomMailCheck = roomplugins.MailCheck
 pub type VroomMailGrant = roomplugins.MailGrant
 pub type VroomMailMessage = roomplugins.MailMessage
 pub type VroomMailInbox = roomplugins.MailInbox
+pub type VroomMailAccess = roomplugins.MailAccess
+pub type VroomMailSettings = roomplugins.MailSettings
+pub type VroomMailPage = roomplugins.MailPage
+pub type VroomMailSession = roomplugins.MailSession
+pub type VroomMailNetwork = roomplugins.MailNetwork
+pub type VroomMailWatch = roomplugins.MailWatch
+pub type VroomMailReference = roomplugins.MailReference
+pub type VroomMailFollower = roomplugins.MailFollower
+pub type VroomMailCard = roomplugins.MailCard
+
+pub fn vroom_mail_card(tool string, running bool, args json2.Any, preview bool) !VroomMailCard {
+	return VroomMailCard(roomplugins.mail_card(tool, running, args, preview)!)
+}
+
+pub fn (mut f VroomMailFollower) observe(present bool, healthy bool, rows []VroomMailNetwork,
+	hold fn (VroomMailReference) !fn ()) !VroomMailReference {
+	return VroomMailReference(f.update(present, healthy, rows.map(roomplugins.MailNetwork(it)),
+		fn [hold] (ref roomplugins.MailReference) !fn () {
+			return hold(VroomMailReference(ref))!
+		})!)
+}
+
+pub fn vroom_mail_network(rows []VroomMailNetwork) !VroomMailNetwork {
+	return VroomMailNetwork(roomplugins.mail_network(rows.map(roomplugins.MailNetwork(it)))!)
+}
+
+pub fn (mut w VroomMailWatch) update(present bool, healthy bool, rows []VroomMailNetwork) !VroomMailReference {
+	return VroomMailReference(w.follow(present, healthy, rows.map(roomplugins.MailNetwork(it)))!)
+}
+
+pub fn (w VroomMailWatch) visible(ref VroomMailReference, flags VroomToolSettings) bool {
+	return w.show(roomplugins.MailReference(ref), roomplugins.ToolSettings(flags))
+}
+
+// Use an empty mode to read. The trusted host binds the current principal.
+pub fn vroom_mail_settings(root string, session string, mode string,
+	authorize fn (string) VroomMailAccess) !VroomMailSettings {
+	return VroomMailSettings(roomplugins.mail_settings(root, session, mode,
+		fn [authorize] (id string) roomplugins.MailAccess {
+			return roomplugins.MailAccess(authorize(id))
+		})!)
+}
+
+pub fn vroom_mail_receiver(known bool, main string, conversation string, callable []string) string {
+	return roomplugins.mail_receiver(known, main, conversation, callable)
+}
+
+pub fn vroom_mail_members(party string, role string, present bool, main bool) []string {
+	return roomplugins.mail_members(party, role, present, main)
+}
+
+pub fn vroom_mail_panel(key string, switches VroomToolSettings, editable bool, session bool,
+	settings ?VroomMailSettings) !string {
+	if state := settings {
+		return roomplugins.mail_panel(key, roomplugins.ToolSettings(switches), editable, session,
+			roomplugins.MailSettings(state))!
+	}
+	return roomplugins.mail_panel(key, roomplugins.ToolSettings(switches), editable, session, none)!
+}
+
+pub fn vroom_mail_share(available bool, session bool, thing bool, place string) string {
+	return roomplugins.mail_share(available, session, thing, place)
+}
 
 pub struct VroomMailHost {
 pub:
@@ -1663,6 +1727,7 @@ pub:
 	deliver   fn (VroomMailMessage) !string @[required]
 	answer    ?fn (string, int) !string
 	stop      ?fn (string) !bool
+	candidates ?fn (string, string, int) ![]string
 }
 
 // Bind from the private session host. Session IDs are unique in this
@@ -1677,6 +1742,7 @@ pub fn vroom_agent_mail(root string, sender string, network string, host VroomMa
 		}
 		answer: host.answer
 		stop:   host.stop
+		candidates: host.candidates
 	})!)
 }
 

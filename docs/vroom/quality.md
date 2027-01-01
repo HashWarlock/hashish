@@ -2481,6 +2481,34 @@ One local Linux x64 run used a short release note and one anchored comment. Each
 
 The [V contracts](../../hashish/internal/contracts/review_host.v) and [transition checks](../../test/verification/review_steps.v) cover authorization, epoch changes, input limits, edit coordinates, permanent deletion, revision floors and delivery choices. Authentication, SQLite, DOM ranges, text conversion and external callbacks remain runtime boundaries.
 
+## Agent network and inbox
+
+The [network comparison](../../scripts/vroom-agent-network-conformance.mjs) runs 69 original Pi test callbacks against V and browser adapters. The [message comparison](../../scripts/vroom-agent-mail-conformance.mjs) runs 18 rules cases and six store cases. Their results are inputs for the [broker tests](../../hashish/internal/roomplugins/agent_mail_test.v) and [network tests](../../hashish/internal/roomplugins/agent_mail_network_test.v). See [host integration](plugins.md#discover-sessions-and-manage-inboxes).
+
+| Area | Evidence on Linux x64 |
+| --- | --- |
+| Network and server | 23 server cases, five network settings cases and two follower cases. Includes parent overrides, disabling, role loss, moving, archive, restore, permanent removal, list failures, handle replacement, retry and release. |
+| Settings and broker | Two server initialization cases, five session inbox cases and eight broker cases. A synthetic delivery can issue a second V command before acknowledging the first. Tests check duplicated requests, a lost outcome, refusal, retirement during delivery and reply order. |
+| Worker | Nine worker cases and three receiver cases. The test adapter translates single literal calls to V methods. A real Durable child is given the broker tools without a main-only flag. The broker names and namespace are still absent from its catalog. |
+| Browser | Two original settings-to-Share cases on Chromium at 1280 × 900 and 390 × 844. The browser posts a choice, reloads the SQLite result, and opens Share. Extra checks cover Enter, Escape and revocation. Ten additional component cases exercise V fragments and transcript wording through a DOM adapter. |
+| Storage | Six Pi store callbacks give 47 operations. V reopens private SQLite between steps, including pending and refused replies, oldest-first spending, repeated removal and an exclusive lower bound on senders. Native EXPLAIN confirms use of `mail_pair` without a temporary sort for the two grant reads. The Pi-specific query-plan callback is not run. |
+| V tests | 12 network, five broker, three shared tool switch, one public mail, two public tool and 12 Durable subagent tests passed. |
+| Proofs | [Mail](../../hashish/internal/contracts/agent_mail.v) plus [sequences](../../test/verification/agent_mail_steps.v) proved 204 obligations in 19 functions. [Subagents](../../hashish/internal/contracts/subagents.v) plus [sequences](../../test/verification/subagent_steps.v) proved 134 in 23 functions. Both isolated runs had zero disproved, unknown, skipped or cached obligations at a resource limit of 2,000,000. Proofs cover the V decisions and compositions. Host I/O, SQLite, time, random generation and browser behavior are tested separately. |
+
+The [V fixture](../../test/integration/agent_mail/main.v) uses the workspace role resolver, switches, private mail store and Durable child selection. It supplies a synthetic directory and delivery transport. Chord holds, model turns, errors, active subscriptions and event timing are adapted. The reload case clears the fixture’s broker cache. It does not exercise a running plugin process restart. The component adapter substitutes V fragments for JSX mounts and reads test controls from the DOM. It does not reproduce Pi’s reference leak detector. The [form page](../../test/integration/agent_mail/panel.html) uses an isolated browser origin. No live account, native phone, production delivery service or shared map is involved.
+
+### Discovery timings
+
+Run `MAIL_BENCH=1 node --disable-warning=ExperimentalWarning scripts/vroom-agent-network-conformance.mjs ../pi --check` with the pinned checkout, compiler and browser dependencies. The benchmark times two complete list requests over local pipes for 51 peers and the caller in a dedicated network. Every iteration checks the IDs in order and the end of pagination. It includes V directory traversal, live permission checks, SQLite reads, cursor protection and response parsing. Setup and validation are outside the timer. The fixture reopens tool settings on each permission check.
+
+V 0.5.3 `396bde5`, TCC and Node 24.22.3 on a shared Linux x64 host with temporary storage in memory gave a median of **221.386 ms** and a nearest-rank p95 of **405.298 ms** across 31 samples after three warmups. The maximum was **416.208 ms**. This is a baseline for this fixture. A deployed directory, remote database or mobile device needs its own measurement.
+
+Raw microseconds in execution order
+
+```json
+[182031,188581,152349,153413,416208,405298,220841,218445,244894,236097,220249,246821,376363,276014,217459,227608,217963,215213,221386,215673,331134,253440,222943,219910,219547,210778,207682,268375,232723,318236,371201]
+```
+
 ## Document delivery
 
 The [comparison](../../scripts/vroom-document-delivery-conformance.mjs) runs all 32 callbacks in the pinned Markdown send, server and sent-row suites. Eleven exercise delivery to a simulated local model, 19 exercise the server and two exercise the receipt in Chromium. The [V fixture](../../test/integration/document_session/main.v) checks signed test identities and current item roles, binds creation and deletion hooks and reads real turn submissions, model blocks, answers and author-scoped receipts. It reopens the directory while a document is held and rejects reads through a released handle.

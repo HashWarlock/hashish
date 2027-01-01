@@ -69,6 +69,13 @@ pub:
 	execute     fn (SubagentAddress, string, json2.Any) !string @[required]
 }
 
+const mail_namespace = 'pi__agent_to_agent__messages'
+
+pub fn (t SubagentTool) restricted_to_main() bool {
+	return contracts.sub_main_only(t.main_only, t.name == mail_namespace ||
+		t.name.starts_with(mail_namespace + '__'), t.namespace == mail_namespace)
+}
+
 pub struct SubagentOptions {
 pub:
 	name  string
@@ -171,7 +178,7 @@ fn sub_binding(host SubagentHost, tools []SubagentTool, store string, owner stri
 			'name':      json2.Any(t.name)
 			'namespace': t.namespace
 			'version':   t.version
-			'mainOnly':  t.main_only
+			'mainOnly':  t.restricted_to_main()
 		})
 	}
 	for t in tools {
@@ -197,7 +204,7 @@ fn sub_binding(host SubagentHost, tools []SubagentTool, store string, owner stri
 fn (b SubBinding) selection(inherit bool, names []string) []SubagentTool {
 	mut result := []SubagentTool{}
 	for t in b.tools {
-		if contracts.sub_selected(t.main_only, inherit, false, t.namespace == '', t.name in names,
+		if contracts.sub_selected(t.restricted_to_main(), inherit, false, t.namespace == '', t.name in names,
 			t.namespace != '' && t.namespace in names) {
 			result << t
 		}

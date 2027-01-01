@@ -1,5 +1,14 @@
 module contracts
 
+// A host-supplied main-only flag can restrict additional tools. It can
+// never widen the scope of an agent-to-agent name or namespace.
+pub fn sub_main_only(declared bool, mail_name bool, mail_namespace bool) bool
+	ensures
+		result == (declared || mail_name || mail_namespace)
+{
+	return declared || mail_name || mail_namespace
+}
+
 // A reference that is loading has no usable cached grant. A switch can
 // stop new agent calls without dropping accepted work. Membership, live
 // authority and the operation grant are mandatory for every delivery.

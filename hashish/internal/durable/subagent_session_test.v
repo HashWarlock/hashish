@@ -86,6 +86,29 @@ fn (mut p SubTest) open(root string, mode string) !Subagents {
 	return open_subagents(root, 'children', mode, 'billing', p.host(), p.tools())!
 }
 
+fn test_mail_namespace_cannot_be_delegated_even_with_a_missing_scope_flag() ! {
+	mut host := &SubTest{}
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	direct := mail_namespace + '__send'
+	items := [host.tool('read', '', false), host.tool(direct, '', false),
+		host.tool('stop', mail_namespace, false)]
+	for mode in ['create', 'write'] {
+		session := open_subagents(root, 'children', mode, 'billing', host.host(), items)!
+		if mode == 'create' {
+			session.spawn_child('inherit', SubagentOptions{name: 'first', task: 'Check'})!
+			session.spawn_child('named', SubagentOptions{name: 'second', task: 'Check',
+				tools: [direct, mail_namespace, 'stop', 'read']})!
+		}
+		views := session.list(false)!
+		assert views.len == 2
+		for view in views {
+			assert 'read' in view.tools && direct !in view.tools && mail_namespace !in view.tools
+		}
+		session.close()
+	}
+}
+
 fn sub_call_reply(name string, args json2.Any) json2.Any {
 	return {
 		'calls': json2.Any([json2.Any({
