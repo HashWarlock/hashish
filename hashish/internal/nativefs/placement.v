@@ -16,20 +16,11 @@ fn placement_names(parts []string) ! {
 
 pub fn locate_under(root string, parts []string) !Located {
 	placement_names(parts)!
-	return place_local(root, parts, false, none, all_entries)!
+	return place_local(root, parts, false, all_entries)!
 }
 
 pub fn create_folders_under(root string, parts []string, guard fn () bool) ! {
 	placement_names(parts)!
-	got := place_local(root, parts, true, none, guard)!
+	got := place_local(root, parts, true, guard)!
 	if got.kind != 'folder' || got.count != parts.len { return error('Invalid local folder') }
-}
-
-// A new file only. The service decides whether the missing parent folders
-// may be created and rechecks its grant before each mutation.
-pub fn create_file_under(root string, parts []string, contents []u8, create bool, guard fn () bool) ! {
-	placement_names(parts)!
-	if parts.len == 0 { return error('Invalid local file') }
-	got := place_local(root, parts, create, contents.bytestr(), guard)!
-	if got.kind != 'created' { return error('Invalid local file') }
 }

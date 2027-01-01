@@ -1026,6 +1026,23 @@ pub type VroomFileShown = roomfiles.FileShown
 pub type VroomFileListing = roomfiles.FileListing
 pub type VroomFilePage = roomfiles.FilePage
 pub type VroomFileUpload = roomfiles.FileUpload
+pub type VroomFileUploadOptions = roomfiles.UploadOptions
+pub type VroomFileUploadOutcome = roomfiles.UploadOutcome
+pub type VroomFileWatch = roomfiles.FileWatch
+pub type VroomUploadPanel = roomfiles.UploadPanel
+pub type VroomUploadCard = roomfiles.UploadCard
+pub type VroomFileSpot = roomfiles.FileSpot
+pub type VroomMachinePath = roomfiles.MachinePath
+
+// Resolve display names using the machine's path rules on any host.
+// These helpers confer no permission to access a mount.
+pub fn vroom_machine_path(path string) !VroomMachinePath {
+	return VroomMachinePath(roomfiles.machine_path(path)!)
+}
+
+pub fn vroom_tool_path(name string, base string) !string {
+	return roomfiles.tool_path(name, base)!
+}
 
 // The host passes a sign-in lookup, independent of any client-supplied
 // URL, and the configured HTTPS relay origin (or an empty string).

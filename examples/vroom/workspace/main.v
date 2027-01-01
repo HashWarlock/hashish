@@ -16,6 +16,11 @@ fn main() {
 	}
 }
 
+struct Body {
+mut:
+	part int
+}
+
 fn run() ! {
 	root := os.join_path(os.temp_dir(), 'vroom-workspace-' + rand.uuid_v4())
 	os.mkdir(root, mode: 0o700)!
@@ -43,15 +48,16 @@ fn run() ! {
 		model_id:  'review'
 	}, fn [person, room, until] (request hashish.VroomWorkspaceRequest) hashish.VroomWorkspaceGrant {
 		return hashish.VroomWorkspaceGrant{
-			generation: 1
-			expires_ms: until
-			member:     request.principal == person && request.product == 'billing' && request.room == room
-			read:       request.machine == 'docs'
-			folders:    ['/review']
-			work:       true
-			context:    true
-			tools:      'build'
-			model:      request.provider == 'demo' && request.model_id == 'review'
+			generation:  1
+			expires_ms:  until
+			member:      request.principal == person && request.product == 'billing' && request.room == room
+			read:        request.machine == 'docs'
+			folders:     ['/review']
+			attachments: '/review/notes'
+			work:        true
+			context:     true
+			tools:       'build'
+			model:       request.provider == 'demo' && request.model_id == 'review'
 		}
 	}, fn (provider string, id string, input json2.Any) !json2.Any {
 		// Local receiver. No network request and no model credentials.
@@ -165,4 +171,28 @@ fn run() ! {
 		return error('Unexpected access')
 	}
 	println('Billing  |  Private folder blocked')
+
+	// A person with Read can fill one attachment slot. The URL stays
+	// in memory and never appears in the example output.
+	slot := files.attach(sign_in, 'docs', 'status.txt')!
+	hold := files.hold(sign_in, 'docs')!
+	watch := hold.watch(slot.path)!
+	defer { watch.close() }
+	mut body := &Body{}
+	received := files.put_stream(slot.url, '', 8, fn [mut body] (limit int) ![]u8 {
+		body.part++
+		return match body.part {
+			1 { 'Re'.bytes() }
+			2 { 'viewed'.bytes() }
+			else { []u8{} }
+		}
+	})
+	if !received.committed || received.warning != '' || !watch.poll()!
+		|| hold.read(slot.path)!.text != 'Reviewed' || files.put(slot.url, '', []) != 401 {
+		return error('Unexpected upload result')
+	}
+	spot := hashish.VroomFileSpot{ machine: 'docs', path: slot.path }
+	link := files.pane_link(spot)!
+	if files.parse_pane_link(link)!.path != slot.path { return error('Unexpected file link') }
+	println('Billing  |  Attachment saved, reader notified')
 }

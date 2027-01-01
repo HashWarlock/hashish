@@ -1,0 +1,2727 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": {
+    "upload": [
+      153,
+      163,
+      171,
+      185,
+      210,
+      219,
+      255,
+      263,
+      281,
+      291,
+      300,
+      315,
+      323
+    ],
+    "attachments": [
+      76,
+      84,
+      98,
+      114,
+      118,
+      126
+    ],
+    "transfer": [
+      78,
+      102,
+      110,
+      123
+    ],
+    "spot": [
+      20,
+      27,
+      37,
+      47,
+      57,
+      71,
+      78,
+      86,
+      93,
+      104,
+      111
+    ],
+    "full-paths": [
+      31,
+      46,
+      66,
+      89,
+      97,
+      104,
+      110,
+      119,
+      124,
+      129,
+      135,
+      150,
+      158,
+      168,
+      179,
+      186,
+      194,
+      212,
+      225
+    ]
+  },
+  "rows": [
+    {
+      "op": "pathParts",
+      "args": [
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "posix"
+      ]
+    },
+    {
+      "op": "pathParts",
+      "args": [
+        "C:\\Users\\anna"
+      ],
+      "valid": true,
+      "values": [
+        "windows"
+      ]
+    },
+    {
+      "op": "pathParts",
+      "args": [
+        "c:/Users"
+      ],
+      "valid": true,
+      "values": [
+        "windows"
+      ]
+    },
+    {
+      "op": "pathParts",
+      "args": [
+        "\\\\server\\share\\docs"
+      ],
+      "valid": true,
+      "values": [
+        "windows"
+      ]
+    },
+    {
+      "op": "pathParts",
+      "args": [
+        "\\\\server\\share"
+      ],
+      "valid": true,
+      "values": [
+        "windows"
+      ]
+    },
+    {
+      "op": "pathParts",
+      "args": [
+        "\\\\server/share/x"
+      ],
+      "valid": true,
+      "values": [
+        "windows"
+      ]
+    },
+    {
+      "op": "pathParts",
+      "args": [
+        ""
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathParts",
+      "args": [
+        "src/app.ts"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathParts",
+      "args": [
+        "~/code"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathParts",
+      "args": [
+        "C:"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathParts",
+      "args": [
+        "C:relative"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathParts",
+      "args": [
+        "\\\\server"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathParts",
+      "args": [
+        "..\\x"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "typed",
+      "args": [
+        "/"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "/"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        "/a//b/"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "/a//b/"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        "C:\\"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "C:\\"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        "C:\\Users\\anna"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "C:\\Users\\anna"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        "D:/work"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "D:/work"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        "c:/x\\"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "c:/x\\"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        "\\\\server\\share\\x"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "\\\\server\\share\\x"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        "home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        "~/code"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "~/code"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        "C:"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "C:"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        "C:work"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "C:work"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        "\\\\server"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        "\\\\server"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "typed",
+      "args": [
+        ""
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "isFullPath",
+      "args": [
+        ""
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "/"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "C:\\"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "C:\\Users\\anna"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "\\\\server\\share\\"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "\\\\server\\share\\x"
+      ],
+      "valid": true,
+      "values": [
+        "true"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "/a//b"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "/a/"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "/a/./b"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "/a/../b"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "C:/work"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "C:\\x\\"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "C:\\a/b"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "\\\\server\\share"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "D:"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "\\\\server\\..\\"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "\\\\..\\share\\"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "placed",
+      "args": [
+        "\\\\?\\C:\\x"
+      ],
+      "valid": true,
+      "values": [
+        "false"
+      ]
+    },
+    {
+      "op": "appendedPath",
+      "args": [
+        "/tmp/listing",
+        "C:\\temp\\a.txt"
+      ],
+      "valid": true,
+      "values": [
+        "/tmp/listing/C:\\temp\\a.txt"
+      ]
+    },
+    {
+      "op": "appendedPath",
+      "args": [
+        "/tmp/listing",
+        "C:/tree"
+      ],
+      "valid": true,
+      "values": [
+        "/tmp/listing/C:/tree"
+      ]
+    },
+    {
+      "op": "appendedPath",
+      "args": [
+        "/tmp/listing",
+        "\\\\host\\share"
+      ],
+      "valid": true,
+      "values": [
+        "/tmp/listing/\\\\host\\share"
+      ]
+    },
+    {
+      "op": "appendedPath",
+      "args": [
+        "/tmp/listing",
+        "a\\b:c"
+      ],
+      "valid": true,
+      "values": [
+        "/tmp/listing/a\\b:c"
+      ]
+    },
+    {
+      "op": "appendedPath",
+      "args": [
+        "C:\\work",
+        "src/app.ts"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\work\\src\\app.ts"
+      ]
+    },
+    {
+      "op": "appendedPath",
+      "args": [
+        "/a",
+        "b/../c/./d"
+      ],
+      "valid": true,
+      "values": [
+        "/a/c/d"
+      ]
+    },
+    {
+      "op": "lastSeparator",
+      "args": [
+        "\\\\server\\share",
+        "C:\\work"
+      ],
+      "valid": true,
+      "values": [
+        "13"
+      ]
+    },
+    {
+      "op": "lastSeparator",
+      "args": [
+        "\\\\server\\share\\do",
+        "C:\\work"
+      ],
+      "valid": true,
+      "values": [
+        "14"
+      ]
+    },
+    {
+      "op": "lastSeparator",
+      "args": [
+        "~/src\\app",
+        "C:\\home"
+      ],
+      "valid": true,
+      "values": [
+        "5"
+      ]
+    },
+    {
+      "op": "lastSeparator",
+      "args": [
+        "src\\app",
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "-1"
+      ]
+    },
+    {
+      "op": "normalPath",
+      "args": [
+        "\\\\server/share/dir"
+      ],
+      "valid": true,
+      "values": [
+        "\\\\server\\share\\dir"
+      ]
+    },
+    {
+      "op": "normalPath",
+      "args": [
+        "\\\\server\\share\\..\\../dir"
+      ],
+      "valid": true,
+      "values": [
+        "\\\\server\\share\\dir"
+      ]
+    },
+    {
+      "op": "resolvedPath",
+      "args": [
+        "/home/anna",
+        "code/./pi/../p4"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna/code/p4"
+      ]
+    },
+    {
+      "op": "resolvedPath",
+      "args": [
+        "/",
+        "../etc"
+      ],
+      "valid": true,
+      "values": [
+        "/etc"
+      ]
+    },
+    {
+      "op": "resolvedPath",
+      "args": [
+        "C:\\Users\\anna",
+        "code/pi\\..\\p4"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\Users\\anna\\code\\p4"
+      ]
+    },
+    {
+      "op": "resolvedPath",
+      "args": [
+        "C:/",
+        "..\\Windows"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\Windows"
+      ]
+    },
+    {
+      "op": "resolvedPath",
+      "args": [
+        "\\\\server\\share",
+        "docs"
+      ],
+      "valid": true,
+      "values": [
+        "\\\\server\\share\\docs"
+      ]
+    },
+    {
+      "op": "resolvedPath",
+      "args": [
+        "src",
+        "app.ts"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "resolvedPath",
+      "args": [
+        "/home/anna",
+        "D:\\work"
+      ],
+      "valid": true,
+      "values": [
+        "D:\\work"
+      ]
+    },
+    {
+      "op": "resolvedPath",
+      "args": [
+        "C:\\Users",
+        "/tmp/x"
+      ],
+      "valid": true,
+      "values": [
+        "/tmp/x"
+      ]
+    },
+    {
+      "op": "resolvedPath",
+      "args": [
+        "/tmp",
+        "a\\b"
+      ],
+      "valid": true,
+      "values": [
+        "/tmp/a\\b"
+      ]
+    },
+    {
+      "op": "lastName",
+      "args": [
+        "/tmp/a\\b"
+      ],
+      "valid": true,
+      "values": [
+        "a\\b"
+      ]
+    },
+    {
+      "op": "normalPath",
+      "args": [
+        "/home//anna/"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna"
+      ]
+    },
+    {
+      "op": "normalPath",
+      "args": [
+        "C:/Users//anna/"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\Users\\anna"
+      ]
+    },
+    {
+      "op": "normalPath",
+      "args": [
+        "relative/x"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "parentPath",
+      "args": [
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "/home"
+      ]
+    },
+    {
+      "op": "parentPath",
+      "args": [
+        "/home"
+      ],
+      "valid": true,
+      "values": [
+        "/"
+      ]
+    },
+    {
+      "op": "parentPath",
+      "args": [
+        "/"
+      ],
+      "valid": true,
+      "values": [
+        "/"
+      ]
+    },
+    {
+      "op": "parentPath",
+      "args": [
+        "C:\\Users\\anna"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\Users"
+      ]
+    },
+    {
+      "op": "parentPath",
+      "args": [
+        "C:\\Users"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\"
+      ]
+    },
+    {
+      "op": "parentPath",
+      "args": [
+        "C:\\"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\"
+      ]
+    },
+    {
+      "op": "lastName",
+      "args": [
+        "C:\\Users\\anna\\notes.md"
+      ],
+      "valid": true,
+      "values": [
+        "notes.md"
+      ]
+    },
+    {
+      "op": "lastName",
+      "args": [
+        "src/app.ts"
+      ],
+      "valid": true,
+      "values": [
+        "app.ts"
+      ]
+    },
+    {
+      "op": "lastName",
+      "args": [
+        "C:\\"
+      ],
+      "valid": true,
+      "values": [
+        ""
+      ]
+    },
+    {
+      "op": "lastName",
+      "args": [
+        "/"
+      ],
+      "valid": true,
+      "values": [
+        ""
+      ]
+    },
+    {
+      "op": "pathBelow",
+      "args": [
+        "/home/anna",
+        "/home/anna/code/pi"
+      ],
+      "valid": true,
+      "values": [
+        "code",
+        "pi"
+      ]
+    },
+    {
+      "op": "pathBelow",
+      "args": [
+        "/home/anna/",
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": []
+    },
+    {
+      "op": "pathBelow",
+      "args": [
+        "/home/anna",
+        "/home/annabel"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathBelow",
+      "args": [
+        "/home/anna",
+        "/home"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathBelow",
+      "args": [
+        "/",
+        "/etc"
+      ],
+      "valid": true,
+      "values": [
+        "etc"
+      ]
+    },
+    {
+      "op": "pathBelow",
+      "args": [
+        "C:\\Users\\Anna",
+        "c:\\users\\anna\\Code"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathBelow",
+      "args": [
+        "C:\\ß",
+        "C:\\ẞ\\a"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathBelow",
+      "args": [
+        "C:\\ß",
+        "C:\\ß\\a"
+      ],
+      "valid": true,
+      "values": [
+        "a"
+      ]
+    },
+    {
+      "op": "pathBelow",
+      "args": [
+        "C:\\Users\\anna",
+        "D:\\Users\\anna\\code"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathBelow",
+      "args": [
+        "/home/Anna",
+        "/home/anna/code"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathBelow",
+      "args": [
+        "/home/anna",
+        "C:\\home\\anna"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "fromHome",
+      "args": [
+        "/home/anna",
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "~"
+      ]
+    },
+    {
+      "op": "fromHome",
+      "args": [
+        "/home/anna/code/pi",
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "~/code/pi"
+      ]
+    },
+    {
+      "op": "fromHome",
+      "args": [
+        "C:\\Users\\anna\\code",
+        "C:\\Users\\anna"
+      ],
+      "valid": true,
+      "values": [
+        "~\\code"
+      ]
+    },
+    {
+      "op": "fromHome",
+      "args": [
+        "/etc",
+        "/home/anna"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "fromHome",
+      "args": [
+        "/etc",
+        "/"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "fromHome",
+      "args": [
+        "C:\\Windows",
+        "C:\\"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "fileUrlPath",
+      "args": [
+        "file:///home/anna/a%20b.md"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna/a b.md"
+      ]
+    },
+    {
+      "op": "fileUrlPath",
+      "args": [
+        "file:///C:/Users/anna/notes.md"
+      ],
+      "valid": true,
+      "values": [
+        "C:/Users/anna/notes.md"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "home",
+        "anna"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "/"
+      ],
+      "valid": true,
+      "values": []
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "C:\\Users\\anna"
+      ],
+      "valid": true,
+      "values": [
+        "C:",
+        "Users",
+        "anna"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "C:\\"
+      ],
+      "valid": true,
+      "values": [
+        "C:"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "\\\\server\\share\\docs"
+      ],
+      "valid": true,
+      "values": [
+        "%5C%5Cserver%5Cshare",
+        "docs"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "\\\\server\\share\\データ\\文書 100%23%2f+ #.html"
+      ],
+      "valid": true,
+      "values": [
+        "%5C%5Cserver%5Cshare",
+        "データ",
+        "文書 100%2523%252f+ #.html"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "%5C%5Cserver%5Cshare",
+        "データ",
+        "文書 100%2523%252f+ #.html"
+      ],
+      "valid": true,
+      "values": [
+        "\\\\server\\share\\データ\\文書 100%23%2f+ #.html"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "/home/anna/my\\file:1"
+      ],
+      "valid": true,
+      "values": [
+        "home",
+        "anna",
+        "my%5Cfile:1"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "home",
+        "anna",
+        "my%5Cfile:1"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna/my\\file:1"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "/home/anna/文書 100%23%2f+ #.html"
+      ],
+      "valid": true,
+      "values": [
+        "home",
+        "anna",
+        "文書 100%2523%252f+ #.html"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "home",
+        "anna",
+        "文書 100%2523%252f+ #.html"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna/文書 100%23%2f+ #.html"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "home",
+        "%2f"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "home",
+        "100%"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "home",
+        "%5c"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "home",
+        "%XX"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "C:\\Users\\anna\\文書\\議事録　12月.md"
+      ],
+      "valid": true,
+      "values": [
+        "C:",
+        "Users",
+        "anna",
+        "文書",
+        "議事録　12月.md"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "C:",
+        "Users",
+        "anna",
+        "文書",
+        "議事録　12月.md"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\Users\\anna\\文書\\議事録　12月.md"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "C:\\Users\\anna\\文書\\議事録　12月.md"
+      ],
+      "valid": true,
+      "values": [
+        "C:",
+        "Users",
+        "anna",
+        "文書",
+        "議事録　12月.md"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "C:",
+        "Users",
+        "anna",
+        "文書",
+        "議事録　12月.md"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\Users\\anna\\文書\\議事録　12月.md"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "/home/anna/한글"
+      ],
+      "valid": true,
+      "values": [
+        "home",
+        "anna",
+        "한글"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "home",
+        "anna",
+        "한글"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna/한글"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "/home/anna/한글"
+      ],
+      "valid": true,
+      "values": [
+        "home",
+        "anna",
+        "한글"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "home",
+        "anna",
+        "한글"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna/한글"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "\\\\server\\share\\データ"
+      ],
+      "valid": true,
+      "values": [
+        "%5C%5Cserver%5Cshare",
+        "データ"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "%5C%5Cserver%5Cshare",
+        "データ"
+      ],
+      "valid": true,
+      "values": [
+        "\\\\server\\share\\データ"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "\\\\server\\share\\データ"
+      ],
+      "valid": true,
+      "values": [
+        "%5C%5Cserver%5Cshare",
+        "データ"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "%5C%5Cserver%5Cshare",
+        "データ"
+      ],
+      "valid": true,
+      "values": [
+        "\\\\server\\share\\データ"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "home",
+        "anna"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "home",
+        "anna"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "/"
+      ],
+      "valid": true,
+      "values": []
+    },
+    {
+      "op": "segmentsPath",
+      "args": [],
+      "valid": true,
+      "values": [
+        "/"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "C:\\Users\\anna"
+      ],
+      "valid": true,
+      "values": [
+        "C:",
+        "Users",
+        "anna"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "C:",
+        "Users",
+        "anna"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\Users\\anna"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "C:\\"
+      ],
+      "valid": true,
+      "values": [
+        "C:"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "C:"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\"
+      ]
+    },
+    {
+      "op": "pathSegments",
+      "args": [
+        "\\\\server\\share\\docs"
+      ],
+      "valid": true,
+      "values": [
+        "%5C%5Cserver%5Cshare",
+        "docs"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "%5C%5Cserver%5Cshare",
+        "docs"
+      ],
+      "valid": true,
+      "values": [
+        "\\\\server\\share\\docs"
+      ]
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "home",
+        ""
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "home",
+        ".."
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "C:",
+        "."
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "C:",
+        "a%5Cb"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "segmentsPath",
+      "args": [
+        "a%5Cb"
+      ],
+      "valid": true,
+      "values": [
+        "/a\\b"
+      ]
+    },
+    {
+      "op": "spot.format",
+      "args": [
+        "",
+        "m1",
+        "/home/anna/webshop"
+      ],
+      "valid": true,
+      "values": [
+        "m1",
+        "home",
+        "anna",
+        "webshop"
+      ]
+    },
+    {
+      "op": "spot.parse",
+      "args": [
+        "m1",
+        "home",
+        "anna",
+        "webshop"
+      ],
+      "valid": true,
+      "values": [
+        "",
+        "m1",
+        "/home/anna/webshop"
+      ]
+    },
+    {
+      "op": "spot.parse",
+      "args": [
+        "m1"
+      ],
+      "valid": true,
+      "values": [
+        "",
+        "m1",
+        "/"
+      ]
+    },
+    {
+      "op": "spot.format",
+      "args": [
+        "",
+        "m1",
+        "C:\\Users\\anna"
+      ],
+      "valid": true,
+      "values": [
+        "m1",
+        "C:",
+        "Users",
+        "anna"
+      ]
+    },
+    {
+      "op": "spot.parse",
+      "args": [
+        "m1",
+        "C:",
+        "Users",
+        "anna"
+      ],
+      "valid": true,
+      "values": [
+        "",
+        "m1",
+        "C:\\Users\\anna"
+      ]
+    },
+    {
+      "op": "spot.parse",
+      "args": [
+        "m1",
+        "C:"
+      ],
+      "valid": true,
+      "values": [
+        "",
+        "m1",
+        "C:\\"
+      ]
+    },
+    {
+      "op": "spot.format",
+      "args": [
+        "",
+        "m1",
+        "\\\\server\\share\\docs"
+      ],
+      "valid": true,
+      "values": [
+        "m1",
+        "%5C%5Cserver%5Cshare",
+        "docs"
+      ]
+    },
+    {
+      "op": "spot.parse",
+      "args": [
+        "m1",
+        "%5C%5Cserver%5Cshare",
+        "docs"
+      ],
+      "valid": true,
+      "values": [
+        "",
+        "m1",
+        "\\\\server\\share\\docs"
+      ]
+    },
+    {
+      "op": "spot.parse",
+      "args": [
+        "m1",
+        "C:",
+        "a\\b"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "spot.parse",
+      "args": [],
+      "valid": true,
+      "values": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "op": "spot.format",
+      "args": [
+        "",
+        "",
+        ""
+      ],
+      "valid": true,
+      "values": []
+    },
+    {
+      "op": "spot.parse",
+      "args": [
+        "m1",
+        ".."
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "spot.parse",
+      "args": [
+        "m1",
+        ""
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "spot.parse",
+      "args": [
+        ""
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "spot.parse",
+      "args": [
+        "m1",
+        "tmp/."
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "spot.parse",
+      "args": [
+        "m1",
+        "a/b"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "spot.parse",
+      "args": [
+        "m1",
+        "tmp",
+        "..."
+      ],
+      "valid": true,
+      "values": [
+        "",
+        "m1",
+        "/tmp/..."
+      ]
+    },
+    {
+      "op": "spot.format",
+      "args": [
+        "",
+        "m1",
+        "/tmp/..."
+      ],
+      "valid": true,
+      "values": [
+        "m1",
+        "tmp",
+        "..."
+      ]
+    },
+    {
+      "op": "pane.format",
+      "args": [
+        "7",
+        "m1",
+        "/home/anna/wt"
+      ],
+      "valid": true,
+      "values": [
+        "7",
+        "m1",
+        "home",
+        "anna",
+        "wt"
+      ]
+    },
+    {
+      "op": "pane.parse",
+      "args": [
+        "7",
+        "m1",
+        "home",
+        "anna",
+        "wt"
+      ],
+      "valid": true,
+      "values": [
+        "7",
+        "m1",
+        "/home/anna/wt"
+      ]
+    },
+    {
+      "op": "pane.format",
+      "args": [
+        "7",
+        "",
+        ""
+      ],
+      "valid": true,
+      "values": [
+        "7"
+      ]
+    },
+    {
+      "op": "pane.parse",
+      "args": [
+        "7"
+      ],
+      "valid": true,
+      "values": [
+        "7",
+        "",
+        ""
+      ]
+    },
+    {
+      "op": "pane.format",
+      "args": [
+        "",
+        "m1",
+        "/home/anna/wt"
+      ],
+      "valid": true,
+      "values": [
+        "m1",
+        "home",
+        "anna",
+        "wt"
+      ]
+    },
+    {
+      "op": "pane.parse",
+      "args": [],
+      "valid": true,
+      "values": [
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "op": "pane.format",
+      "args": [
+        "",
+        "",
+        ""
+      ],
+      "valid": true,
+      "values": []
+    },
+    {
+      "op": "pane.parse",
+      "args": [
+        "m1",
+        "home",
+        "anna"
+      ],
+      "valid": true,
+      "values": [
+        "",
+        "m1",
+        "/home/anna"
+      ]
+    },
+    {
+      "op": "pane.parse",
+      "args": [
+        "7",
+        "m1",
+        ".."
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pane.parse",
+      "args": [
+        "7",
+        ""
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "pane.parse",
+      "args": [
+        "m1",
+        "a/b"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "tool",
+      "args": [
+        "/etc/hosts",
+        ""
+      ],
+      "valid": true,
+      "values": [
+        "/etc/hosts"
+      ]
+    },
+    {
+      "op": "tool",
+      "args": [
+        "src/app.ts",
+        "/home/anna/webshop"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna/webshop/src/app.ts"
+      ]
+    },
+    {
+      "op": "tool",
+      "args": [
+        "../x/./y",
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "/home/x/y"
+      ]
+    },
+    {
+      "op": "tool",
+      "args": [
+        "@types/global.d.ts",
+        "/home/anna/webshop"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna/webshop/@types/global.d.ts"
+      ]
+    },
+    {
+      "op": "tool",
+      "args": [
+        "会議　メモ.md",
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna/会議　メモ.md"
+      ]
+    },
+    {
+      "op": "tool",
+      "args": [
+        "my notes.md",
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna/my notes.md"
+      ]
+    },
+    {
+      "op": "tool",
+      "args": [
+        "Screenshot 2024-01-01 at 10.00.00 AM.png",
+        "/home/anna"
+      ],
+      "valid": true,
+      "values": [
+        "/home/anna/Screenshot 2024-01-01 at 10.00.00 AM.png"
+      ]
+    },
+    {
+      "op": "tool",
+      "args": [
+        "file:///etc/my%20hosts",
+        ""
+      ],
+      "valid": true,
+      "values": [
+        "/etc/my hosts"
+      ]
+    },
+    {
+      "op": "tool",
+      "args": [
+        "C:/Users/anna/notes.md",
+        ""
+      ],
+      "valid": true,
+      "values": [
+        "C:\\Users\\anna\\notes.md"
+      ]
+    },
+    {
+      "op": "tool",
+      "args": [
+        "src\\app.ts",
+        "C:\\work\\webshop"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\work\\webshop\\src\\app.ts"
+      ]
+    },
+    {
+      "op": "tool",
+      "args": [
+        "../x/./y",
+        "C:\\Users\\anna"
+      ],
+      "valid": true,
+      "values": [
+        "C:\\Users\\x\\y"
+      ]
+    },
+    {
+      "op": "tool",
+      "args": [
+        "file:///C:/Users/my%20notes.md",
+        ""
+      ],
+      "valid": true,
+      "values": [
+        "C:\\Users\\my notes.md"
+      ]
+    },
+    {
+      "op": "tool",
+      "args": [
+        "src/app.ts",
+        ""
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "tool",
+      "args": [
+        "~/notes.md",
+        "/home/anna"
+      ],
+      "valid": false,
+      "values": []
+    },
+    {
+      "op": "address",
+      "args": [
+        "download",
+        "/"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/download/room/docs"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "upload",
+        "/"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/upload/room/docs"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "page",
+        "/"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/page/room/docs"
+      ]
+    },
+    {
+      "op": "link",
+      "args": [
+        "/"
+      ],
+      "valid": true,
+      "values": [
+        "/w/room/-/~side/pi.files.pane/docs"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "download",
+        "C:\\"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/download/room/docs/C%3A"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "upload",
+        "C:\\"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/upload/room/docs/C%3A"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "page",
+        "C:\\"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/page/room/docs/C%3A"
+      ]
+    },
+    {
+      "op": "link",
+      "args": [
+        "C:\\"
+      ],
+      "valid": true,
+      "values": [
+        "/w/room/-/~side/pi.files.pane/docs/C:"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "download",
+        "C:\\Users\\me"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/download/room/docs/C%3A/Users/me"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "upload",
+        "C:\\Users\\me"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/upload/room/docs/C%3A/Users/me"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "page",
+        "C:\\Users\\me"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/page/room/docs/C%3A/Users/me"
+      ]
+    },
+    {
+      "op": "link",
+      "args": [
+        "C:\\Users\\me"
+      ],
+      "valid": true,
+      "values": [
+        "/w/room/-/~side/pi.files.pane/docs/C:/Users/me"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "download",
+        "\\\\server\\share\\データ\\文書 100%23%2f+ #.html"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/download/room/docs/%255C%255Cserver%255Cshare/%E3%83%87%E3%83%BC%E3%82%BF/%E6%96%87%E6%9B%B8%20100%252523%25252f%2B%20%23.html"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "upload",
+        "\\\\server\\share\\データ\\文書 100%23%2f+ #.html"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/upload/room/docs/%255C%255Cserver%255Cshare/%E3%83%87%E3%83%BC%E3%82%BF/%E6%96%87%E6%9B%B8%20100%252523%25252f%2B%20%23.html"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "page",
+        "\\\\server\\share\\データ\\文書 100%23%2f+ #.html"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/page/room/docs/%255C%255Cserver%255Cshare/%E3%83%87%E3%83%BC%E3%82%BF/%E6%96%87%E6%9B%B8%20100%252523%25252f%2B%20%23.html"
+      ]
+    },
+    {
+      "op": "link",
+      "args": [
+        "\\\\server\\share\\データ\\文書 100%23%2f+ #.html"
+      ],
+      "valid": true,
+      "values": [
+        "/w/room/-/~side/pi.files.pane/docs/%255C%255Cserver%255Cshare/%E3%83%87%E3%83%BC%E3%82%BF/%E6%96%87%E6%9B%B8%20100%252523%25252f%2B%20%23.html"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "download",
+        "/home/anna/my\\file:1"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/download/room/docs/home/anna/my%255Cfile%3A1"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "upload",
+        "/home/anna/my\\file:1"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/upload/room/docs/home/anna/my%255Cfile%3A1"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "page",
+        "/home/anna/my\\file:1"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/page/room/docs/home/anna/my%255Cfile%3A1"
+      ]
+    },
+    {
+      "op": "link",
+      "args": [
+        "/home/anna/my\\file:1"
+      ],
+      "valid": true,
+      "values": [
+        "/w/room/-/~side/pi.files.pane/docs/home/anna/my%255Cfile:1"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "download",
+        "/review/100% done.txt"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/download/room/docs/review/100%2525%20done.txt"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "upload",
+        "/review/100% done.txt"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/upload/room/docs/review/100%2525%20done.txt"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "page",
+        "/review/100% done.txt"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/page/room/docs/review/100%2525%20done.txt"
+      ]
+    },
+    {
+      "op": "link",
+      "args": [
+        "/review/100% done.txt"
+      ],
+      "valid": true,
+      "values": [
+        "/w/room/-/~side/pi.files.pane/docs/review/100%2525%20done.txt"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "download",
+        "/review/literal%5Cpercent%25"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/download/room/docs/review/literal%25255Cpercent%252525"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "upload",
+        "/review/literal%5Cpercent%25"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/upload/room/docs/review/literal%25255Cpercent%252525"
+      ]
+    },
+    {
+      "op": "address",
+      "args": [
+        "page",
+        "/review/literal%5Cpercent%25"
+      ],
+      "valid": true,
+      "values": [
+        "/x/pi.files/page/room/docs/review/literal%25255Cpercent%252525"
+      ]
+    },
+    {
+      "op": "link",
+      "args": [
+        "/review/literal%5Cpercent%25"
+      ],
+      "valid": true,
+      "values": [
+        "/w/room/-/~side/pi.files.pane/docs/review/literal%25255Cpercent%252525"
+      ]
+    }
+  ],
+  "names": [
+    {
+      "name": "note.txt",
+      "prefix": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-note.txt"
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "prefix": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文.png",
+      "prefix": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文.png"
+    },
+    {
+      "name": "🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪.tar.gz",
+      "prefix": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪.gz"
+    },
+    {
+      "name": ".bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "prefix": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "prefix": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "prefix": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "name": "a.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "prefix": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-a.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  ],
+  "reach": [
+    {
+      "before": true,
+      "after": true,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [
+        "/a",
+        "/b"
+      ],
+      "same": true
+    },
+    {
+      "before": true,
+      "after": true,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [
+        "/b",
+        "/a"
+      ],
+      "same": true
+    },
+    {
+      "before": true,
+      "after": true,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [
+        "/a"
+      ],
+      "same": true
+    },
+    {
+      "before": true,
+      "after": true,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [],
+      "same": true
+    },
+    {
+      "before": true,
+      "after": false,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [
+        "/a",
+        "/b"
+      ],
+      "same": false
+    },
+    {
+      "before": true,
+      "after": false,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [
+        "/b",
+        "/a"
+      ],
+      "same": false
+    },
+    {
+      "before": true,
+      "after": false,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [
+        "/a"
+      ],
+      "same": false
+    },
+    {
+      "before": true,
+      "after": false,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [],
+      "same": false
+    },
+    {
+      "before": false,
+      "after": true,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [
+        "/a",
+        "/b"
+      ],
+      "same": false
+    },
+    {
+      "before": false,
+      "after": true,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [
+        "/b",
+        "/a"
+      ],
+      "same": false
+    },
+    {
+      "before": false,
+      "after": true,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [
+        "/a"
+      ],
+      "same": false
+    },
+    {
+      "before": false,
+      "after": true,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [],
+      "same": false
+    },
+    {
+      "before": false,
+      "after": false,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [
+        "/a",
+        "/b"
+      ],
+      "same": true
+    },
+    {
+      "before": false,
+      "after": false,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [
+        "/b",
+        "/a"
+      ],
+      "same": false
+    },
+    {
+      "before": false,
+      "after": false,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [
+        "/a"
+      ],
+      "same": false
+    },
+    {
+      "before": false,
+      "after": false,
+      "previous": [
+        "/a",
+        "/b"
+      ],
+      "current": [],
+      "same": false
+    }
+  ],
+  "outcomes": [
+    {
+      "fail": "",
+      "committed": true,
+      "warning": ""
+    },
+    {
+      "fail": "cut",
+      "committed": false,
+      "warning": ""
+    },
+    {
+      "fail": "lost",
+      "committed": false,
+      "warning": ""
+    },
+    {
+      "fail": "flushFile",
+      "committed": false,
+      "warning": ""
+    },
+    {
+      "fail": "renameFile",
+      "committed": false,
+      "warning": ""
+    },
+    {
+      "fail": "flushDir",
+      "committed": true,
+      "warning": "directorySync"
+    },
+    {
+      "fail": "remove",
+      "committed": false,
+      "warning": "cleanup"
+    }
+  ]
+}

@@ -90,6 +90,7 @@ Billing  |  Saved @Release once
 Billing  |  review.markdown / review.text
 Billing  |  Release approved
 Billing  |  Private folder blocked
+Billing  |  Attachment saved, reader notified
 ```
 
 ### Serve a mounted file
@@ -111,9 +112,27 @@ The [workspace example](../../examples/vroom/workspace/main.v) supplies a synthe
 - Use `serve` for reads. A direct `HEAD` returns metadata. Read at most 256 KiB per `pull()` and stop on an empty chunk. Call `close()` when the client disconnects. Abort the transport on a pull error, including a grant change after headers were sent.
 - `hold(sign_in, machine)` allows a person to check `role()`, inspect a path with `show`, and read, search or complete within the current grant. `listing(path, folders, hidden)` returns a snapshot. Call `view()` for the visible rows, `more()` for another 200 on the same snapshot, and `refresh()` to reread. Retain the returned snapshot. A failed view carries an error key and zero rows.
 - With Use, `nearest_folder` previews missing names and `make_folder` creates them. `home()` uses the logical home and the sibling of the granted uploads folder named `scratch`. Configure these directories on the host. The server never infers a system home.
-- Only a user with Use can call `upload` for a new file. For Read, explicitly grant an `attachments` directory inside the readable area. `attach` returns a unique path and one-use URL for the chosen name. Route an already bounded PUT body to `put`. Enforce a memory-safe limit before buffering. The current adapter has no streaming upload API.
+- With Use, call `upload` for a one-use address. For Read, grant an `attachments` directory inside a readable folder. `attach` fixes the destination and returns a separate secret for the slot. Names are bounded to 255 UTF-8 bytes including a unique prefix. Ordinary extensions survive truncation.
+- A committed upload invalidates the listing for its folder. Call `hold.watch(path)` for an exact file or folder. On `poll()` returning true, read again. Events coalesce. Always call `close()` when leaving the pane. A revoked reader receives an error. This feed is scoped to one server and does not observe unrelated OS writes.
 
 Mount only storage the actor may download. Keep credential stores and the harness data root outside every mount. Reserved names remain blocked, and a file’s raw bytes can contain sensitive content even when it has an ordinary name. Unix resolves link names one at a time within a single mount. Windows refuses reparse points. The [Files server results](quality.md#files-server) describe the tested behavior and transport boundaries.
+
+### Stream a file
+
+Pass the original request target, verified sign-in digest, declared byte count and a body reader to `put_stream`. Use an empty digest for signed links and `-1` for a chunked body. The reader returns up to the requested limit, at most 256 KiB. An empty array signals EOF. Report a broken connection as an error and use the host's cancellation mechanism to interrupt a blocked read. `progress` receives the staged byte count. `put` remains available for bodies the host already bounded and buffered.
+
+A server admits eight active bodies and one writer per machine and logical path. Streamed content is limited to 2 GiB. On a short read, cancellation or access change, the server attempts to remove its own unpublished stage. It rechecks the original reach, grant and sign-in before publication. The successful rename commits the upload. Report `warning` separately. A `directorySync` warning means the file landed but durability is uncertain. A `cleanup` warning means the operation failed and a temporary file may remain. Keep staging names private and exclude them from backups and indexes.
+
+New files use exclusive publication. To replace an existing regular file the host must explicitly set `replace_files` as well as Use for the upload request. Only grant it for a replacement approved by the owner or policy. The signed address binds the target's device, file ID and length. Direct PUT and attachment slots never replace a file. Keep mounts under a single trusted writer. Identity and length cannot detect same-length edits in place, and the OS comparison and replacement are separate operations.
+
+### Drive an upload panel
+
+1. Create a panel from `hold.upload_panel()`. Pass each picked or dropped file to `pick(folder, name, size)`. For a cancellable name check use `enqueue` then `check(id)`. Keep the selected file in the host. The panel stores up to 64 progress cards and holds no file bytes.
+2. Render `cards()` in pick order. Show Replace and Cancel for `asking`. Call `replace(id)` only after explicit confirmation. A duplicate waits in `checking` for the current transfer. Other folders can proceed independently.
+3. For each ready `sending` card call `send(id, receive)` once. Use `cancel(id)` to dismiss a prompt or interrupt a transfer. A `failed` card accepts `retry(id)`, which checks the name again. Finish with `close()` to invalidate the panel and cancel unfinished bodies.
+4. Use `pane_link` and `parse_pane_link` for a workspace-bound Files pane. `vroom_machine_path` and `vroom_tool_path` interpret drive roots, network shares and POSIX paths for display on any host. A parsed link conveys no grant. Authorize a fresh hold and pass only portable paths relative to an approved mount to the local server.
+
+The [transfer checks](quality.md#file-transfers) distinguish the V host model from Pi's browser controls. A host must supply the event loop, body readers, authenticated transport and UI.
 
 ### Search a workspace
 

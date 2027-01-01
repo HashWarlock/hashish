@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import {evaluate,save,source,revision} from './lib-pinned-roam.mjs';
 
+import {checkFileTransfers,pathRules} from './lib-pinned-files-transfers.mjs';
+
 export async function checkFileServer(git,projects,ft,table) {
   const chord=revision+':packages/chord';
   assert.equal(git('rev-parse','--verify',chord).trim(),projects['packages/chord'].tree);
@@ -14,9 +16,11 @@ export async function checkFileServer(git,projects,ft,table) {
   const dl=source('plugins/files/download.ts');
   const headersOf=evaluate(dl.slice(dl.indexOf('const PAGE_CSP ='),dl.indexOf('/**\n * The answer to `request`')),
     {},'pageHeaders');
+  const paths=pathRules();
+  await checkFileTransfers(paths);
   const own=source('plugins/files/own.ts');
   const route=evaluate(own.slice(own.indexOf('function transferPath(')),
-    {pathSegments:path=>path.slice(1).split('/')},'transferPath');
+    paths,'transferPath');
   const cases=source('plugins/files/test/server.test.ts').split('\n')
     .flatMap((line,index)=>/^\s*it\(/.test(line)?[index+1]:[]);
   assert.equal(cases.length,46);

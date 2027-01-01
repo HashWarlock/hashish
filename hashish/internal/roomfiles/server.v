@@ -26,9 +26,10 @@ struct Reader {
 }
 
 struct Access {
-	reader Reader
-	lease  Lease
-	source ?Lease
+	reader      Reader
+	lease       Lease
+	source      ?Lease
+	replacement ?nativefs.LocalIdentity
 }
 
 struct Ticket {
@@ -42,8 +43,14 @@ struct Ticket {
 
 struct Tickets {
 mut:
-	gate &sync.Mutex = sync.new_mutex()
-	rows map[string]Ticket
+	gate    &sync.Mutex = sync.new_mutex()
+	rows    map[string]Ticket
+	uploads int
+	writers map[string]bool
+	watches map[string]WatchEntry
+	changes map[string]u64
+	clock   u64
+	floor   u64
 }
 
 @[noinit]
@@ -91,8 +98,7 @@ const token_param = '?pi-roam-token='
 fn (s FileServer) address(route string, machine string, path string) !string {
 	names := parts(path)!
 	if names.len == 0 || !model.plan_id(machine) { return error(unavailable) }
-	return '/x/pi.files/' + route + '/' + s.workspace.scope.room + '/' + machine + '/' +
-		names.map(url_component(it, false)).join('/')
+	return s.transfer_address(route, machine, path)!
 }
 
 fn (s FileServer) issue(access Access, route string, lasts string) !string {
@@ -142,7 +148,11 @@ fn (s FileServer) claim(address string, query string, writing bool) !Access {
 	exact := row.address == address && writable == writing && row.slot == model.sha(slot)
 	if exact && row.once { tickets.rows.delete(key) }
 	tickets.gate.unlock()
-	if !exact || !contracts.file_ticket(exact, s.allowed(row.access), true, row.issued, row.expires,
+	if !exact { return error(unavailable) }
+	// Credential failure is 401. A valid writer who lost the machine
+	// grant must reach may_write, which returns 403 without opening a file.
+	active := if writing { s.current(row.access.reader) } else { s.allowed(row.access) }
+	if !contracts.file_ticket(exact, active, true, row.issued, row.expires,
 		time.now().unix_milli()) {
 		return error(unavailable)
 	}
@@ -177,7 +187,9 @@ fn (s FileServer) parse(address string) !Target {
 		|| !model.plan_id(fields[5]) {
 		return error(unavailable)
 	}
-	path := '/' + urllib.path_unescape(fields[6..].join('/'))!
+	mut segments := []string{}
+	for raw in fields[6..] { segments << urllib.path_unescape(raw)! }
+	path := segments_path(segments)!
 	if s.address(fields[3], fields[5], path)! != address { return error(unavailable) }
 	return Target{fields[3], fields[5], path}
 }
@@ -225,6 +237,7 @@ pub fn (s FileServer) serve(method string, target string, sign_in string, byte_r
 		reader := s.reader(sign_in) or { return refused(401) }
 		at := s.parse(target) or { return refused(400) }
 		if at.route == 'upload' { return refused(405) }
+		if at.machine !in s.workspace.scope.mounts { return refused(404) }
 		lease := s.workspace.acquire(at.machine, at.path, at.route) or { return refused(403) }
 		access = Access{ reader: reader, lease: lease }
 	}

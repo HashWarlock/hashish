@@ -16,16 +16,16 @@ const unavailable = 'Workspace context unavailable'
 
 pub struct Scope {
 pub:
-	root      string
-	product   string
-	room      string
-	principal string
-	mounts    map[string]string
-	provider  string
-	model_id  string
-	vision    bool
+	root         string
+	product      string
+	room         string
+	principal    string
+	mounts       map[string]string
+	provider     string
+	model_id     string
+	vision       bool
 	image_limits roomimages.Limits
-	git       string
+	git          string
 }
 
 pub struct Request {
@@ -42,19 +42,20 @@ pub:
 
 pub struct Grant {
 pub:
-	generation  i64
-	expires_ms  i64
-	member      bool
-	read        bool
-	use_machine bool
-	git_review  bool
-	attachments string
-	home        string
-	folders     []string
-	work        bool
-	context     bool
-	model       bool
-	tools       string
+	generation    i64
+	expires_ms    i64
+	member        bool
+	read          bool
+	use_machine   bool
+	replace_files bool
+	git_review    bool
+	attachments   string
+	home          string
+	folders       []string
+	work          bool
+	context       bool
+	model         bool
+	tools         string
 }
 
 @[noinit]
@@ -115,7 +116,11 @@ fn clean(value string) bool {
 // Portable component rules also exclude alternate data streams, reserved
 // Windows devices and the harness's own durable and credential stores.
 fn component(name string) bool {
-	if name.len !in 1 .. 256 || !utf8.validate_str(name) || name.ends_with(' ') || name.ends_with('.')
+	return portable_name(name, 255)
+}
+
+fn portable_name(name string, maximum int) bool {
+	if name.len == 0 || name.len > maximum || !utf8.validate_str(name) || name.ends_with(' ') || name.ends_with('.')
 		|| name.bytes().any(it < 32 || it == 127 || it in [`/`, `\\`, `:`, `*`, `?`, `"`, `<`,
 			`>`, `|`]) {
 		return false
@@ -127,7 +132,7 @@ fn component(name string) bool {
 	lower := name.to_lower_ascii()
 	if lower in ['.hashstack', '.ssh', '.gnupg', '.aws', '.azure', '.kube', '.git', '.netrc', '.npmrc',
 		'.env']
-		|| lower.starts_with('.env.') || lower.ends_with('.pem') || lower.ends_with('.key') {
+		|| lower.starts_with('.vroom-upload-') || lower.starts_with('.env.') || lower.ends_with('.pem') || lower.ends_with('.key') {
 		return false
 	}
 	stem := lower.all_before('.').trim_right(' ')
@@ -176,11 +181,18 @@ fn (w Workspace) acquire(machine string, path string, action string) !Lease {
 	req := Request{w.scope.principal, w.scope.product, w.scope.room, machine, path, action, w.scope.provider, w.scope.model_id}
 	g := w.authorize(req)
 	if !admitted(req, g) { return error(unavailable) }
-	return Lease{req, g}
+	return Lease{req, Grant{ ...g, folders: g.folders.clone() }}
 }
 
 fn (w Workspace) recheck(lease Lease) ! {
-	fresh := w.authorize(lease.request)
+	w.validate_grant(lease, w.authorize(lease.request))!
+}
+
+fn (w Workspace) validate_grant(lease Lease, fresh Grant) ! {
+	if lease.request.action in ['upload', 'attach', 'page', 'download']
+		&& !contracts.transfer_reach(lease.grant.use_machine, fresh.use_machine, lease.grant.folders == fresh.folders) {
+		return error(unavailable)
+	}
 	if !contracts.workspace_release(admitted(lease.request, lease.grant), admitted(lease.request, fresh),
 		lease.grant.tools == fresh.tools, lease.grant.generation, fresh.generation) {
 		return error(unavailable)

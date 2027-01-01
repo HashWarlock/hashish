@@ -2,6 +2,7 @@ module roomfiles
 
 import hashish.internal.model { parse_json, sha, str_field }
 import hashish.internal.contracts
+import hashish.internal.nativefs
 import json2
 import os
 import rand
@@ -9,14 +10,16 @@ import time
 
 struct ServerProbe {
 mut:
-	use_machine bool
-	deny        string
-	revoked     string
-	generation  i64 = 1
-	checks      int
-	at          int
-	access      int
-	moved       bool
+	use_machine   bool
+	replace_files bool
+	extra         bool
+	deny          string
+	revoked       string
+	generation    i64 = 1
+	checks        int
+	at            int
+	access        int
+	moved         bool
 }
 
 fn server_at(root string, mut probe ServerProbe, relay string) !FileServer {
@@ -34,20 +37,23 @@ fn server_at(root string, mut probe ServerProbe, relay string) !FileServer {
 	}, fn [mut probe] (r Request) Grant {
 		probe.access++
 		return Grant{
-			member:      probe.deny != 'member'
-			read:        probe.deny != 'read'
-			home:        '/review'
-			attachments: if probe.deny == 'uploads' { '' } else { '/review/uploads' }
-			use_machine: probe.use_machine
-			folders:     if probe.moved {
+			member:        probe.deny != 'member'
+			read:          probe.deny != 'read'
+			home:          '/review'
+			attachments:   if probe.deny == 'uploads' { '' } else { '/review/uploads' }
+			use_machine:   probe.use_machine
+			replace_files: probe.replace_files
+			folders:       if probe.moved {
 				['/next']
+			} else if probe.extra {
+				['/review', '/next']
 			} else if probe.deny == 'folders' {
 				[]string{}
 			} else {
 				['/review']
 			}
-			generation:  if probe.deny == 'rotated' { 2 } else { 1 }
-			expires_ms:  time.now().unix_milli() + 60000
+			generation:    if probe.deny == 'rotated' { 2 } else { 1 }
+			expires_ms:    time.now().unix_milli() + 60000
 		}
 	}, fn (a string, b string, c json2.Any) !json2.Any {
 		return error(unavailable)
@@ -628,4 +634,410 @@ fn test_files_5000_and_5001_real_entries() ! {
 			assert found.entries.len == 20
 		}
 	}
+}
+
+fn test_upload_replace_is_explicit_ticketed_and_notifies_affected_readers() ! {
+	root := server_root()!
+	defer { os.rmdir_all(root) or {} }
+	id := sha('one')
+	mut p := &ServerProbe{ use_machine: true }
+	s := server_at(root, mut p, '')!
+	h := s.hold(id, 'docs')!
+	list := h.listing('/review', false, false)
+	parent := h.watch('/review')!
+	file := h.watch('/review/a.txt')!
+	other := h.watch('/review/p.html')!
+	defer {
+		parent.close()
+		file.close()
+		other.close()
+	}
+	assert list.view().count == 2
+	if _ := s.upload(id, 'docs', '/review/a.txt') {
+		assert false
+	}
+	p.replace_files = true
+	url := s.upload(id, 'docs', '/review/a.txt')!
+	assert s.put(url.all_before('?'), id, 'direct'.bytes()) == 409
+	assert s.put(url.replace('a.txt?', 'b.txt?'), '', 'other'.bytes()) == 401
+	assert !file.poll()! && !parent.poll()!
+	assert s.put(url, '', 'new'.bytes()) == 200
+	assert s.put(url, '', 'again'.bytes()) == 401
+	assert file.poll()! && !file.poll()!
+	assert parent.poll()! && !other.poll()!
+	assert h.read('/review/a.txt')!.text == 'new'
+	assert h.show('/review/a.txt').entry.size == 3
+	assert list.view().rows[0].size == 3
+	assert s.put(s.upload(id, 'docs', '/review/b.txt')!, '', []) == 200
+	assert s.put(s.upload(id, 'docs', '/review/c.txt')!, '', []) == 200
+	assert list.view().count == 4
+	assert parent.poll()! && !parent.poll()!
+	assert !file.poll()!
+	p.revoked = id
+	if _ := parent.poll() {
+		assert false
+	}
+	p.revoked = ''
+	if _ := parent.poll() {
+		assert false
+	}
+}
+
+struct TransferProbe {
+mut:
+	calls int
+}
+
+fn test_cut_cancelled_and_revoked_streams_preserve_original() ! {
+	root := server_root()!
+	defer { os.rmdir_all(root) or {} }
+	dir := os.join_path(root, 'review')
+	path := os.join_path(dir, 'a.txt')
+	id := sha('one')
+	mut p := &ServerProbe{ use_machine: true, replace_files: true }
+	s := server_at(root, mut p, '')!
+	h := s.hold(id, 'docs')!
+	for reason in ['short', 'long', 'error', 'cancel', 'use', 'replace', 'rotate', 'revoke', 'hugeChunk'] {
+		p.use_machine = true
+		p.replace_files = true
+		p.revoked = ''
+		p.deny = ''
+		mut probe := &TransferProbe{}
+		url := s.upload(id, 'docs', '/review/a.txt')!
+		watch := h.watch('/review')!
+		result := s.put_stream(url, '', 6, fn [reason, h, path, mut p, mut probe] (limit int) ![]u8 {
+			assert limit == 262144
+			probe.calls++
+			if probe.calls == 1 { return 'abc'.bytes() }
+			assert os.read_file(path)! == '0123456789'
+			assert h.listing('/review', false, true).view().count == 2
+			match reason {
+				'short' { return []u8{} }
+				'long' { return 'more'.bytes() }
+				'error' { return error('closed') }
+				'hugeChunk' { return []u8{len: limit + 1} }
+				'use' { p.use_machine = false }
+				'replace' { p.replace_files = false }
+				'rotate' { p.deny = 'rotated' }
+				'revoke' { p.revoked = sha('one') }
+				else {}
+			}
+			return 'def'.bytes()
+		},
+			cancelled: fn [mut probe, reason] () bool {
+				return reason == 'cancel' && probe.calls >= 2
+			}
+		)
+		assert probe.calls == 2
+		assert result.status == if reason in ['use', 'replace', 'rotate', 'revoke'] {
+			403
+		} else {
+			400
+		}
+		assert !result.committed && result.size == 0 && result.warning == ''
+		assert os.read_file(path)! == '0123456789'
+		assert os.ls(dir)!.len == 2
+		watch.close()
+	}
+}
+
+fn test_upload_bounds_and_chunked_body() ! {
+	root := server_root()!
+	defer { os.rmdir_all(root) or {} }
+	id := sha('one')
+	mut p := &ServerProbe{ use_machine: true }
+	s := server_at(root, mut p, '')!
+	url := s.upload(id, 'docs', '/review/b.bin')!
+	limit := i64(2147483647) + 1
+	assert contracts.upload_part(limit, limit - 1, 1) == 200
+	assert contracts.upload_part(limit, limit, 0) == 200
+	assert contracts.upload_part(-1, limit, 1) == 413
+	assert contracts.upload_part(0, 0, 1) == 400
+	assert contracts.upload_part(-2, 0, 0) == 400
+	mut probe := &TransferProbe{}
+	receive := fn [mut probe] (size int) ![]u8 {
+		probe.calls++
+		if probe.calls == 6 { return []u8{} }
+		return []u8{len: if probe.calls < 5 { size } else { 1 }, init: u8(probe.calls)}
+	}
+	assert s.put_stream(url, '', limit + 1, receive).status == 413
+	assert s.put_stream(url, '', -2, receive).status == 400
+	assert probe.calls == 0
+	result := s.put_stream(url, '', -1, receive)
+	assert result.committed && result.size == 1048577 && result.status == 200
+	assert probe.calls == 6
+	data := os.read_bytes(os.join_path(root, 'review', 'b.bin'))!
+	assert data.len == 1048577 && data[0] == 1 && data.last() == 5
+	assert !component('.VROOM-UPLOAD-1234')
+	$if !windows {
+		long := '/review/' + 'x'.repeat(255)
+		assert s.put(s.upload(id, 'docs', long)!, '', 'ok'.bytes()) == 200
+	}
+	for _ in 0 .. 8 {
+		assert s.begin_upload()
+	}
+	assert s.put_stream(url, '', 0, receive).status == 429
+	for _ in 0 .. 8 { s.end_upload() }
+	assert s.put_stream(url, '', 0, receive).status == 401
+}
+
+fn test_upload_conflicts_do_not_destroy_replacements_or_staging_substitutes() ! {
+	root := server_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &ServerProbe{ use_machine: true, replace_files: true }
+	s := server_at(root, mut p, '')!
+	id := sha('one')
+	dir := os.join_path(root, 'review')
+	dst := os.join_path(dir, 'a.txt')
+	replace := s.upload(id, 'docs', '/review/a.txt')!
+	os.rename(dst, os.join_path(dir, 'original'))!
+	os.write_file(dst, 'abcdefghij')!
+	assert s.put(replace, '', 'wrong'.bytes()) == 409
+	assert os.read_file(dst)! == 'abcdefghij'
+	for action in ['create', 'swap', 'parent'] {
+		$if windows {
+			if action != 'create' { continue }
+		}
+		url := s.upload(id, 'docs', '/review/' + action)!
+		result := s.put_stream(url, '', -1, fn [dir, action] (limit int) ![]u8 {
+			match action {
+				'create' { os.write_file(os.join_path(dir, action), 'raced')! }
+				'swap' {
+					temp := os.ls(dir)!.filter(it.starts_with('.vroom-upload-'))
+					assert temp.len == 1
+					file := os.join_path(dir, temp[0])
+					os.rename(file, os.join_path(dir, 'moved-stage'))!
+					os.write_file(file, 'other')!
+				}
+				else {
+					os.rename(dir, dir + '-old')!
+					os.mkdir(dir, mode: 0o700)!
+				}
+			}
+			return []u8{}
+		})
+		assert result.status == 409 && !result.committed
+		if action == 'create' {
+			assert os.read_file(os.join_path(dir, action))! == 'raced'
+		}
+		if action == 'swap' {
+			assert result.warning == 'cleanup'
+			temp := os.ls(dir)!.filter(it.starts_with('.vroom-upload-'))
+			assert temp.len == 1 && os.read_file(os.join_path(dir, temp[0]))! == 'other'
+		}
+		if action == 'parent' {
+			assert !os.exists(os.join_path(dir, action)) && !os.exists(os.join_path(dir + '-old', action))
+		}
+	}
+	committed := landing_result(200, 10, nativefs.Landing{ renamed: true, finished: false })
+	assert committed.status == 200 && committed.committed && committed.warning == 'directorySync'
+	failed := landing_result(400, 10, nativefs.Landing{ renamed: false, finished: false })
+	assert failed.status == 400 && !failed.committed && failed.warning == 'cleanup'
+}
+
+fn test_transfer_roles_paths_and_utf8_attachment_names() ! {
+	root := server_root()!
+	defer { os.rmdir_all(root) or {} }
+	id := sha('one')
+	mut p := &ServerProbe{}
+	s := server_at(root, mut p, '')!
+	url := s.download(id, 'docs', '/review/a.txt', 'once')!
+	stream := s.serve('GET', url, '', '')
+	p.extra = true
+	if _ := stream.pull() {
+		assert false
+	}
+	p.extra = false
+	cut := s.attach(id, 'docs', 'a.txt')!
+	assert s.put_stream(cut.url, '', 0, fn [mut p] (limit int) ![]u8 {
+		p.extra = true
+		return []u8{}
+	}).status == 403
+	p.extra = false
+	for name in ['文'.repeat(100) + '.png', 'a.' + 'x'.repeat(300), '🧪'.repeat(101) + '.bin'] {
+		slot := s.attach(id, 'docs', name)!
+		base := slot.path.all_after_last('/')
+		assert base.len <= 255 && base.len >= 252
+		if name.ends_with('.png') {
+			assert base.ends_with('.png')
+		}
+		assert component(base)
+	}
+	for name in ['x'.repeat(260) + '/out', 'x'.repeat(260) + '.key', '.vroom-upload-a'] {
+		if _ := s.attach(id, 'docs', name) {
+			assert false
+		}
+	}
+	p.deny = 'read'
+	if _ := s.attach(id, 'docs', 'no.txt') {
+		assert false
+	}
+	p.deny = ''
+	p.use_machine = true
+	assert s.put(s.upload(id, 'docs', '/review/missing/x')!, '', []) == 404
+	assert s.put(s.address('upload', 'gone', '/a.txt')!, id, []) == 404
+	assert s.serve('GET', s.address('download', 'gone', '/a.txt')!, id, '').status == 404
+	$if !windows {
+		os.mkdir(os.join_path(root, '.pi'), mode: 0o700)!
+		os.symlink('.pi', os.join_path(root, 'linked'))!
+		assert s.put(s.upload(id, 'docs', '/linked/out')!, '', 'complete'.bytes()) == 200
+		assert os.read_file(os.join_path(root, '.pi', 'out'))! == 'complete'
+	}
+}
+
+fn test_upload_benchmark() ! {
+	if os.getenv('HASHISH_FILES_UPLOAD_BENCH') != '1' { return }
+	root := server_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &ServerProbe{ use_machine: true, replace_files: true }
+	s := server_at(root, mut p, '')!
+	id := sha('one')
+	data := []u8{len: 1048576, init: 42}
+	mut times := []i64{}
+	for i in 0 .. 110 {
+		url := s.upload(id, 'docs', '/review/a.txt')!
+		timer := time.new_stopwatch()
+		code := s.put(url, '', data)
+		elapsed := timer.elapsed().nanoseconds()
+		assert code == 200
+		if i >= 10 { times << elapsed }
+	}
+	println('Upload 1MiB=' + file_timing(times))
+}
+
+fn short_body(text string) fn (int) ![]u8 {
+	mut state := &TransferProbe{}
+	return fn [text, mut state] (limit int) ![]u8 {
+		state.calls++
+		if state.calls > 1 { return []u8{} }
+		return text.bytes()
+	}
+}
+
+fn test_upload_panel_serializes_one_name_but_not_other_folders() ! {
+	root := server_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &ServerProbe{ use_machine: true, replace_files: true }
+	h := server_at(root, mut p, '')!.hold(sha('one'), 'docs')!
+	panel := h.upload_panel()!
+	defer { panel.close() }
+	first := panel.pick('/review', 'same.txt', 1)!
+	second := panel.pick('/review', 'same.txt', 1)!
+	other := panel.pick('/', 'same.txt', 1)!
+	assert panel.cards()!.map(it.state) == ['sending', 'asking', 'sending']
+	assert panel.send(second, short_body('b')).status == 409
+	panel.replace(second)!
+	assert panel.cards()!.map(it.state) == ['sending', 'checking', 'sending']
+	assert panel.send(other, short_body('c')).committed
+	assert panel.send(second, short_body('b')).status == 409
+	assert panel.send(first, short_body('a')).committed
+	assert h.read('/review/same.txt')!.text == 'a'
+	assert panel.cards()!.map(it.state) == ['sending']
+	assert panel.send(second, short_body('b')).committed
+	assert h.read('/review/same.txt')!.text == 'b'
+	assert h.read('/same.txt')!.text == 'c'
+	assert panel.cards()!.len == 0
+}
+
+fn test_upload_panel_retry_requires_new_confirmation() ! {
+	root := server_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &ServerProbe{ use_machine: true }
+	h := server_at(root, mut p, '')!.hold(sha('one'), 'docs')!
+	panel := h.upload_panel()!
+	defer { panel.close() }
+	checking := panel.enqueue('/review', 'pending', 1)!
+	assert panel.cards()![0].state == 'checking'
+	panel.cancel(checking)
+	if _ := panel.check(checking) {
+		assert false
+	}
+	assert panel.cards()!.len == 0
+	id := panel.pick('/review', 'a.txt', 4)!
+	assert panel.cards()![0].state == 'asking'
+	if _ := panel.replace(id) {
+		assert false
+	}
+	p.replace_files = true
+	panel.replace(id)!
+	assert panel.send(id, short_body('cut')).status == 400
+	assert panel.cards()![0].state == 'failed'
+	panel.retry(id)!
+	assert panel.cards()![0].state == 'asking'
+	panel.cancel(id)
+	assert panel.cards()!.len == 0
+	assert h.read('/review/a.txt')!.text == '0123456789'
+	late := panel.pick('/review', 'late', 5)!
+	os.write_file(os.join_path(root, 'review', 'late'), 'before')!
+	assert panel.send(late, short_body('after')).status == 409
+	assert panel.cards()![0].state == 'asking'
+	assert h.read('/review/late')!.text == 'before'
+	panel.replace(late)!
+	assert panel.send(late, short_body('after')).committed
+	assert h.read('/review/late')!.text == 'after'
+	$if !windows {
+		os.symlink('gone', os.join_path(root, 'review', 'dangling'))!
+		id2 := panel.pick('/review', 'dangling', 2)!
+		assert panel.cards()![0].state == 'asking'
+		panel.cancel(id2)
+		assert !os.exists(os.join_path(root, 'review', 'gone'))
+	}
+}
+
+fn test_close_or_cancel_panel_stops_readers_and_discards_staged_bytes() ! {
+	root := server_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &ServerProbe{ use_machine: true, replace_files: true }
+	h := server_at(root, mut p, '')!.hold(sha('one'), 'docs')!
+	for action in ['cancel', 'close'] {
+		panel := h.upload_panel()!
+		id := panel.pick('/review', 'first', 6)!
+		next := panel.pick('/review', 'second', 6)!
+		mut probe := &TransferProbe{}
+		out := panel.send(id, fn [panel, action, id, mut probe] (limit int) ![]u8 {
+			probe.calls++
+			if probe.calls == 1 { return 'abc'.bytes() }
+			assert panel.cards()![0].sent == 3
+			if action == 'cancel' { panel.cancel(id) } else { panel.close() }
+			return 'def'.bytes()
+		})
+		assert !out.committed && out.status == 400
+		assert h.show('/review/first').message == 'notFound'
+		if action == 'cancel' {
+			assert panel.cards()!.map(it.id) == [next]
+			panel.cancel(next)
+			panel.close()
+		}
+		if _ := panel.cards() {
+			assert false
+		}
+		assert !panel.send(next, short_body('ignore')).committed
+	}
+	reader := h.upload_panel()!
+	p.use_machine = false
+	if _ := reader.pick('/review', 'forbidden', 0) {
+		assert false
+	}
+	if _ := h.upload_panel() {
+		assert false
+	}
+	assert os.ls(os.join_path(root, 'review'))!.len == 2
+}
+
+fn test_nested_put_cannot_race_a_second_replacement_ticket() ! {
+	root := server_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &ServerProbe{ use_machine: true, replace_files: true }
+	s := server_at(root, mut p, '')!
+	id := sha('one')
+	first := s.upload(id, 'docs', '/review/a.txt')!
+	second := s.upload(id, 'docs', '/review/a.txt')!
+	third := s.upload(id, 'docs', '/review/a.txt')!
+	outcome := s.put_stream(first, '', 0, fn [s, second] (limit int) ![]u8 {
+		assert s.put(second, '', 'other'.bytes()) == 409
+		return []u8{}
+	})
+	assert outcome.committed
+	assert s.put(third, '', 'stale'.bytes()) == 409
+	assert os.read_file(os.join_path(root, 'review', 'a.txt'))! == ''
 }

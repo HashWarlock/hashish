@@ -5153,7 +5153,7 @@ The [local host](../../hashish/internal/roomfiles/server.v) implements the read 
 | Original Pi server | All 46 tests in 12 suites passed on Linux x64 with Node 26.15.1 in a temporary checkout. The generated AI catalog came from the matching `@earendil-works/pi-ai` 1.11.0 release. The tests ran in Pi. |
 | V host | GCC 14.2.0 and V 0.5.3 `396bde5` on Linux x64. Local tests exercise real directories, synthetic sign-ins, grant changes, stale listings, expired and substituted URLs, a cancelled response, replacement files, ranges, HTML sandbox headers and exclusive attachments. |
 | Decision proofs | 88 obligations in 11 functions passed with zero unknown, skipped or cached checks. [Contracts](../../hashish/internal/contracts/file_server.v) and [steps](../../test/verification/file_server_steps.v) cover identity, generation, expiry, ticket binding, range status, page size, chunk release and writes. Native I/O, the host callbacks, HTTP parsing and concurrent scheduling remain outside those proofs. |
-| Additional Pi suites | The broader Files and Mentions Node run exposed a missing search daemon. Its nine search cases passed on rerun with the matching 1.11.0 daemon. The exact 5,000-entry completion and pasted share-link tests reached time limits on this machine. Browser-only suites were disabled. |
+| Additional Pi suites | The broader Files and Mentions Node run exposed a missing search daemon. Its nine search cases passed on rerun with the matching 1.11.0 daemon. The exact 5,000-entry completion passed on an isolated retry. The pasted share-link test passed twice after building the web bundle first. See [transfer results](#file-transfers) for this separate baseline and the browser cases enabled later. |
 
 A combined GCC build ran 33 V test functions from the workspace, lookup, viewer and server suites. The Linux directory check created 5,000 real files and then added one. Both `Workspace.complete` and `FileHold.complete` returned 20 ranked matches at each size. Each reported `partial=false` at exactly 5,000 and `partial=true` at 5,001. Set `HASHISH_FILES_SERVER_LIMIT=1` to repeat it. This exercise covers the V boundary independently of the upstream timeout.
 
@@ -5182,4 +5182,68 @@ For the optional upstream baseline, use a separate Pi checkout at the pinned rev
 node --conditions=source --test --test-force-exit --test-reporter=spec plugins/files/test/server.test.ts
 ```
 
-The [comparison ledger](comparisons.md) links all 46 registrations to the native test suite. Those links identify related behavior. Live HTTP integration with real sign-ins, subscriptions, transfer cancellation on the wire, streamed uploads, relay framing, chip rendering, localized messages and real-device coverage remain open. Windows rejects reparse points. The V host enforces portable component rules and keeps reserved credential paths out of hidden listings. A synthetic `.pi` folder exercises project data without exposing private storage.
+The [comparison ledger](comparisons.md) links all 46 registrations to the native test suite. Those links identify related behavior. Live HTTP integration with real sign-ins, distributed subscriptions, transport cancellation during a blocked read, relay framing, chip rendering, localized messages and real-device coverage remain open. Windows rejects reparse points. The V host enforces portable component rules and keeps reserved credential paths out of hidden listings. A synthetic `.pi` folder exercises project data without exposing private storage.
+## File transfers
+
+The [V upload panel](../../hashish/internal/roomfiles/upload_panel.v) controls selection, confirmation, cancellation and retry. The [stream](../../hashish/internal/roomfiles/uploads.v) validates the body and current grant before [publication](../../hashish/internal/nativefs/landing.v). See [host instructions](files.md#stream-a-file).
+
+| Evidence | Result | Scope |
+| --- | --- | --- |
+| Original Pi server tests | 23 passed | Thirteen upload cases, six attachment cases and four transfer cases |
+| Original path and pane tests | 30 passed | Nineteen shared path cases and eleven Files spot cases |
+| Original upload interactions | 10 passed | Three DOM tests, five desktop Chromium cases and two Chromium phone-layout cases |
+| [Pinned fixtures](../../hashish/internal/roomfiles/pi-transfers.json) | 257 comparisons | 226 path results, eight attachment names, sixteen permission comparisons and seven publication outcomes |
+| [V tests](../../hashish/internal/roomfiles/server_test.v) and [path replay](../../hashish/internal/roomfiles/paths_test.v) | 45 test functions across five local suites | Combined GCC run on Linux x64 with synthetic sessions, temporary directories, upload and range benchmarks and the 5,000 and 5,001 entry cases |
+| [Decision rules](../../hashish/internal/contracts/file_upload.v) and [composition proofs](../../test/verification/file_upload_steps.v) | 244 proved in sixteen functions | Zero disproved, unknown, skipped or cached. Includes declared and actual size, reach, replacement authority, notification, cancellation and progress. |
+| Compiler checks | Five target pairs | Windows and macOS on x64 and Arm64, Linux on Arm64. These were type checks. Runtime results here are for Linux x64. |
+
+The 63 original Pi cases correspond to 62 registration lines because one loop registers cancellation at two different steps. Only the selected desktop upload group ran from `pane.test.ts`. The DOM tests used the test dependencies from the pinned lockfile with lifecycle scripts disabled. The [generator](../../scripts/lib-pinned-files-transfers.mjs) captures calls from Pi's path suites and simulates machine failures for `land`. Its seven outcomes compare the public status and warning policy. The V tests separately exercise native publication, a real stage exchange on Unix, interruption, stale file identity, two writers and exact reader invalidation. The directory-sync failure is simulated.
+
+A previous pasted-link request exceeded its 30-second deadline. On an instrumented retry the initial home page took 41.059 seconds. Building the initial page before importing the original suite let all four cases pass. A second run with the [warm-up script](../../scripts/check-pi-file-transfers.mjs) and default test deadlines also passed, with 13.579 seconds for the home page. Those are separate runs on a shared machine. The cold build cost remains visible and no original fetch timeout was increased.
+
+### File transfer timings
+
+The [raw samples](file-transfer-measurements.json) record ten warm-ups and 100 measured operations per row on Linux x64. The upload measurement starts after ticket issuance. It includes four 256 KiB chunks, access checks, file flush, replacement and notification. The combined build shared CPU with other checks. The focused run executed the server suite on its own. These measurements use memory-backed storage and exclude network, browser and identity provider latency.
+
+| Run | Operation | p50 ms | p95 ms | p99 ms |
+| --- | --- | ---: | ---: | ---: |
+| Combined | Replace 1 MiB | 7.082 | 28.582 | 99.507 |
+| Combined | Issue a download link | 0.074 | 0.986 | 2.440 |
+| Combined | Pull a 256 KiB range | 0.282 | 6.132 | 10.764 |
+| Combined | Deny a replay | 0.012 | 0.027 | 0.051 |
+| Focused | Replace 1 MiB | 1.680 | 5.380 | 7.584 |
+| Focused | Issue a download link | 0.047 | 0.728 | 1.483 |
+| Focused | Pull a 256 KiB range | 0.131 | 1.111 | 1.891 |
+| Focused | Deny a replay | 0.007 | 0.012 | 0.901 |
+
+### Reproduce the transfer checks
+
+From Hashish with the pinned checkout available locally, run the comparison and the two main test files. Each V suite also runs independently.
+
+```sh
+node scripts/vroom-workspace-files-conformance.mjs "$PI_CHECKOUT" --check
+v -cc gcc hashish/internal/roomfiles/paths_test.v
+HASHISH_FILES_UPLOAD_BENCH=1 HASHISH_FILES_SERVER_LIMIT=1 v -cc gcc hashish/internal/roomfiles/server_test.v
+v -cc gcc run examples/vroom/workspace
+proof=$(mktemp -d)
+cp hashish/internal/contracts/file_upload.v test/verification/file_upload_steps.v "$proof/"
+v verify --resource-limit 2000000 "$proof"
+```
+
+For the reference cases use the prepared, disposable Pi checkout described above with Node 26.15.1, the pinned test dependencies and Chromium. Set `HASHISH` to the absolute Hashish checkout path. Run each command from Pi's `apps/roam`. Chromium uses fresh profiles and loopback services.
+
+```sh
+baseline() {
+  node --conditions=source --test --test-isolation=none --test-force-exit --test-reporter=spec "$@"
+}
+baseline plugins/files/test/upload.test.ts
+baseline plugins/files/test/attachments.test.ts
+baseline "$HASHISH/scripts/check-pi-file-transfers.mjs"
+baseline plugins/files/test/spot.test.ts test/full-paths.test.ts
+baseline --import @earendil-works/pi-roam/v1/testing/page plugins/files/test/uploads.test.tsx
+export PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=/usr/bin/chromium
+baseline plugins/files/test/files-rows.test.ts
+baseline --test-name-pattern='uploads in the Files pane' plugins/files/test/pane.test.ts
+```
+
+These browser results exercise Pi. Hashish supplies a callable native panel model and link parser. Browser rendering, end-to-end remote credentials and real-device assistive technology still need their own tests. The proof boundary excludes native calls, operating system crash behavior, UI scheduling and callbacks that block while reading.
