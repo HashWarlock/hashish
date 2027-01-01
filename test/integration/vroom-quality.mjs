@@ -6,6 +6,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
+import { checkSignedInTransfers } from './lifecycle-transfers.mjs';
 
 function distribution(samples) {
   const sorted = samples.map(s => s.ms).sort((a,b) => a - b);
@@ -578,6 +579,7 @@ async function browserCheck({ href, post }) {
     assert.equal(afterSetting.messageCount,finished.messageCount);
     assert.equal(afterSetting.tasks.length,finished.tasks.length);
     console.log('Signed-in mobile model menu and saved provider passed');
+    await checkSignedInTransfers(page,roomId,post);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

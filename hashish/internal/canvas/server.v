@@ -191,6 +191,8 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 		6 {
 			session := $embed_file('@VMODROOT/hashish/internal/canvas/session.js').to_string()
 			mentions := $embed_file('@VMODROOT/hashish/internal/canvas/mentions.js').to_string()
+			files := $embed_file('@VMODROOT/hashish/internal/canvas/files.js').to_string()
+			transfers := $embed_file('@VMODROOT/hashish/internal/canvas/transfers.js').to_string()
 			prompt := $embed_file('@VMODROOT/hashish/internal/canvas/prompt.js').to_string()
 			composer := $embed_file('@VMODROOT/hashish/internal/canvas/composer.js').to_string()
 			reviews := $embed_file('@VMODROOT/hashish/internal/canvas/reviews.js').to_string()
@@ -198,7 +200,7 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 			reader := $embed_file('@VMODROOT/hashish/internal/canvas/reader.js').to_string()
 			terminal := $embed_file('@VMODROOT/hashish/internal/canvas/terminal.js').to_string()
 			rooms := $embed_file('@VMODROOT/hashish/internal/canvas/vroom.js').to_string()
-			return response(.ok, 'text/javascript; charset=utf-8', session + mentions + prompt + composer + reviews + viewport + reader + '\n' + terminal + '\n' + rooms)
+			return response(.ok, 'text/javascript; charset=utf-8', session + mentions + files + transfers + prompt + composer + reviews + viewport + reader + '\n' + terminal + '\n' + rooms)
 		}
 		7 {
 			engine := $embed_file('@VMODROOT/hashish/internal/canvas/tiling.js').to_string()

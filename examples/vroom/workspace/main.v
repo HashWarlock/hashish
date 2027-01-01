@@ -82,7 +82,9 @@ fn run() ! {
 			expires_ms: until
 		}
 	}, '')!
-	url := files.download(sign_in, 'docs', '/review/release.md', 'once')!
+	drag := files.hold(sign_in, 'docs')!.drag('/review/release.md', 'release.md')!
+	if drag.name != 'release.md' { return error('Unexpected drag name') }
+	url := drag.download()!
 	reply := files.serve('GET', url, '', 'bytes=8-')
 	if reply.status != 206 || reply.pull()!.bytestr() != 'approved' || reply.pull()!.len != 0
 		|| files.serve('GET', url, '', '').status != 401 {

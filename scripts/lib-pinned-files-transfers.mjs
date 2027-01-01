@@ -3,6 +3,7 @@
 // HTTP integration and native filesystem tests are separate.
 import assert from 'node:assert/strict';
 import {evaluate,save,source} from './lib-pinned-roam.mjs';
+import {checkFilePanel} from './lib-pinned-file-panel.mjs';
 
 const folder='plugins/files/';
 export const pathRules=()=>evaluate(source('src/api/v1/shared/full-paths.ts'),{},
@@ -106,6 +107,7 @@ async function landings(){
 }
 
 export async function checkFileTransfers(paths){
+  await checkFilePanel(paths);
   const cases={};
   for(const name of ['upload','attachments','transfer','spot','full-paths']){
     cases[name]=source((name==='full-paths'?'':folder)+'test/'+name+'.test.ts').split('\n')

@@ -1989,9 +1989,13 @@ function reviewBytes(room,path,comments) {
   return new TextEncoder().encode(xml).length;
 }
 
-async function matchesReviewDigest(file,bytes) {
+async function lifecycleDigest(bytes) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
-  return 'sha256:' + Array.from(digest,n => n.toString(16).padStart(2,'0')).join('') === file.digest;
+  return 'sha256:' + Array.from(digest,n => n.toString(16).padStart(2,'0')).join('');
+}
+
+async function matchesReviewDigest(file,bytes) {
+  return await lifecycleDigest(bytes) === file.digest;
 }
 
 // Both a posted review and a task attachment pin a full file. Verify its
@@ -2399,6 +2403,7 @@ class LifecycleFiles {
       if (!vrooms.drafts.has(key)) vrooms.drafts.set(key,new Map());
       return vrooms.drafts.get(key);
     };
+    this.transfers = new LifecycleTransfers(this,room);
     this.drafts = notes('files');
     const scope = vrooms.draftKey(room,'reviews',taskActor());
     if (!vrooms.drafts.has(scope)) vrooms.drafts.set(scope,new ReviewDrafts(scope));
@@ -2489,6 +2494,7 @@ class LifecycleFiles {
         this.report('Change not confirmed. Review the current revision and your access.',true);
       }
     }
+    this.transfers.reconcile();
     if (!this.stage) {
       this.selected = this.editable && (this.drafts.keys().next().value ||
         this.reviewEnabled && this.reviews.keys().next().value) || '';
@@ -2509,6 +2515,7 @@ class LifecycleFiles {
   }
 
   drawTree() {
+    this.transfers.update();
     this.tree.replaceChildren();
     for (const [stage,[topic]] of Object.entries(lifecycleStages)) {
       const paths = this.paths(stage), current = stage === this.stage;
@@ -2525,6 +2532,7 @@ class LifecycleFiles {
         item.lastChild.append(' •');
         item.title = 'Unsaved changes';
       }
+      this.transfers.drop(item,stage);
       this.tree.append(item);
       if (!current) continue;
       if (this.editable) {
@@ -2571,6 +2579,7 @@ class LifecycleFiles {
       top.append(create);
     }
     this.panel.replaceChildren(top,muted(help));
+    this.transfers.mount(top,stage);
     if (!this.selected) {
       this.panel.append(node('div','file-empty',icon(folderPath),node('strong','','No files in ' + stageTitle(stage)),
         node('small','','Suggested file'),node('code','',stage + '/' + sample)));
@@ -2697,6 +2706,7 @@ class LifecycleFiles {
       else this.drafts.set(slot,{path:path.value,content:content.value,
         revision:previous?.revision ?? room.revision,requestId:crypto.randomUUID()});
       if (Boolean(previous) !== this.drafts.has(slot)) this.drawTree();
+      else this.transfers.update();
       update();
     };
     form.onsubmit = e => {
@@ -2707,13 +2717,10 @@ class LifecycleFiles {
       if (!validFilePath(path)) return this.report(pathHelp,true);
       if (!file && this.files.has(path)) return this.report('That file exists. Open it to edit its contents.',true);
       if (!content.trim()) return this.report('Enter file content.',true);
-      if (new TextEncoder().encode(content).length > 4096) return this.report('Limit file content to 4,096 UTF-8 bytes.',true);
-      if (content.includes(key) || /https?:\/\/(?:127\.0\.0\.1|localhost):\d+\/#/i.test(content)) {
-        return this.report('Keep private session links out of files.',true);
-      }
-      if (path.endsWith('.json')) {
-        try { JSON.parse(content) } catch { return this.report('Enter valid JSON.',true) }
-      }
+      const size = new TextEncoder().encode(content).length;
+      if (size > 4096) return this.report('Limit file content to 4,096 UTF-8 bytes.',true);
+      const problem = lifecycleContent(path,content,size,size);
+      if (problem) return this.report(fileIssue[problem],true);
       this.write('put_file',{path,content,requestId});
     };
     update();

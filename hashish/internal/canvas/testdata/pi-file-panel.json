@@ -1,0 +1,184 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "attempts": [
+    {
+      "name": "duplicate",
+      "states": [
+        "sending",
+        "asking"
+      ],
+      "sends": [
+        "plan/same.md"
+      ],
+      "cancelled": [
+        false
+      ]
+    },
+    {
+      "name": "wait",
+      "states": [
+        "sending",
+        "checking"
+      ],
+      "sends": [
+        "plan/same.md"
+      ],
+      "cancelled": [
+        false
+      ]
+    },
+    {
+      "name": "after failure",
+      "states": [
+        "failed",
+        "sending"
+      ],
+      "sends": [
+        "plan/same.md",
+        "plan/same.md"
+      ],
+      "cancelled": [
+        false,
+        false
+      ]
+    },
+    {
+      "name": "retry during replacement",
+      "states": [
+        "asking",
+        "sending"
+      ],
+      "sends": [
+        "plan/same.md",
+        "plan/same.md"
+      ],
+      "cancelled": [
+        false,
+        false
+      ]
+    },
+    {
+      "name": "cancel",
+      "states": [],
+      "sends": [
+        "plan/same.md",
+        "plan/same.md"
+      ],
+      "cancelled": [
+        false,
+        false
+      ]
+    },
+    {
+      "name": "independent",
+      "states": [
+        "sending",
+        "sending",
+        "sending"
+      ],
+      "sends": [
+        "plan/one.md",
+        "plan/two.md",
+        "design/one.md"
+      ],
+      "cancelled": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "close",
+      "states": [
+        "sending",
+        "sending",
+        "sending"
+      ],
+      "sends": [
+        "plan/one.md",
+        "plan/two.md",
+        "design/one.md"
+      ],
+      "cancelled": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "conflict",
+      "states": [
+        "asking",
+        "failed"
+      ],
+      "sends": [],
+      "cancelled": []
+    },
+    {
+      "name": "replace",
+      "states": [
+        "sending"
+      ],
+      "sends": [
+        "plan/old.md"
+      ],
+      "cancelled": [
+        false
+      ]
+    },
+    {
+      "name": "done",
+      "states": [],
+      "sends": [
+        "plan/old.md"
+      ],
+      "cancelled": [
+        false
+      ]
+    },
+    {
+      "name": "failed",
+      "states": [
+        "failed"
+      ],
+      "sends": [
+        "plan/retry.md"
+      ],
+      "cancelled": [
+        false
+      ]
+    },
+    {
+      "name": "retry",
+      "states": [
+        "sending"
+      ],
+      "sends": [
+        "plan/retry.md",
+        "plan/retry.md"
+      ],
+      "cancelled": [
+        false,
+        false
+      ]
+    },
+    {
+      "name": "cancel send",
+      "states": [],
+      "sends": [
+        "plan/retry.md",
+        "plan/retry.md"
+      ],
+      "cancelled": [
+        false,
+        true
+      ]
+    },
+    {
+      "name": "before send",
+      "states": [],
+      "sends": [],
+      "cancelled": []
+    }
+  ]
+}

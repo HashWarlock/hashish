@@ -1021,6 +1021,7 @@ pub type VroomFileServer = roomfiles.FileServer
 pub type VroomFileSession = roomfiles.FileSession
 pub type VroomFileResponse = roomfiles.FileResponse
 pub type VroomFileHold = roomfiles.FileHold
+pub type VroomFileDrag = roomfiles.FileDrag
 pub type VroomFileHome = roomfiles.FileHome
 pub type VroomFileShown = roomfiles.FileShown
 pub type VroomFileListing = roomfiles.FileListing

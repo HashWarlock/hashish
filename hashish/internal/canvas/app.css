@@ -886,7 +886,14 @@ dialog:has(.message-browser) { width: min(690px,94vw) }
 .lifecycle-list button:focus-visible { outline-offset: -2px }
 .lifecycle-panel { padding: clamp(16px,2vw,28px) }
 .lifecycle-panel > .row { margin-bottom: 6px; min-height: 36px }
-.lifecycle-panel h3 { font-size: 17px; letter-spacing: -.02em }
+.lifecycle-panel h3 { font-size: 17px; letter-spacing: -.02em; margin-right: auto }
+.lifecycle-panel > .row { flex-wrap: wrap; gap: 8px }
+.lifecycle .file-hover { outline: 2px dashed var(--accent); outline-offset: -3px; background: var(--wash) }
+.file-transfers:not(:empty) { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 10px; margin-top: 16px }
+.file-transfer { min-width: 0; display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--wash); overflow-wrap: anywhere }
+.file-transfer label { display: flex; align-items: center; gap: 4px; font: 13px/1.5 ui-monospace,monospace }
+.file-transfer input { min-width: 0; width: 100%; font: inherit }
+.file-transfer .actions { flex-wrap: wrap; justify-content: flex-end }
 .lifecycle-panel > .muted:last-child { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px }
 .file-empty { padding: clamp(48px,11vh,120px) 14px; align-items: center; justify-items: center; display: grid; gap: 10px; background: var(--wash); border-radius: 11px; margin-top: 22px }
 .file-empty svg { width: 38px; height: 38px; stroke-width: 1.35; color: var(--accent) }

@@ -65,6 +65,8 @@ fn test_only_embedded_assets_are_served() {
 		if path == '/vroom.js' {
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/terminal.js').to_string())
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/mentions.js').to_string())
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/files.js').to_string())
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/transfers.js').to_string())
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/prompt.js').to_string())
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/composer.js').to_string())
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/viewport.js').to_string())
@@ -80,7 +82,7 @@ fn test_only_embedded_assets_are_served() {
 			assert reply.body.contains('paneEngine.pane_layout(')
 		}
 	}
-	for path in ['/../server.v', '/plugin-panes.js', '/terminal.js', '/terminal.css', '/mentions.js', '/index.html',
+	for path in ['/../server.v', '/plugin-panes.js', '/terminal.js', '/terminal.css', '/mentions.js', '/files.js', '/transfers.js', '/index.html',
 		'/api', '/app.js?key=value', '/vroom.js?product=other', '/dashboard.js?user=other',
 		'/dashboard.css?theme=paper', '/dashboard-native.js/', '/dashboard.read'] {
 		assert send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 404

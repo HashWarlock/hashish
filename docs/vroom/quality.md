@@ -5247,3 +5247,39 @@ baseline --test-name-pattern='uploads in the Files pane' plugins/files/test/pane
 ```
 
 These browser results exercise Pi. Hashish supplies a callable native panel model and link parser. Browser rendering, end-to-end remote credentials and real-device assistive technology still need their own tests. The proof boundary excludes native calls, operating system crash behavior, UI scheduling and callbacks that block while reading.
+
+## Lifecycle uploads
+
+Open [Lifecycle files](files.md#upload-from-the-map) from a signed-in product. The V [rules](../../cmd/vroom_files/file_panel.v) govern selection, drafts, name conflicts, confirmation, content and receipt recovery. The [browser adapter](../../hashish/internal/canvas/transfers.js) supplies the file picker, strict decoding, hashing, network calls and controls. The map has no access to the native machine mounts.
+
+| Check | Observed result on Linux x64 |
+| --- | --- |
+| [Pinned Files hook](../../scripts/lib-pinned-file-panel.mjs) | Fourteen snapshots of the original hook with controlled transport and React stand-ins. The generator also runs Pi's file-drag callback with three path cases. |
+| [Wasm replay](../../test/integration/pane-files.test.mjs) | Four tests passed. Includes the 4 GiB plus one byte conversion case, 16 pending files, 64 saved files, stale consent, cancellation and receipt evidence. The module is 4,363 bytes with a 4,608-byte build limit. |
+| [Decision proofs](../../test/verification/file_panel_steps.v) | 87 production obligations plus three composition checks. All 90 proved with no skipped, unknown or cached results. The five production functions were also proved directly. Count those obligations once. |
+| [Browser checks](../../test/integration/lifecycle-transfers.mjs) | Chromium passed seven upload scenarios and 25 related cases for drafts, reviews, access and attachments. Firefox and WebKit each passed five upload scenarios, including a 320-pixel phone layout. WebKit hit one product-opening timeout before a full rerun passed at the original deadline. |
+| [Authenticated workflow](../../test/integration/vroom-quality.mjs) | A focused run used the compiled V server, synthetic TLS issuer, private Linux keyring, temporary product and Chromium. Dropping a successful response produced one revision. A second confirmed write replaced the file. After a process restart the two exact versions were readable. |
+| [Native host](../../hashish/internal/roomfiles/drag.v) | 24 Files server tests and 12 map asset and server tests passed. A file drag issues a single-use target only on demand. Tests reject a revoked session, changed role, changed folder list, missing reach, directory and reused ticket. |
+
+Pi requests a machine upload address after finding an unused name. The product editor asks before each publication because every saved file is shared with product readers. Same-path selections wait for the earlier card, then ask to replace a saved file. The V writer checks the room revision. The browser confirms a write only after matching the local event and the manifest. The host keeps the original request ID for a retry on the same snapshot.
+
+The [30 samples](lifecycle-upload-measurements.json) measure one 4,096-byte replacement from clicking **Replace** to rendering the exact text after the authenticated refresh. The run used five warm-ups, Chromium 156, SQLite in memory-backed storage and a shared Linux x64 machine during other browser tests. The median was 3,038.2 ms, p95 was 4,656.6 ms and p99 was 4,958 ms. Picking a file is outside the measurement. This includes authorization, the write, refreshing the map and room, checking the manifest and opening the version again. It is a baseline for further performance work.
+
+### Reproduce lifecycle checks
+
+Use the pinned V compiler, Node 24, a Playwright browser and the [pinned checkout](comparisons.md). The signed-in checks also require the Linux integration test dependencies, including a private Secret Service daemon. Run from the repository root.
+
+```sh
+node scripts/vroom-workspace-files-conformance.mjs ../pi --check
+v -cc gcc run scripts/build-vroom-canvas.v --check
+node --test test/integration/pane-files.test.mjs
+node --test --test-name-pattern='lifecycle upload' test/integration/canvas-ui.mjs
+v -cc gcc hashish/internal/roomfiles/server_test.v
+v -cc gcc hashish/internal/canvas/server_test.v
+v verify --resource-limit 2000000 cmd/vroom_files/file_panel.v
+mkdir -p bin
+v -cc gcc -o bin/hashish cmd/hashish
+HASHISH_VROOM_BROWSER=1 HASHISH_LIFECYCLE_BENCH=1 node --test test/integration/oauth.test.mjs
+```
+
+The signed-in suite includes other services and workers. The isolated file measurement and restart check cover the file path only. Real iOS VoiceOver and Android TalkBack checks, remote machine transfer controls and the rest of the bundled plugin matrix remain open.

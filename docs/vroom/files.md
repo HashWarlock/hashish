@@ -13,6 +13,14 @@ Every Vroom has a versioned filesystem in the product's `.hashstack/vroom.sqlite
 | `respond` | `incident.txt` | Containment and recovery |
 | `retire` | `retention.md` | Retention and sanitization decisions |
 
+## Upload from the map
+
+Open **Lifecycle files** in an authorized Vroom and select a stage. Choose **Upload files** or drop files on the panel or a stage in the tree. Each card shows the destination. Edit the lowercase filename before publishing. A file must contain 1 to 4,096 bytes of UTF-8 Markdown, text or JSON. The list accepts up to 16 files and the room holds up to 64.
+
+Select **Upload** on each card to share the content with product readers. **Replace** publishes a new version of an existing file. Finish or cancel an earlier selection for the same path first. Save or discard any draft or review for that path before replacing it. **Cancel** is available until the writer submits the change. Closing the panel discards selections that have not been submitted.
+
+If the connection drops, the editor compares your request, actor, revision, path, byte count and digest with the refreshed history and manifest. Retry an unconfirmed write on the unchanged revision with its original request ID. If the room advanced, review the current file before acting again. The composer continues to use its separate create-only attachment flow.
+
 ## Read or update a file
 
 Run these commands in the product directory after [sign-in](README.md#launch-from-a-product). Replace the example ID and revision with the values returned by your product.
@@ -133,6 +141,12 @@ New files use exclusive publication. To replace an existing regular file the hos
 4. Use `pane_link` and `parse_pane_link` for a workspace-bound Files pane. `vroom_machine_path` and `vroom_tool_path` interpret drive roots, network shares and POSIX paths for display on any host. A parsed link conveys no grant. Authorize a fresh hold and pass only portable paths relative to an approved mount to the local server.
 
 The [transfer checks](quality.md#file-transfers) distinguish the V host model from Pi's browser controls. A host must supply the event loop, body readers, authenticated transport and UI.
+
+### Drag a file to a trusted host
+
+For a machine path, use `hashish.vroom_machine_path(path)!.drag_name(label)` to get the filename under that machine's path rules. A folder label ending in `/` gives an empty name and carries text only.
+
+For an authorized mount, `hold.drag('/review/release.md', 'release.md')!` creates an in-memory handle. Give the receiving application only the display name. When it asks to download the file, call `drag.download()!` and resolve the returned single-use request target against the issuing host's configured origin. Keep the handle and credentials private. A new session, a changed grant, a directory or a path outside the allowed folders cannot supply a file. The map's lifecycle editor has no machine mount or ticket endpoint.
 
 ### Search a workspace
 

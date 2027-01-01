@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import {registerRoomAccessTests, screenReader} from './room-accessibility.mjs';
+import {registerFileTransfers} from './lifecycle-transfers.mjs';
 import {registerPageSlotTests} from './page-slots.mjs';
 import {registerFacetTests} from './registered-facets.mjs';
 
@@ -81,7 +82,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
         '/app.js':['apps.js','sheets.js','slots.js','facets.js','app.js'],
         '/dashboard.js':['tiling.js','dashboard.js'],
         '/dashboard-native.js':['tabs.js','tab-groups.js','dashboard-tabs.js','dashboard-native.js'],
-        '/vroom.js':['session.js','mentions.js','prompt.js','composer.js','reviews.js','viewport.js','reader.js','vroom.js'],
+        '/vroom.js':['session.js','mentions.js','files.js','transfers.js','prompt.js','composer.js','reviews.js','viewport.js','reader.js','vroom.js'],
       }[url.pathname];
       return route.fulfill({
         ...(bundle
@@ -5929,6 +5930,8 @@ async function openFileRoom(t,mobile = false,providers = []) {
   if (mobile) await page.setViewportSize({width:320,height:810});
   return {...setup,commit,files,requests};
 }
+
+registerFileTransfers(openFileRoom,origin);
 
 test('lifecycle files create, edit, move and confirm removal without rendering markup',async t => {
   const {room,page,files,requests} = await openFileRoom(t);

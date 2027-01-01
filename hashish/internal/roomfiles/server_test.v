@@ -1041,3 +1041,49 @@ fn test_nested_put_cannot_race_a_second_replacement_ticket() ! {
 	assert s.put(third, '', 'stale'.bytes()) == 409
 	assert os.read_file(os.join_path(root, 'review', 'a.txt'))! == ''
 }
+
+fn test_file_drag_names_match_pi_and_download_only_on_demand() ! {
+	data := parse_json($embed_file('@VMODROOT/hashish/internal/roomfiles/pi-file-drag.json').to_string())!.as_map()
+	assert str_field(data, 'revision') == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
+	rows := data['names']!.as_array()
+	assert rows.len == 3
+	for item in rows {
+		row := item.as_map()
+		assert machine_path(str_field(row, 'path'))!.drag_name(str_field(row, 'label')) == str_field(row, 'name')
+	}
+	assert machine_path('\\\\host\\share\\dir\\notice.txt')!.drag_name('file') == 'notice.txt'
+	assert machine_path('/')!.drag_name('file') == ''
+	root := server_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut probe := &ServerProbe{}
+	s := server_at(root, mut probe, '')!
+	id := sha('one')
+	h := s.hold(id, 'docs')!
+	before := probe.checks
+	drag := h.drag('/review/a.txt', 'title')!
+	assert drag.name == 'a.txt' && drag.str() == 'a.txt'
+	assert s.tickets.rows.len == 0 && probe.checks == before
+	if _ := h.drag('/review', 'review/') { assert false }
+	if _ := h.drag('/review/../outside.txt', 'a.txt') { assert false }
+	if _ := h.drag('/review', 'mislabelled')!.download() { assert false }
+	if _ := h.drag('/outside.txt', 'outside.txt')!.download() { assert false }
+	assert s.tickets.rows.len == 0
+	link := drag.download()!
+	assert link.starts_with('/x/pi.files/download/') && !link.contains(id)
+	assert s.serve('GET', link, '', '').pull()!.bytestr() == '0123456789'
+	assert s.serve('GET', link, '', '').status == 401
+	link2 := drag.download()!
+	assert link2 != link
+	probe.revoked = id
+	if _ := drag.download() { assert false }
+	assert s.serve('GET', link2, '', '').status != 200
+	probe.revoked = ''
+	probe.generation = 2
+	if _ := drag.download() { assert false }
+	probe.generation = 1
+	probe.extra = true
+	if _ := drag.download() { assert false }
+	probe.extra = false
+	probe.use_machine = true
+	if _ := drag.download() { assert false }
+}

@@ -55,6 +55,7 @@ fn main() {
 	browser_module('cmd/vroom_session', 9216, false)
 	emit('session.js', browser_module('cmd/vroom_session', 10240, true).replace('@LEVELS@', words_json))
 	emit('mentions.js', browser_module('cmd/vroom_mentions', 20480, false))
+	emit('files.js', browser_module('cmd/vroom_files', 4608, false))
 	emit('prompt.js', browser_module('cmd/vroom_prompt', 8192, false))
 	emit('facets.js', browser_module('cmd/vroom_facets', 2560, false))
 	emit('slots.js', browser_module('cmd/vroom_slots', 4608, false))
@@ -86,7 +87,8 @@ fn wasm_binary(dir string, limit int, with_retry bool) []u8 {
 	indexed := dir == 'cmd/vroom_indexeddb' || worker
 	reader := dir == 'cmd/vroom_reader'
 	sheets := dir == 'cmd/vroom_sheets'
-	apps := dir == 'cmd/vroom_apps' || sheets
+	files := dir == 'cmd/vroom_files'
+	apps := dir == 'cmd/vroom_apps' || sheets || files
 	source := if indexed || reader || apps || dir == 'cmd/vroom_session' { tmp + '.v' } else { dir }
 	if source != dir {
 		mut source_code := if indexed || apps { 'module main\n' } else {
@@ -96,6 +98,8 @@ fn wasm_binary(dir string, limit int, with_retry bool) []u8 {
 			['indexeddb', 'memory', 'jsonl_history', 'jsonl_scan']
 		} else if sheets {
 			['page_sheets']
+		} else if files {
+			['file_panel']
 		} else if apps {
 			['page_order', 'page_links']
 		} else if reader {
@@ -106,6 +110,8 @@ fn wasm_binary(dir string, limit int, with_retry bool) []u8 {
 		for file in contracts {
 			path := if file == 'indexeddb' {
 				'cmd/vroom_indexeddb/indexeddb.v'
+			} else if file == 'file_panel' {
+				'cmd/vroom_files/file_panel.v'
 			} else if file == 'worker_storage' {
 				dir + '/worker_storage.v'
 			} else { 'hashish/internal/contracts/' + file + '.v' }
