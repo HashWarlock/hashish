@@ -12,8 +12,9 @@ pub:
 
 pub struct LocalSnapshot {
 pub:
-	file LocalIdentity
-	data []u8
+	file     LocalIdentity
+	data     []u8
+	mtime_ms i64
 }
 
 fn (id LocalIdentity) checked_size(maximum int, expected ?LocalIdentity) !int {

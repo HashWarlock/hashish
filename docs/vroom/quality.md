@@ -175,6 +175,37 @@ Create a `VroomSharedRows` per authorized conversation. Call `build` with an imm
 
 Create `vroom_reveals` with the opening rows and optional streaming timestamp. Feed committed snapshots in order. Use `handle` for streaming text and `kept` for a committed answer. Display a missing handle in full. The host renders text, sends `writing` transitions and dispatches the returned listener IDs. Drop this state on unmount or revocation. See the [V API test](../../hashish/transcript_text_test.v).
 
+## Live settings
+
+The [host API](plugins.md#follow-live-settings) scopes subscriptions to one machine, principal, product and room. A queued notice carries identifiers. The recipient must still hold a live grant when resolving it. Both replay scripts read Pi at the revision in [upstream.json](upstream.json).
+
+| Check | Result |
+| --- | --- |
+| [Server and watcher](../../scripts/vroom-settings-watch-conformance.mjs) | Ran 46 original Pi callbacks with stand-in dependencies. Nine server cases supplied 30 actions. Twenty-six watcher cases supplied 24 histories with 332 actions, five stamp comparisons and a source check for periodic timers. Seven registry cases included six helper histories and source checks of the Windows command. Four more callbacks supplied six snapshot expectations. The source checks run only against Pi. |
+| [Subscriptions](../../hashish/internal/roomenv/settings_followers_test.v) | Replacement, removal, cross-owner delivery, edits, revoked Work access and a new grant generation invalidate queued work. A failed read withdraws known values. Recovery restores the latest snapshot before reporting coverage. A second setup failure stops the helper until an explicit reload. |
+| [File and registry events](../../hashish/internal/roomenv/settings_events_test.v) | V replayed name filtering, link targets, nearest parents, repeated self-writes, file replacement, late notifications, revocation during a scan, 500 ms of quiet, split registry lines and a 60 s readiness deadline. |
+| [Linux filesystem](../../hashish/internal/roomenv/settings_snapshot_test.v) | Compared all six observations, including a FIFO, replacement with a FIFO after inspection, a folder with changed descendants and a 3,145,733-byte file. The V reader takes one bounded snapshot up to 16 MiB and feeds SHA-256 in blocks up to 64 KiB. Separate tests cover lost read access during hashing, denied listing, UTF-16 ordering, same-size edits, and a synthetic change event through delivery. |
+| [Program supervision](../../hashish/internal/roomenv/settings_program_test.v) | [Seven original tests](../../scripts/vroom-settings-program-conformance.mjs) ran with simulated processes. Fixed POSIX programs in a private directory matched 11 decisions, exit codes and caller texts. The tests also checked closed input, binary data, independent output budgets, cancellation before and after launch, revoked access, and an out-of-group writer observing pipe closure. No program output was returned on failure. |
+| [Decision proofs](../../hashish/internal/contracts/settings_watch.v) | V and Z3 proved 144 obligations across 19 functions in the focused run, including 60 obligations in the six new production contracts. Zero disproved, unknown, skipped or cached. [Composed checks](../../test/verification/source_views_steps.v) cover authorization at delivery, bounded retries and both output streams. Native I/O, plugin callbacks, the clock and process termination are tested separately. |
+
+**Platform checks.** The four new V suites passed on Linux x64 with GCC. The same suites passed V source checks with `-os windows -check` and `-os macos -check` on Linux. These checks do not build or execute the platform binaries.
+
+**Measurements on Linux x64.** With V 0.5.3 and GCC during concurrent builds, 1,000 in-memory dispatches after 100 warmups took 4.03 µs at the median, 6.56 µs at p95 and 959 µs at p99. Each measured operation requested a read, applied one new value, resolved two subscribers and signalled a change. This excludes filesystem work and the production broker. In a separate GCC run, the 200 ms and 1,000 ms deadlines returned after 201 ms and 1,005 ms. Cancellation after a child wrote a readiness marker returned 6 ms after launch. These single-run observations are not service guarantees.
+
+**Scope.** The host supplies the OS event stream, paths and approved read results. No shell profile, credential or real registry was read. Continuous platform event subscriptions, live plugin reload, native Windows and macOS execution and the remainder of bundled plugin behavior are open. The POSIX-specific program replay skips Windows as in Pi.
+
+```sh
+node scripts/vroom-settings-watch-conformance.mjs ../pi --check
+node scripts/vroom-settings-program-conformance.mjs ../pi --check
+for suite in followers events snapshot program; do
+  .tools/v/v -cc gcc "hashish/internal/roomenv/settings_${suite}_test.v"
+done
+.tools/v/v -cc gcc hashish/internal/nativefs/bounded_test.v
+.tools/v/v hashish/source_views_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/source_views.v \
+  hashish/internal/contracts/settings_watch.v test/verification/source_views_steps.v
+```
+
 ## Startup recovery
 
 [Login settings](plugins.md#recover-a-settings-read) support two attempts on POSIX systems and separate user and system observations on Windows. The [generator](../../scripts/vroom-login-read-conformance.mjs) runs 14 original callbacks from four Pi suites with stand-in programs and in-memory files. The test adapter checks Pi's record layout without executing the commands. The checked-in data uses display settings in place of the original synthetic variable names.
@@ -186,7 +217,7 @@ Create `vroom_reveals` with the opening rows and optional streaming timestamp. F
 | Proofs | [Decision contracts](../../hashish/internal/contracts/source_views.v) proved 73 obligations across seven functions, including 20 for attempt selection and 16 for registry status. Zero skipped, unknown or disproved. The parser, host observations and file paths have execution tests. |
 | Timing | GCC on Linux x64, one run during concurrent builds. After 100 warmups, 1,000 in-memory zsh retry projections took 9.78 µs at the median, 48.14 µs at p95 and 1.78 ms at p99. This excludes I/O and process startup. |
 
-A trusted host supplies the observations. No startup file or registry was opened. Actual process supervision, platform watches, live plugin reload and native Windows and macOS behavior require separate checks.
+A trusted host supplies the observations. No startup file or registry was opened. For process supervision and event replays see [live settings](#live-settings). Platform events and live plugin reload remain open.
 
 ```sh
 node scripts/vroom-login-read-conformance.mjs ../pi --check

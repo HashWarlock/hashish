@@ -4,6 +4,18 @@ module nativefs
 #include <fcntl.h>
 #include <unistd.h>
 
+// Read the timestamp from the same checked handle as the data.
+// POSIX exposes different names for the fractional part on Darwin.
+$if linux {
+	#define hashish_mtime_ns(st) ((st)->st_mtim.tv_nsec)
+} $else $if macos {
+	#define hashish_mtime_ns(st) ((st)->st_mtimespec.tv_nsec)
+} $else {
+	#define hashish_mtime_ns(st) (0)
+}
+
+fn C.hashish_mtime_ns(st &C.stat) i64
+
 fn C.openat(parent i32, path &char, flags i32, ...voidptr) i32
 fn C.fstat(fd i32, buf &C.stat) i32
 
@@ -51,10 +63,12 @@ fn local_read(root string, parts []string, maximum int, exact bool, expected ?Lo
 	mut after := C.stat{}
 	if C.fstat(fd, &after) != 0 || after.st_nlink != 1 || after.st_size != st.st_size
 		|| after.st_mtime != st.st_mtime || after.st_ctime != st.st_ctime
+		|| C.hashish_mtime_ns(&after) != C.hashish_mtime_ns(&st)
 		|| (total < capacity && total != st.st_size - offset) {
 		return error('Local file changed while reading')
 	}
 	if exact && total != capacity { return error('Local file changed while reading') }
 	bytes.trim(total)
-	return LocalSnapshot{ file: id, data: bytes }
+	ms := st.st_mtime * 1000 + C.hashish_mtime_ns(&st) / 1000000
+	return LocalSnapshot{ file: id, data: bytes, mtime_ms: ms }
 }

@@ -1157,6 +1157,25 @@ pub fn vroom_registry_read(names []string, user VroomRegistryRead, system VroomR
 	return roomenv.registry_read(names, user, system, fallback, allowed)!
 }
 
+// The selected environment checks the machine lease and calls the
+// operation authorizer on every read and delivery. Use env.settings()
+// for one server-side owner, and close it when leaving the room.
+pub type VroomSettingsFollowers = roomenv.SettingsFollowers
+pub type VroomSettingsNotice = roomenv.SettingsNotice
+pub type VroomSettingsRequest = roomenv.SettingsRequest
+pub type VroomSettingResult = roomenv.SettingResult
+pub type VroomSettingsPaths = roomenv.SettingsPaths
+pub type VroomSettingsStamp = roomenv.SettingsStamp
+pub type VroomSettingsScan = roomenv.SettingsScan
+pub type VroomRegistrySignals = roomenv.RegistrySignals
+pub type VroomProgramOptions = roomenv.ProgramOptions
+pub type VroomProgramTexts = roomenv.ProgramTexts
+pub type VroomProgramResult = roomenv.ProgramResult
+
+pub fn vroom_registry_signals(start_ms i64) !VroomRegistrySignals {
+	return VroomRegistrySignals(roomenv.registry_signals(start_ms)!)
+}
+
 pub type VroomPreferencePanel = roomplugins.PreferencePanel
 
 pub fn new_vroom_preference_panel() VroomPreferencePanel {

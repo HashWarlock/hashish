@@ -1,0 +1,93 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "runs": [
+    {
+      "file": "run.sh",
+      "limit": 1024,
+      "timeout": 5000,
+      "code": 3,
+      "reason": "",
+      "message": ""
+    },
+    {
+      "file": "muchout.sh",
+      "limit": 1024,
+      "timeout": 5000,
+      "code": -1,
+      "reason": "much",
+      "message": "test: printed too much"
+    },
+    {
+      "file": "mucherr.sh",
+      "limit": 1024,
+      "timeout": 5000,
+      "code": -1,
+      "reason": "much",
+      "message": "test: printed too much"
+    },
+    {
+      "file": "slow.sh",
+      "limit": 1024,
+      "timeout": 200,
+      "code": -1,
+      "reason": "long",
+      "message": "test: took too long"
+    },
+    {
+      "file": "held.sh",
+      "limit": 1048576,
+      "timeout": 1000,
+      "code": -1,
+      "reason": "long",
+      "message": "test: took too long"
+    },
+    {
+      "file": "wait.sh",
+      "limit": 1024,
+      "timeout": 30000,
+      "code": -1,
+      "reason": "stopped",
+      "message": "test: stopped"
+    },
+    {
+      "file": "wait.sh",
+      "limit": 1024,
+      "timeout": 5000,
+      "code": -1,
+      "reason": "stopped",
+      "message": "test: stopped"
+    },
+    {
+      "file": "missing",
+      "limit": 1024,
+      "timeout": 5000,
+      "code": -1,
+      "reason": "start",
+      "message": "test: could not start"
+    },
+    {
+      "file": "program",
+      "limit": 1024,
+      "timeout": 5000,
+      "code": -1,
+      "reason": "start",
+      "message": "test: could not start"
+    },
+    {
+      "file": "sh",
+      "limit": 1024,
+      "timeout": 5000,
+      "code": -1,
+      "reason": "start",
+      "message": "test: could not start"
+    },
+    {
+      "file": "sh",
+      "limit": 1024,
+      "timeout": 5000,
+      "code": -1,
+      "reason": "stopped",
+      "message": "test: stopped"
+    }
+  ]
+}

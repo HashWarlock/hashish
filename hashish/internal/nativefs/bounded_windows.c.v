@@ -107,5 +107,8 @@ fn local_read(root string, parts []string, maximum int, exact bool, expected ?Lo
 	}
 	if exact && total != capacity { return error('Local file changed while reading') }
 	bytes.trim(total)
-	return LocalSnapshot{ file: id, data: bytes }
+	// Last write time in 100 ns intervals since 1601, as two DWORDs.
+	ticks := (u64(data[6]) << 32) | data[5]
+	ms := i64(ticks / 10000) - 11644473600000
+	return LocalSnapshot{ file: id, data: bytes, mtime_ms: ms }
 }
