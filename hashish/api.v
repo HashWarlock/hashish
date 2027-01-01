@@ -2898,6 +2898,7 @@ pub fn vroom_coding_close_dialog(open string, which string) string {
 }
 
 pub type VroomCodingWorkspace = roomcoding.Workspace
+pub type VroomCodingArea = roomcoding.Area
 pub type VroomCodingHost = roomcoding.Host
 pub type VroomCodingGrant = roomcoding.Grant
 pub type VroomCodingCheck = roomcoding.Check

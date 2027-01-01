@@ -1,0 +1,7676 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "splits the first view off to the transcript's right, the transcript keeping 60 %",
+      "start": 0,
+      "count": 1
+    },
+    {
+      "name": "puts later views as tabs into the group that last took one",
+      "start": 1,
+      "count": 2
+    },
+    {
+      "name": "puts a view where the last one landed after a drag",
+      "start": 3,
+      "count": 4
+    },
+    {
+      "name": "keeps the last group when the transcript moves, and goes beside the transcript once the last group went",
+      "start": 7,
+      "count": 3
+    },
+    {
+      "name": "leaves a view open already where it is, active only with the focus",
+      "start": 10,
+      "count": 4
+    },
+    {
+      "name": "without the focus: a new tab active in a group not focused, inactive in the focused one, unseen in both",
+      "start": 14,
+      "count": 3
+    },
+    {
+      "name": "opens in a group split under the transcript's, the transcript keeping 65 % of the height",
+      "start": 17,
+      "count": 1
+    },
+    {
+      "name": "goes under the transcript, never as a tab of the last group, and keeps every group's tab in use",
+      "start": 18,
+      "count": 4
+    },
+    {
+      "name": "stays where the person moved it",
+      "start": 22,
+      "count": 4
+    },
+    {
+      "name": "opens any placement as a tab of a picked group without the transcript, a view beside making it the last",
+      "start": 26,
+      "count": 3
+    },
+    {
+      "name": "opens one placed below from the transcript's group in a group split under it, which keeps 65 % of the height",
+      "start": 29,
+      "count": 2
+    },
+    {
+      "name": "opens one placed beside as a tab of the group right of the picked one, that group then the last",
+      "start": 31,
+      "count": 2
+    },
+    {
+      "name": "splits one placed beside off to the right of the transcript's group where none is right of it",
+      "start": 33,
+      "count": 1
+    },
+    {
+      "name": "opens one placed grouped from the transcript's group as a tab of it",
+      "start": 34,
+      "count": 2
+    },
+    {
+      "name": "falls back to the placement rule for a group the tree no longer has",
+      "start": 36,
+      "count": 1
+    },
+    {
+      "name": "keeps the hidden view's place: a tab shown, a move, a resize of the views shown",
+      "start": 37,
+      "count": 5
+    },
+    {
+      "name": "makes the group a lone view split into the last group, so the next view joins it",
+      "start": 42,
+      "count": 4
+    },
+    {
+      "name": "answers the area itself for an edit that no longer fits",
+      "start": 46,
+      "count": 2
+    },
+    {
+      "name": "opens in a group split off right beside the transcript, Files staying where it is, and joins its own tabs there",
+      "start": 48,
+      "count": 4
+    },
+    {
+      "name": "splits off the transcript's right the first time, the transcript keeping its share",
+      "start": 52,
+      "count": 1
+    },
+    {
+      "name": "takes the next pending view in its place, its tab and group, the one before gone",
+      "start": 53,
+      "count": 3
+    },
+    {
+      "name": "is kept by the person's keep or an open kept, and then the next pending view opens beside it",
+      "start": 56,
+      "count": 4
+    },
+    {
+      "name": "stays pending when the address focuses it, and goes when it closes",
+      "start": 60,
+      "count": 4
+    },
+    {
+      "name": "opens a tab per piece, and a piece open already shows its own tab",
+      "start": 64,
+      "count": 3
+    },
+    {
+      "name": "tells pieces apart whose segments joined would read the same",
+      "start": 67,
+      "count": 0
+    },
+    {
+      "name": "gives the transcript the whole area when the last view goes, the focus to its neighbour, and never closes the transcript",
+      "start": 67,
+      "count": 4
+    },
+    {
+      "name": "gives the focus back to the tab of its group focused last, not its neighbour, the group showing it",
+      "start": 71,
+      "count": 6
+    },
+    {
+      "name": "gives the focus to the pane focused last once its group went, the first of the panes left",
+      "start": 77,
+      "count": 6
+    },
+    {
+      "name": "gives a closed file's room back to the transcript, Files keeping its width however often files open and close",
+      "start": 83,
+      "count": 7
+    },
+    {
+      "name": "opens a view the area lacks, active and seen; the same area once it is in",
+      "start": 90,
+      "count": 8
+    },
+    {
+      "name": "keeps what is well formed, drops what isn't, and refuses an area without the transcript",
+      "start": 98,
+      "count": 10
+    },
+    {
+      "name": "reads a side entry's tabs back, a view stored without them as one tab",
+      "start": 108,
+      "count": 5
+    },
+    {
+      "name": "reads an area stored before tabs and the pending view as it was",
+      "start": 113,
+      "count": 1
+    }
+  ],
+  "pinned": 114,
+  "steps": [
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 1,
+      "focus": "",
+      "fresh": "g-0000000000000001",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 2,
+      "focus": "",
+      "fresh": "g-0000000000000002",
+      "same": false
+    },
+    {
+      "input": 2,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 3,
+      "focus": "",
+      "fresh": "g-0000000000000002",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 4,
+      "focus": "",
+      "fresh": "g-0000000000000003",
+      "same": false
+    },
+    {
+      "input": 4,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 5,
+      "focus": "",
+      "fresh": "g-0000000000000003",
+      "same": false
+    },
+    {
+      "input": 5,
+      "command": {
+        "kind": "arrange",
+        "edit": {
+          "kind": "split",
+          "pane": "thing:notes",
+          "paneGroup": "g-0000000000000003",
+          "edge": "bottom"
+        }
+      },
+      "output": 6,
+      "focus": "",
+      "fresh": "g-0000000000000004",
+      "same": false
+    },
+    {
+      "input": 6,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "ideas",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 7,
+      "focus": "",
+      "fresh": "g-0000000000000004",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 8,
+      "focus": "",
+      "fresh": "g-0000000000000005",
+      "same": false
+    },
+    {
+      "input": 8,
+      "command": {
+        "kind": "arrange",
+        "edit": {
+          "kind": "split",
+          "pane": "transcript",
+          "paneGroup": "g-0000000000000005",
+          "edge": "left"
+        }
+      },
+      "output": 9,
+      "focus": "",
+      "fresh": "g-0000000000000006",
+      "same": false
+    },
+    {
+      "input": 10,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 11,
+      "focus": "",
+      "fresh": "g-0000000000000006",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 12,
+      "focus": "",
+      "fresh": "g-0000000000000007",
+      "same": false
+    },
+    {
+      "input": 12,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 13,
+      "focus": "",
+      "fresh": "g-0000000000000007",
+      "same": false
+    },
+    {
+      "input": 13,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": [
+            "x"
+          ]
+        },
+        "focus": false
+      },
+      "output": 14,
+      "focus": "",
+      "fresh": "g-0000000000000007",
+      "same": false
+    },
+    {
+      "input": 13,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 15,
+      "focus": "",
+      "fresh": "g-0000000000000007",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 16,
+      "focus": "",
+      "fresh": "g-0000000000000008",
+      "same": false
+    },
+    {
+      "input": 16,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        },
+        "focus": false,
+        "focusedGroup": "g1"
+      },
+      "output": 17,
+      "focus": "",
+      "fresh": "g-0000000000000008",
+      "same": false
+    },
+    {
+      "input": 16,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        },
+        "focus": false,
+        "focusedGroup": "g-0000000000000008"
+      },
+      "output": 18,
+      "focus": "",
+      "fresh": "g-0000000000000008",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true,
+        "placement": "below"
+      },
+      "output": 19,
+      "focus": "",
+      "fresh": "g-000000000000000a",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 20,
+      "focus": "",
+      "fresh": "g-000000000000000b",
+      "same": false
+    },
+    {
+      "input": 20,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 21,
+      "focus": "",
+      "fresh": "g-000000000000000b",
+      "same": false
+    },
+    {
+      "input": 21,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 22,
+      "focus": "",
+      "fresh": "g-000000000000000b",
+      "same": false
+    },
+    {
+      "input": 22,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true,
+        "placement": "below"
+      },
+      "output": 23,
+      "focus": "",
+      "fresh": "g-000000000000000c",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 24,
+      "focus": "",
+      "fresh": "g-000000000000000d",
+      "same": false
+    },
+    {
+      "input": 24,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true,
+        "placement": "below"
+      },
+      "output": 25,
+      "focus": "",
+      "fresh": "g-000000000000000e",
+      "same": false
+    },
+    {
+      "input": 25,
+      "command": {
+        "kind": "arrange",
+        "edit": {
+          "kind": "split",
+          "pane": "side:terms",
+          "paneGroup": "g-000000000000000d",
+          "edge": "right"
+        }
+      },
+      "output": 26,
+      "focus": "",
+      "fresh": "g-000000000000000f",
+      "same": false
+    },
+    {
+      "input": 26,
+      "command": {
+        "kind": "focus",
+        "view": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        },
+        "placement": "below"
+      },
+      "output": 27,
+      "focus": "",
+      "fresh": "g-000000000000000f",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 28,
+      "focus": "",
+      "fresh": "g-0000000000000010",
+      "same": false
+    },
+    {
+      "input": 28,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true,
+        "placement": "below",
+        "group": "g-0000000000000010"
+      },
+      "output": 29,
+      "focus": "",
+      "fresh": "g-0000000000000010",
+      "same": false
+    },
+    {
+      "input": 30,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "other",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true,
+        "group": "g-0000000000000010"
+      },
+      "output": 31,
+      "focus": "",
+      "fresh": "g-0000000000000010",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 32,
+      "focus": "",
+      "fresh": "g-0000000000000011",
+      "same": false
+    },
+    {
+      "input": 32,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true,
+        "placement": "below",
+        "group": "g1"
+      },
+      "output": 33,
+      "focus": "",
+      "fresh": "g-0000000000000012",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 34,
+      "focus": "",
+      "fresh": "g-0000000000000013",
+      "same": false
+    },
+    {
+      "input": 35,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true,
+        "group": "g1"
+      },
+      "output": 36,
+      "focus": "",
+      "fresh": "g-0000000000000013",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true,
+        "group": "g1"
+      },
+      "output": 37,
+      "focus": "",
+      "fresh": "g-0000000000000014",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 38,
+      "focus": "",
+      "fresh": "g-0000000000000015",
+      "same": false
+    },
+    {
+      "input": 38,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "a"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped",
+        "group": "g1"
+      },
+      "output": 39,
+      "focus": "",
+      "fresh": "g-0000000000000015",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true,
+        "placement": "below",
+        "group": "g9"
+      },
+      "output": 40,
+      "focus": "",
+      "fresh": "g-0000000000000017",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 41,
+      "focus": "",
+      "fresh": "g-0000000000000018",
+      "same": false
+    },
+    {
+      "input": 41,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 42,
+      "focus": "",
+      "fresh": "g-0000000000000018",
+      "same": false
+    },
+    {
+      "input": 42,
+      "command": {
+        "kind": "arrange",
+        "edit": {
+          "kind": "activate",
+          "pane": "thing:plan"
+        }
+      },
+      "output": 43,
+      "focus": "",
+      "fresh": "g-0000000000000018",
+      "same": false
+    },
+    {
+      "input": 43,
+      "command": {
+        "kind": "arrange",
+        "edit": {
+          "kind": "move",
+          "pane": "transcript",
+          "paneGroup": "g-0000000000000018",
+          "before": "thing:plan"
+        }
+      },
+      "output": 44,
+      "focus": "",
+      "fresh": "g-0000000000000018",
+      "same": false
+    },
+    {
+      "input": 42,
+      "command": {
+        "kind": "arrange",
+        "edit": {
+          "kind": "resize",
+          "direction": "row",
+          "first": "g1",
+          "second": "g-0000000000000018",
+          "share": 0.3
+        }
+      },
+      "output": 45,
+      "focus": "",
+      "fresh": "g-0000000000000018",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "pi.files.pane",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 46,
+      "focus": "",
+      "fresh": "g-0000000000000019",
+      "same": false
+    },
+    {
+      "input": 46,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "pi.terminals.pane",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true,
+        "placement": "below"
+      },
+      "output": 47,
+      "focus": "",
+      "fresh": "g-000000000000001a",
+      "same": false
+    },
+    {
+      "input": 47,
+      "command": {
+        "kind": "arrange",
+        "edit": {
+          "kind": "split",
+          "pane": "side:pi.terminals.pane",
+          "paneGroup": "g-0000000000000019",
+          "edge": "right"
+        }
+      },
+      "output": 48,
+      "focus": "",
+      "fresh": "g-000000000000001b",
+      "same": false
+    },
+    {
+      "input": 48,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "notes",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 49,
+      "focus": "",
+      "fresh": "g-000000000000001b",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 50,
+      "focus": "",
+      "fresh": "g-000000000000001c",
+      "same": false
+    },
+    {
+      "input": 50,
+      "command": {
+        "kind": "arrange",
+        "edit": {
+          "kind": "activate",
+          "pane": "thing:gone"
+        }
+      },
+      "output": 50,
+      "focus": "",
+      "fresh": "g-000000000000001c",
+      "same": true
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 51,
+      "focus": "",
+      "fresh": "g-000000000000001d",
+      "same": false
+    },
+    {
+      "input": 51,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped"
+      },
+      "output": 52,
+      "focus": "",
+      "fresh": "g-000000000000001e",
+      "same": false
+    },
+    {
+      "input": 52,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "b.txt"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped"
+      },
+      "output": 53,
+      "focus": "",
+      "fresh": "g-000000000000001e",
+      "same": false
+    },
+    {
+      "input": 53,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 54,
+      "focus": "",
+      "fresh": "g-000000000000001e",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped"
+      },
+      "output": 55,
+      "focus": "",
+      "fresh": "g-000000000000001f",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 56,
+      "focus": "",
+      "fresh": "g-0000000000000020",
+      "same": false
+    },
+    {
+      "input": 56,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped",
+        "tab": "pending"
+      },
+      "output": 57,
+      "focus": "",
+      "fresh": "g-0000000000000021",
+      "same": false
+    },
+    {
+      "input": 57,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "b.txt"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped",
+        "tab": "pending"
+      },
+      "output": 58,
+      "focus": "",
+      "fresh": "g-0000000000000021",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped",
+        "tab": "pending"
+      },
+      "output": 59,
+      "focus": "",
+      "fresh": "g-0000000000000022",
+      "same": false
+    },
+    {
+      "input": 59,
+      "command": {
+        "kind": "arrange",
+        "edit": {
+          "kind": "keep",
+          "pane": "side:file/m/a.txt"
+        }
+      },
+      "output": 60,
+      "focus": "",
+      "fresh": "g-0000000000000022",
+      "same": false
+    },
+    {
+      "input": 59,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped",
+        "tab": "kept"
+      },
+      "output": 60,
+      "focus": "",
+      "fresh": "g-0000000000000022",
+      "same": false
+    },
+    {
+      "input": 60,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "b.txt"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped",
+        "tab": "pending"
+      },
+      "output": 61,
+      "focus": "",
+      "fresh": "g-0000000000000022",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "focus": false,
+        "placement": "grouped",
+        "tab": "pending"
+      },
+      "output": 62,
+      "focus": "",
+      "fresh": "g-0000000000000023",
+      "same": false
+    },
+    {
+      "input": 62,
+      "command": {
+        "kind": "focus",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "placement": "grouped"
+      },
+      "output": 63,
+      "focus": "",
+      "fresh": "g-0000000000000023",
+      "same": false
+    },
+    {
+      "input": 62,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped",
+        "tab": "pending"
+      },
+      "output": 62,
+      "focus": "",
+      "fresh": "g-0000000000000023",
+      "same": false
+    },
+    {
+      "input": 62,
+      "command": {
+        "kind": "close",
+        "closed": [
+          "side:file/m/a.txt"
+        ],
+        "focused": "transcript"
+      },
+      "output": 0,
+      "focus": "transcript",
+      "fresh": "g-0000000000000023",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "focus": true
+      },
+      "output": 64,
+      "focus": "",
+      "fresh": "g-0000000000000024",
+      "same": false
+    },
+    {
+      "input": 64,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "b.txt"
+          ]
+        },
+        "focus": true
+      },
+      "output": 65,
+      "focus": "",
+      "fresh": "g-0000000000000024",
+      "same": false
+    },
+    {
+      "input": 65,
+      "command": {
+        "kind": "focus",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "output": 66,
+      "focus": "",
+      "fresh": "g-0000000000000024",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 67,
+      "focus": "",
+      "fresh": "g-0000000000000025",
+      "same": false
+    },
+    {
+      "input": 67,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 68,
+      "focus": "",
+      "fresh": "g-0000000000000025",
+      "same": false
+    },
+    {
+      "input": 68,
+      "command": {
+        "kind": "close",
+        "closed": [
+          "thing:notes"
+        ],
+        "focused": "thing:notes"
+      },
+      "output": 67,
+      "focus": "thing:plan",
+      "fresh": "g-0000000000000025",
+      "same": false
+    },
+    {
+      "input": 67,
+      "command": {
+        "kind": "close",
+        "closed": [
+          "thing:plan",
+          "transcript"
+        ],
+        "focused": "thing:plan"
+      },
+      "output": 0,
+      "focus": "transcript",
+      "fresh": "g-0000000000000025",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 69,
+      "focus": "",
+      "fresh": "g-0000000000000026",
+      "same": false
+    },
+    {
+      "input": 69,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 70,
+      "focus": "",
+      "fresh": "g-0000000000000026",
+      "same": false
+    },
+    {
+      "input": 70,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 71,
+      "focus": "",
+      "fresh": "g-0000000000000026",
+      "same": false
+    },
+    {
+      "input": 71,
+      "command": {
+        "kind": "focus",
+        "view": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "output": 72,
+      "focus": "",
+      "fresh": "g-0000000000000026",
+      "same": false
+    },
+    {
+      "input": 72,
+      "command": {
+        "kind": "focus",
+        "view": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "output": 73,
+      "focus": "",
+      "fresh": "g-0000000000000026",
+      "same": false
+    },
+    {
+      "input": 73,
+      "command": {
+        "kind": "close",
+        "closed": [
+          "thing:notes"
+        ],
+        "focused": "thing:notes"
+      },
+      "output": 74,
+      "focus": "side:files",
+      "fresh": "g-0000000000000026",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 75,
+      "focus": "",
+      "fresh": "g-0000000000000027",
+      "same": false
+    },
+    {
+      "input": 75,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "y",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true,
+        "placement": "below"
+      },
+      "output": 76,
+      "focus": "",
+      "fresh": "g-0000000000000028",
+      "same": false
+    },
+    {
+      "input": 76,
+      "command": {
+        "kind": "focus",
+        "view": {
+          "kind": "part",
+          "part": "y",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "output": 77,
+      "focus": "",
+      "fresh": "g-0000000000000028",
+      "same": false
+    },
+    {
+      "input": 77,
+      "command": {
+        "kind": "focus"
+      },
+      "output": 78,
+      "focus": "",
+      "fresh": "g-0000000000000028",
+      "same": false
+    },
+    {
+      "input": 78,
+      "command": {
+        "kind": "focus",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "output": 79,
+      "focus": "",
+      "fresh": "g-0000000000000028",
+      "same": false
+    },
+    {
+      "input": 79,
+      "command": {
+        "kind": "close",
+        "closed": [
+          "thing:plan"
+        ],
+        "focused": "thing:plan"
+      },
+      "output": 80,
+      "focus": "transcript",
+      "fresh": "g-0000000000000028",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 81,
+      "focus": "",
+      "fresh": "g-0000000000000029",
+      "same": false
+    },
+    {
+      "input": 81,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped"
+      },
+      "output": 82,
+      "focus": "",
+      "fresh": "g-000000000000002a",
+      "same": false
+    },
+    {
+      "input": 82,
+      "command": {
+        "kind": "close",
+        "closed": [
+          "side:file/m/a.txt"
+        ],
+        "focused": "transcript"
+      },
+      "output": 81,
+      "focus": "transcript",
+      "fresh": "g-000000000000002a",
+      "same": false
+    },
+    {
+      "input": 81,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "b.txt"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped"
+      },
+      "output": 83,
+      "focus": "",
+      "fresh": "g-000000000000002b",
+      "same": false
+    },
+    {
+      "input": 83,
+      "command": {
+        "kind": "close",
+        "closed": [
+          "side:file/m/b.txt"
+        ],
+        "focused": "transcript"
+      },
+      "output": 81,
+      "focus": "transcript",
+      "fresh": "g-000000000000002b",
+      "same": false
+    },
+    {
+      "input": 81,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "c.txt"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped"
+      },
+      "output": 84,
+      "focus": "",
+      "fresh": "g-000000000000002c",
+      "same": false
+    },
+    {
+      "input": 84,
+      "command": {
+        "kind": "close",
+        "closed": [
+          "side:file/m/c.txt"
+        ],
+        "focused": "transcript"
+      },
+      "output": 81,
+      "focus": "transcript",
+      "fresh": "g-000000000000002c",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": false
+      },
+      "output": 85,
+      "focus": "",
+      "fresh": "g-000000000000002d",
+      "same": false
+    },
+    {
+      "input": 85,
+      "command": {
+        "kind": "focus",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "output": 86,
+      "focus": "",
+      "fresh": "g-000000000000002d",
+      "same": false
+    },
+    {
+      "input": 86,
+      "command": {
+        "kind": "focus",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "output": 86,
+      "focus": "",
+      "fresh": "g-000000000000002d",
+      "same": true
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "focus",
+        "view": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "output": 87,
+      "focus": "",
+      "fresh": "g-000000000000002e",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "focus"
+      },
+      "output": 88,
+      "focus": "",
+      "fresh": "g-000000000000002e",
+      "same": false
+    },
+    {
+      "input": 86,
+      "command": {
+        "kind": "focus"
+      },
+      "output": 89,
+      "focus": "",
+      "fresh": "g-000000000000002e",
+      "same": false
+    },
+    {
+      "input": 89,
+      "command": {
+        "kind": "focus",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "output": 90,
+      "focus": "",
+      "fresh": "g-000000000000002e",
+      "same": false
+    },
+    {
+      "input": 90,
+      "command": {
+        "kind": "focus",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "output": 90,
+      "focus": "",
+      "fresh": "g-000000000000002e",
+      "same": true
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 91,
+      "focus": "",
+      "fresh": "g-000000000000002f",
+      "same": false
+    },
+    {
+      "input": 91,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        },
+        "focus": false
+      },
+      "output": 92,
+      "focus": "",
+      "fresh": "g-000000000000002f",
+      "same": false
+    },
+    {
+      "input": 92,
+      "command": {
+        "kind": "parse"
+      },
+      "output": 92,
+      "focus": "",
+      "fresh": "g-000000000000002f",
+      "same": false
+    },
+    {
+      "input": 93,
+      "command": {
+        "kind": "parse"
+      },
+      "output": 91,
+      "focus": "",
+      "fresh": "g-000000000000002f",
+      "same": false
+    },
+    {
+      "input": 94,
+      "command": {
+        "kind": "parse"
+      },
+      "output": 0,
+      "focus": "",
+      "fresh": "g-000000000000002f",
+      "same": false
+    },
+    {
+      "input": 95,
+      "command": {
+        "kind": "parse"
+      },
+      "output": -1,
+      "focus": "",
+      "fresh": "g-000000000000002f",
+      "same": false
+    },
+    {
+      "input": 96,
+      "command": {
+        "kind": "parse"
+      },
+      "output": 97,
+      "focus": "",
+      "fresh": "g-000000000000002f",
+      "same": false
+    },
+    {
+      "input": 98,
+      "command": {
+        "kind": "parse"
+      },
+      "output": 99,
+      "focus": "",
+      "fresh": "g-000000000000002f",
+      "same": false
+    },
+    {
+      "input": 100,
+      "command": {
+        "kind": "parse"
+      },
+      "output": 92,
+      "focus": "",
+      "fresh": "g-000000000000002f",
+      "same": false
+    },
+    {
+      "input": 101,
+      "command": {
+        "kind": "parse"
+      },
+      "output": -1,
+      "focus": "",
+      "fresh": "g-000000000000002f",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "focus": true
+      },
+      "output": 102,
+      "focus": "",
+      "fresh": "g-0000000000000030",
+      "same": false
+    },
+    {
+      "input": 102,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "focus": true
+      },
+      "output": 103,
+      "focus": "",
+      "fresh": "g-0000000000000030",
+      "same": false
+    },
+    {
+      "input": 103,
+      "command": {
+        "kind": "parse"
+      },
+      "output": 103,
+      "focus": "",
+      "fresh": "g-0000000000000030",
+      "same": false
+    },
+    {
+      "input": 104,
+      "command": {
+        "kind": "parse"
+      },
+      "output": 103,
+      "focus": "",
+      "fresh": "g-0000000000000030",
+      "same": false
+    },
+    {
+      "input": 105,
+      "command": {
+        "kind": "parse"
+      },
+      "output": 106,
+      "focus": "",
+      "fresh": "g-0000000000000030",
+      "same": false
+    },
+    {
+      "input": 107,
+      "command": {
+        "kind": "parse"
+      },
+      "output": 108,
+      "focus": "",
+      "fresh": "g-0000000000000030",
+      "same": false
+    },
+    {
+      "input": 0,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": [
+            "a"
+          ]
+        },
+        "focus": false
+      },
+      "output": 109,
+      "focus": "",
+      "fresh": "g-0000000000000031",
+      "same": false
+    },
+    {
+      "input": 109,
+      "command": {
+        "kind": "seen",
+        "pane": "side:files"
+      },
+      "output": 110,
+      "focus": "",
+      "fresh": "g-0000000000000031",
+      "same": false
+    },
+    {
+      "input": 110,
+      "command": {
+        "kind": "seen",
+        "pane": "side:files"
+      },
+      "output": 110,
+      "focus": "",
+      "fresh": "g-0000000000000031",
+      "same": true
+    },
+    {
+      "input": 110,
+      "command": {
+        "kind": "piece",
+        "pane": "side:files",
+        "piece": [
+          "a"
+        ]
+      },
+      "output": 110,
+      "focus": "",
+      "fresh": "g-0000000000000031",
+      "same": true
+    },
+    {
+      "input": 110,
+      "command": {
+        "kind": "piece",
+        "pane": "side:files",
+        "piece": [
+          "b",
+          "a/b"
+        ]
+      },
+      "output": 111,
+      "focus": "",
+      "fresh": "g-0000000000000031",
+      "same": false
+    },
+    {
+      "input": 110,
+      "command": {
+        "kind": "piece",
+        "pane": "missing",
+        "piece": [
+          "ignored"
+        ]
+      },
+      "output": 110,
+      "focus": "",
+      "fresh": "g-0000000000000031",
+      "same": true
+    },
+    {
+      "input": 109,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "a/b"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped"
+      },
+      "output": 112,
+      "focus": "",
+      "fresh": "g-0000000000000032",
+      "same": false
+    },
+    {
+      "input": 109,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "a",
+            "b"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped"
+      },
+      "output": 113,
+      "focus": "",
+      "fresh": "g-0000000000000033",
+      "same": false
+    },
+    {
+      "input": 109,
+      "command": {
+        "kind": "open",
+        "view": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "∆",
+            "!()*",
+            "%",
+            "?",
+            "#",
+            "a b"
+          ]
+        },
+        "focus": true,
+        "placement": "grouped"
+      },
+      "output": 114,
+      "focus": "",
+      "fresh": "g-0000000000000034",
+      "same": false
+    }
+  ],
+  "grids": [
+    {
+      "tree": {
+        "kind": "group",
+        "paneGroup": "g1",
+        "tabs": [
+          "transcript"
+        ],
+        "active": "transcript",
+        "pending": null
+      },
+      "views": {},
+      "lastThing": null,
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000001",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000001",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000002",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000002",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000002",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000002",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000003",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000003",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000003",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000003",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "split",
+            "direction": "column",
+            "children": [
+              {
+                "kind": "group",
+                "paneGroup": "g-0000000000000003",
+                "tabs": [
+                  "thing:plan"
+                ],
+                "active": "thing:plan",
+                "pending": null
+              },
+              {
+                "kind": "group",
+                "paneGroup": "g-0000000000000004",
+                "tabs": [
+                  "thing:notes"
+                ],
+                "active": "thing:notes",
+                "pending": null
+              }
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000004",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "split",
+            "direction": "column",
+            "children": [
+              {
+                "kind": "group",
+                "paneGroup": "g-0000000000000003",
+                "tabs": [
+                  "thing:plan"
+                ],
+                "active": "thing:plan",
+                "pending": null
+              },
+              {
+                "kind": "group",
+                "paneGroup": "g-0000000000000004",
+                "tabs": [
+                  "thing:notes",
+                  "thing:ideas"
+                ],
+                "active": "thing:ideas",
+                "pending": null
+              }
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        },
+        "thing:ideas": {
+          "kind": "thing",
+          "thing": "ideas",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000004",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000005",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000005",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000006",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000005",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.5,
+          0.5
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000005",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000005",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g9",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000005",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000005",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000007",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000007",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000007",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000007",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000007",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": [
+            "x"
+          ]
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000007",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000007",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000007",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000008",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000008",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000008",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000008",
+      "unseen": [
+        "thing:notes"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000008",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000008",
+      "unseen": [
+        "thing:notes"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "column",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000000a",
+            "tabs": [
+              "side:terms"
+            ],
+            "active": "side:terms",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.65,
+          0.35
+        ]
+      },
+      "views": {
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": null,
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000000b",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000000b",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000000b",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000000b",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000000b",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000000b",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "split",
+            "direction": "column",
+            "children": [
+              {
+                "kind": "group",
+                "paneGroup": "g1",
+                "tabs": [
+                  "transcript"
+                ],
+                "active": "transcript",
+                "pending": null
+              },
+              {
+                "kind": "group",
+                "paneGroup": "g-000000000000000c",
+                "tabs": [
+                  "side:terms"
+                ],
+                "active": "side:terms",
+                "pending": null
+              }
+            ],
+            "sizes": [
+              0.65,
+              0.35
+            ]
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000000b",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        },
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000000b",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000000d",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000000d",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "split",
+            "direction": "column",
+            "children": [
+              {
+                "kind": "group",
+                "paneGroup": "g1",
+                "tabs": [
+                  "transcript"
+                ],
+                "active": "transcript",
+                "pending": null
+              },
+              {
+                "kind": "group",
+                "paneGroup": "g-000000000000000e",
+                "tabs": [
+                  "side:terms"
+                ],
+                "active": "side:terms",
+                "pending": null
+              }
+            ],
+            "sizes": [
+              0.65,
+              0.35
+            ]
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000000d",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000000d",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000000d",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000000f",
+            "tabs": [
+              "side:terms"
+            ],
+            "active": "side:terms",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.2,
+          0.2
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000000f",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000000d",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000000f",
+            "tabs": [
+              "side:terms"
+            ],
+            "active": "side:terms",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.2,
+          0.2
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000000f",
+      "unseen": [],
+      "recent": [
+        "side:terms"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000010",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000010",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000010",
+            "tabs": [
+              "thing:plan",
+              "side:terms"
+            ],
+            "active": "side:terms",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000010",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000010",
+            "tabs": [
+              "thing:plan",
+              "side:terms"
+            ],
+            "active": "side:terms",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": null,
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000010",
+            "tabs": [
+              "thing:plan",
+              "side:terms",
+              "side:other"
+            ],
+            "active": "side:other",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:other": {
+          "kind": "part",
+          "part": "other",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000010",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000011",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000011",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "split",
+            "direction": "column",
+            "children": [
+              {
+                "kind": "group",
+                "paneGroup": "g1",
+                "tabs": [
+                  "transcript"
+                ],
+                "active": "transcript",
+                "pending": null
+              },
+              {
+                "kind": "group",
+                "paneGroup": "g-0000000000000012",
+                "tabs": [
+                  "side:terms"
+                ],
+                "active": "side:terms",
+                "pending": null
+              }
+            ],
+            "sizes": [
+              0.65,
+              0.35
+            ]
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000011",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000011",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000013",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000013",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000013",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": null,
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000013",
+            "tabs": [
+              "thing:plan",
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000013",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000014",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000014",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000015",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000015",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript",
+              "side:file/a"
+            ],
+            "active": "side:file/a",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000015",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:file/a": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "a"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000015",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "column",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000017",
+            "tabs": [
+              "side:terms"
+            ],
+            "active": "side:terms",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.65,
+          0.35
+        ]
+      },
+      "views": {
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": null,
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000018",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000018",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000018",
+            "tabs": [
+              "thing:plan",
+              "side:terms"
+            ],
+            "active": "side:terms",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000018",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000018",
+            "tabs": [
+              "thing:plan",
+              "side:terms"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000018",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "group",
+        "paneGroup": "g-0000000000000018",
+        "tabs": [
+          "transcript",
+          "thing:plan",
+          "side:terms"
+        ],
+        "active": "transcript",
+        "pending": null
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000018",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000018",
+            "tabs": [
+              "thing:plan",
+              "side:terms"
+            ],
+            "active": "side:terms",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.3,
+          0.7
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:terms": {
+          "kind": "part",
+          "part": "terms",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000018",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000019",
+            "tabs": [
+              "side:pi.files.pane"
+            ],
+            "active": "side:pi.files.pane",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:pi.files.pane": {
+          "kind": "part",
+          "part": "pi.files.pane",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000019",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "split",
+            "direction": "column",
+            "children": [
+              {
+                "kind": "group",
+                "paneGroup": "g1",
+                "tabs": [
+                  "transcript"
+                ],
+                "active": "transcript",
+                "pending": null
+              },
+              {
+                "kind": "group",
+                "paneGroup": "g-000000000000001a",
+                "tabs": [
+                  "side:pi.terminals.pane"
+                ],
+                "active": "side:pi.terminals.pane",
+                "pending": null
+              }
+            ],
+            "sizes": [
+              0.65,
+              0.35
+            ]
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000019",
+            "tabs": [
+              "side:pi.files.pane"
+            ],
+            "active": "side:pi.files.pane",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:pi.files.pane": {
+          "kind": "part",
+          "part": "pi.files.pane",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:pi.terminals.pane": {
+          "kind": "part",
+          "part": "pi.terminals.pane",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000019",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000019",
+            "tabs": [
+              "side:pi.files.pane"
+            ],
+            "active": "side:pi.files.pane",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000001b",
+            "tabs": [
+              "side:pi.terminals.pane"
+            ],
+            "active": "side:pi.terminals.pane",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.2,
+          0.2
+        ]
+      },
+      "views": {
+        "side:pi.files.pane": {
+          "kind": "part",
+          "part": "pi.files.pane",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:pi.terminals.pane": {
+          "kind": "part",
+          "part": "pi.terminals.pane",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000001b",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000019",
+            "tabs": [
+              "side:pi.files.pane"
+            ],
+            "active": "side:pi.files.pane",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000001b",
+            "tabs": [
+              "side:pi.terminals.pane",
+              "side:notes"
+            ],
+            "active": "side:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.2,
+          0.2
+        ]
+      },
+      "views": {
+        "side:pi.files.pane": {
+          "kind": "part",
+          "part": "pi.files.pane",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:pi.terminals.pane": {
+          "kind": "part",
+          "part": "pi.terminals.pane",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:notes": {
+          "kind": "part",
+          "part": "notes",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000001b",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000001c",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000001c",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000001d",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000001d",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000001e",
+            "tabs": [
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000001d",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.3,
+          0.3,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": "g-000000000000001d",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000001e",
+            "tabs": [
+              "side:file/m/a.txt",
+              "side:file/m/b.txt"
+            ],
+            "active": "side:file/m/b.txt",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000001d",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.3,
+          0.3,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "side:file/m/b.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "b.txt"
+          ]
+        }
+      },
+      "lastThing": "g-000000000000001d",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000001e",
+            "tabs": [
+              "side:file/m/a.txt",
+              "side:file/m/b.txt"
+            ],
+            "active": "side:file/m/b.txt",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000001d",
+            "tabs": [
+              "side:files",
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.3,
+          0.3,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "side:file/m/b.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "b.txt"
+          ]
+        },
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000001d",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000001f",
+            "tabs": [
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": null,
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000020",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000020",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000021",
+            "tabs": [
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": "side:file/m/a.txt"
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000020",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.3,
+          0.3,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000020",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000021",
+            "tabs": [
+              "side:file/m/b.txt"
+            ],
+            "active": "side:file/m/b.txt",
+            "pending": "side:file/m/b.txt"
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000020",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.3,
+          0.3,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:file/m/b.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "b.txt"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000020",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000022",
+            "tabs": [
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": "side:file/m/a.txt"
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": null,
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000022",
+            "tabs": [
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": null,
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000022",
+            "tabs": [
+              "side:file/m/a.txt",
+              "side:file/m/b.txt"
+            ],
+            "active": "side:file/m/b.txt",
+            "pending": "side:file/m/b.txt"
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "side:file/m/b.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "b.txt"
+          ]
+        }
+      },
+      "lastThing": null,
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000023",
+            "tabs": [
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": "side:file/m/a.txt"
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": null,
+      "unseen": [
+        "side:file/m/a.txt"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000023",
+            "tabs": [
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": "side:file/m/a.txt"
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": null,
+      "unseen": [],
+      "recent": [
+        "side:file/m/a.txt"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000024",
+            "tabs": [
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000024",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000024",
+            "tabs": [
+              "side:file/m/a.txt",
+              "side:file/m/b.txt"
+            ],
+            "active": "side:file/m/b.txt",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "side:file/m/b.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "b.txt"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000024",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000024",
+            "tabs": [
+              "side:file/m/a.txt",
+              "side:file/m/b.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        },
+        "side:file/m/b.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "b.txt"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000024",
+      "unseen": [],
+      "recent": [
+        "side:file/m/a.txt"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000025",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000025",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000025",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000025",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000026",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000026",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000026",
+            "tabs": [
+              "side:files",
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000026",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000026",
+            "tabs": [
+              "side:files",
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000026",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000026",
+            "tabs": [
+              "side:files",
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000026",
+      "unseen": [],
+      "recent": [
+        "side:files"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000026",
+            "tabs": [
+              "side:files",
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000026",
+      "unseen": [],
+      "recent": [
+        "thing:notes",
+        "side:files"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000026",
+            "tabs": [
+              "side:files",
+              "thing:plan"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000026",
+      "unseen": [],
+      "recent": [
+        "side:files"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000027",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000027",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "split",
+            "direction": "column",
+            "children": [
+              {
+                "kind": "group",
+                "paneGroup": "g1",
+                "tabs": [
+                  "transcript"
+                ],
+                "active": "transcript",
+                "pending": null
+              },
+              {
+                "kind": "group",
+                "paneGroup": "g-0000000000000028",
+                "tabs": [
+                  "side:y"
+                ],
+                "active": "side:y",
+                "pending": null
+              }
+            ],
+            "sizes": [
+              0.65,
+              0.35
+            ]
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000027",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:y": {
+          "kind": "part",
+          "part": "y",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000027",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "split",
+            "direction": "column",
+            "children": [
+              {
+                "kind": "group",
+                "paneGroup": "g1",
+                "tabs": [
+                  "transcript"
+                ],
+                "active": "transcript",
+                "pending": null
+              },
+              {
+                "kind": "group",
+                "paneGroup": "g-0000000000000028",
+                "tabs": [
+                  "side:y"
+                ],
+                "active": "side:y",
+                "pending": null
+              }
+            ],
+            "sizes": [
+              0.65,
+              0.35
+            ]
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000027",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:y": {
+          "kind": "part",
+          "part": "y",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000027",
+      "unseen": [],
+      "recent": [
+        "side:y"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "split",
+            "direction": "column",
+            "children": [
+              {
+                "kind": "group",
+                "paneGroup": "g1",
+                "tabs": [
+                  "transcript"
+                ],
+                "active": "transcript",
+                "pending": null
+              },
+              {
+                "kind": "group",
+                "paneGroup": "g-0000000000000028",
+                "tabs": [
+                  "side:y"
+                ],
+                "active": "side:y",
+                "pending": null
+              }
+            ],
+            "sizes": [
+              0.65,
+              0.35
+            ]
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000027",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:y": {
+          "kind": "part",
+          "part": "y",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000027",
+      "unseen": [],
+      "recent": [
+        "transcript",
+        "side:y"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "split",
+            "direction": "column",
+            "children": [
+              {
+                "kind": "group",
+                "paneGroup": "g1",
+                "tabs": [
+                  "transcript"
+                ],
+                "active": "transcript",
+                "pending": null
+              },
+              {
+                "kind": "group",
+                "paneGroup": "g-0000000000000028",
+                "tabs": [
+                  "side:y"
+                ],
+                "active": "side:y",
+                "pending": null
+              }
+            ],
+            "sizes": [
+              0.65,
+              0.35
+            ]
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000027",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "side:y": {
+          "kind": "part",
+          "part": "y",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000027",
+      "unseen": [],
+      "recent": [
+        "thing:plan",
+        "transcript",
+        "side:y"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "column",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000028",
+            "tabs": [
+              "side:y"
+            ],
+            "active": "side:y",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.65,
+          0.35
+        ]
+      },
+      "views": {
+        "side:y": {
+          "kind": "part",
+          "part": "y",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": null,
+      "unseen": [],
+      "recent": [
+        "transcript",
+        "side:y"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000029",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000029",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002a",
+            "tabs": [
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000029",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.3,
+          0.3,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000029",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002b",
+            "tabs": [
+              "side:file/m/b.txt"
+            ],
+            "active": "side:file/m/b.txt",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000029",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.3,
+          0.3,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:file/m/b.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "b.txt"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000029",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002c",
+            "tabs": [
+              "side:file/m/c.txt"
+            ],
+            "active": "side:file/m/c.txt",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000029",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.3,
+          0.3,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:file/m/c.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "c.txt"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000029",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002d",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002d",
+      "unseen": [
+        "thing:plan"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002d",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002d",
+      "unseen": [],
+      "recent": [
+        "thing:plan"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002e",
+            "tabs": [
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002e",
+      "unseen": [],
+      "recent": [
+        "thing:notes"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "group",
+        "paneGroup": "g1",
+        "tabs": [
+          "transcript"
+        ],
+        "active": "transcript",
+        "pending": null
+      },
+      "views": {},
+      "lastThing": null,
+      "unseen": [],
+      "recent": [
+        "transcript"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002d",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002d",
+      "unseen": [],
+      "recent": [
+        "transcript",
+        "thing:plan"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002d",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002d",
+      "unseen": [],
+      "recent": [
+        "thing:plan",
+        "transcript"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002f",
+            "tabs": [
+              "thing:plan"
+            ],
+            "active": "thing:plan",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002f",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002f",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002f",
+      "unseen": [
+        "thing:notes"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002f",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": 3,
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002f",
+      "unseen": [
+        "thing:notes"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002f",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:other": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002f",
+      "unseen": [
+        "thing:notes"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "group",
+        "paneGroup": "g1",
+        "tabs": [
+          "thing:notes"
+        ],
+        "active": "thing:notes"
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002f",
+      "unseen": [
+        "thing:notes"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002f",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g7",
+      "unseen": [
+        "thing:notes"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002f",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": null,
+      "unseen": [
+        "thing:notes"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002f",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002f",
+      "unseen": [
+        "thing:notes"
+      ],
+      "recent": [
+        "thing:plan",
+        "thing:gone",
+        "transcript",
+        "thing:plan",
+        3
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002f",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002f",
+      "unseen": [
+        "thing:notes"
+      ],
+      "recent": [
+        "thing:plan",
+        "transcript"
+      ]
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-000000000000002f",
+            "tabs": [
+              "thing:plan",
+              "thing:notes"
+            ],
+            "active": "thing:notes",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "thing:plan": {
+          "kind": "thing",
+          "thing": "plan",
+          "piece": []
+        },
+        "thing:notes": {
+          "kind": "thing",
+          "thing": "notes",
+          "piece": []
+        }
+      },
+      "lastThing": "g-000000000000002f",
+      "unseen": [
+        "thing:notes"
+      ],
+      "recent": [],
+      "conversation": "7"
+    },
+    "nonsense",
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000030",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        }
+      },
+      "lastThing": "g-0000000000000030",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000030",
+            "tabs": [
+              "side:files",
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": []
+        },
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000030",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000030",
+            "tabs": [
+              "side:files",
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "piece": []
+        },
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000030",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000030",
+            "tabs": [
+              "side:files",
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "piece": [],
+          "tabs": "many"
+        },
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000030",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000030",
+            "tabs": [
+              "side:file/m/a.txt"
+            ],
+            "active": "side:file/m/a.txt",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:file/m/a.txt": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "m",
+            "a.txt"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000030",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript"
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g2",
+            "tabs": [
+              "side:pi.files.pane"
+            ],
+            "active": "side:pi.files.pane"
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:pi.files.pane": {
+          "kind": "part",
+          "part": "pi.files.pane",
+          "piece": [
+            "m",
+            "w"
+          ]
+        }
+      },
+      "lastThing": "g2",
+      "unseen": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g2",
+            "tabs": [
+              "side:pi.files.pane"
+            ],
+            "active": "side:pi.files.pane",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:pi.files.pane": {
+          "kind": "part",
+          "part": "pi.files.pane",
+          "tabs": "one",
+          "piece": [
+            "m",
+            "w"
+          ]
+        }
+      },
+      "lastThing": "g2",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000031",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": [
+            "a"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000031",
+      "unseen": [
+        "side:files"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000031",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": [
+            "a"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000031",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000031",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.6,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": [
+            "b",
+            "a/b"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000031",
+      "unseen": [],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000032",
+            "tabs": [
+              "side:file/a%2Fb"
+            ],
+            "active": "side:file/a%2Fb",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000031",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.3,
+          0.3,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": [
+            "a"
+          ]
+        },
+        "side:file/a%2Fb": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "a/b"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000031",
+      "unseen": [
+        "side:files"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000033",
+            "tabs": [
+              "side:file/a/b"
+            ],
+            "active": "side:file/a/b",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000031",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.3,
+          0.3,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": [
+            "a"
+          ]
+        },
+        "side:file/a/b": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000031",
+      "unseen": [
+        "side:files"
+      ],
+      "recent": []
+    },
+    {
+      "tree": {
+        "kind": "split",
+        "direction": "row",
+        "children": [
+          {
+            "kind": "group",
+            "paneGroup": "g1",
+            "tabs": [
+              "transcript"
+            ],
+            "active": "transcript",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000034",
+            "tabs": [
+              "side:file/%E2%88%86/!()*/%25/%3F/%23/a%20b"
+            ],
+            "active": "side:file/%E2%88%86/!()*/%25/%3F/%23/a%20b",
+            "pending": null
+          },
+          {
+            "kind": "group",
+            "paneGroup": "g-0000000000000031",
+            "tabs": [
+              "side:files"
+            ],
+            "active": "side:files",
+            "pending": null
+          }
+        ],
+        "sizes": [
+          0.3,
+          0.3,
+          0.4
+        ]
+      },
+      "views": {
+        "side:files": {
+          "kind": "part",
+          "part": "files",
+          "tabs": "one",
+          "piece": [
+            "a"
+          ]
+        },
+        "side:file/%E2%88%86/!()*/%25/%3F/%23/a%20b": {
+          "kind": "part",
+          "part": "file",
+          "tabs": "each",
+          "piece": [
+            "∆",
+            "!()*",
+            "%",
+            "?",
+            "#",
+            "a b"
+          ]
+        }
+      },
+      "lastThing": "g-0000000000000031",
+      "unseen": [
+        "side:files"
+      ],
+      "recent": []
+    }
+  ]
+}

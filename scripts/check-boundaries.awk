@@ -36,7 +36,7 @@ BEGIN {
     imports["roomregistry"] = "chord contracts model nativeicu roombridge roomfs"
     imports["roomcontext"] = "contracts durable model roomplugins roomsearch schema"
     imports["roomdebug"] = "contracts durable model roomplugins schema"
-    imports["roomcoding"] = "chord contracts durable model roomenv roomfs roomregistry"
+    imports["roomcoding"] = "chord contracts dashboard durable model roomenv roomfs roomregistry"
     imports["roomenv"]    = "contracts model nativefs nativeprocess roomfs"
     imports["roommentions"] = "contracts durable model roomfs roomimages security"
     imports["roomfiles"] = "contracts durable model nativefs nativeicu roomfs roomgit roomgitcomments roomgitpane roomimages roommentions security"
