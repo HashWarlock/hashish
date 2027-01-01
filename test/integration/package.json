@@ -5,6 +5,7 @@
   "devDependencies": {
     "@codemirror/state": "6.7.6",
     "@silvia-odwyer/photon": "0.3.3",
+    "acorn": "8.19.2",
     "articulated": "1.4.0",
     "esbuild": "0.28.2",
     "playwright": "1.62.1",

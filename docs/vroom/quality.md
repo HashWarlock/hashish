@@ -2,6 +2,28 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Bundled plugin messages
+
+The [comparison](../../scripts/vroom-bundled-messages-conformance.mjs) runs **23 original tests in 18 files** at the pinned Pi revision. It checks the generated English literals and the compiled [V message functions](../../hashish/internal/roomlocale/phrases.v) for drift. Acorn parses the reviewed expressions during generation. The V process loads no JavaScript.
+
+| Check | Evidence |
+| --- | --- |
+| Message text | [Native playback](../../hashish/internal/roomlocale/bundled_test.v) compared 1,358 typed examples across all 330 functions. The 1,281 literal entries were checked against the generated catalog. |
+| Reader figures | All 22 original cost and file-count calls matched. Cases include prices below one cent, rounding at $99.995, the 999,500-line change from K to M, a missing context window and English and German numbers. A zero-share case caught a decimal shift that produced three zeroes. |
+| Access and input bounds | Lists are local only, with at most 128 plain strings and 4,096 bytes per list. The transport rejects lists. Tests include nested lists, wrong arities, unsupported keys, nonfinite numbers, bad timestamps and cross-plugin figure requests. |
+| Proofs | [List, scale, price and rounding decisions](../../hashish/internal/contracts/catalog_messages.v) and [composition](../../test/verification/catalog_message_steps.v) added 92 obligations. The focused run proved 186 including 94 shared checks, with zero skipped, unknown or disproved. Decimal conversion, the parser, callbacks and text layout have execution tests. |
+| Timing | Linux x64, GCC, one local run after 100 warmups. For 1,000 context labels the median was 2.67 µs, p95 was 7.16 µs and p99 was 28.57 µs. This measures a prepared language view, excluding catalog loading and browser work. |
+
+Scope is the English source, lookup through a [replacement catalog](plugin-testing.md#check-a-message-catalog), UTC timestamps and the reader figures exercised by the original tests. Other translated functions, full international date formatting and interactive plugin behavior remain separate checks.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+node scripts/vroom-bundled-messages-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomlocale/bundled_test.v
+.tools/v/v -cc gcc hashish/testing/catalog_test.v
+```
+
+
 ## Public address settings
 
 The [pinned replay](../../scripts/vroom-address-settings-conformance.mjs) exercises **26 callbacks across all six Public Address test files** and three shared host-name tests. The [fixture](../../hashish/internal/roomplugins/testdata/pi-address-settings.json) records the normalized results, catalog keys, HTTP statuses and agent operations. All 17 parser examples and 28 message keys were checked.

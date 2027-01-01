@@ -18,6 +18,7 @@ import hashish.internal.roomcontext
 import hashish.internal.roomdebug
 import hashish.internal.roomenv
 import hashish.internal.roomfiles
+import hashish.internal.roomlocale
 import hashish.internal.roommentions
 import hashish.internal.roomfs
 import hashish.internal.roomgit
@@ -2293,6 +2294,14 @@ pub fn (s VroomSurfaces) on_reload(callback fn (i64, bool)) !roomterminal.Surfac
 
 pub fn (s VroomSurfaces) close() {
 	s.host.close()
+}
+
+// Pinned, host-only V implementations of the bundled plugin messages.
+pub type VroomMessageCatalogs = roomlocale.PluginBundle
+pub type VroomPluginLanguage = roomlocale.PluginLanguage
+
+pub fn vroom_message_catalogs() !VroomMessageCatalogs {
+	return VroomMessageCatalogs(roomlocale.plugin_bundle()!)
 }
 
 pub fn vroom_number(locale string, value f64) !string {
