@@ -2,6 +2,45 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Provider, transcript and Coding replays
+
+The three [comparison rows](comparisons.md#durable-context-queues-and-generation) run 71 original tests from the pinned Pi commit. Node supplies the test adapters. The shipped decisions and event handling are V.
+
+| Area | Reference and V result | Boundary |
+| --- | --- | --- |
+| [Provider worker](../../hashish/internal/roomwarming/worker_test.v) | 56 tests, 117 clock advances, 81 dispatch checks and 262 matching observations of activity, preparations, sends, cancellations and usage. | Mock time, a synthetic provider and Pi’s held-provider gate. No paid traffic. The [embedding host](dashboard.md#schedule-a-cache-refresh) owns timers, grants, I/O and the durable usage write. |
+| [Transcript notifications](../../hashish/internal/roomtranscript/arrivals_test.v) | Seven tests plus a suffix replay. Ten observers received 47 events and delivered 11 calls. Empty batches matched too. | The host supplies ordered entries, resolved slots and a list of approved tool cards. A reload suppresses finished calls. A script can supply the result of a call that finished between frames. Malformed listed arguments fall back to an empty object. |
+| [Coding destinations](../../hashish/internal/roomcoding/routes_test.v) | Eight tests plus address boundaries. 61 parses, 12 reveal checks and three asynchronous dialog updates matched. Accepted routes round-trip through the app prefix and hosted piece. | The generator uses the pinned string constraints and identity brands. The V integration also resolves local page links. A parsed address grants no access. |
+
+V additionally refuses changed bindings, missing approval, context edits, non-replayable reasoning and backwards clocks. A copied attempt cannot dispatch or record spend twice. Model rates use fixed-point arithmetic. Out-of-range prices or token counts fail closed. A valid calculation needs expected savings of at least $0.05. The worker checks a maximum of 100 million prompt tokens and $1,000 per million tokens for each rate.
+
+The [provider](../../test/verification/cache_warming_steps.v), [arrival](../../test/verification/arrival_steps.v) and [routing](../../test/verification/coding_route_steps.v) groups proved 149, 25 and 12 obligations respectively across 22 functions with V 0.5.3 and Z3. No unknown, disproved, skipped or cached results. These proofs cover the pure decisions and selected transitions. Session scheduling, the event adapters and native code require the runtime tests.
+
+### Local timing results
+
+Linux x64, GCC and V 0.5.3 `396bde5`. Values are elapsed nanoseconds, with nearest-rank percentiles across 1,000 samples per operation after 100 warm-up cycles. These measurements use synthetic messages and a shared build host. They exclude external I/O, provider time and browser painting. Keep the high outliers in view when comparing runs.
+
+| Local operation | p50 | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Create worker and arm timer | 1,317 | 4,171 | 24,731 | 4,677,978 |
+| Prepare and authorize | 1,841 | 4,370 | 9,967 | 2,875,879 |
+| Settle and schedule next timer | 181 | 245 | 464 | 160,395 |
+| Observe call and deliver committed result | 3,874 | 6,709 | 138,111 | 7,688,188 |
+| Resolve local page and check message | 4,446 | 9,006 | 42,117 | 6,108,576 |
+
+### Reproduce the three comparisons
+
+Use a local Pi checkout containing the [pinned commit](upstream.json), Node 24 and the project V compiler. Each optional timing switch prints one line per sample in nanoseconds. The warm-up excludes the first 100 cycles.
+
+```sh
+for suite in cache-warming transcript-arrivals coding-route; do
+  node --disable-warning=ExperimentalWarning "scripts/vroom-$suite-conformance.mjs" ../pi --check
+done
+HASHISH_WARMING_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomwarming/worker_test.v
+HASHISH_ARRIVALS_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomtranscript/arrivals_test.v
+HASHISH_CODING_ROUTES_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomcoding/routes_test.v
+```
+
 ## Product page checks
 
 The [map test](plugin-testing.md#test-a-product-page) uses a temporary catalog and a local user. The viewer created a Vroom and added a message. The product card showed one active Vroom, one message and zero pins. Disabling context removed only the count. A release that failed setup left the prior version visible. The owner received the error. A repaired release appeared on the next read. Revoking its grant removed the card while a new-room draft stayed open.

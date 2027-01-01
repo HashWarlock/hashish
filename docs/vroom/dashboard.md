@@ -101,7 +101,19 @@ Opt in only after building a worker that accepts the [typed cache field](../../t
 
 Durations are integer seconds from 1 to 2,147,483,647. Here only the second model advertises a long lifetime. An unknown definition leaves the model selectable without a lifetime. A new approved snapshot replaces the old definitions. `promptCaches` lists distinct tiers per authorized provider and gives effective times in milliseconds. The picker shows seconds. A declared lifetime does not guarantee a cache hit.
 
-An empty `promptCache` opts into short retention and permits warming. The refresh hint uses 90% of the lifetime with at least ten seconds left. Vroom makes no background requests. Omit `promptCache` entirely for existing workers. The host validates the caller’s original input, then supplies `input.promptCache` with `retention` and `warm` to the opted-in worker. Keep those fields out of the caller’s input schema. Direct calls and summaries use `none` and `false`. Polls receive no cache options.
+An empty `promptCache` opts into short retention and permits warming. The refresh hint uses 90% of the lifetime with at least ten seconds left. The dashboard makes no background requests. A provider host can opt into the [V cache worker](#schedule-a-cache-refresh). Omit `promptCache` entirely for existing workers. The host validates the caller’s original input, then supplies `input.promptCache` with `retention` and `warm` to the opted-in worker. Keep those fields out of the caller’s input schema. Direct calls and summaries use `none` and `false`. Polls receive no cache options.
+
+### Schedule a cache refresh
+
+The [offline example](../../examples/vroom/cache-warming/main.v) shows the host integration. Run `.tools/v/v -cc gcc run examples/vroom/cache-warming`. It uses a simulated clock and no account.
+
+1. Keep one `hashish.vroom_cache_worker()` per authorized conversation. Serialize events on its session loop. Use one monotonic millisecond clock. Call `interrupt` before a foreground request or compaction.
+2. Call `sent` with the actual send time, canonical message strings, client session and selected cache tier. Pass its single-use receipt to `answer` with the stop reason and provider-reported input, read and write counts. Use the approved provider definition for the tier and prices. Prices are millionths of a US dollar per million tokens.
+3. If `status().active`, schedule `tick` at `wake_at`. Read current permissions, live state and context from the session. Keep the new deadline armed while credentials resolve. The provider adapter retrieves credentials from the system keystore. Use opaque, non-secret identifiers for the harness, revision and destination. Keep keys, headers and signed addresses out of this worker.
+4. Immediately before sending, call `authorize` with a fresh snapshot. Send only a returned dispatch, through that same provider binding. The request repeats just the original prefix with one output token, no retry and continuation disabled. Honor `cancelled()` during I/O. Call `failed` if no provider response arrived. Otherwise call `reply` and charge the response’s usage to the original session only when it returns true.
+5. Reschedule after each transition. Call `run_ended` on the owner event and `reconcile` on grant or provider changes. Call `close` on logout, replacement or shutdown. No timers, credentials or prompts are restored at restart.
+
+See the [provider replay and limits](quality.md#provider-transcript-and-coding-replays).
 
 ## Find tools in chat
 

@@ -1,0 +1,972 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "pieces": [
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "132"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "message",
+        "conversation": "7",
+        "entry": 132
+      },
+      "inner": [],
+      "formatted": [
+        "~c",
+        "7",
+        "~entry",
+        "132"
+      ]
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        ""
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "0"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "-1"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "01"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "2e3"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "1.5"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "9007199254740992"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~entry"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "132",
+        "extra"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~entry",
+        "132"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [],
+      "valid": true,
+      "value": {
+        "kind": "main"
+      },
+      "inner": [],
+      "formatted": []
+    },
+    {
+      "piece": [
+        "checklist",
+        "x"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "main"
+      },
+      "inner": [
+        "checklist",
+        "x"
+      ],
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~settings"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "settings"
+      },
+      "inner": [],
+      "formatted": [
+        "~settings"
+      ]
+    },
+    {
+      "piece": [
+        "~settings",
+        "pi.tools.tools"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~settings",
+        ""
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~side",
+        "pi.files.pane",
+        "m1",
+        "src",
+        "app.ts"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "side",
+        "part": "pi.files.pane"
+      },
+      "inner": [
+        "m1",
+        "src",
+        "app.ts"
+      ],
+      "formatted": [
+        "~side",
+        "pi.files.pane"
+      ]
+    },
+    {
+      "piece": [
+        "~side",
+        "pi.files.pane"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "side",
+        "part": "pi.files.pane"
+      },
+      "inner": [],
+      "formatted": [
+        "~side",
+        "pi.files.pane"
+      ]
+    },
+    {
+      "piece": [
+        "~side"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~thing",
+        "t1",
+        "notes",
+        "2"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "thing",
+        "thing": "t1"
+      },
+      "inner": [
+        "notes",
+        "2"
+      ],
+      "formatted": [
+        "~thing",
+        "t1"
+      ]
+    },
+    {
+      "piece": [
+        "~thing"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~thing",
+        ""
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "main"
+      },
+      "inner": [],
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~side",
+        "pi.files.pane",
+        "m1",
+        "src"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "side",
+        "part": "pi.files.pane"
+      },
+      "inner": [
+        "m1",
+        "src"
+      ],
+      "formatted": [
+        "~side",
+        "pi.files.pane"
+      ]
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~thing",
+        "t1",
+        "notes"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "thing",
+        "thing": "t1"
+      },
+      "inner": [
+        "notes"
+      ],
+      "formatted": [
+        "~thing",
+        "t1"
+      ]
+    },
+    {
+      "piece": [
+        "~c"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "07"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "x"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "more"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~side"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~settings"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~c",
+        "8"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~new"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~inbox"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "inbox"
+      },
+      "inner": [],
+      "formatted": [
+        "~inbox"
+      ]
+    },
+    {
+      "piece": [
+        "~new",
+        "r"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "start",
+        "place": "r"
+      },
+      "inner": [],
+      "formatted": [
+        "~new",
+        "r"
+      ]
+    },
+    {
+      "piece": [
+        "~inbox",
+        "r"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "inbox",
+        "request": "r"
+      },
+      "inner": [],
+      "formatted": [
+        "~inbox",
+        "r"
+      ]
+    },
+    {
+      "piece": [
+        "~new",
+        ""
+      ],
+      "valid": true,
+      "value": {
+        "kind": "start",
+        "place": ""
+      },
+      "inner": [],
+      "formatted": [
+        "~new",
+        ""
+      ]
+    },
+    {
+      "piece": [
+        "~inbox",
+        ""
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~new",
+        "r",
+        "more"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~inbox",
+        "r",
+        "more"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "1",
+        "~entry",
+        "9007199254740991"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "message",
+        "conversation": "1",
+        "entry": 9007199254740991
+      },
+      "inner": [],
+      "formatted": [
+        "~c",
+        "1",
+        "~entry",
+        "9007199254740991"
+      ]
+    },
+    {
+      "piece": [
+        "~c",
+        "1",
+        "~side",
+        "pi.files.pane"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "side",
+        "part": "pi.files.pane"
+      },
+      "inner": [],
+      "formatted": [
+        "~side",
+        "pi.files.pane"
+      ]
+    },
+    {
+      "piece": [
+        "~c",
+        "01",
+        "~entry",
+        "9007199254740991"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "01",
+        "~side",
+        "pi.files.pane"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "11111111111111111111",
+        "~entry",
+        "9007199254740991"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "message",
+        "conversation": "11111111111111111111",
+        "entry": 9007199254740991
+      },
+      "inner": [],
+      "formatted": [
+        "~c",
+        "11111111111111111111",
+        "~entry",
+        "9007199254740991"
+      ]
+    },
+    {
+      "piece": [
+        "~c",
+        "11111111111111111111",
+        "~side",
+        "pi.files.pane"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "side",
+        "part": "pi.files.pane"
+      },
+      "inner": [],
+      "formatted": [
+        "~side",
+        "pi.files.pane"
+      ]
+    },
+    {
+      "piece": [
+        "~c",
+        "111111111111111111111",
+        "~entry",
+        "9007199254740991"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "111111111111111111111",
+        "~side",
+        "pi.files.pane"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "1.0",
+        "~entry",
+        "9007199254740991"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "1.0",
+        "~side",
+        "pi.files.pane"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "0",
+        "~entry",
+        "9007199254740991"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "0",
+        "~side",
+        "pi.files.pane"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "+7",
+        "~entry",
+        "9007199254740991"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "+7",
+        "~side",
+        "pi.files.pane"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "７",
+        "~entry",
+        "9007199254740991"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "７",
+        "~side",
+        "pi.files.pane"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        " 7",
+        "~entry",
+        "9007199254740991"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        " 7",
+        "~side",
+        "pi.files.pane"
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~side",
+        ""
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~c",
+        "7",
+        "~thing",
+        ""
+      ],
+      "valid": false,
+      "formatted": []
+    },
+    {
+      "piece": [
+        "~other",
+        "~entry",
+        "x"
+      ],
+      "valid": true,
+      "value": {
+        "kind": "main"
+      },
+      "inner": [
+        "~other",
+        "~entry",
+        "x"
+      ],
+      "formatted": []
+    }
+  ],
+  "reveal": [
+    {
+      "session": "a",
+      "drawn": {
+        "kind": "message",
+        "conversation": "7",
+        "entry": 132
+      },
+      "kind": "target",
+      "target": "workspace",
+      "workspace": "a",
+      "face": "app",
+      "app": "pi.coding.app",
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "132"
+      ],
+      "entry": 132
+    },
+    {
+      "session": "a",
+      "drawn": {
+        "kind": "message",
+        "conversation": "7",
+        "entry": 132
+      },
+      "kind": "at",
+      "target": "workspace",
+      "workspace": "a",
+      "face": "app",
+      "app": "pi.coding.app",
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "132"
+      ],
+      "entry": 0
+    },
+    {
+      "session": "a",
+      "drawn": {
+        "kind": "message",
+        "conversation": "7",
+        "entry": 132
+      },
+      "kind": "target",
+      "target": "workspace",
+      "workspace": "a",
+      "face": "app",
+      "app": "pi.coding.app",
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "133"
+      ],
+      "entry": 0
+    },
+    {
+      "session": "other",
+      "drawn": {
+        "kind": "message",
+        "conversation": "7",
+        "entry": 132
+      },
+      "kind": "target",
+      "target": "workspace",
+      "workspace": "a",
+      "face": "app",
+      "app": "pi.coding.app",
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "132"
+      ],
+      "entry": 0
+    },
+    {
+      "session": "a",
+      "drawn": {
+        "kind": "message",
+        "conversation": "7",
+        "entry": 132
+      },
+      "kind": "home",
+      "target": "workspace",
+      "workspace": "a",
+      "face": "app",
+      "app": "pi.coding.app",
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "132"
+      ],
+      "entry": 0
+    },
+    {
+      "session": "a",
+      "drawn": {
+        "kind": "message",
+        "conversation": "7",
+        "entry": 132
+      },
+      "kind": "target",
+      "target": "thing",
+      "workspace": "a",
+      "face": "app",
+      "app": "pi.coding.app",
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "132"
+      ],
+      "entry": 0
+    },
+    {
+      "session": "a",
+      "drawn": {
+        "kind": "message",
+        "conversation": "7",
+        "entry": 132
+      },
+      "kind": "target",
+      "target": "workspace",
+      "workspace": "a",
+      "face": "view",
+      "app": "pi.coding.app",
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "132"
+      ],
+      "entry": 0
+    },
+    {
+      "session": "a",
+      "drawn": {
+        "kind": "message",
+        "conversation": "7",
+        "entry": 132
+      },
+      "kind": "target",
+      "target": "workspace",
+      "workspace": "a",
+      "face": "app",
+      "app": "other",
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "132"
+      ],
+      "entry": 0
+    },
+    {
+      "session": "a",
+      "drawn": {
+        "kind": "message",
+        "conversation": "7",
+        "entry": 132
+      },
+      "kind": "target",
+      "target": "workspace",
+      "workspace": "a",
+      "face": "app",
+      "app": "pi.coding.app",
+      "piece": [
+        "~c",
+        "8",
+        "~entry",
+        "132"
+      ],
+      "entry": 0
+    },
+    {
+      "session": "a",
+      "drawn": {
+        "kind": "message",
+        "conversation": "7",
+        "entry": 132
+      },
+      "kind": "target",
+      "target": "workspace",
+      "workspace": "a",
+      "face": "app",
+      "app": "pi.coding.app",
+      "piece": [
+        "~c",
+        "7"
+      ],
+      "entry": 0
+    },
+    {
+      "session": "a",
+      "drawn": {
+        "kind": "message",
+        "conversation": "7",
+        "entry": 132
+      },
+      "kind": "target",
+      "target": "workspace",
+      "workspace": "a",
+      "face": "app",
+      "app": "pi.coding.app",
+      "piece": [],
+      "entry": 0
+    },
+    {
+      "session": "a",
+      "drawn": {
+        "kind": "main"
+      },
+      "kind": "target",
+      "target": "workspace",
+      "workspace": "a",
+      "face": "app",
+      "app": "pi.coding.app",
+      "piece": [
+        "~c",
+        "7",
+        "~entry",
+        "132"
+      ],
+      "entry": 0
+    }
+  ],
+  "dialogs": [
+    {
+      "open": "make",
+      "which": "make",
+      "next": ""
+    },
+    {
+      "open": "useAbove",
+      "which": "make",
+      "next": "useAbove"
+    },
+    {
+      "open": "useAbove",
+      "which": "useAbove",
+      "next": ""
+    }
+  ]
+}

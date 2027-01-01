@@ -34,6 +34,7 @@ import hashish.internal.roomssh
 import hashish.internal.roomtelemetry
 import hashish.internal.roomterminal
 import hashish.internal.roomtranscript
+import hashish.internal.roomwarming
 import hashish.internal.storage
 import hashish.internal.telemetry as observations
 import json2
@@ -1162,6 +1163,18 @@ pub fn vroom_display_lines(markdown string) string {
 
 pub fn vroom_steps_route(segments []string) ?VroomStepsSpot {
 	return VroomStepsSpot(roomtranscript.steps_route(segments)?)
+}
+
+// Keep one observer per authorized transcript. Discard it on reload,
+// session close or a change to the set of approved tool cards.
+pub type VroomArrivalSlot = roomtranscript.ArrivalSlot
+pub type VroomArrivalEntry = roomtranscript.ArrivalEntry
+pub type VroomListedCall = roomtranscript.ListedCall
+pub type VroomArrivedCall = roomtranscript.ArrivedCall
+pub type VroomArrivals = roomtranscript.Arrivals
+
+pub fn vroom_arrivals(session string, tools []string) !VroomArrivals {
+	return VroomArrivals(roomtranscript.arrivals(session, tools)!)
 }
 
 // One frame reducer and row cache per authorized transcript. Identities
@@ -2736,6 +2749,16 @@ pub fn pipeline(root string, args []string) !json2.Any {
 }
 
 // Private coding projects use a trusted host and a dedicated Chord journal.
+pub type VroomCodingRoute = roomcoding.Route
+
+pub fn vroom_coding_route(piece []string) ?VroomCodingRoute {
+	return VroomCodingRoute(roomcoding.route(piece)?)
+}
+
+pub fn vroom_coding_close_dialog(open string, which string) string {
+	return roomcoding.close_dialog(open, which)
+}
+
 pub type VroomCodingWorkspace = roomcoding.Workspace
 pub type VroomCodingHost = roomcoding.Host
 pub type VroomCodingGrant = roomcoding.Grant
@@ -2785,6 +2808,23 @@ pub type VroomEnvironmentSpill = roomenv.Spill
 pub fn await_vroom_machine(selection VroomMachineSelection, authorize fn (VroomMachineRequest) VroomMachineGrant,
 	wait fn () bool) !VroomEnvironment {
 	return roomenv.await_machine(selection, authorize, wait)!
+}
+
+// Optional provider cache refreshes. Own one worker per conversation
+// and serialize events with the foreground request and compaction hooks.
+// The host keeps credentials in its provider adapter and owns the timers.
+pub type VroomCacheOffer = roomwarming.Offer
+pub type VroomCacheLive = roomwarming.Live
+pub type VroomCacheRequest = roomwarming.Request
+pub type VroomCacheUsage = roomwarming.Usage
+pub type VroomCacheAttempt = roomwarming.Attempt
+pub type VroomCacheReceipt = roomwarming.Receipt
+pub type VroomCacheDispatch = roomwarming.Dispatch
+pub type VroomCacheWorker = roomwarming.Worker
+pub type VroomCacheStatus = roomwarming.Status
+
+pub fn vroom_cache_worker() VroomCacheWorker {
+	return VroomCacheWorker(roomwarming.new_worker())
 }
 
 pub type VroomModelDescriptor = roommodels.Descriptor

@@ -1,0 +1,938 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "wanted": "pi__things__workspace__open",
+  "rows": [
+    {
+      "name": "tells a script's call seen running once, when its summary comes, with its details",
+      "session": "s1",
+      "events": [
+        {
+          "op": "refs",
+          "refs": {
+            "s1": "{\"code\":\"x\"}"
+          },
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            },
+            {
+              "id": "s1/c1",
+              "name": "pi__things__workspace__open",
+              "parent": "s1",
+              "status": "running",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "",
+              "summary": false,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            },
+            {
+              "id": "s1/c1",
+              "name": "pi__things__workspace__open",
+              "parent": "s1",
+              "status": "done",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}",
+              "summary": true,
+              "failed": false
+            }
+          ],
+          "delivered": [
+            {
+              "name": "pi__things__workspace__open",
+              "session": "s1",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}"
+            }
+          ]
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            },
+            {
+              "id": "s1/c1",
+              "name": "pi__things__workspace__open",
+              "parent": "s1",
+              "status": "done",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}",
+              "summary": true,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        }
+      ]
+    },
+    {
+      "name": "tells a call seen running with details with them when its ended slot has none (Durable clears progress)",
+      "session": "s1",
+      "events": [
+        {
+          "op": "refs",
+          "refs": {
+            "s1": "{\"code\":\"x\"}"
+          },
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            },
+            {
+              "id": "s1/c1",
+              "name": "pi__things__workspace__open",
+              "parent": "s1",
+              "status": "running",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}",
+              "summary": false,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            },
+            {
+              "id": "s1/c1",
+              "name": "pi__things__workspace__open",
+              "parent": "s1",
+              "status": "done",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "",
+              "summary": true,
+              "failed": false
+            }
+          ],
+          "delivered": [
+            {
+              "name": "pi__things__workspace__open",
+              "session": "s1",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tells one that ended with its script in one moment from the script's result, its details the last seen",
+      "session": "s1",
+      "events": [
+        {
+          "op": "refs",
+          "refs": {
+            "s1": "{\"code\":\"x\"}"
+          },
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            },
+            {
+              "id": "s1/c1",
+              "name": "pi__things__workspace__open",
+              "parent": "s1",
+              "status": "running",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}",
+              "summary": false,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [
+            {
+              "id": 1,
+              "kind": "pi.tool-result",
+              "call": "s1",
+              "name": "codemode",
+              "failed": false,
+              "details": "{\"calls\":[{\"id\":1,\"name\":\"pi__things__workspace__open\",\"args\":\"{}\",\"status\":\"ok\"}]}",
+              "calls": [
+                {
+                  "id": 1,
+                  "name": "pi__things__workspace__open",
+                  "args": "{}",
+                  "status": "ok"
+                }
+              ]
+            }
+          ],
+          "delivered": [
+            {
+              "name": "pi__things__workspace__open",
+              "session": "s1",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}"
+            }
+          ]
+        },
+        {
+          "op": "live",
+          "slots": [],
+          "delivered": []
+        }
+      ]
+    },
+    {
+      "name": "never tells a call over when the transcript came, nor one that failed",
+      "session": "s1",
+      "events": [
+        {
+          "op": "refs",
+          "refs": {
+            "s1": "{\"code\":\"x\"}"
+          },
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [
+            {
+              "id": 2,
+              "kind": "pi.tool-result",
+              "call": "s1",
+              "name": "codemode",
+              "failed": false,
+              "details": "{\"calls\":[{\"id\":1,\"name\":\"pi__things__workspace__open\",\"args\":\"{}\",\"status\":\"ok\"}]}",
+              "calls": [
+                {
+                  "id": 1,
+                  "name": "pi__things__workspace__open",
+                  "args": "{}",
+                  "status": "ok"
+                }
+              ]
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            },
+            {
+              "id": "s1/c1",
+              "name": "pi__things__workspace__open",
+              "parent": "s1",
+              "status": "done",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}",
+              "summary": true,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            },
+            {
+              "id": "s1/c1",
+              "name": "pi__things__workspace__open",
+              "parent": "s1",
+              "status": "done",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}",
+              "summary": true,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s2",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            },
+            {
+              "id": "s2/c1",
+              "name": "pi__things__workspace__open",
+              "parent": "s2",
+              "status": "running",
+              "args": "{}",
+              "details": "",
+              "summary": false,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s2",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            },
+            {
+              "id": "s2/c1",
+              "name": "pi__things__workspace__open",
+              "parent": "s2",
+              "status": "done",
+              "args": "{}",
+              "details": "",
+              "summary": true,
+              "failed": true
+            }
+          ],
+          "delivered": []
+        }
+      ]
+    },
+    {
+      "name": "never tells a call over when the transcript came, nor one that failed",
+      "session": "s1",
+      "events": [
+        {
+          "op": "refs",
+          "refs": {
+            "s1": "{\"code\":\"x\"}"
+          },
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s9",
+              "name": "pi__things__workspace__open",
+              "parent": "",
+              "status": "done",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [
+            {
+              "id": 3,
+              "kind": "pi.tool-result",
+              "call": "s9",
+              "name": "pi__things__workspace__open",
+              "failed": false,
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}",
+              "calls": []
+            }
+          ],
+          "delivered": []
+        }
+      ]
+    },
+    {
+      "name": "tells a top-level call when its result entry comes, with the result's details",
+      "session": "s1",
+      "events": [
+        {
+          "op": "refs",
+          "refs": {
+            "s1": "{\"code\":\"x\"}"
+          },
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "pi__things__workspace__open",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "pi__things__workspace__open",
+              "parent": "",
+              "status": "done",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [
+            {
+              "id": 4,
+              "kind": "pi.tool-result",
+              "call": "s1",
+              "name": "pi__things__workspace__open",
+              "failed": false,
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}",
+              "calls": []
+            }
+          ],
+          "delivered": [
+            {
+              "name": "pi__things__workspace__open",
+              "session": "s1",
+              "args": "{\"code\":\"x\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tells a running script's calls first seen ended, or only in its result; never those ended before it was seen",
+      "session": "s1",
+      "events": [
+        {
+          "op": "refs",
+          "refs": {
+            "s1": "{\"code\":\"x\"}"
+          },
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            },
+            {
+              "id": "s1/c1",
+              "name": "pi__things__workspace__open",
+              "parent": "s1",
+              "status": "done",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}",
+              "summary": true,
+              "failed": false
+            }
+          ],
+          "delivered": [
+            {
+              "name": "pi__things__workspace__open",
+              "session": "s1",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}"
+            }
+          ]
+        },
+        {
+          "op": "items",
+          "entries": [
+            {
+              "id": 5,
+              "kind": "pi.tool-result",
+              "call": "s1",
+              "name": "codemode",
+              "failed": false,
+              "details": "{\"calls\":[{\"id\":1,\"name\":\"pi__things__workspace__open\",\"args\":\"{\\\"thing\\\":\\\"t1\\\"}\",\"status\":\"ok\"},{\"id\":2,\"name\":\"pi__things__workspace__open\",\"args\":\"{\\\"thing\\\":\\\"t2\\\"}\",\"status\":\"ok\"}]}",
+              "calls": [
+                {
+                  "id": 1,
+                  "name": "pi__things__workspace__open",
+                  "args": "{\"thing\":\"t1\"}",
+                  "status": "ok"
+                },
+                {
+                  "id": 2,
+                  "name": "pi__things__workspace__open",
+                  "args": "{\"thing\":\"t2\"}",
+                  "status": "ok"
+                }
+              ]
+            }
+          ],
+          "delivered": [
+            {
+              "name": "pi__things__workspace__open",
+              "session": "s1",
+              "args": "{\"thing\":\"t2\"}",
+              "details": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tells a running script's calls first seen ended, or only in its result; never those ended before it was seen",
+      "session": "s1",
+      "events": [
+        {
+          "op": "refs",
+          "refs": {
+            "s1": "{\"code\":\"x\"}"
+          },
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            },
+            {
+              "id": "s1/c1",
+              "name": "pi__things__workspace__open",
+              "parent": "s1",
+              "status": "done",
+              "args": "{\"thing\":\"t1\"}",
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}",
+              "summary": true,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [
+            {
+              "id": 6,
+              "kind": "pi.tool-result",
+              "call": "s1",
+              "name": "codemode",
+              "failed": false,
+              "details": "{\"calls\":[{\"id\":1,\"name\":\"pi__things__workspace__open\",\"args\":\"{}\",\"status\":\"ok\"}]}",
+              "calls": [
+                {
+                  "id": 1,
+                  "name": "pi__things__workspace__open",
+                  "args": "{}",
+                  "status": "ok"
+                }
+              ]
+            }
+          ],
+          "delivered": []
+        }
+      ]
+    },
+    {
+      "name": "follows only the tools asked for",
+      "session": "s1",
+      "events": [
+        {
+          "op": "refs",
+          "refs": {
+            "s1": "{\"code\":\"x\"}"
+          },
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s1",
+              "name": "bash",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [
+            {
+              "id": 7,
+              "kind": "pi.tool-result",
+              "call": "s1",
+              "name": "bash",
+              "failed": false,
+              "details": "{\"thing\":\"t1\",\"workspace\":\"w1\",\"to\":{\"person\":\"p1\",\"name\":\"Anna\"}}",
+              "calls": []
+            }
+          ],
+          "delivered": []
+        }
+      ]
+    },
+    {
+      "name": "Replay and malformed listed calls",
+      "session": "s2",
+      "events": [
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s3",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [
+            {
+              "id": 1,
+              "kind": "pi.user",
+              "call": "",
+              "name": "",
+              "failed": false,
+              "details": "",
+              "calls": []
+            },
+            {
+              "id": 2,
+              "kind": "pi.tool-result",
+              "call": "s3",
+              "name": "codemode",
+              "failed": false,
+              "details": "{\"calls\":[{\"id\":1,\"name\":\"pi__things__workspace__open\",\"args\":\"{\\\"partial\\\":\",\"status\":\"ok\"},{\"id\":2,\"name\":\"pi__things__workspace__open\",\"args\":\"[1]\",\"status\":\"ok\"},{\"id\":3,\"name\":\"pi__things__workspace__open\",\"args\":\"true\",\"status\":\"ok\"},{\"id\":4,\"name\":\"pi__things__workspace__open\",\"args\":\"null\",\"status\":\"ok\"},{\"id\":5,\"name\":\"pi__things__workspace__open\",\"args\":\"{\\\"ok\\\":1}\",\"status\":\"ok\"},{\"id\":6,\"name\":\"pi__things__workspace__open\",\"args\":\"{}\",\"status\":\"error\"},{\"id\":7,\"name\":\"ignored\",\"args\":\"{}\",\"status\":\"ok\"}]}",
+              "calls": [
+                {
+                  "id": 1,
+                  "name": "pi__things__workspace__open",
+                  "args": "{\"partial\":",
+                  "status": "ok"
+                },
+                {
+                  "id": 2,
+                  "name": "pi__things__workspace__open",
+                  "args": "[1]",
+                  "status": "ok"
+                },
+                {
+                  "id": 3,
+                  "name": "pi__things__workspace__open",
+                  "args": "true",
+                  "status": "ok"
+                },
+                {
+                  "id": 4,
+                  "name": "pi__things__workspace__open",
+                  "args": "null",
+                  "status": "ok"
+                },
+                {
+                  "id": 5,
+                  "name": "pi__things__workspace__open",
+                  "args": "{\"ok\":1}",
+                  "status": "ok"
+                },
+                {
+                  "id": 6,
+                  "name": "pi__things__workspace__open",
+                  "args": "{}",
+                  "status": "error"
+                },
+                {
+                  "id": 7,
+                  "name": "ignored",
+                  "args": "{}",
+                  "status": "ok"
+                }
+              ]
+            }
+          ],
+          "delivered": [
+            {
+              "name": "pi__things__workspace__open",
+              "session": "s2",
+              "args": "{}",
+              "details": ""
+            },
+            {
+              "name": "pi__things__workspace__open",
+              "session": "s2",
+              "args": "{}",
+              "details": ""
+            },
+            {
+              "name": "pi__things__workspace__open",
+              "session": "s2",
+              "args": "{}",
+              "details": ""
+            },
+            {
+              "name": "pi__things__workspace__open",
+              "session": "s2",
+              "args": "{}",
+              "details": ""
+            },
+            {
+              "name": "pi__things__workspace__open",
+              "session": "s2",
+              "args": "{\"ok\":1}",
+              "details": ""
+            }
+          ]
+        },
+        {
+          "op": "live",
+          "slots": [
+            {
+              "id": "s3",
+              "name": "codemode",
+              "parent": "",
+              "status": "running",
+              "args": "",
+              "details": "",
+              "summary": false,
+              "failed": false
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "items",
+          "entries": [
+            {
+              "id": 1,
+              "kind": "pi.user",
+              "call": "",
+              "name": "",
+              "failed": false,
+              "details": "",
+              "calls": []
+            },
+            {
+              "id": 2,
+              "kind": "pi.tool-result",
+              "call": "s3",
+              "name": "codemode",
+              "failed": false,
+              "details": "{\"calls\":[{\"id\":1,\"name\":\"pi__things__workspace__open\",\"args\":\"{\\\"partial\\\":\",\"status\":\"ok\"},{\"id\":2,\"name\":\"pi__things__workspace__open\",\"args\":\"[1]\",\"status\":\"ok\"},{\"id\":3,\"name\":\"pi__things__workspace__open\",\"args\":\"true\",\"status\":\"ok\"},{\"id\":4,\"name\":\"pi__things__workspace__open\",\"args\":\"null\",\"status\":\"ok\"},{\"id\":5,\"name\":\"pi__things__workspace__open\",\"args\":\"{\\\"ok\\\":1}\",\"status\":\"ok\"},{\"id\":6,\"name\":\"pi__things__workspace__open\",\"args\":\"{}\",\"status\":\"error\"},{\"id\":7,\"name\":\"ignored\",\"args\":\"{}\",\"status\":\"ok\"}]}",
+              "calls": [
+                {
+                  "id": 1,
+                  "name": "pi__things__workspace__open",
+                  "args": "{\"partial\":",
+                  "status": "ok"
+                },
+                {
+                  "id": 2,
+                  "name": "pi__things__workspace__open",
+                  "args": "[1]",
+                  "status": "ok"
+                },
+                {
+                  "id": 3,
+                  "name": "pi__things__workspace__open",
+                  "args": "true",
+                  "status": "ok"
+                },
+                {
+                  "id": 4,
+                  "name": "pi__things__workspace__open",
+                  "args": "null",
+                  "status": "ok"
+                },
+                {
+                  "id": 5,
+                  "name": "pi__things__workspace__open",
+                  "args": "{\"ok\":1}",
+                  "status": "ok"
+                },
+                {
+                  "id": 6,
+                  "name": "pi__things__workspace__open",
+                  "args": "{}",
+                  "status": "error"
+                },
+                {
+                  "id": 7,
+                  "name": "ignored",
+                  "args": "{}",
+                  "status": "ok"
+                }
+              ]
+            }
+          ],
+          "delivered": []
+        },
+        {
+          "op": "live",
+          "slots": [],
+          "delivered": []
+        }
+      ]
+    }
+  ]
+}

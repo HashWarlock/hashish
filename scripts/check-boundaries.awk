@@ -1,7 +1,7 @@
 # Each row names the internal modules a domain may depend on. Cross-domain
 # coordination belongs in engine. Tests may compose modules for integration.
 BEGIN {
-    imports["api"]        = "auth catalog chord dashboard durable engine github mcpclient model pipelines pluginworker registryreader roomboard roombridge roomcoding roomcontext roomdebug roomenv roomfiles roomfs roomgit roomimages roommentions roommodels roomplugins roomports roomregistry roomrelay roomreviews roomsearch roomssh roomtelemetry roomterminal roomtranscript storage telemetry"
+    imports["api"]        = "auth catalog chord dashboard durable engine github mcpclient model pipelines pluginworker registryreader roomboard roombridge roomcoding roomcontext roomdebug roomenv roomfiles roomfs roomgit roomimages roommentions roommodels roomplugins roomports roomregistry roomrelay roomreviews roomsearch roomssh roomtelemetry roomterminal roomtranscript roomwarming storage telemetry"
     # Opt-in test fixtures cannot be imported by any production domain.
     imports["testing"]    = "chord contracts durable model nativefs nativeicu nativeprocess pluginworker roombackup roomenv roomimages roomplugins roomregistry roomroles"
     imports["roomroles"]  = "contracts"
@@ -31,11 +31,12 @@ BEGIN {
     imports["roomrelay"] = "chord contracts model roombridge roomfs schema"
     imports["roomterminal"] = "chord contracts durable model nativefs nativeprocess roomfs security sqlite storage"
     imports["roomtranscript"] = "contracts"
+    imports["roomwarming"] = "contracts"
     imports["roomreviews"] = "contracts durable model roomfs security sqlite storage"
     imports["roomregistry"] = "chord contracts model nativeicu roombridge roomfs"
     imports["roomcontext"] = "contracts durable model roomplugins roomsearch schema"
     imports["roomdebug"] = "contracts durable model roomplugins schema"
-    imports["roomcoding"] = "chord contracts durable model roomenv roomfs"
+    imports["roomcoding"] = "chord contracts durable model roomenv roomfs roomregistry"
     imports["roomenv"]    = "contracts model nativefs nativeprocess roomfs"
     imports["roommentions"] = "contracts durable model roomfs roomimages security"
     imports["roomfiles"] = "contracts durable model nativefs nativeicu roomfs roomgit roomimages roommentions security"
