@@ -103,7 +103,7 @@ fn wasm_binary(dir string, limit int, with_retry bool) []u8 {
 		} else if apps {
 			['page_order', 'page_links']
 		} else if reader {
-			['transcript_live']
+			['transcript_live', 'transcript_progress']
 		} else { ['thinking'] }
 		if worker { contracts << ['pi_sqlite', 'worker_storage'] }
 		if with_retry { contracts << 'retry_checkpoint' }
@@ -112,8 +112,8 @@ fn wasm_binary(dir string, limit int, with_retry bool) []u8 {
 				'cmd/vroom_indexeddb/indexeddb.v'
 			} else if file == 'file_panel' {
 				'cmd/vroom_files/file_panel.v'
-			} else if file == 'worker_storage' {
-				dir + '/worker_storage.v'
+			} else if file == 'worker_storage' || file == 'transcript_progress' {
+				dir + '/' + file + '.v'
 			} else { 'hashish/internal/contracts/' + file + '.v' }
 			contract := os.read_file(path) or { panic(err) }
 			mut skipping := false

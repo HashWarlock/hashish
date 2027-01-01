@@ -2,6 +2,37 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Transcript reading
+
+[Reading replay](../../scripts/vroom-transcript-reading-conformance.mjs) and [shared views](../../scripts/vroom-transcript-views-conformance.mjs) use the pinned Pi revision. Together with the [lifetime replay](../../scripts/vroom-transcript-lifetime-conformance.mjs) and the [paging regression](../../test/integration/canvas-ui.mjs) they cover nine Transcript test files. They exercise read and presentation state. Full Transcript component and plugin parity remains open under [06.13](acceptance.md).
+
+| Check | Evidence and limits |
+| --- | --- |
+| Private read position | Two original mark callbacks use a single authorized session adapter. Each write or query reopens the [V SQLite store](../../test/integration/read_marks/main.v) in a separate process. A lower mark preserves the newer one. A different reader sees no mark. A missing room is forbidden. The page keeps an observed answer across a disconnect within the same scope. |
+| Browser | Chromium, Firefox and WebKit each ran five upstream page cases with a test host. The original listener and two row callbacks also ran against Vroom. The two React hold outcomes were compared with the Vroom observer, its native write and a generic local warning. This avoids disclosing server diagnostics. These are desktop browser engines. Physical VoiceOver and TalkBack still need their own checks. |
+| Earlier pages | The Chromium case adapts the upstream 128-answer scenario to Vroom's bounded local pages. It delays a room refresh, withdraws Read, then delivers the old page. The content stays gone. A renewed grant can reopen a fresh transcript for the same viewer and reach the first answer without Retry. A viewer switch or navigation cancels the route. |
+| Row identity | Six original reveal callbacks and two original shared-row callbacks produce the [reference trace](../../hashish/internal/roomtranscript/testdata/pi-views.json). The V tests replay the opening texts, handle identity, listener transitions and 11 build requests. The upstream hot-swap case checks garbage collection of the original card set. V retains numeric generations and input IDs. Its cache holds no plugin closure. |
+| Component lifetime | Chromium runs two original callbacks with a test mount and the shipped scroll controller. Synthetic scroll and trusted browser scroll both left zero frames queued by the list. The mounted tool card stayed reachable. All four generation tokens disappeared after unmount across three repetitions. This checks retention in a local page with an in-memory plugin host. |
+| Proof scope | [Visibility and dispatch](../../cmd/vroom_reader/transcript_progress.v), [row reuse](../../hashish/internal/contracts/transcript_views.v), [receipt merging](../../cmd/vroom_canvas/reading.v), [storage](../../hashish/internal/contracts/readmarks.v) and the [read](../../test/verification/transcript_progress_steps.v) and [view](../../test/verification/transcript_view_steps.v) sequences together with the existing gesture and live frame functions passed 305 obligations in 31 functions. This includes 134 new obligations and 171 rechecks. No skips, unknowns or cached results. The verifier covers the decision functions. Browser layout, networking, native SQLite and rendering use runtime tests. |
+| Size and cost | The embedded reader was 6,915 of 8,192 bytes. The pane engine stayed at 65,437 of 65,536 bytes. On Linux x64 with other builds running, 51 timed batches of 1,000 one-row cache hits had median 61.9 µs and p95 2.56 ms per batch. This measures the native cache with test assertions and excludes rendering. |
+
+Run from the repository root with Node 24, the pinned V compiler and the browser dependencies installed under `test/integration`. Select a browser with `HASHISH_READER_ENGINE=chromium`, `firefox` or `webkit`.
+
+```sh
+node scripts/vroom-transcript-reading-conformance.mjs /path/to/pi --check
+node scripts/vroom-transcript-views-conformance.mjs /path/to/pi --check
+node scripts/vroom-transcript-lifetime-conformance.mjs /path/to/pi --check
+.tools/v/v -cc gcc -stats hashish/internal/roomtranscript/views_test.v
+node --experimental-sqlite --test --test-name-pattern='read cursor|reader progress|session marks' test/integration/canvas-ui.mjs
+bash scripts/verify.sh --sequences
+```
+
+### Use the native transcript views
+
+Create a `VroomSharedRows` per authorized conversation. Call `build` with an immutable item generation, card generation, session, detail level and optional revealed entry. Supply row keys and dependency IDs through the builder. Use a new generation whenever the input changes, including card removal. Drop the view or call `clear` on access loss.
+
+Create `vroom_reveals` with the opening rows and optional streaming timestamp. Feed committed snapshots in order. Use `handle` for streaming text and `kept` for a committed answer. Display a missing handle in full. The host renders text, sends `writing` transitions and dispatches the returned listener IDs. Drop this state on unmount or revocation. See the [V API test](../../hashish/transcript_text_test.v).
+
 ## Bundled plugin messages
 
 The [comparison](../../scripts/vroom-bundled-messages-conformance.mjs) runs **23 original tests in 18 files** at the pinned Pi revision. It checks the generated English literals and the compiled [V message functions](../../hashish/internal/roomlocale/phrases.v) for drift. Acorn parses the reviewed expressions during generation. The V process loads no JavaScript.

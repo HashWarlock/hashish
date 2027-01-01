@@ -30,7 +30,7 @@ try {
     }
     const room = new TranscriptScroll();
     const first = log();
-    room.watch(first,{row:'9',offset:15,follow:false,top:10});
+    room.watch(first,{rows:[{row:'9',top:15}],follow:false,top:10});
     const initial = first.scrollTop;
     const anchor = getComputedStyle(first).overflowAnchor;
     first.firstChild.firstChild.style.height = '320px';
@@ -88,7 +88,7 @@ try {
     await tick();
     const fractional = VroomViewport.restore(quiet,() => ({position:[quiet.scrollTop + 0.75,0],final:true}),
       () => { finishes++ }).kind;
-    return {initial,anchor,restored,offset:saved.offset,moved,released,momentum,replaced,following,
+    return {initial,anchor,restored,offset:saved.rows[0].top,moved,released,momentum,replaced,following,
       touch,inputs,finishes,late:quiet.scrollTop,fractional};
   });
   assert.deepEqual(errors,[]);

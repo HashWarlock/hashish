@@ -347,13 +347,23 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       }
     }
     const prior = selected, previous = product?.id;
-    const destination = openRoom || vrooms.current;
+    let destination = openRoom || vrooms.current;
+    const waiting = vrooms.waiting;
+    if (waiting) {
+      const owner = result.products.find(p => p.id === waiting.product);
+      const step = vrooms.readRoute(owner,waiting,!destination && quiet);
+      if (!step) vrooms.cancelRead();
+      if (step === 2) destination = waiting;
+    }
     const source = result.products.find(p => p.id === (destination?.product || previous));
+    const current = vrooms.current;
+    const lost = current && destination === current && !vrooms.files &&
+      vrooms.readRoute(source,{user:product?.user,product:current.product,id:current.id},true) === 1;
     // A revoked capability takes precedence over an open modal or a gesture.
-    const revoked = product && data.products.some(p => {
+    const revoked = lost || (product && data.products.some(p => {
       const update = result.products.find(q => p.id === q.id);
       return !update || p.user !== update.user || p.permissions.some(t => !update.permissions.includes(t));
-    });
+    }));
     const changingLanguage = quiet && !revoked && dialog.open && $('#personal-settings') &&
       JSON.stringify(data?.presentation) !== JSON.stringify(result.presentation);
     if (changingLanguage) dialog.close();
@@ -397,10 +407,15 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       const view = mode;
       clearData();
       if (!destination) mode = view;
+      if (lost) vrooms.waitForRead(source.user,current.product,current.id);
     }
     if (destination) {
       const room = await vrooms.read(source,destination.id,!quiet);
       if (ticket !== generation) return;
+      if (destination === waiting) {
+        if (waiting !== vrooms.waiting) return;
+        vrooms.cancelRead();
+      }
       // The reader may have opened while this poll was awaiting the
       // transcript. Keep its revision only if the room is still readable.
       if (quiet && !revoked && room && dialog.open && $('.message-browser')) return;
@@ -438,7 +453,8 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     paint();
     vrooms.reader.resume();
     if (changingLanguage && result.presentation?.settings) personalSettings('language',roomText('changed','Settings changed.'));
-    tell(settingsChanged ? 'Plugin settings changed. Reopen settings to review them.' : '');
+    tell(vrooms.waiting ? 'Vroom not available.' :
+      settingsChanged ? 'Plugin settings changed. Reopen settings to review them.' : '');
     return result.products;
   } catch (err) {
     if (ticket !== generation) return;
@@ -1152,13 +1168,15 @@ function roomVisibility() {
   }
   if (data) refresh(active,true);
 }
-document.addEventListener('visibilitychange',roomVisibility);
+let stopRoomVisibility = vrooms.reader.listen(roomVisibility);
 window.addEventListener('pagehide',() => {
   vrooms.pageHidden = true;
+  stopRoomVisibility();
   roomVisibility();
 });
 window.addEventListener('pageshow',() => {
   if (!vrooms.pageHidden) return;
   vrooms.pageHidden = false;
+  stopRoomVisibility = vrooms.reader.listen(roomVisibility);
   roomVisibility();
 });

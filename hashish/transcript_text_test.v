@@ -30,3 +30,25 @@ fn test_public_transcript_delivery_and_row_reuse() ! {
 	assert rows.row('tool', [i64(12)], fn () i64 { return 5 }) == 4
 	println('PASS public V transcript frame delivery and row reuse')
 }
+
+fn test_public_transcript_shares_builds_and_keeps_streamed_reveals() ! {
+	mut rows := VroomSharedRows{}
+	edition := VroomRowVersion{session: 'room', detail: 2, items: 1}
+	first := rows.build(edition, fn () []VroomRowInputs {
+		return [VroomRowInputs{key: 'a:9', deps: [i64(9)]}]
+	})!
+	reused := rows.build(edition, fn () []VroomRowInputs {
+		panic('The Steps view must reuse the transcript build')
+	})!
+	assert reused.id == first.id
+	assert reused.rows == first.rows
+	mut view := vroom_reveals([], i64(9))
+	activity := VroomTextRow{kind: 'activity', key: 'run'}
+	answer := VroomTextRow{kind: 'answer', key: 'a:9'}
+	view.committed([activity])
+	assert view.handle(answer.key).origin == 'now'
+	view.committed([activity, answer])
+	kept := view.kept(answer.key) or { return error('Missing stream') }
+	assert kept.origin == 'now'
+	println('PASS public V transcript builds and streaming handle continuity')
+}

@@ -1223,6 +1223,28 @@ pub type VroomTranscriptUpdate = roomtranscript.LiveUpdate
 pub type VroomTranscriptSlot = roomtranscript.LiveSlot
 pub type VroomTranscriptSnapshot = roomtranscript.LiveSnapshot
 pub type VroomTranscriptRows = roomtranscript.RowCache
+pub type VroomRowVersion = roomtranscript.RowVersion
+pub type VroomRowInputs = roomtranscript.RowInputs
+pub type VroomRowBuild = roomtranscript.RowBuild
+pub type VroomSharedRows = roomtranscript.SharedRows
+pub type VroomTextRow = roomtranscript.TextRow
+pub type VroomTextReveal = roomtranscript.TextReveal
+pub type VroomReveals = roomtranscript.Reveals
+
+pub fn vroom_reveals(rows []VroomTextRow, streaming ?i64) VroomReveals {
+	open := roomtranscript.opened_texts(rows.map(roomtranscript.TextRow(it)), streaming)
+	return VroomReveals(roomtranscript.reveals(open))
+}
+
+pub fn (mut view VroomReveals) committed(rows []VroomTextRow) {
+	view.arrived(rows.map(roomtranscript.TextRow(it)))
+}
+
+pub fn (mut rows VroomSharedRows) build(version VroomRowVersion, prepare fn () []VroomRowInputs) !VroomRowBuild {
+	return VroomRowBuild(rows.share(roomtranscript.RowVersion(version), fn [prepare] () []roomtranscript.RowInputs {
+		return prepare().map(roomtranscript.RowInputs(it))
+	})!)
+}
 
 pub fn vroom_show_queued_input(mode string, kind string) bool {
 	return roomtranscript.show_queued_input(mode, kind)

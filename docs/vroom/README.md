@@ -87,11 +87,13 @@ Both choices clear pinned records and the saved summary from the active context.
 
 ## Room status
 
-The room list, product map and dashboard show **Failed**, **Working** or **Unread**, in that order of priority. A new viewer starts without a badge. Once you have seen a final answer, another answer in the same room shows as unread until you view it. Open the conversation and scroll the latest answer into view. The tab must be visible and focused. Search results, background tabs, partial output and the message browser leave your position unchanged.
+The room list, product map and dashboard show **Failed**, **Working** or **Unread**, in that order of priority. A new viewer starts without a badge. Once you have seen a final answer, another answer in the same room shows as unread until you view it. The read position advances to the newest answer you actually see. Reading an older page leaves newer answers unread. The tab must be visible and focused. Search results, background tabs, partial output and the message browser leave your position unchanged.
 
 Read positions are personal. The canvas sends `vroom.seen` with the product, room ID and displayed answer revision. The host checks your signed-in identity, direct map and room grants and the committed response. It saves the highest valid position under `.hashstack/readmarks.sqlite`, separately from the shared history. The key combines a digest of the user and product with the room ID. Protect this file with the same OS permissions as other product data. It contains positions, without message bodies or credentials.
 
-An inherited answer occupies local revision 1 in a fork. Your marks never transfer to a fork. Reset hides earlier answers and prevents acknowledging them from an old tab. A failure to save a mark leaves the conversation available. Refresh the room to retry. The offline sample has no signed-in readers.
+An inherited answer occupies local revision 1 in a fork. Your marks never transfer to a fork. Reset hides earlier answers and prevents acknowledging them from an old tab. A failure to save a mark leaves the conversation available. Refresh the room to retry. If your connection drops, Vroom remembers the highest answer shown in the current room and can save it when the connection returns. An unreadable private store displays “Read status unavailable.” The conversation stays open. The offline sample has no signed-in readers.
+
+When you lose read access, Vroom removes the transcript and drafts. While you remain on the same page with access to the product, the tab keeps the signed-in viewer, product and room identifiers in memory. If access returns, the next background refresh can open a fresh transcript. Navigating away, using the page or changing accounts cancels this recovery. See the [reader checks](quality.md#transcript-reading).
 
 Choose **[Queue follow-up](inbox.md#queue-a-follow-up)** on an active generation to ask another question using the preceding answer. The question waits through retries. Stopping a task withdraws the questions that depend on it.
 

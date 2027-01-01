@@ -105,5 +105,6 @@ globalThis.VroomReader = (() => {
     return !!v.transcript_preview(current,task.kind === 'generation',task.status === 'running',
       committed,!!task.preview,!!task.streamSteps?.before?.length,!!task.streamSteps?.after?.length);
   }
-  return Object.freeze({ScrollGesture,settleMs,LiveRows,preview});
+  return Object.freeze({ScrollGesture,settleMs,LiveRows,preview,
+    shown:v.shown_answer,dispatch:v.dispatch_answer,receipt:v.answer_receipt,retained:v.retained_row,route:v.transcript_resume_route});
 })();

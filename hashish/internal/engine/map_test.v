@@ -1285,3 +1285,19 @@ fn test_map_grouped_panes_recheck_cards_and_isolate_users() ! {
 	assert encode(teammate.handle(get)!) == encode(initial)
 	assert encode(session.handle(get)!) == encode(saved)
 }
+
+fn test_unavailable_personal_marks_leave_room_readable_and_do_not_expose_storage() ! {
+	root := os.join_path(os.temp_dir(), 'hs-unavailable-marks-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	host := map_fixture(root, 'dispatch')!
+	reader := Host{ ...host, user: map_identity()!.principal()! }
+	h := load_harness(root, '')!
+	room := parse_json('{"title":"Queue","id":"112a3936-3521-4f12-95e1-3f1d72007169"}')!
+	path := os.join_path(root, '.hashstack', 'readmarks.sqlite')
+	os.write_file(path, 'private storage failure')!
+	rows := h.viewer_rooms(reader, [room])
+	assert rows.len == 1
+	assert encode(rows[0]) == encode(parse_json('{"title":"Queue","id":"112a3936-3521-4f12-95e1-3f1d72007169","readStatusUnavailable":true}')!)
+	assert 'readStatusUnavailable' !in room.as_map()
+	assert os.read_file(path)! == 'private storage failure'
+}

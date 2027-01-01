@@ -69,7 +69,7 @@ function sessionMark(room) {
   return mark;
 }
 
-// Watch the actual text of the newest committed answer. A search target,
+// Observe the committed answers in this scroller. A search target,
 // the page browser, a preview and a room summary are never read receipts.
 class AnswerReader {
   pending = new Map();
@@ -84,7 +84,7 @@ class AnswerReader {
 
   clear() {
     this.stop();
-    this.failed = null;
+    this.report = this.failed = null;
     for (const controller of this.pending.values()) controller.abort();
     this.pending.clear();
   }
@@ -153,45 +153,82 @@ class AnswerReader {
     return true;
   }
 
-  watch(room,body) {
+  warning(room) {
+    if (room.readStatusUnavailable !== true) return;
+    const status = muted('Read status unavailable. Refresh to retry.');
+    status.setAttribute('role','status');
+    status.dataset.markError = '';
+    return status;
+  }
+
+  listen(change = () => this.check()) {
+    document.addEventListener('visibilitychange',change);
+    return () => document.removeEventListener('visibilitychange',change);
+  }
+
+  watch(room,answers,log) {
     this.stop();
-    const position=[room.revision,room.resetRevision ?? 0,room.answerRevision,room.readRevision];
-    if (!body || !sessionStates.includes(room.sessionStatus) || !position.every(markNumber) ||
-        !globalThis.VroomPanes.watch_answer(...position) || !('IntersectionObserver' in window)) return;
-    this.target = {room,body,user:product.user};
-    this.observer = new IntersectionObserver(() => this.check(),{threshold:[0,0.01,0.5,1]});
-    this.observer.observe(body);
+    const position = [room.revision,room.resetRevision ?? 0,room.answerRevision,room.readRevision];
+    if (room.readStatusUnavailable || !sessionStates.includes(room.sessionStatus) || !position.every(markNumber) ||
+        !globalThis.VroomPanes.watch_answer(...position) || !('IntersectionObserver' in window)) {
+      this.report = null;
+      return;
+    }
+    const user = product.user;
+    const scope = JSON.stringify([user,room.product,room.id,position[1]]);
+    if (this.report?.scope !== scope) this.report = {scope,shown:0};
+    const target = this.target = {room,log,user,visible:new Set(),answers};
+    this.observer = new IntersectionObserver(entries => {
+      if (target !== this.target) return;
+      for (const {target:body,isIntersecting} of entries) {
+        if (isIntersecting) target.visible.add(body);
+        else target.visible.delete(body);
+      }
+      this.check();
+    },{root:log,threshold:[0,0.01,0.5,1]});
+    for (const body of answers.keys()) this.observer.observe(body);
   }
 
   check() {
     if (!this.target || this.suspended || busy || dialog.open || vrooms.pageHidden || mode !== 'vroom' || vrooms.files ||
-        document.hidden || document.visibilityState !== 'visible' || !document.hasFocus() || !navigator.onLine) return;
-    const {room,body,user} = this.target;
-    if (room !== vrooms.current || !body.isConnected || !user || !canReadRooms(product) ||
-        product.user !== user || product.id !== room.product || room.readRevision >= room.answerRevision) return;
+        document.hidden || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+    const {room,log,user,visible,answers} = this.target;
+    const scope = room === vrooms.current && log.isConnected && !!user && canReadRooms(product) &&
+      product.user === user && product.id === room.product;
+    if (!scope) return;
     const summary = product.vrooms?.find(s => s.id === room.id && s.product === room.product);
-    if (!summary || summary.revision > room.revision || summary.readRevision >= room.answerRevision) return;
-    const rect = body.getBoundingClientRect(), log = body.closest('.vroom-log').getBoundingClientRect();
-    const top = Math.max(0,rect.top,log.top), bottom = Math.min(innerHeight,rect.bottom,log.bottom);
-    const left = Math.max(0,rect.left,log.left), right = Math.min(innerWidth,rect.right,log.right);
-    if (bottom <= top || right <= left || (body.checkVisibility && !body.checkVisibility({opacityProperty:true})) ||
-        !body.contains(document.elementFromPoint((left+right)/2,(top+bottom)/2))) return;
-    this.save(room,user);
+    if (!summary || summary.readStatusUnavailable || summary.revision > room.revision || !markNumber(summary.readRevision)) return;
+    const view = log.getBoundingClientRect();
+    for (const body of visible) {
+      const revision = answers.get(body);
+      if (!markNumber(revision) || !log.contains(body)) continue;
+      const rect = body.getBoundingClientRect();
+      const top = Math.max(0,rect.top,view.top), bottom = Math.min(innerHeight,rect.bottom,view.bottom);
+      const left = Math.max(0,rect.left,view.left), right = Math.min(innerWidth,rect.right,view.right);
+      const shown = bottom > top && right > left && (!body.checkVisibility || body.checkVisibility({opacityProperty:true})) &&
+        body.contains(document.elementFromPoint((left+right)/2,(top+bottom)/2));
+      this.report.shown = globalThis.VroomReader.shown(this.report.shown,revision,room.resetRevision ?? 0,
+        room.answerRevision,shown,body.isConnected);
+    }
+    const answerRevision = this.report.shown;
+    const key = JSON.stringify([user,room.product,room.id,answerRevision]);
+    if (globalThis.VroomReader.dispatch(answerRevision,room.readRevision,summary.readRevision,room.answerRevision,
+      scope,!this.suspended,navigator.onLine,this.pending.has(key),this.failed === key)) {
+      this.save(room,user,answerRevision,key);
+    }
   }
 
-  async save(room,user) {
-    const {product:id,id:roomId,answerRevision} = room;
-    const key = JSON.stringify([user,id,roomId,answerRevision]);
-    if (this.pending.has(key) || this.failed === key) return;
+  async save(room,user,answerRevision,key) {
+    const {product:id,id:roomId} = room;
     const controller = new AbortController();
     this.pending.set(key,controller);
     try {
       const ack = await request('vroom.seen',{id:roomId,answerRevision},id,controller.signal);
       const owner = data && productFor(id);
       if (controller.signal.aborted || !canReadRooms(owner) || owner.user !== user) return;
-      if (ack.id !== roomId || ack.product !== id || !sessionStates.includes(ack.sessionStatus) ||
-          !Number.isSafeInteger(ack.answerRevision) || ack.answerRevision < answerRevision ||
-          !Number.isSafeInteger(ack.readRevision) || ack.readRevision < answerRevision) throw Error();
+      if (!markNumber(ack.answerRevision) || !markNumber(ack.readRevision) ||
+          !globalThis.VroomReader.receipt(answerRevision,ack.answerRevision,ack.readRevision,
+            sessionStates.indexOf(ack.sessionStatus),ack.id === roomId && ack.product === id)) throw Error();
       const summary = owner.vrooms?.find(s => s.id === roomId && s.product === id);
       if (!summary) return;
       this.completed++;
@@ -212,7 +249,7 @@ class AnswerReader {
     } catch {
       const target = this.target;
       if (!controller.signal.aborted && target?.user === user && target.room.product === id &&
-          target.room.id === roomId && target.room.answerRevision === answerRevision) {
+          target.room.id === roomId && this.report?.shown === answerRevision) {
         // A refusal triggers one access check. Quiet polls, repaints and
         // scroll events cannot keep submitting the same failed write.
         this.failed = key;
@@ -3198,6 +3235,36 @@ class TranscriptScroll {
     this.write(end);
   }
 
+  // DOM measurements stay here. Capture only stable keys and offsets,
+  // so a superseded scroll position never retains a transcript subtree.
+  visibleRows(log,box) {
+    const rows = box.children, view = log.getBoundingClientRect().top;
+    let low = 0, high = rows.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (rows[mid].getBoundingClientRect().bottom <= view) low = mid + 1;
+      else high = mid;
+    }
+    const kept = [];
+    for (let i = low; i < rows.length && kept.length < 3; i++) {
+      const element = rows[i], {scrollRow:row,scrollAnchor:anchor} = element.dataset;
+      if (row === undefined) continue;
+      kept.push({element,row,anchor,top:element.getBoundingClientRect().top + element.clientTop - view});
+    }
+    return kept;
+  }
+
+  keptAt(log,kept,fallback) {
+    const same = kept.map(({element,anchor}) =>
+      !!element?.isConnected && log.contains(element) && element.dataset.scrollAnchor === anchor);
+    const found = kept[globalThis.VroomReader.retained(...same)];
+    if (!found) return fallback;
+    const {element,top} = found;
+    const target = globalThis.VroomViewport.target(element.getBoundingClientRect().top,element.clientTop,
+      log.getBoundingClientRect().top,top,log.scrollTop);
+    if (Math.abs(target - log.scrollTop) >= 0.5) return target;
+  }
+
   capture() {
     const log = this.log;
     if (!log?.isConnected) return;
@@ -3206,15 +3273,7 @@ class TranscriptScroll {
     const position = {top:log.scrollTop,first:Number(log.dataset.first),end:Number(log.dataset.end),
       total:Number(log.dataset.total),follow:this.follow,moving:this.moving};
     if (position.follow && !position.moving) return position;
-    const top = log.getBoundingClientRect().top;
-    for (const row of log.querySelectorAll('[data-scroll-row]')) {
-      const rect = row.getBoundingClientRect();
-      if (rect.bottom <= top) continue;
-      position.row = row.dataset.scrollRow;
-      // Prepending a neighboring message can add a separator above it.
-      position.offset = rect.top + row.clientTop - top;
-      break;
-    }
+    position.rows = this.visibleRows(log,log.firstElementChild).map(({row,anchor,top}) => ({row,anchor,top}));
     return position;
   }
 
@@ -3236,14 +3295,16 @@ class TranscriptScroll {
     const viewport = globalThis.VroomViewport;
     const mode = viewport.redraw(!!position,this.follow,this.moving);
     if (mode) {
-      const anchor = position.row && log.querySelector('[data-scroll-row="' + position.row + '"]');
-      const top = () => anchor && log.contains(anchor) ? viewport.target(anchor.getBoundingClientRect().top,
-        anchor.clientTop,log.getBoundingClientRect().top,position.offset,log.scrollTop) : position.top;
+      const kept = (position.rows ?? []).map(item => ({
+        ...item,element:log.querySelector('[data-scroll-row="' + item.row + '"]'),
+      }));
+      // Preserve the absolute position if all candidates left during the redraw.
+      const top = () => this.keptAt(log,kept,position.top) ?? log.scrollTop;
       if (mode === 1) this.write(top());
       else {
         // A late attachment above a visible row can move its target even
         // after the first draw. Follow it until quiet, input or replacement.
-        const restore = viewport.restore(log,() => ({position:[top(),0],final:!anchor}),
+        const restore = viewport.restore(log,() => ({position:[top(),0],final:!kept.length}),
           () => { this.restoring = null },y => { this.programmatic = this.last = y });
         if (restore.kind === 'waiting') this.restoring = restore;
       }
@@ -3572,7 +3633,30 @@ class Vrooms {
     }
   }
 
+  // The route lives only until a fresh grant or the next user action.
+  // No room object, draft, source permissions or transcript is retained.
+  waitForRead(user,product,id) {
+    this.cancelRead();
+    const events = new AbortController();
+    this.waiting = {user,product,id,events};
+    for (const event of ['keydown','pointerdown','wheel','input','popstate']) {
+      window.addEventListener(event,() => this.cancelRead(),{capture:true,passive:true,signal:events.signal});
+    }
+  }
+
+  cancelRead() {
+    this.waiting?.events.abort();
+    this.waiting = null;
+  }
+
+  readRoute(source,route,unchanged) {
+    return globalThis.VroomReader.route(!!route.user && source?.user === route.user,
+      source?.id === route.product && source.permissions.includes('map.view'),unchanged,
+      !!canReadRooms(source),!!source?.vrooms?.some(s => s.product === route.product && s.id === route.id));
+  }
+
   clear() {
+    this.cancelRead();
     this.liveRows?.clear();
     this.reader.clear();
     this.follow?.stop();
@@ -3593,11 +3677,11 @@ class Vrooms {
     if (!force && this.current?.product === p.id && this.current.id === id &&
         this.current.revision === summary.revision && JSON.stringify(p.providers) === JSON.stringify(product?.providers)) {
       // Another tab can read an answer without changing the room revision.
-      if (['sessionStatus','answerRevision','readRevision','failureCode'].every(k => this.current[k] === summary[k])) {
+      if (['sessionStatus','answerRevision','readRevision','failureCode','readStatusUnavailable'].every(k => this.current[k] === summary[k])) {
         return this.current;
       }
-      const {sessionStatus,answerRevision,readRevision,failureCode} = summary;
-      return {...this.current,sessionStatus,answerRevision,readRevision,failureCode};
+      const {sessionStatus,answerRevision,readRevision,failureCode,readStatusUnavailable} = summary;
+      return {...this.current,sessionStatus,answerRevision,readRevision,failureCode,readStatusUnavailable};
     }
     const room = transcriptSnapshot(await request('vroom.read',{id},p.id,undefined,true));
     if (room.product !== p.id || room.id !== id || room.revision < summary.revision) {
@@ -4664,9 +4748,9 @@ class Vrooms {
     transcript.dataset.end = end;
     const first = Math.max(0,end - this.visible);
     transcript.dataset.first = first;
-    const latest = room.answerRevision > 0 && entries.findLast(e => e.action === 'respond' &&
+    const inherited = room.answerRevision > 0 && entries.findLast(e => e.inherited && e.action === 'respond' &&
       e.role === 'assistant' && typeof e.message === 'string' && e.message.trim());
-    let answer;
+    const answers = new Map();
     const generations = new Set(room.tasks?.filter(t => t.kind === 'generation').map(t => t.id));
     if (first) content.append(button('Load earlier entries · ' + first,() => {
       const position = this.scroll.capture();
@@ -4698,8 +4782,10 @@ class Vrooms {
         post.append(documentComments(room,entry));
         // An inherited prefix belongs to the fork at its first local
         // revision. Never report the source room's revision as a child mark.
-        if (entry === latest && (entry.inherited ? 1 : entry.revision) === room.answerRevision) {
-          answer = post.querySelector('.body');
+        if (entry.action === 'respond' && entry.role === 'assistant' && entry.message.trim() &&
+            (!entry.inherited || entry === inherited)) {
+          const body = post.querySelector('.body');
+          if (body) answers.set(body,entry.inherited ? 1 : entry.revision);
         }
         if (allow('vroom.handoff')) {
           post.firstChild.append(copyButton('Copy entry ' + entry.revision + ' reference',entryAddress(room,entry),true));
@@ -4759,7 +4845,10 @@ class Vrooms {
       }
       // The filtered transcript is append-only. Its index is unique even
       // when an inherited revision repeats in the local room.
-      content.lastElementChild.dataset.scrollRow = index;
+      const row = content.lastElementChild;
+      row.dataset.scrollRow = index;
+      // A routine group can gain another first member on a page swap.
+      row.dataset.scrollAnchor ??= index + '/' + (entry.inherited ? 'fork' : 'local') + '/' + entry.revision;
     }
     if (end < entries.length) {
       content.append(button('Load later entries · ' + (entries.length - end),() => {
@@ -4796,7 +4885,7 @@ class Vrooms {
         content.append(empty);
       }
     }
-    this.reader.watch(room,answer);
+    this.reader.watch(room,answers,transcript);
     return transcript;
   }
 
@@ -5476,6 +5565,8 @@ class Vrooms {
     const title = node('div','row',node('h2','',room.title));
     const mark = sessionMark(room);
     if (mark) title.firstChild.prepend(mark);
+    const warning = this.reader.warning(room);
+    if (warning) title.append(warning);
     const writable = allow('vroom.write'), editable = writable && !room.archived;
     if (writable) title.append(this.settings(room));
     const entries = timelineEntries(room);

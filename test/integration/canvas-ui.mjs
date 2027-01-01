@@ -4336,6 +4336,113 @@ for (const pollFirst of [false,true]) test((pollFirst ? 'a committed read poll a
   assert.equal(writes.length,1);
 });
 
+test('read cursor follows the newest answer actually visible and survives a disconnect',async t=>{
+  const f=await openVroom(t);
+  const {page,room,product,add}=f;
+  const first=addAnswer(f,'Visible before reconnect');
+  for(let n=0;n<28;n++)add(room,{action:'message',message:'History '+n});
+  const latest=addAnswer(f,'Still below the fold');
+  for(let n=0;n<13;n++)add(room,{action:'message',message:'Footer '+n});
+  const writes=await interceptSeen(page,ack=>({...ack,sessionStatus:ack.readRevision===latest?'idle':'unread',
+    answerRevision:latest}));
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
+    return refresh(active,true);
+  });
+  const show=text=>page.getByText(text,{exact:true}).evaluate(el=>el.scrollIntoView({block:'center'}));
+  await show('Visible before reconnect');
+  await page.waitForFunction(at=>vrooms.reader.report?.shown===at,first);
+  await show('History 14');
+  await nextFrames(page);
+  assert.deepEqual(writes,[]);
+  await page.evaluate(()=>{
+    delete navigator.onLine;
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('focus'));
+  });
+  await page.waitForFunction(at=>vrooms.current.readRevision===at,first);
+  assert.deepEqual(writes,[{tool:'vroom.seen',product:product.id,args:{id:room.id,answerRevision:first}}]);
+  assert.equal(await page.locator('.room-header [data-session-mark=unread]').count(),1);
+  await show('Still below the fold');
+  await page.waitForFunction(at=>vrooms.current.readRevision===at,latest);
+  await show('Visible before reconnect');
+  await nextFrames(page);
+  assert.deepEqual(writes.map(w=>w.args.answerRevision),[first,latest]);
+});
+
+test('read cursor warns without hiding the room, then recovers on a quiet refresh',async t=>{
+  const f=await openVroom(t);
+  const {page,room,product}=f;
+  room.readStatusUnavailable=true;
+  const revision=addAnswer(f,'Readable without a private store');
+  const writes=await interceptSeen(page);
+  await page.evaluate(()=>refresh(active,true));
+  await page.getByText('Readable without a private store').waitFor();
+  await page.locator('.room-header [data-mark-error]').waitFor();
+  assert.deepEqual(writes,[]);
+  delete room.readStatusUnavailable;
+  delete product.vrooms[0].readStatusUnavailable;
+  await page.evaluate(()=>refresh(active,true));
+  await page.waitForFunction(at=>vrooms.current.readRevision===at,revision);
+  assert.equal(await page.locator('[data-mark-error]').count(),0);
+  assert.equal(writes.length,1);
+});
+
+// Pi conversation-paging.test.ts. Vroom pages a bounded local window,
+// so gate the host refresh of the displayed page under the old grant.
+for(const exit of ['resume','navigate','other viewer'])test('reader progress after access loss during paging · '+exit,async t=>{
+  const f=await openVroom(t);
+  const {page,room,product,add}=f;
+  for(let i=1;i<=128;i++)addAnswer(f,'Conversation line '+i+'.');
+  room.readRevision=room.answerRevision;
+  room.sessionStatus='idle';
+  add(room,{action:'preview'});
+  const update=()=>page.evaluate(()=>refresh(active,true));
+  await update();
+  const log=page.locator('.vroom-log');
+  await page.getByText('Conversation line 128.',{exact:true}).waitFor();
+  const earlier=page.getByRole('button',{name:/Load earlier entries/});
+  await earlier.click();
+  assert.equal(await log.getAttribute('data-first')>0,true);
+  const gated=Promise.withResolvers(),release=Promise.withResolvers();
+  let held=false;
+  await page.route(origin+'/api',async route=>{
+    if(held||route.request().postDataJSON().tool!=='vroom.read')return route.fallback();
+    held=true;
+    const old=structuredClone(room);
+    gated.resolve();
+    await release.promise;
+    await route.fulfill({json:old});
+  });
+  add(room,{action:'preview'});
+  const pending=update();
+  await gated.promise;
+  const grants=product.permissions,summaries=product.vrooms;
+  try{
+    product.permissions=['map.view'];
+    product.vrooms=[];
+    await update();
+    assert.equal(await log.count(),0);
+    await page.getByText('Vroom not available.',{exact:true}).waitFor();
+  }finally{release.resolve();}
+  await pending;
+  assert.doesNotMatch(await page.locator('body').textContent(),/Conversation line/);
+  if(exit==='navigate')await page.keyboard.press('Tab');
+  if(exit==='other viewer')product.user=digest('5');
+  product.permissions=grants;
+  product.vrooms=summaries;
+  await update();
+  if(exit==='resume'){
+    await page.getByText('Conversation line 128.',{exact:true}).waitFor();
+    while(await earlier.count())await earlier.click();
+    await page.getByText('Conversation line 1.',{exact:true}).waitFor();
+    assert.equal(await log.getAttribute('data-first'),'0');
+  }else{
+    assert.equal(await log.count(),0);
+    assert.equal(await page.evaluate(()=>vrooms.waiting==null),true);
+  }
+});
+
 test('session marks require focused visible answer text and dismissing a covering dialog', async t => {
   const fixture = await openVroom(t);
   const {page,room,add,btn} = fixture;
