@@ -2,6 +2,35 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Transcript figures
+
+The [native reader](../../hashish/internal/durable/transcript_figures.v) computes context size, last request usage and total spend for a single authorized transcript. It returns numbers only. The [controls](../../hashish/internal/roomtranscript/figures.v) use the transcript language catalog. The [page replay](../../test/integration/transcript-figures-fixture.mjs) uses a synthetic provider and a local V process. A live account, product deployment and physical phones are outside this test.
+
+| Check | Recorded result |
+| --- | --- |
+| Context and request history | All 18 Pi calculation callbacks passed. The reader uses the newest contributing measurement and estimates later messages. A page break before a measurement or head leaves size unknown. Retained entries use estimates. The last reported prompt can predate compaction. |
+| Usage and privacy | The native replay checked the cache ratio, zero prompt, and combined model and tool costs. The result excludes message text, model identifiers and ledger keys. Only the feed reader uses the held size of an emptied mention. The four existing Durable compaction tests passed. |
+| Controls | Four original Pi callbacks passed in each of Chromium, Firefox and WebKit on Linux. At 390 pixels, the context meter remains visible and its detail includes cache usage. At 1,280 pixels, all three controls appear. Each opens by name and closes on Escape. |
+| Streaming and access | The six streams each contained 200 pieces. Pi's React hook measured one update per stream, at commit. Every page removed the figures on revocation and ignored a later commit. A failed render clears the previous text and allows retry. |
+| Formal verification | 153 obligations passed across eight [decision functions](../../hashish/internal/contracts/transcript_figures.v) and six [sequences](../../test/verification/figure_steps.v) with zero skipped, cached, unknown or disproved. These proofs cover numeric limits, contribution, retention, pressure thresholds, revision order and revocation. Parsing and DOM behavior have runtime tests. |
+| Timing | On Linux x64 with V 0.5.3 `396bde5` and GCC, 101 timed passes over 64 committed entries had a median of 97.661 µs and p95 of 1.977 ms after one warmup. Other builds shared the host. This measures the V scan in memory and excludes decoding, transport and rendering. |
+
+### Bind the controls
+
+1. Use one `hashish.VroomFigureWatch{}` per authorized conversation view. Call `update(granted, ready, revision, render)` on the reader's event loop. Increase the revision for a committed entry, a loaded page, a ledger, window or locale change. Use the same revision for streamed previews. A lost grant permanently retires the watch.
+2. In `render`, use `hashish.vroom_transcript_figures(items, ledger)!` for that authorized snapshot. Pass `json2.null` for a missing ledger. Obtain `pi.transcript` from `hashish.vroom_message_catalogs()!`, select the language and call `hashish.vroom_figure_bar` with the aggregate and `hashish.VroomFigureOptions`. A missing capacity means no selected window. Use `window_pending` while the window loads and `loading` for an empty skeleton.
+3. Load `hashish.vroom_figure_styles()` in the host stylesheet. Mount the trusted V output in a stable `[data-composer-figures]` element within an inline size container. Call `VroomReader.bindFigures(element)` once. Apply every changed patch, including empty patches on loading, failure and revocation. Call the returned cleanup function on unmount. Never pass a plugin's own markup as a figure patch.
+
+Reproduce the checks with the same browser setup as the [sender tests](#transcript-senders-and-chat). Set `HASHISH_READER_ENGINE` to `chromium`, `firefox` or `webkit`.
+
+```sh
+.tools/v/v -cc gcc hashish/internal/durable/transcript_figures_test.v
+.tools/v/v -cc gcc hashish/internal/durable/compaction_test.v
+.tools/v/v -cc gcc hashish/internal/roomtranscript/figures_test.v
+.tools/v/v -cc gcc hashish/transcript_text_test.v
+node --disable-warning=ExperimentalWarning scripts/vroom-transcript-figures-conformance.mjs ../pi --check
+```
+
 ## Session composer
 
 The [session replay](../../scripts/vroom-transcript-composer-conformance.mjs) compares the V browser module with Pi's field and panel handlers and its declared command bindings. The [page fixture](../../test/integration/transcript-composer-fixture.mjs) runs eight original callbacks on synthetic session pages in each of Chromium, Firefox and WebKit. These tests exercise the session host API. The product board keeps its deliberate Ctrl or Command with Enter shortcut.

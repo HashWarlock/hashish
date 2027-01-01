@@ -1182,6 +1182,26 @@ pub fn open_vroom_workspace(scope VroomWorkspaceScope,
 		}, generate)!)
 }
 
+// Supply only a single authorized, committed conversation snapshot. Use
+// json2.null for an unavailable ledger. No session or message is retained.
+pub type VroomTranscriptFigures = model.TranscriptFigures
+pub type VroomFigureOptions = roomtranscript.FigureOptions
+pub type VroomFigureWatch = roomtranscript.FigureWatch
+pub type VroomFigurePatch = roomtranscript.FigurePatch
+
+pub fn vroom_transcript_figures(items []json2.Any, ledger json2.Any) !VroomTranscriptFigures {
+	return VroomTranscriptFigures(durable.transcript_figures(items, ledger)!)
+}
+
+pub fn vroom_figure_bar(data VroomTranscriptFigures, options VroomFigureOptions, language VroomPluginLanguage) !string {
+	return roomtranscript.figure_bar(model.TranscriptFigures(data), roomtranscript.FigureOptions(options),
+		roomlocale.PluginLanguage(language))!
+}
+
+pub fn vroom_figure_styles() string {
+	return roomtranscript.figure_styles()
+}
+
 // Render caller-supplied transcript text. These helpers do not fetch
 // messages, follow links or grant access to a conversation.
 pub type VroomTranscriptPart = roomtranscript.MessagePart

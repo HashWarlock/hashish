@@ -107,6 +107,65 @@ globalThis.VroomReader = (() => {
     return !!v.transcript_preview(current,task.kind === 'generation',task.status === 'running',
       committed,!!task.preview,!!task.streamSteps?.before?.length,!!task.streamSteps?.after?.length);
   }
-  return Object.freeze({ScrollGesture,settleMs,LiveRows,preview,
+  // The V renderer owns all labels, amounts and detail templates. Inspect
+  // the container's actual layout only at open, then keep that composition.
+  function bindFigures(root) {
+    let active;
+    function close() {
+      if (!active) return;
+      const {trigger,detail} = active;
+      active = undefined;
+      trigger.setAttribute('aria-expanded','false');
+      detail.remove();
+    }
+    function open(event) {
+      const trigger = event.target.closest('[data-figure]');
+      const body = trigger?.nextElementSibling?.content;
+      if (!body || trigger.disabled || !root.contains(trigger)) return;
+      const same = active?.trigger === trigger;
+      close();
+      if (same) return;
+      const detail = document.createElement('div');
+      detail.setAttribute('popover','auto');
+      detail.setAttribute('role','dialog');
+      detail.dataset.figureDetail = trigger.dataset.figure;
+      detail.append(body.cloneNode(true));
+      detail.setAttribute('aria-label',detail.querySelector('h2').textContent);
+      const cache = root.querySelector('[data-figure=cache]');
+      if (trigger.dataset.figure === 'context' && !cache.checkVisibility()) {
+        const second = cache.nextElementSibling.content.cloneNode(true);
+        const title = second.querySelector('h2'), heading = document.createElement('h3');
+        heading.textContent = title.textContent;
+        title.replaceWith(heading);
+        detail.append(second);
+      }
+      active = {trigger,detail};
+      trigger.setAttribute('aria-expanded','true');
+      detail.addEventListener('toggle',() => {
+        if (active?.detail === detail && !detail.matches(':popover-open')) close();
+      });
+      root.append(detail);
+      detail.tabIndex = -1;
+      detail.showPopover({source:trigger});
+      const rect = trigger.getBoundingClientRect();
+      detail.style.left = Math.max(4,Math.min(innerWidth-detail.offsetWidth-4,rect.right-detail.offsetWidth))+'px';
+      detail.style.top = Math.max(4,rect.top-detail.offsetHeight-4)+'px';
+      detail.focus({preventScroll:true});
+    }
+    const removal = new MutationObserver(() => {
+      if (active && !root.contains(active.trigger)) close();
+    });
+    removal.observe(root,{childList:true});
+    root.addEventListener('click',open);
+    window.addEventListener('popstate',close);
+    return () => {
+      removal.disconnect();
+      root.removeEventListener('click',open);
+      window.removeEventListener('popstate',close);
+      close();
+    };
+  }
+
+  return Object.freeze({bindFigures,ScrollGesture,settleMs,LiveRows,preview,
     shown:v.shown_answer,dispatch:v.dispatch_answer,receipt:v.answer_receipt,retained:v.retained_row,route:v.transcript_resume_route});
 })();

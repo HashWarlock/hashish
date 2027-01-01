@@ -1,5 +1,7 @@
 module hashish
 
+import json2
+
 fn test_text_rendering_and_transcript_steps_are_available_to_the_host() {
 	parts := vroom_message_parts('> Plan 🧪\n\n  Ready')
 	assert parts.len == 2
@@ -76,4 +78,23 @@ fn test_public_transcript_identity_queue_and_chat_controls() ! {
 	ready := checks.refresh('room','agent','anna',parties,{hold.id:VroomChatAnswer(scope.answer(hold.question)!)})!
 	assert slot.submit(ready.access,true,'people')! == 'people'
 	println('PASS public V transcript sender, queue, restored draft and chat access')
+}
+
+fn test_public_committed_figures_and_revocation() ! {
+	bundle := vroom_message_catalogs()!
+	lang := VroomPluginLanguage(bundle.catalog('pi.transcript')!.language('en-US')!)
+	initial := vroom_transcript_figures([], json2.null)!
+	mut watch := VroomFigureWatch{}
+	bar := watch.update(true, true, 0, fn [initial, lang] () !string {
+		return vroom_figure_bar(initial, VroomFigureOptions{ capacity: 128000 }, lang)!
+	})
+	assert bar.changed && !bar.failed
+	assert bar.markup.contains('0/128K') && bar.markup.contains('CH –')
+	assert bar.markup.contains('$0.00')
+	assert vroom_figure_styles().contains('@container')
+	revoke := watch.update(false, true, 0, fn () !string {
+		panic('Revoked draw')
+	})
+	assert revoke.changed && revoke.markup == ''
+	println('PASS public V transcript figures and revocation')
 }

@@ -127,6 +127,12 @@ fn compaction_system(message map[string]json2.Any, text []string) !i64 {
 }
 
 fn compaction_message(raw json2.Any, entry_id i64) !CompactionMessage {
+	return measured_message(raw, entry_id, false)!
+}
+
+// A committed reader feed can replace a mention expansion with its
+// size. Only that projection can count the placeholder as held content.
+fn measured_message(raw json2.Any, entry_id i64, feed bool) !CompactionMessage {
 	original := raw
 	if raw !is map[string]json2.Any { return error('Expected a compaction message') }
 	role := str_field(raw, 'role')
@@ -150,9 +156,13 @@ fn compaction_message(raw json2.Any, entry_id i64) !CompactionMessage {
 				value := field(block, 'text')
 				if value !is string { return error('Invalid compaction text block') }
 				text << value
-				chars += compaction_units(value)
+				if feed && role in ['user', 'toolResult'] {
+					chars = figure_add(chars, feed_chars(block, compaction_units(value)))!
+				} else {
+					chars += compaction_units(value)
+				}
 			} else if kind == 'image' && role in ['user', 'toolResult'] {
-				chars += 4800
+				chars = if feed { figure_add(chars, 4800)! } else { chars + 4800 }
 			} else if kind == 'thinking' && role == 'assistant' {
 				thought := field(block, 'thinking')
 				if thought !is string { return error('Invalid compaction thinking block') }
