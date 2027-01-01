@@ -2389,6 +2389,43 @@ npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
 CHROMIUM_PATH="$(command -v chromium)" node --test --test-name-pattern='inline prompt|composer upload' test/integration/canvas-ui.mjs
 ```
 
+## Document reader
+
+The [source comparison](../../scripts/vroom-document-reader-conformance.mjs) ran all 11 callbacks in three Markdown Documents test files from the [pinned revision](upstream.json). Two local V processes use a temporary product and document in each case. The browser receives access to one identity. The other process supplies independent owner reads and edits. The comparison remaps the CodeMirror content selector and CSS highlight name. The five page cases replace JSX mounts with a new iframe, dispatch input events to the actual textarea and read the owner's saved text before evaluating assertions.
+
+| Check | Local result on Linux x64 |
+| --- | --- |
+| Document view | Four cases passed. Heading, table, full-width editing, autosave and Done worked at 1280 × 900 and 390 × 844. In separate cases the top paragraph and fallback heading remained within one pixel after earlier edits. |
+| Comments | Two cases passed. A selection across bold text produced one visible private highlight. The panel fit both widths. A send outside a session was refused and retained the note. |
+| Page lifecycle | Five cases passed. HTML stayed literal, the empty state appeared, a peer update arrived, a reader had no Edit control, and a writer resumed editing after a remount. |
+| [Native reader](../../hashish/internal/roomreviews/reader_test.v) | Six tests passed with timing enabled. Includes all 32 grant and mode combinations, two authors, two documents, stale revisions, revoked access, mixed grant epochs, a rolled-back schema upgrade, repeated blocks, link policy, long input, CRLF and UTF-16 offsets after an emoji. |
+| [Live review](../../test/integration/review-host.mjs) | Two Chromium clients merged edits and recovered after a listener restart. A refused poll cleared the document, notes, controls and highlights. A successful reload recovered the authorized writer's draft. |
+| [V contracts](../../hashish/internal/contracts/document_reader.v) | 526 obligations proved across 37 functions in the focused review module, including [sequence checks](../../test/verification/review_steps.v). Zero skipped, unknown, disproved or cached. Proofs cover mode, revision gates, fallback priority and layout bounds. SQLite, rendering, permissions supplied by the host and browser behavior are exercised by tests. |
+| Portability | Windows and macOS type checks passed for the V test and listener. Native execution on those systems and physical phone input remain separate checks. |
+
+The [V renderer](../../hashish/internal/roomreviews/render.v) supports headings, paragraphs, quotes, lists, fenced code, simple pipe tables, strong text, strikethrough, inline code and selected links. It emits text and fixed element types. It never inserts document HTML or loads remote images. Inputs above 1 MiB, 16,384 lines or a layout budget of 32,768 elements and runs fall back to literal text. The sample uses a textarea. Full Markdown and CodeMirror equivalence, production plugin reload and cross-device delivery are outside these cases.
+
+The [reader](../../hashish/internal/roomreviews/reader.v) stores only a personal edit flag in each private document database. Versions 1 and 2 remain readable. An authorized write migrates the file to version 3 in the same transaction. A newer document revision, revoked read grant or changed grant epoch can prevent the update. A remembered flag cannot authorize a write.
+
+The timing run used the pinned V compiler with TCC on shared Linux x64 during verification. Ten warmups preceded 100 measured pairs. Each call opened the private database, checked the grants and returned a snapshot of a heading and 500 identical paragraphs. The full read also rebuilt 501 blocks and recovered occurrence 400. The unchanged read returned the source without rebuilding blocks. Times exclude serialization, transport and browser work.
+
+| V operation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Full read and render | 22.42 ms | 48.37 ms | 162.70 ms |
+| Unchanged read | 5.13 ms | 14.63 ms | 18.24 ms |
+
+```sh
+npm ci --prefix test/integration --ignore-scripts
+export CHROMIUM_PATH="$(command -v chromium)"
+export REVIEW_LISTENER="$PWD/bin/review-listener"
+mkdir -p bin
+.tools/v/v -cc gcc -o "$REVIEW_LISTENER" examples/vroom/reviews
+node --disable-warning=ExperimentalWarning scripts/vroom-document-reader-conformance.mjs ../pi --check
+node --test test/integration/review-host.mjs
+HASHISH_DOCUMENT_READER_BENCH=1 .tools/v/v -cc tcc hashish/internal/roomreviews/reader_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/{review_host,documents,workspace,document_worker,document_reader}.v test/verification/review_steps.v
+```
+
 ## Document worker and highlights
 
 The [comparison](../../scripts/vroom-document-worker-conformance.mjs) uses Pi revision `24110871cb139a4a4cfb77fcec32cc6ceb147708`. It runs the eight worker callbacks (25 operations) and twelve source range callbacks (26 operations) from Markdown Documents. Pi supplies the worker tool definitions, role handling, mutation planning, mention text and range logic. The generator substitutes a memory store and a small script runner for the Pi host. Four line-ending projections check both directions between rendered and live positions. Nine highlight comparisons run Pi’s range resolver against two text nodes, including an overlapping match, a missing occurrence, partial deletion and a selection cut before a surrogate pair.

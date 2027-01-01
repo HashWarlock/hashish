@@ -11,10 +11,10 @@ nav{background:#181918;color:#d9d8d2;padding:16px 6vw;display:flex;align-items:c
 nav b{font-size:1.55rem;font-weight:900;letter-spacing:-.07em;font-style:italic;color:var(--gold)}
 nav output{margin-left:auto;color:#faf9f4}
 main{width:min(88%,1080px);margin:5vh auto}
-h1{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.055em;line-height:1.13;margin:0 0 .75em}
+#name{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.055em;line-height:1.13;margin:0 0 .75em}
 .wrapper{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(18rem,1fr);gap:18px}
 article,aside{background:white;border:1px solid var(--line);padding:clamp(18px,2.5vw,34px);border-radius:16px;min-width:0}
-h2,label{display:block;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5e615a;margin:0 0 10px}
+aside h2,.bar h2,label{display:block;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5e615a;margin:0 0 10px}
 #preview{font:1.4rem/1.6 Georgia,serif;white-space:pre-wrap;min-height:7rem;overflow-wrap:anywhere}
 #preview ::selection,#preview::selection,::highlight(passage){background:#ffe49a;color:black}
 hr{border:0;border-top:1px solid var(--line);margin:1.5rem 0}
@@ -31,31 +31,55 @@ button:disabled{cursor:default;opacity:.5}
 #notes button{display:block;margin:6px 0;padding:4px 10px;font-size:.88rem}
 #picked,blockquote{display:block;margin:0 0 12px;font-size:.94rem;border-left:3px solid var(--gold);padding:6px 12px;background:#fff8e6}
 aside{overflow-wrap:anywhere}
-ol{list-style:none;margin:0;padding:0}
-li{margin-bottom:1em;white-space:pre-wrap}
+aside ol{list-style:none;margin:0;padding:0}
+aside li{margin-bottom:1em;white-space:pre-wrap}
 #status{font-size:.9rem;color:#595c55;min-height:1.55rem}
 @media(max-width:730px){.wrapper{grid-template-columns:1fr}nav{gap:12px;padding:10px 5vw}main{margin:22px auto;width:90%}#preview{min-height:0;font-size:1.16rem}hr{margin:16px 0}}
+[hidden]{display:none!important}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:1em;margin-bottom:1em}
+.bar h2,.bar button{margin:0}
+#reading{max-height:60vh;overflow:auto;overflow-anchor:none;overscroll-behavior:contain}
+#preview>:first-child{margin-top:0}
+#preview :is(h1,h2,h3,h4,h5,h6){font-family:system-ui,sans-serif;line-height:1.2;letter-spacing:-.03em}
+#preview h1{font-size:1.5em}
+#preview h2{font-size:1.25em}
+#preview :is(td,th){border:1px solid var(--line);padding:.45em .65em;text-align:left;vertical-align:top}
+#preview th{background:#f6f5f0}
+#preview table{width:100%;border-collapse:collapse;font:1rem/1.5 system-ui,sans-serif}
+#preview pre{white-space:pre-wrap;font-size:.8em}
+#preview :is(ul,ol){padding-left:1.3em}
+#preview a{color:#785200}
+#source{min-height:200px}
+#sendError{color:#862711}
+#startNote{margin:0 0 12px}
 </style>
 <nav><b>vroom</b> Billing <output id="version"></output></nav>
-<main>
+<main data-markdown-documents-view>
 <h1 id="name">Review</h1>
 <div class="wrapper">
 <article>
-<h2>Preview</h2>
-<div id="preview" tabindex="0"></div>
-<hr>
+<div class="bar"><h2>Release plan</h2><button id="mode" hidden>Edit</button></div>
+<div id="reading" data-host tabindex="0" aria-label="Release plan"><div id="preview"></div></div>
+<div id="editor" data-markdown-documents-editing hidden>
 <label for="source">Markdown</label>
-<textarea id="source" rows="4" spellcheck="false" disabled></textarea>
+<textarea id="source" rows="8" spellcheck="false" disabled></textarea>
+</div>
 <p id="location" hidden></p>
 </article>
 <aside>
 <h2>Private notes</h2>
+<div id="panel">
 <ol id="notes"></ol>
-<div id="picked">Select text in the preview.</div>
-<label for="comment">Comment</label>
-<textarea id="comment" rows="3" placeholder="Add a review note"></textarea>
-<button id="add" disabled>Add note</button>
-<button id="send" disabled>Send to agent</button>
+<p id="sendError" role="alert" data-error-line hidden></p>
+</div>
+<div id="form" hidden>
+<div id="picked" data-markdown-documents-quote>Select text in the preview.</div>
+<button id="startNote" hidden>Comment</button>
+<label for="comment">Your comment</label>
+<textarea id="comment" data-markdown-documents-comment-text rows="3" placeholder="Add a review note"></textarea>
+<button id="add" data-markdown-documents-comment-add disabled>Add note</button>
+</div>
+<button id="send" data-markdown-documents-comments-send disabled>Send to agent</button>
 <button id="discard" hidden>Discard notes</button>
 <p id="status" role="status"></p>
 <button id="reload" hidden>Load saved text</button>
@@ -76,6 +100,9 @@ const call = async cmd => {
 let saved, picked, busy = false, dirty = false, paused = false
 let refreshing = false, generation = 0
 function buttons() {
+  mode.disabled = busy || paused || dirty
+  el('startNote').hidden = !picked
+  el('startNote').toggleAttribute('data-markdown-documents-comment',!!picked)
   el('add').disabled = busy || paused || !picked || saved?.pending || !comment.value.trim()
   el('send').disabled = busy || paused || !saved?.request
   el('discard').hidden = !saved?.request || saved.pending
@@ -91,9 +118,9 @@ function resetRange() {
 async function paintNotes(view) {
   if (!CSS.highlights) return
   CSS.highlights.delete('saved-notes')
-  if (!view.request || !view.notes.length) return
-  const marks = await call({op:'marks',rev:view.revision,request:view.request,text:preview.textContent}).catch(()=>[])
-  if (paused || saved?.request !== view.request || saved.revision !== view.revision || !marks.length) return
+  if (editing || !view.request || !view.notes.length) return
+  const marks = await call({op:'reader_marks',rev:view.revision,request:view.request}).catch(()=>[])
+  if (editing || paused || saved?.request !== view.request || saved.revision !== view.revision || !marks.length) return
   const walker = document.createTreeWalker(preview,NodeFilter.SHOW_TEXT)
   const nodes = []
   let at = 0
@@ -112,26 +139,108 @@ async function paintNotes(view) {
   }
   if (highlight.size) CSS.highlights.set('saved-notes',highlight)
 }
-function render(view) {
-  if (view.revision !== saved?.revision) {
+// V supplies the structure, offsets, authorized mode and restoration
+// target. The browser owns the DOM, selection and fractional pixel values.
+const pane = el('reading'), mode = el('mode')
+let editing = false, writable = false
+function remember() {
+  if (editing || !saved) return {}
+  const origin = pane.getBoundingClientRect().top
+  let heading
+  for (const block of preview.querySelectorAll('[data-block]')) {
+    const box = block.getBoundingClientRect()
+    const mark = {key:block.dataset.block,y:box.top-origin}
+    if (block.hasAttribute('data-heading')) heading = mark
+    if (box.bottom > origin+1) return {top:mark,heading,scroll:pane.scrollTop}
+  }
+  return {}
+}
+function draw(blocks) {
+  const next = document.createDocumentFragment()
+  let list
+  for (const b of blocks) {
+    const node = document.createElement(b.kind)
+    node.dataset.block = b.key
+    node.dataset.start = b.start
+    node.dataset.end = b.end
+    if (b.is_heading) node.dataset.heading = ''
+    for (const run of b.runs) {
+      if (run.kind === 'text') node.append(run.text)
+      else {
+        const span = document.createElement(run.kind === 'link' ? 'a' : run.kind)
+        span.textContent = run.text
+        if (run.kind === 'link') {
+          span.href = run.url
+          span.rel = 'noreferrer noopener'
+          span.target = '_blank'
+        }
+        node.append(span)
+      }
+    }
+    for (const [index,cells] of b.rows.entries()) {
+      const row = node.insertRow()
+      for (const value of cells) {
+        const cell = document.createElement(index ? 'td' : 'th')
+        cell.textContent = value
+        row.append(cell)
+      }
+    }
+    if (b.list) {
+      if (list?.localName !== b.list) {
+        list = document.createElement(b.list)
+        next.append(list)
+      }
+      list.append(node)
+    } else {
+      list = undefined
+      next.append(node)
+    }
+  }
+  if (!blocks.length) next.append('This document is empty.')
+  preview.replaceChildren(next)
+}
+async function read() {
+  const place = remember()
+  const state = await call({op:'reader',rev:saved?.revision ?? 0,
+    top:place.top?.key ?? '',heading:place.heading?.key ?? ''})
+  return {state,place}
+}
+function present({state,place}) {
+  const {view} = state
+  const switched = editing !== state.editing
+  editing = state.editing
+  writable = state.writable
+  mode.hidden = !writable
+  mode.textContent = editing ? 'Done' : 'Edit'
+  mode.toggleAttribute('data-markdown-documents-edit',writable && !editing)
+  mode.toggleAttribute('data-markdown-documents-done',editing)
+  el('editor').hidden = !editing
+  source.toggleAttribute('data-text-editor',editing)
+  source.disabled = !editing
+  pane.hidden = editing
+  preview.toggleAttribute('data-markdown-documents-text',!editing)
+  if (switched || state.redraw) {
     resetRange()
     el('name').textContent = view.name
     el('version').textContent = 'Revision ' + view.revision
-    preview.replaceChildren()
-    // The sample displays inline strong text and code. Never insert HTML.
-    for (const part of view.markdown.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/)) {
-      const width = part.startsWith('**') && part.endsWith('**') && part.length > 4 ? 2 :
-        part.startsWith('`') && part.endsWith('`') && part.length > 2 ? 1 : 0
-      if (!width) preview.append(part)
-      else {
-        const tag = document.createElement(width === 2 ? 'strong' : 'code')
-        tag.textContent = part.slice(width,-width)
-        preview.append(tag)
+    if (state.redraw) {
+      const scrolled = pane.scrollTop - place.scroll
+      draw(state.blocks)
+      const wanted = state.restore === 1 ? place.top : state.restore === 2 ? place.heading : null
+      if (!editing && wanted) {
+        const target = preview.querySelectorAll('[data-block]')[state.target]
+        if (target?.dataset.block === wanted.key) {
+          const dy = target.getBoundingClientRect().top - pane.getBoundingClientRect().top - (wanted.y - scrolled)
+          if (Math.abs(dy) >= 1) pane.scrollTop += dy
+        }
       }
     }
   }
-  if (!dirty && source.value !== view.markdown) source.value = view.markdown
-  source.disabled = false
+  if (!dirty && source.value !== view.markdown.replaceAll('\r\n','\n')) source.value = view.markdown
+  if (view.notes.length) el('panel').dataset.markdownDocumentsComments = view.notes.length
+  else delete el('panel').dataset.markdownDocumentsComments
+  el('form').hidden = editing || view.pending
+  if (editing) CSS.highlights?.delete('saved-notes')
   const at = view.agent_caret
   locationLine.hidden = at < 0
   if (at < 0) {
@@ -142,7 +251,8 @@ function render(view) {
     cursor.dataset.position = at
     locationLine.replaceChildren(view.markdown.slice(Math.max(0,at-20),at),cursor,view.markdown.slice(at,at+20))
   }
-  const changed = saved?.request !== view.request || saved?.revision !== view.revision || saved?.pending !== view.pending
+  const changed = switched || saved?.request !== view.request || saved?.revision !== view.revision || saved?.pending !== view.pending
+  if (saved?.request !== view.request) el("sendError").hidden = true
   if (changed) {
     el('notes').replaceChildren(...view.notes.map((note,position) => {
       const item = document.createElement('li'), quote = document.createElement('blockquote')
@@ -153,7 +263,8 @@ function render(view) {
         remove.textContent = 'Remove'
         remove.setAttribute('aria-label','Remove note '+(position+1))
         remove.onclick = () => interact(async () => {
-          render(await call({op:'remove',request:view.request,position}))
+          await call({op:'remove',request:view.request,position})
+          present(await read())
           statusLine.textContent = 'Note removed'
         })
         item.append(remove)
@@ -178,11 +289,26 @@ async function interact(fn) {
     if (dirty && !paused) void flush()
   }
 }
-function pauseSync() {
+function pauseSync(lostRead = false) {
   CSS.highlights?.delete('saved-notes')
   paused = true
+  if (lostRead) {
+    saved = undefined
+    editing = writable = false
+    resetRange()
+    preview.replaceChildren()
+    preview.removeAttribute('data-markdown-documents-text')
+    source.value = comment.value = ''
+    source.disabled = true
+    source.removeAttribute('data-text-editor')
+    mode.removeAttribute('data-markdown-documents-edit')
+    mode.removeAttribute('data-markdown-documents-done')
+    mode.hidden = el('editor').hidden = el('form').hidden = el('sendError').hidden = true
+    for (const id of ['name','version','notes','location']) el(id).replaceChildren()
+    delete el('panel').dataset.markdownDocumentsComments
+  }
   el('reload').hidden = false
-  statusLine.textContent = 'Could not sync. Copy any local edits before reloading.'
+  statusLine.textContent = lostRead ? 'Document unavailable.' : 'Could not sync. Copy any local edits before reloading.'
   buttons()
 }
 // A background read must not disable a button during a click. Ignore
@@ -192,10 +318,10 @@ async function refresh() {
   refreshing = true
   const started = generation
   try {
-    const view = await call({op:'view'})
-    if (generation === started && !dirty && !paused) render(view)
+    const result = await read()
+    if (generation === started && !dirty && !paused) present(result)
   } catch {
-    if (generation === started) pauseSync()
+    if (generation === started && !dirty) pauseSync(true)
   } finally {
     refreshing = false
   }
@@ -210,7 +336,7 @@ el('reload').onclick = () => {
 }
 function flush() {
   return interact(async () => {
-    const old = saved.markdown, next = source.value
+    const old = saved.markdown.replaceAll('\r\n','\n'), next = source.value
     if (next === old) {dirty = false; return}
     let start = 0, tail = 0
     const n = Math.min(old.length,next.length)
@@ -218,35 +344,62 @@ function flush() {
     while (tail < n-start && old.at(-1-tail) === next.at(-1-tail)) tail++
     if (/[\uDC00-\uDFFF]/.test(old[start])) start--
     if (/[\uDC00-\uDFFF]/.test(old[old.length-tail])) tail--
-    const view = await call({op:'type',rev:saved.revision,start,end:old.length-tail,text:next.slice(start,next.length-tail)})
+    // A textarea normalizes CRLF. Preserve untouched line endings on the wire.
+    const live = n => {
+      if (!saved.markdown.includes('\r\n')) return n
+      let at = 0
+      for (let unit = 0; unit < n; unit++,at++)
+        if (saved.markdown.startsWith('\r\n',at)) at++
+      return at
+    }
+    await call({op:'type',rev:saved.revision,start:live(start),end:live(old.length-tail),text:next.slice(start,next.length-tail)})
+    const result = await read()
     dirty = source.value !== next
-    if (dirty && view.markdown !== next) throw Error('Simultaneous changes')
-    render(view)
+    if (dirty && result.state.view.markdown.replaceAll('\r\n','\n') !== next) throw Error('Simultaneous changes')
+    present(result)
     statusLine.textContent = 'Saved'
   })
 }
-source.oninput = () => {dirty = true; flush()}
+mode.onclick = () => interact(async () => {
+  if (!writable || dirty) return
+  const op = editing ? 'done' : 'edit'
+  if (editing) source.readOnly = true
+  try {
+    await call({op,rev:saved.revision})
+    present(await read())
+    if (editing) source.focus()
+    else mode.focus()
+  } finally {
+    source.readOnly = false
+  }
+})
+source.oninput = () => {if (editing) {dirty = true; flush()}}
+el('startNote').onmousedown = e => e.preventDefault()
+el('startNote').onclick = () => comment.focus()
 document.onselectionchange = async event => {
   // Setting the source highlight also emits a bubbling textarea event.
   if (event.target !== document) return
   const selection = window.getSelection()
-  if (!saved || !selection.rangeCount || selection.isCollapsed || dirty || paused) return
+  if (editing || saved?.pending || !saved || !selection.rangeCount || selection.isCollapsed || dirty || paused) return
   const range = selection.getRangeAt(0).cloneRange()
   if (!preview.contains(range.commonAncestorContainer)) return
+  const blockOf = node => (node.nodeType === Node.TEXT_NODE ? node.parentElement : node)?.closest('[data-block]')
+  const first = blockOf(range.startContainer), last = blockOf(range.endContainer)
+  if (!first || !last) return
   const prefix = document.createRange()
-  prefix.selectNodeContents(preview)
+  prefix.setStart(first,0)
   prefix.setEnd(range.startContainer,range.startOffset)
   const before = prefix.toString(), text = range.toString(), rev = saved.revision
   resetRange()
   buttons()
   if (!text.trim()) return
-  const result = await call({op:'selection',rev,start:0,end:saved.markdown.length,text,before,through:before+text}).catch(()=>null)
+  const result = await call({op:'passage',rev,start:Number(first.dataset.start),end:Number(last.dataset.end),text,before,through:before+text}).catch(()=>null)
   if (!result || rev !== saved?.revision || dirty || selection.toString() !== text ||
       !selection.rangeCount || selection.getRangeAt(0).compareBoundaryPoints(Range.START_TO_START,range)) return
   picked = {...result,rev}
   el('picked').textContent = result.exact ? result.selected : 'Entire passage'
-  if (source.selectionStart !== result.start || source.selectionEnd !== result.end)
-    source.setSelectionRange(result.start,result.end)
+  const normalized = value => saved.markdown.slice(0,value).replaceAll('\r\n','\n').length
+  source.setSelectionRange(normalized(result.start),normalized(result.end))
   if (CSS.highlights) CSS.highlights.set('passage',new Highlight(range))
   buttons()
 }
@@ -255,19 +408,26 @@ el('add').onclick = () => interact(async () => {
   const {rev,start,end,selected,exact} = picked
   if (!picked.exact && !window.confirm('Attach this note to the entire passage?')) return
   const text = comment.value
-  const updated = await call({op:'note',request:saved.request,rev,start,end,selected,exact,text})
+  await call({op:'note',request:saved.request,rev,start,end,selected,exact,text})
   if (comment.value === text) comment.value = ''
   resetRange()
-  render(updated)
+  present(await read())
   statusLine.textContent = 'Saved privately'
 })
 el('discard').onclick = () => interact(async () => {
-  render(await call({op:'discard',request:saved.request}))
+  await call({op:'discard',request:saved.request})
+  present(await read())
   statusLine.textContent = 'Notes discarded'
 })
 el('send').onclick = () => interact(async () => {
-  await call({op:'send',request:saved.request})
-  render(await call({op:'view'}))
+  const reply = await call({op:'send',request:saved.request})
+  present(await read())
+  if (reply.refused || reply.pending) {
+    el('sendError').textContent = reply.pending ? 'Delivery is pending. Retry to confirm.' :
+      'This review could not be sent. Your notes are still private.'
+    el('sendError').hidden = false
+    return
+  }
   statusLine.textContent = 'Review received'
 })
 if (window.reviewCall) {refresh(); setInterval(refresh,350)}

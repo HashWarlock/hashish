@@ -246,7 +246,14 @@ export async function host({frameSource}) {
           const tag = pane.match(/data-swap-pane="(g[0-9]+)"/)?.[1];
           assert.ok(tag);
           generation = tag;
-          if (new URL(tab.url()).origin === origin) await tab.evaluate(tag => window.swapPane(tag),tag);
+          if (new URL(tab.url()).origin === origin) {
+            await tab.evaluate(tag => window.swapPane(tag),tag);
+            // A live plugin apply finishes after the replacement paints.
+            // Chromium can retain the last scrolled layer until then.
+            // Do not advance frames for navigation or hidden-tab drops.
+            await tab.evaluate(() => new Promise(resolve =>
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+          }
         }
       },
     };

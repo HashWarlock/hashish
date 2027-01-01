@@ -68,3 +68,28 @@ pub fn document_worker_batch_step(count int, id bool, name bool, workspace bool,
 	if !document_tool_shape(4,id,name,workspace,markdown,true,count) { return true }
 	return document_batch(true,count) && id && !workspace && !name && !markdown
 }
+
+// Losing Write or changing the epoch suspends the stored editor.
+// Seeing the document or having once typed in it conveys no new right.
+pub fn reader_withdraw_step(saved bool, write bool, epoch bool, rev int) bool
+	ensures
+		result
+{
+	mode := document_mode(true,true,write,epoch,saved)
+	if !write || !epoch {
+		return mode == 1 && !document_mode_change(mode,rev,rev,true)
+			&& !document_mode_change(mode,rev,rev,false)
+	}
+	return (mode == 3) == saved
+}
+
+pub fn reader_ack_step(requested bool, current int, expected int) bool
+	ensures
+		result
+{
+	now := document_mode(true,true,true,true,!requested)
+	if !document_mode_change(now,expected,current,requested) { return true }
+	next := document_mode(true,true,true,true,requested)
+	return current == expected && current > 0 && now != next
+		&& !document_mode_change(next,current,current,requested)
+}

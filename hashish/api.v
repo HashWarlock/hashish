@@ -930,6 +930,9 @@ pub type VroomEditorScope = roomreviews.Scope
 pub type VroomReviewCheck = roomreviews.Check
 pub type VroomReviewGrant = roomreviews.Grant
 pub type VroomReviewView = roomreviews.View
+pub type VroomReadingPlace = roomreviews.ReadingPlace
+pub type VroomDocumentReader = roomreviews.Reader
+pub type VroomReaderBlock = roomreviews.ReaderBlock
 pub type VroomSelection = roomreviews.Selection
 pub type VroomReviewEdit = roomfs.Edit
 pub type VroomHighlight = roomreviews.Highlight
@@ -945,6 +948,12 @@ pub fn open_vroom_document_worker(scope VroomDocumentScope,
 		fn [check] (q roomreviews.WorkerCheck) roomreviews.WorkerGrant {
 			return roomreviews.WorkerGrant(check(VroomDocumentCheck(q)))
 		})!)
+}
+
+// A new pane passes zero. A returning pane supplies the last drawn
+// revision and the visible block keys from that same document.
+pub fn (editor VroomEditor) read_document(previous int, place VroomReadingPlace) !VroomDocumentReader {
+	return VroomDocumentReader(roomreviews.Editor(editor).reader(previous, roomreviews.ReadingPlace(place))!)
 }
 
 pub fn (editor VroomEditor) highlight_words(revision int, first int, last int,

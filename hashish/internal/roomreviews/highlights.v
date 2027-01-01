@@ -124,7 +124,7 @@ pub fn (w Editor) saved_highlights(revision int, request string, visible string)
 	// A whole-view highlight uses the same single-block search limit
 	// as a selection. Larger pages can use highlight per block.
 	if request != '' && units(mapping.markdown) <= 20000 && visible.len <= 80000
-		&& read_rows(db, 'PRAGMA user_version', [], 1)! == [['2']] {
+		&& read_rows(db, 'PRAGMA user_version', [], 1)! != [['1']] {
 		src := utf16.encode(mapping.markdown)
 		rows := read_rows(db, "SELECT first_unit,last_unit,selected FROM notes WHERE owner=? AND selected<>'' ORDER BY position",
 			[w.scope.principal], 50)!
@@ -134,6 +134,55 @@ pub fn (w Editor) saved_highlights(revision int, request string, visible string)
 			label := Selection{start, end, row[2], true}
 			item := mark_in(mapping, src, 0, src.len, label, visible) or { continue }
 			result << item
+		}
+	}
+	w.finish(db, ticket)!
+	return result
+}
+
+// Match only the source blocks touched by each private note. This keeps
+// comments usable even on documents longer than the single-search limit.
+// Offsets are for the concatenated text nodes, excluding list bullets.
+pub fn (w Editor) reader_marks(revision int, request string) ![]Highlight {
+	if w.scope.kind != 'person' || request == '' { return error(refused) }
+	mut db, ticket := w.begin('select')!
+	defer { db.close() }
+	p := page(db)!
+	if p.rev != revision || batch(db, w.scope.principal)!.request != request { return error(conflict) }
+	mut result := []Highlight{}
+	if read_rows(db, 'PRAGMA user_version', [], 1)! != [['1']] {
+		mapping := line_map(p.body)
+		src := utf16.encode(mapping.markdown)
+		blocks := render_document(p.body)
+		mut visible := []string{cap: blocks.len}
+		mut offsets := []int{cap: blocks.len}
+		mut at := 0
+		for block in blocks {
+			text := block.visible()
+			offsets << at
+			visible << text
+			at += units(text)
+		}
+		rows := read_rows(db, "SELECT first_unit,last_unit,selected FROM notes WHERE owner=? AND selected<>'' ORDER BY position",
+			[w.scope.principal], 50)!
+		for row in rows {
+			start, end := number(row[0])!, number(row[1])!
+			if start >= end || end > p.units || row[2].len > 8000 || !safe(row[2]) { return error(refused) }
+			lo, hi := mapping.rendered(start), mapping.rendered(end)
+			mut first := -1
+			mut last := -1
+			for i, block in blocks {
+				if block.start <= lo && lo < block.end { first = i }
+				if block.start < hi && hi <= block.end {
+					last = i
+					break
+				}
+			}
+			if first < 0 || last < first || blocks[last].end - blocks[first].start > 20000 { continue }
+			label := Selection{start, end, row[2], true}
+			item := mark_in(mapping, src, blocks[first].start, blocks[last].end, label,
+				visible[first..last + 1].join('')) or { continue }
+			result << Highlight{offsets[first] + item.start, offsets[first] + item.end}
 		}
 	}
 	w.finish(db, ticket)!

@@ -18,7 +18,7 @@ fn person(name string) string {
 }
 
 fn editor(root string, name string) !hashish.VroomEditor {
-	if name !in ['anna', 'ben', 'agent'] { return error('Unknown actor') }
+	if name !in ['anna', 'ben', 'agent', 'reader', 'team'] { return error('Unknown actor') }
 	until := time.now().unix_milli() + 600000
 	return hashish.open_vroom_editor(hashish.VroomEditorScope{
 		root:      root
@@ -32,15 +32,18 @@ fn editor(root string, name string) !hashish.VroomEditor {
 		agent := check.kind == 'agent' && check.principal == person('agent')
 		author := check.kind == 'person' && check.principal == person('anna')
 		peer := check.kind == 'person' && check.principal == person('ben')
+		reader := check.kind == 'person' && check.principal == person('reader')
+		team := check.kind == 'person' && check.principal == person('team')
 		return hashish.VroomReviewGrant{
-			read:       home && (agent || author || peer)
+			read:       home && (agent || author || peer || reader || team)
 			allow:      (agent && check.action in ['read', 'caret'])
+				|| ((reader || team) && check.action in ['read', 'note', 'select', 'discard', 'send'])
 				|| ((author || peer) && check.action in ['read', 'select', 'type', 'note', 'send',
 					'discard'])
 				|| (author && check.action in ['create', 'fold', 'edit'])
 			epoch:      1
 			expires_ms: until
-			home:       home
+			home:       home && !team
 		}
 	})!
 }
@@ -109,6 +112,8 @@ struct Command {
 	selected string
 	exact bool
 	position ?int
+	top string
+	heading string
 }
 
 fn handle(root string, w hashish.VroomEditor, line string) !string {
@@ -116,6 +121,17 @@ fn handle(root string, w hashish.VroomEditor, line string) !string {
 	match c.op {
 		'create' { create(root, w)! }
 		'view' {}
+		'reader' {
+			return json2.encode(w.read_document(c.rev, hashish.VroomReadingPlace{
+				top: c.top
+				heading: c.heading
+			})!)
+		}
+		'edit', 'done' { w.set_editing(c.rev, c.op == 'edit')! }
+		'reader_marks' { return json2.encode(w.reader_marks(c.rev, c.request)!) }
+		'passage' {
+			return json2.encode(w.rendered_selection(c.rev, c.start, c.end, c.text, c.before, c.through)!)
+		}
 		'type' { w.type_at(c.rev, c.start, c.end, c.text)! }
 		'selection' {
 			return json2.encode(w.selection(c.rev, c.start, c.end, c.text, c.before, c.through)!)
@@ -136,7 +152,13 @@ fn handle(root string, w hashish.VroomEditor, line string) !string {
 		'send' {
 			q := queue(root, 'write')!
 			defer { q.close() }
-			w.send(c.request, q)!
+			w.send(c.request, q) or {
+				// Confirm the caller still has the draft before showing
+				// a refusal. Never claim a pending send was rolled back.
+				view := w.view()!
+				if view.request != c.request || c.request == '' { return error('Operation refused') }
+				return if view.pending { '{"pending":true}' } else { '{"refused":true}' }
+			}
 			key := document + ':' + c.request
 			q.answer(key) or {
 				q.step()!

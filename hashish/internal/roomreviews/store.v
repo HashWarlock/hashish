@@ -29,6 +29,10 @@ CREATE TABLE caret (id INTEGER PRIMARY KEY, actor TEXT NOT NULL, epoch INTEGER N
 PRAGMA application_id=1213418837;
 PRAGMA user_version=2;'
 
+const editor_schema = '
+CREATE TABLE editing (owner TEXT PRIMARY KEY);
+PRAGMA user_version=3;'
+
 pub struct Scope {
 pub:
 	root      string
@@ -170,7 +174,7 @@ fn (w Editor) begin(action string) !(&sqlite.Connection, Ticket) {
 			return error(refused)
 		}
 		db.exec(schema)!
-	} else if tag != [['1213418837']] || (version != [['1']] && version != [['2']])
+	} else if tag != [['1213418837']] || (version != [['1']] && version != [['2']] && version != [['3']])
 		|| read_rows(db, 'SELECT id FROM page', [], 1)! != [[w.key]] {
 		return error(refused)
 	}
@@ -178,6 +182,9 @@ fn (w Editor) begin(action string) !(&sqlite.Connection, Ticket) {
 	// the first authorized write inside its rollback boundary.
 	if version == [['1']] && !read {
 		db.exec("ALTER TABLE notes ADD COLUMN selected TEXT NOT NULL DEFAULT ''; PRAGMA user_version=2;")!
+	}
+	if version != [['3']] && !read {
+		db.exec(editor_schema)!
 	}
 	ok = true
 	return db, t

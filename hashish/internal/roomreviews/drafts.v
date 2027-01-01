@@ -76,6 +76,12 @@ fn (w Editor) quoted(db &sqlite.Connection, p Page) ![]roomfs.Quoted {
 pub fn (w Editor) view() !View {
 	mut db, t := w.begin('read')!
 	defer { db.close() }
+	view := w.snapshot(db)!
+	w.finish(db, t)!
+	return view
+}
+
+fn (w Editor) snapshot(db &sqlite.Connection) !View {
 	p := page(db)!
 	pos := w.caret(db)!
 	mut draft := Batch{}
@@ -85,7 +91,6 @@ pub fn (w Editor) view() !View {
 		notes = w.quoted(db, p)!
 		if (draft.request == '') != (notes.len == 0) { return error(refused) }
 	}
-	w.finish(db, t)!
 	return View{p.name, p.body, p.rev, p.floor, pos, draft.request, draft.frozen != '', notes}
 }
 

@@ -1,40 +1,16 @@
 // Each browser has a separate, fixed synthetic principal and V process.
 // No HTTP service, credentials, public access or shared browser storage.
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
-import {once} from 'node:events';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join, resolve} from 'node:path';
-import {createInterface} from 'node:readline';
+import {join} from 'node:path';
 import test from 'node:test';
+import {listener} from './review-listener.mjs';
 import {chromium} from 'playwright';
 
 const pageHTML = await readFile('examples/vroom/reviews/editor.html','utf8');
 const fixture = JSON.parse(await readFile('hashish/internal/roomreviews/pi-review.json','utf8'));
 const rangeTape = JSON.parse(await readFile('hashish/internal/roomreviews/pi-ranges.json','utf8'));
-const executable = resolve(process.env.REVIEW_LISTENER ?? 'bin/review-listener');
-
-function listener(dir,actor) {
-  const proc = spawn(executable,['--listen',dir,actor],{stdio:['pipe','pipe','inherit']});
-  const replies = createInterface({input:proc.stdout})[Symbol.asyncIterator]();
-  const closed = once(proc,'exit');
-  proc.stdin.on('error',()=>{});
-  return {
-    async call(cmd) {
-      if (!proc.stdin.writable) throw Error('Listener offline');
-      proc.stdin.write(JSON.stringify(cmd)+'\n');
-      const {value,done} = await replies.next();
-      if (done) throw Error('Stopped before reply');
-      return JSON.parse(value);
-    },
-    async stop() {
-      if (!proc.killed) proc.kill('SIGKILL');
-      await closed;
-    },
-  };
-}
-
 async function select(page,word,last=false) {
   await page.evaluate(([word,last])=>{
     const preview = document.querySelector('#preview');
@@ -63,6 +39,14 @@ async function select(page,word,last=false) {
   });
 }
 
+async function edit(page) {
+  await page.getByRole('button',{name:'Edit',exact:true}).click();
+  await page.locator('#source:enabled').waitFor();
+}
+async function done(page) {
+  await page.getByRole('button',{name:'Done',exact:true}).click();
+  await page.locator('#preview').waitFor();
+}
 async function replace(page,start,end,text) {
   await page.locator('#source').evaluate((e,[a,b])=>{e.focus(); e.setSelectionRange(a,b)},[start,end]);
   if (text) await page.keyboard.insertText(text);
@@ -157,10 +141,12 @@ test('Live review in two browsers survives an interrupted listener and a repeate
   assert.ok((await ben.call({op:'send',request:draft.request})).error);
   await agent.call({op:'caret',rev:1,start:at});
   await Promise.all(pages.map(p=>expectCaret(p,at)));
+  await Promise.all(pages.map(edit));
   const head = 'Ready. ', tail = ' Monday.', full = head+seed.markdown+tail;
   await Promise.all([replace(desktop,0,0,head),replace(phone,seed.markdown.length,seed.markdown.length,tail)]);
   await Promise.all(pages.map(p=>expectSource(p,3,full)));
   assert.deepEqual(inputs,[1,1]);
+  await done(desktop);
   await expectMarks(desktop,['first']);
   await expectMarks(phone,[]);
   const shifted = at+head.length;
@@ -179,10 +165,11 @@ test('Live review in two browsers survives an interrupted listener and a repeate
   restored.setDefaultTimeout(15000);
   restored.on('pageerror',e=>errors.push(e.message));
   const refreshing = Promise.withResolvers(), resume = Promise.withResolvers();
-  let holdRead = false;
+  let holdRead = false, denyRead = false;
   await restored.exposeFunction('reviewCall',async cmd=>{
+    if (denyRead && cmd.op === 'reader') return {error:'Operation refused'};
     const reply = await anna.call(cmd);
-    if (holdRead && cmd.op==='view') {
+    if (holdRead && cmd.op==='reader') {
       holdRead = false;
       refreshing.resolve();
       await resume.promise;
@@ -220,14 +207,30 @@ test('Live review in two browsers survives an interrupted listener and a repeate
   await expectMarks(restored,['Monday']);
   assert.equal(await restored.locator('#notes li').count(),1);
   assert.equal(await restored.locator('#notes blockquote').textContent(),'Monday');
+  // A refusal on the next fresh poll removes private material and
+  // controls. The authorized writer can still recover their own draft.
+  denyRead = true;
+  await restored.getByText('Document unavailable.').waitFor();
+  assert.deepEqual(await restored.evaluate(()=>[
+    document.querySelector('#preview').textContent,document.querySelector('#source').value,
+    document.querySelector('#notes').textContent,document.querySelector('#location').textContent,
+    document.querySelector('#mode').hidden,document.querySelector('#form').hidden,
+    document.querySelector('[data-markdown-documents-edit]')===null,
+  ]),['','','','',true,true,true]);
+  await expectMarks(restored,[]);
+  denyRead = false;
+  await restored.locator('#reload').click();
+  await expectMarks(restored,['Monday']);
   await restored.locator('#discard').click();
   await expectMarks(restored,[]);
   assert.equal((await anna.call({op:'view'})).request,'');
   // The paragraphs are the inputs from Pi's two-browser document test.
   // Verify the actual DOM position. Both matches have the same label.
   const {source,selected,start,end} = rangeTape.marks[0];
+  await edit(restored);
   await replace(restored,0,full.length,source);
   await Promise.all([restored,phone].map(p=>expectSource(p,6,source)));
+  await done(restored);
   assert.deepEqual(await select(restored,selected,true),[start,end,selected,selected]);
   await restored.locator('#comment').fill('Confirm the second paragraph');
   // A slow poll must not cancel a click or later replace its new draft.
@@ -242,9 +245,12 @@ test('Live review in two browsers survives an interrupted listener and a repeate
   }
   const target = () => restored.evaluate(()=>{
     const range=CSS.highlights.get('saved-notes').values().next().value;
-    return [range.startOffset,range.endOffset];
+    const p = range.startContainer.parentElement.closest('p');
+    return [p.textContent,range.startOffset,range.endOffset];
   });
-  assert.deepEqual(await target(),[start,end]);
+  const paragraph=source.slice(0,start).split('\n').at(-1).length;
+  const wanted=['Then the first rest.',paragraph,paragraph+selected.length];
+  assert.deepEqual(await target(),wanted);
   const request=(await anna.call({op:'view'})).request;
   assert.ok((await anna.call({op:'remove',request})).error);
   const prefix='first ';
@@ -252,7 +258,9 @@ test('Live review in two browsers survives an interrupted listener and a repeate
   await expectSource(restored,7,prefix+source);
   await expectMarks(restored,[selected]);
   assert.equal((await anna.call({op:'fold'})).floor,7);
-  assert.deepEqual(await target(),[start+prefix.length,end+prefix.length]);
+  assert.deepEqual(await target(),wanted);
+  const shiftedNote=(await anna.call({op:'view'})).notes[0];
+  assert.deepEqual([shiftedNote.start,shiftedNote.end],[start+prefix.length,end+prefix.length]);
   await expectMarks(phone,[]);
   await restored.locator('#discard').click();
   await expectMarks(restored,[]);
