@@ -66,14 +66,17 @@ fn stalled_call(session hashish.VroomMcpFileSession, revision string) bool {
 }
 
 fn file_probe() ! {
-	check(os.args.len == 4)!
+	// Reopen the original product policy after a crash. Seeding it
+	// a second time would hide recovery bugs or fail on the existing row.
+	create := os.args.len == 4
+	check(create || (os.args.len == 5 && os.args[4] == 'reopen'))!
 	who := 'sha256:' + os.args[2]
 	pin := os.args[3]
 	mut q := &FileProbe{}
 	root := os.getwd()
 	original := '{"mcpServers":{"fake":{"command":"ext.mcp-files"}}}'
 	check(os.read_file('mcp.json')! == original)!
-	policy := hashish.open_vroom_mcp_file_policy(root, who, 'billing', true, file_access)!
+	policy := hashish.open_vroom_mcp_file_policy(root, who, 'billing', create, file_access)!
 	session := q.connect(policy, who, pin)!
 	defer { session.close() }
 	initial := file_offer(session.refresh()!, 1)!

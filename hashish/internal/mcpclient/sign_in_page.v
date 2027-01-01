@@ -114,8 +114,8 @@ pub fn (p SignInPanel) serve(principal string, method string, origin string, med
 	reject := p.response(403, 'Request unavailable', '')
 	if principal != p.target.principal || principal == '' { return reject }
 	mut s := p.state
-	if !s.gate.try_lock() { return p.response(409, 'Request busy', '') }
-	defer { s.gate.unlock() }
+	if !s.gate.enter() { return p.response(409, 'Request busy', '') }
+	defer { s.gate.leave() }
 	if method == 'GET' && body == '' { return p.render(p.snapshot()) or { reject } }
 	if method != 'POST' || media != 'application/x-www-form-urlencoded' || body.len > 96
 		|| origin != p.origin || s.ticket == '' { return reject }

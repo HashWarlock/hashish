@@ -97,6 +97,12 @@ pub fn launch_pinned(path string) !&RoomProcess {
 	return launch_windows_room(path, [], {'LC_ALL': 'C', 'SystemRoot': os.getenv('SystemRoot')}, folder)!
 }
 
+// Job assignment precedes execution. Losing the owner closes the last
+// private job handle and terminates its whole process tree.
+pub fn launch_mcp(resolve fn () !string) !&RoomProcess {
+	return launch_pinned(resolve()!)!
+}
+
 fn launch_windows_room(path string, args []string, env map[string]string, folder &u16) !&RoomProcess {
 	// A truncated GetModuleFileNameW result can include its terminating
 	// NUL in the reported length. Never execute a prefix of the path.

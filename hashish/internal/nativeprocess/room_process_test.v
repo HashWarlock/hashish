@@ -26,6 +26,12 @@ fn room_test_env() map[string]string {
 // Re-exec the test binary itself. No shell commands or external helpers.
 fn testsuite_begin() {
 	$if !windows {
+		if os.file_name(os.executable()) == 'room-test-mcp' {
+			if room_group_leader() || os.getenv('HASHISH_MCP_GUARD') != '' { exit(27) }
+			os.fd_write(1, 'R')
+			time.sleep(20 * time.second)
+			exit(28)
+		}
 		if os.file_name(os.executable()) == 'room-test-extension' {
 			if !room_group_leader() {
 				mut refused := false
@@ -305,5 +311,61 @@ fn test_room_process_managed_extension_timeout_requests_group_cleanup() ! {
 			assert out == if mode == 'managed' { 'shared:true' } else { 'own:false' }
 		}
 		assert !room_interrupted()
+	}
+}
+
+fn test_mcp_guard_fails_closed_without_affecting_a_sibling() ! {
+	$if !windows {
+		root := os.join_path(os.temp_dir(), 'mcp-group-' + rand.uuid_v4())
+		os.mkdir(root, mode: 0o700)!
+		defer { os.rmdir_all(root) or {} }
+		path := os.join_path(root, 'room-test-mcp')
+		os.cp(os.executable(), path)!
+		os.chmod(path, 0o700)!
+		resolve := fn [path] () !string {
+			return path
+		}
+		mut first := launch_mcp(resolve)!
+		defer { first.close() }
+		mut other := launch_mcp(resolve)!
+		defer { other.close() }
+		await_room_test_child(mut first)!
+		await_room_test_child(mut other)!
+		assert first.guard_pid > 1 && first.guard_pid != other.guard_pid
+		assert first.guard_fd >= 0 && first.guard_fd != other.guard_fd
+		// Wait for the supervisor to act without polling or closing the peer.
+		os.fd_close(first.guard_fd)
+		first.guard_fd = -1
+		timer := time.new_stopwatch()
+		for {
+			reserved, live := mcp_guard_status(first.guard_pid)
+			assert reserved
+			if !live { break }
+			if timer.elapsed() > 5 * time.second { return error('Guard retained a writer') }
+			time.sleep(time.millisecond)
+		}
+		mut lost := false
+		first.poll() or {
+			assert err.msg() == 'Worker lifetime lost'
+			lost = true
+		}
+		assert lost
+		first.close()
+		assert first.ended_by_signal() && first.guard_pid == 0
+		alive, text, errors := other.poll()!
+		assert alive && text == '' && errors == 0 && !other.observed_exit()
+		other.close()
+		assert other.guard_pid == 0
+	}
+}
+
+fn test_mcp_guard_rejects_a_revoked_launch() ! {
+	if mut child := launch_mcp(fn () !string {
+		return error('Revoked')
+	}) {
+		child.close()
+		assert false, 'A revoked launch must release its guard without a peer'
+	} else {
+		assert err.msg() == 'Revoked'
 	}
 }

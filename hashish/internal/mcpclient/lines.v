@@ -36,7 +36,7 @@ fn (mut ch Channel) line(wire string, tool string, first bool, notification bool
 	if wire.len >= 4096 || wire.contains_any('\r\n\x00') { return error(refused) }
 	if first {
 		if ch.child != none || !ch.admitted(tool, true, true, first) { return error(refused) }
-		ch.child = extensions.launch_pinned_worker(ch.peer.worker, ch.peer.worker_digest)!
+		ch.child = extensions.launch_mcp_worker(ch.peer.worker, ch.peer.worker_digest)!
 	}
 	mut child := ch.child or { return error(refused) }
 	if !ch.admitted(tool, true, true, first) { return error(refused) }

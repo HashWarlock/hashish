@@ -3,7 +3,6 @@ module mcpclient
 // Pi MCP sign-in-form (MIT, docs/vroom/PI-LICENSE). An empty reply
 // acknowledges one request. It never delegates a credential or an Edit.
 import hashish.internal.contracts
-import sync
 
 pub struct SignInTarget {
 pub:
@@ -83,7 +82,7 @@ struct SignInFlow {
 
 @[heap]
 struct SignInState {
-	gate &sync.Mutex = sync.new_mutex()
+	gate &TryGate = &TryGate{}
 mut:
 	ticket  string
 	expires i64
@@ -159,8 +158,8 @@ fn (mut s SignInState) detach() {
 // duplicate POST or reentrant watch cannot spend the same ticket.
 pub fn (p SignInPanel) close() ! {
 	mut s := p.state
-	if !s.gate.try_lock() { return error(refused) }
-	defer { s.gate.unlock() }
+	if !s.gate.enter() { return error(refused) }
+	defer { s.gate.leave() }
 	s.detach()
 	s.settled = 'Closed'
 }
@@ -208,8 +207,8 @@ fn (p SignInPanel) reconnect() {
 // watcher on changes. A GET only renders. It never redeems or answers.
 pub fn (p SignInPanel) advance() ! {
 	mut s := p.state
-	if !s.gate.try_lock() { return error(refused) }
-	defer { s.gate.unlock() }
+	if !s.gate.enter() { return error(refused) }
+	defer { s.gate.leave() }
 	mut view := p.snapshot()
 	if flow := s.flow {
 		if !flow.view.same_challenge(view) || view.selected != flow.view.selected {

@@ -8,7 +8,6 @@ import hashish.internal.durable
 import hashish.internal.keystore
 import hashish.internal.model
 import os
-import sync
 import time
 
 pub struct FileTokens {
@@ -30,7 +29,7 @@ pub:
 pub struct FileLogin {
 	workspace durable.McpFileWorkspace
 	store     keystore.McpGrant
-	rotation  &sync.Mutex
+	rotation  &TryGate
 	server    string
 	name      string
 	url       string
@@ -99,7 +98,7 @@ fn new_file_login(w durable.McpFileWorkspace, peer Peer, machine string,
 		scope = model.sha(['mcp-oauth-v1', scope, account.key].join('\x00'))
 	}
 	store := keystore.mcp_grant(dir, scope[7..]) or { return error(refused) }
-	login := FileLogin{w, store, sync.new_mutex(), peer.id, peer.name, peer.url, machine, bound, view.files, managed, use, renew}
+	login := FileLogin{w, store, &TryGate{}, peer.id, peer.name, peer.url, machine, bound, view.files, managed, use, renew}
 	live := login.access(false)!
 	// Activation sweeps a previous process's unselected or retired slot.
 	store.read(true) or { return error(refused) }
@@ -168,8 +167,8 @@ fn (l FileLogin) rotate(grant LoginAccess, record keystore.McpRecord) ! {
 	// Copies of the same login cannot spend a refresh grant twice.
 	// Never wait on another callback, including a reentrant callback.
 	mut gate := l.rotation
-	if !gate.try_lock() { return error(refused) }
-	defer { gate.unlock() }
+	if !gate.enter() { return error(refused) }
+	defer { gate.leave() }
 	if l.status()!.revision != record.revision { return error(refused) }
 	mut next := FileTokens{}
 	if record.tokens.refresh != '' {

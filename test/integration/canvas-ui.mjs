@@ -9498,7 +9498,13 @@ for (const mobile of [false,true]) test('personal transcript detail syncs privat
   state.version=2;
   await btn('Refresh').click();
   await control.waitFor({state:'detached'});
-  assert.ok(await preview.getByText('Review in progress').isVisible());
+  // The preference control is removed during render. LiveRows delivers
+  // the fallback preview on the next frame for a reader following the end.
+  await preview.getByText('Review in progress',{exact:true}).waitFor({state:'visible'});
+  assert.ok(await preview.getByText('Thinking…',{exact:true}).isVisible());
+  assert.equal(await preview.locator('summary').count(),0);
+  assert.equal(await control.count(),0);
+  assert.equal(await draft.inputValue(),'Unsent private draft');
   assert.equal(calls.filter(r=>r.tool==='vroom.write' && r.args.action!=='create').length,0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 });

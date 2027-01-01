@@ -7,7 +7,6 @@ import encoding.html
 import encoding.utf8
 import hashish.internal.contracts
 import net.urllib
-import sync
 import time
 
 pub struct SettingsTool {
@@ -48,7 +47,7 @@ fn (s ServerSettings) request(v SettingsSnapshot) SettingsRequest {
 
 @[heap]
 struct SettingsForm {
-	gate &sync.Mutex = sync.new_mutex()
+	gate &TryGate = &TryGate{}
 mut:
 	ticket  string
 	expires i64
@@ -245,8 +244,8 @@ pub fn (p SettingsPanel) serve(principal string, method string, origin string, m
 	no := settings_page(403, 'Settings unavailable')
 	if principal != p.settings.target.principal { return no }
 	mut f := p.form
-	if !f.gate.try_lock() { return settings_page(409, 'Settings busy') }
-	defer { f.gate.unlock() }
+	if !f.gate.enter() { return settings_page(409, 'Settings busy') }
+	defer { f.gate.leave() }
 	if method == 'GET' && body == '' {
 		v := p.settings.snapshot() or { return no }
 		return p.render(v, '', v.choice.transport.draft()) or { no }

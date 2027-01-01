@@ -69,7 +69,7 @@ BEGIN {
     imports["messaging"]  = "contracts model schema"
     imports["model"]      = "contracts"
     imports["nativefs"]   = ""
-    imports["nativeprocess"] = ""
+    imports["nativeprocess"] = "contracts"
     imports["routing"]    = "broker contracts model schema security"
     imports["schema"]     = "contracts model"
     imports["security"]   = "catalog contracts model schema storage telemetry"

@@ -443,3 +443,25 @@ Use this path for product servers controlled by the local installation or its ad
 | `created` or `removed` | Update the product entry and start or close its catalog. |
 
 The parser accepts names up to 200 ASCII letters, digits, underscores or hyphens. Applying an entry also requires a valid Hashish server ID. A layer has a 256 KiB and 128-entry limit. Local program folders must be absolute paths for this OS. The host verifies placement before registering a worker. No shell, path expansion or filesystem resolution takes place in the parser. Provide credentials through the sign-in handler and OS keyring. The file cannot set headers, authentication, environment, execution location or sharing. Timeout and protocol settings are reported as unapplied.
+
+## Recover a local server after a crash
+
+Provision the product’s file policy once. When a host restarts, reopen that
+policy with `create = false` and obtain the current grants. A new session
+reads the approved files, checks the installed executable against its digest
+and discovers the available tools again. A failed tool call needs an explicit
+new request.
+
+On Linux and macOS, each persistent stdio server runs with a supervisor in a
+private process group. Losing the host’s pipe stops that group, including
+children that ignore input closure and termination requests. A child that
+deliberately leaves the group can escape this cleanup. On Windows the host
+assigns the process to a job before execution. Closing the last job handle
+ends the tree. These mechanisms govern local processes. They cannot stop an
+independent remote HTTP service.
+
+A token refresh, sign-in reply, settings action or route recovery round may
+already be running. Vroom refuses a competing action on that handle without
+waiting on a callback. After a 401, refresh can update the stored grant for
+the next request. The original request is never replayed automatically.
+See the [recovery checks](quality.md#mcp-worker-lifetime).

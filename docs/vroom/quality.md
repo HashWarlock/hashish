@@ -4878,3 +4878,71 @@ cp hashish/internal/contracts/mcp_keeper.v test/verification/mcp_keeper_steps.v 
 HASHISH_KEPT_FIXTURE="$proof_dir/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
   node --disable-warning=ExperimentalWarning --test-reporter=spec scripts/vroom-mcp-keeper-conformance.mjs ../pi --check
 ```
+
+
+## MCP worker lifetime
+
+The [comparison](../../scripts/vroom-mcp-lifetime-conformance.mjs) executes
+the direct case from Pi’s pinned `file-kill.test.ts` against a controlled
+process observer. It checks that a surviving child and a reused process
+identity both fail Pi’s assertions. The [V integration test](../../test/integration/mcp-lifetime.test.mjs)
+makes real MCP calls and measures process lifetime independently of Vroom.
+
+| Operation | Linux x64 observation |
+|---|---|
+| Call an approved local server | The server and its child run in the supervisor’s group. |
+| Kill the host without cleanup | The server, child and supervisor disappear. A separate workspace keeps its original pair. |
+| Reopen the product file policy | The new server answers an echo request. It and its child have new process IDs. |
+| Lose the supervisor link | A poll fails closed. The other server remains available. |
+| Compete for a shared action | One of eight callers obtains the gate. A later call succeeds after release. |
+
+Eight Linux runs included 24 hard host exits. Every run preserved the other
+workspace through the first two exits and removed its tree on the third.
+The median observed cleanup time was 58.64 ms. The 95th percentile was
+137.04 ms by nearest rank and the maximum was 197.61 ms. Measurements run
+from the kill request until no group members remain, including scheduling
+and the observer’s 10 ms polling interval on a shared build machine.
+
+The group supervisor precedes the server. Its ready signal has a five-second
+deadline. The parent resolves the executable digest after acknowledgement
+and guards group cleanup with a child status check that preserves the PID.
+Windows uses a job with termination on last handle close. Processes that
+leave a POSIX group and remote services lie outside that group’s lifetime.
+Vroom does not run a Pi daemon for this comparison.
+
+The V compiler used for these checks returns false from
+`sync.Mutex.try_lock()` on Windows unless compiled with `-d windows_7`.
+[Atomic admission](../../hashish/internal/mcpclient/try_gate.v) lets the
+first request proceed under default flags and refuses reentrant requests
+without waiting. OAuth renewal, sign-in forms, settings edits and recovery
+rounds share this pattern. The workspace and OAuth probes exercise rotation,
+a provider outage, refusal and explicit reconnection across processes.
+
+The 27 guard conditions cover four decisions and six verification scenarios.
+The combined MCP run includes those checks and proved 1,017 conditions
+across 163 functions with no unknown, skipped, disproved or cached results.
+Native process creation, signals, credential storage and atomic operations
+need runtime tests. Cross-target compiler checks cover Windows and macOS on
+x64 and Arm64 plus Linux Arm64. They do not establish native execution.
+
+The transcript preference test now waits for the fallback preview frame.
+Three desktop and three phone-layout runs in Chromium confirmed that the
+private draft survives an unsupported preference version. These runs use
+browser layouts. Physical phone screen-reader checks remain open.
+
+### Repeat the lifetime checks
+
+Run from the Hashish root with a trusted Pi checkout, Node 24, V and Z3.
+Use the system compiler for your platform. In Linux containers use a
+reaping init so orphaned test children release their process IDs.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-lifetime-conformance.mjs ../pi --check
+v hashish/internal/nativeprocess/room_process_test.v
+v hashish/internal/mcpclient/try_gate_test.v
+mkdir -p bin
+v -o bin/mcp-catalog test/integration/mcp_catalog
+v -o bin/mcp-stdio test/integration/mcp_stdio
+node --test --test-reporter=spec test/integration/mcp-lifetime.test.mjs
+bash scripts/verify.sh --sequences
+```

@@ -12,6 +12,7 @@ import {join,resolve} from 'node:path';
 import test from 'node:test';
 import {isolatedKeyring} from './keyring.mjs';
 import {oauthFailures} from './mcp-oauth.mjs';
+import './mcp-lifetime.test.mjs';
 
 const windows=process.platform==='win32';
 const program=resolve(process.env.HASHISH_MCP_FIXTURE || (windows?'bin/mcp-catalog.exe':'bin/mcp-catalog'));

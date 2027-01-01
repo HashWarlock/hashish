@@ -95,7 +95,7 @@ fn (l RouteLines) leave(key string) {
 @[heap]
 struct PendingState {
 	gate &sync.Mutex = sync.new_mutex()
-	round &sync.Mutex = sync.new_mutex()
+	round &TryGate = &TryGate{}
 mut:
 	waiting map[string]bool
 	stopped bool
@@ -131,8 +131,8 @@ pub fn (p RouteRecovery) pend(key string) {
 
 pub fn (p RouteRecovery) round() ! {
 	mut state := p.state
-	if !state.round.try_lock() { return error(refused) }
-	defer { state.round.unlock() }
+	if !state.round.enter() { return error(refused) }
+	defer { state.round.leave() }
 	state.gate.lock()
 	batch := state.waiting.keys()
 	state.waiting = map[string]bool{}
