@@ -1,0 +1,55 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "rows": [
+    {
+      "index": 0,
+      "platform": "linux",
+      "outcome": "change/.zshrc"
+    },
+    {
+      "index": 1,
+      "platform": "darwin",
+      "outcome": "file"
+    },
+    {
+      "index": 2,
+      "platform": "darwin",
+      "outcome": "file"
+    },
+    {
+      "index": 3,
+      "platform": "linux",
+      "outcome": "none"
+    },
+    {
+      "index": 4,
+      "platform": "linux",
+      "outcome": "gone"
+    },
+    {
+      "index": 5,
+      "platform": "linux",
+      "outcome": "failed"
+    },
+    {
+      "index": 6,
+      "platform": "linux",
+      "outcome": "gone"
+    },
+    {
+      "index": 7,
+      "platform": "darwin",
+      "outcome": "file"
+    },
+    {
+      "index": 8,
+      "platform": "linux",
+      "outcome": "missing"
+    },
+    {
+      "index": 9,
+      "platform": "linux",
+      "outcome": "gone"
+    }
+  ]
+}

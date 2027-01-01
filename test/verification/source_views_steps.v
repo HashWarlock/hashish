@@ -59,3 +59,34 @@ fn settings_both_pipes(limit int, out int, more_out int, diag int, more_diag int
 	return !accept || (out + more_out <= limit && diag + more_diag <= limit
 		&& out + more_out + diag + more_diag <= 33554432)
 }
+
+fn settings_wait_then_compare(budget int, since i64, now i64, dirty bool) bool
+	ensures
+		result
+{
+	wait := settings_wait(budget, since, now, dirty)
+	due := settings_due(since, now, false)
+	return wait <= 0 || (!due && !dirty && wait <= budget)
+}
+
+fn settings_after_signal(start i64, finish i64, names bool, allowed bool, closed bool,
+	gone bool, same bool, failed bool, known bool, wanted bool) bool
+	ensures
+		result
+{
+	live := settings_binding(start, finish, names, allowed, closed)
+	step := settings_event(live, allowed, gone, same, failed, known, wanted)
+	return step <= 0 || (start == finish && names && allowed && !closed
+		&& (step != 1 || !known || wanted))
+}
+
+fn settings_registry_then_deliver(user bool, system bool, count int, current bool, allowed bool) bool
+	ensures
+		result
+{
+	start := settings_registry_signal(user, system, count, true, false, current)
+	read := settings_registry_signal(user, system, count, false, true, start == 1)
+	valid := settings_binding(1, 1, true, allowed, false)
+	sent := settings_deliver(1, 1, true, valid, read == 1, false)
+	return !sent || (user && system && current && allowed && count == 2)
+}

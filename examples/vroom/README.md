@@ -132,6 +132,10 @@ For a foreground terminal, add `--console` after the example path. Type `status`
 
 Run `.tools/v/v -cc gcc run examples/vroom/relay` from the repository root. The [Billing example](relay/main.v) connects a reviewer, restores the release view after a browser crash and revokes access. It uses local test identities and in-memory sockets. See [the expected output and host setup](../../docs/vroom/bridge.md).
 
+## Follow a product setting
+
+Run `.tools/v/v -cc gcc run examples/vroom/settings` from the repository root. The [Dispatch example](settings/main.v) observes a temporary file, switches a dashboard preference from planning to release review and confirms that revoking Work blocks a saved notice. It uses no real profile or credentials. See [live settings](../../docs/vroom/plugins.md#follow-live-settings).
+
 ## Run an approved command
 
 Run `.tools/v/v -cc gcc run examples/vroom/environment` from the repository root. The [local machine example](environment/main.v) checks two approvals in an isolated project folder, withdraws Work and verifies that the second launch is refused. It runs the system sort utility by absolute path with one fixed file name. See [machine selection](../../docs/vroom/environments.md) for the host contract and limits.

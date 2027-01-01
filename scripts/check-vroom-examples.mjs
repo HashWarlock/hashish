@@ -62,6 +62,8 @@ const checks=[
     'Review   |  Inventory is ready for version 2.4.0.']],
   ['subagents',['Billing  |  Reviewer can inspect. Release stays with the owner.',
     'Review   |  No critical findings. Ready for owner review.','Billing  |  One report received after restart.']],
+  ['settings',['Dispatch opened the planning view.','The dashboard switched to release review.',
+    'Work access withdrawn. The saved notice is no longer valid.']],
   ['environment',['Tools run on this-device in inventory.','Inventory is ready for release.',
     'No machine is available.','Work permission withdrawn. Launch refused.']],
   ['image-inputs',['Billing  |  Resized from 400x100 to 200x50. Multiply coordinates by 2.00 to map them to the original.',

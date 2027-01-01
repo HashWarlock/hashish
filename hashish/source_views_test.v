@@ -1,6 +1,7 @@
 module hashish
 
 import os
+import rand
 
 fn test_review_comments_shell_settings_and_guide_access_from_v() ! {
 	doc := '# Guide\nShort.\n## Review\nUse the old side.'
@@ -91,4 +92,65 @@ fn test_live_settings_follow_the_current_room_lease() ! {
 	assert !events.timeout(60000)
 	events.stop()
 	assert !events.finish()
+}
+
+struct MonitorLease {
+mut:
+	work bool = true
+	reads int
+}
+
+// Public callers supply an authorized read callback. They never receive
+// raw notifications, file handles or ambient registry capabilities.
+fn test_public_monitor_rechecks_machine_and_registry_grants() ! {
+	root := os.join_path(os.temp_dir(), 'vroom-live-' + rand.uuid_v4())
+	os.mkdir_all(root)!
+	defer { os.rmdir_all(root) or {} }
+	os.write_file(os.join_path(root, 'display'), 'gold')!
+	mut access := &MonitorLease{}
+	machine := select_vroom_machine(VroomMachineSelection{
+		principal: 'sha256:' + 'a'.repeat(64)
+		product: 'inventory'
+		room: '00000000-0000-0000-0000-000000000001'
+		machine: 'this-device'
+		root: root
+	}, fn [access] (req VroomMachineRequest) VroomMachineGrant {
+		return VroomMachineGrant{
+			member: true
+			live: true
+			machine: req.machine == 'this-device'
+			work: access.work
+			approved: req.action == 'select'
+				|| (req.action == 'watch' && req.path in ['display', '.'])
+				|| (req.action == 'read' && req.path == 'display')
+				|| (req.action == 'watch_registry' && req.path == 'user')
+				|| (req.action == 'settings' && req.target == 'ui' && req.args == ['ROOM_THEME'])
+			generation: 1
+			expires_ms: 4102444800000
+		}
+	})!
+	mut watch := machine.watch_settings(fn [mut access] (names []string) !VroomLoginRead {
+		if names != ['ROOM_THEME'] { return error('unknown') }
+		access.reads++
+		return VroomLoginRead{kind: 'shell', files: ['display'], values: {'ROOM_THEME': 'gold'}}
+	})
+	defer { watch.close() }
+	assert watch.register('ui', ['UNKNOWN']) == none
+	watch.register('ui', ['ROOM_THEME'])!
+	notes := watch.wait(0)!
+	assert watch.status_current(notes[0])
+	assert watch.resolve(notes.last())!.text == 'gold'
+	mut registry := machine.watch_registry_settings(fn [mut access] (_ []string) !VroomLoginRead {
+		access.reads++
+		return VroomLoginRead{kind: 'registry'}
+	})
+	defer { registry.close() }
+	registry.register('ui', ['ROOM_THEME'])!
+	registry.wait(0)!
+	stopped := registry.wait(0)!
+	assert stopped.last().uncovered == ['ROOM_THEME'] && access.reads == 1
+	access.work = false
+	assert watch.resolve(notes.last()) == none
+	access.work = true
+	assert watch.resolve(notes.last()) == none
 }

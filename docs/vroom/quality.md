@@ -175,6 +175,27 @@ Create a `VroomSharedRows` per authorized conversation. Call `build` with an imm
 
 Create `vroom_reveals` with the opening rows and optional streaming timestamp. Feed committed snapshots in order. Use `handle` for streaming text and `kept` for a committed answer. Display a missing handle in full. The host renders text, sends `writing` transitions and dispatches the returned listener IDs. Drop this state on unmount or revocation. See the [V API test](../../hashish/transcript_text_test.v).
 
+## Native settings notifications
+
+The [V monitor](plugins.md#follow-live-settings) follows approved file sources and drives the existing follower and recovery decisions. The host supplies an authorized settings reader. The [Dispatch example](../../examples/vroom/settings/main.v) uses a temporary display preference.
+
+| Check | Evidence |
+| --- | --- |
+| [Pinned comparison](../../scripts/vroom-settings-native-conformance.mjs) | Ten additional watcher callbacks and one Fish snippet test from Pi. Linux directory changes use private temporary files. Darwin events, watcher failures and the Fish shell use test doubles. Combined with [the earlier comparisons](#live-settings), the replay covers all 40 callbacks in Pi's environment watcher test file. |
+| [Linux monitor](../../hashish/internal/roomenv/settings_native_test.v) | Eleven tests passed with V 0.5.3 and GCC. Two edits triggered one fresh read after 505 ms in the measured run. An idle wait and an unrelated sibling write made no host reads. Replacement, missing parents, final links, edits to Fish snippets, read failures, changes in subscription scope and lost permissions were checked separately. |
+| [Platform adapters](../../hashish/internal/nativefs/notify.v) | Linux inotify handles passed live checks, including closure and refusal of intermediate links. V source checks passed for the monitor, event replay and adapter tests with Windows and macOS targets on Linux. Native kqueue, Windows folder notifications and registry signals still need execution on their target systems. |
+| [Authorization and time](../../hashish/internal/contracts/settings_native.v) | V and Z3 proved 258 obligations across 27 functions in the combined run, including 111 obligations in five new production functions. Zero disproved, unknown, skipped or cached. The proofs cover wait bounds, ownership, event classification, paired registry grants and their [composition](../../test/verification/source_views_steps.v). They exclude kernel behavior, host callbacks and elapsed wall time. |
+
+The file monitor uses no ambient profile. Its Linux adapter requires access to `/proc/self/fd`. The Windows registry adapter uses thread-independent notifications on Windows 8 or later. No live registry values, shell credentials or real user profiles were needed. Plugin reload in a deployed host and full platform execution remain open.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-settings-native-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/nativefs/notify_test.v
+.tools/v/v -cc gcc hashish/internal/roomenv/settings_native_test.v
+.tools/v/v -cc gcc hashish/internal/roomenv/settings_platform_test.v
+.tools/v/v -cc gcc run examples/vroom/settings
+```
+
 ## Live settings
 
 The [host API](plugins.md#follow-live-settings) scopes subscriptions to one machine, principal, product and room. A queued notice carries identifiers. The recipient must still hold a live grant when resolving it. Both replay scripts read Pi at the revision in [upstream.json](upstream.json).
@@ -192,7 +213,7 @@ The [host API](plugins.md#follow-live-settings) scopes subscriptions to one mach
 
 **Measurements on Linux x64.** With V 0.5.3 and GCC during concurrent builds, 1,000 in-memory dispatches after 100 warmups took 4.03 µs at the median, 6.56 µs at p95 and 959 µs at p99. Each measured operation requested a read, applied one new value, resolved two subscribers and signalled a change. This excludes filesystem work and the production broker. In a separate GCC run, the 200 ms and 1,000 ms deadlines returned after 201 ms and 1,005 ms. Cancellation after a child wrote a readiness marker returned 6 ms after launch. These single-run observations are not service guarantees.
 
-**Scope.** The host supplies the OS event stream, paths and approved read results. No shell profile, credential or real registry was read. Continuous platform event subscriptions, live plugin reload, native Windows and macOS execution and the remainder of bundled plugin behavior are open. The POSIX-specific program replay skips Windows as in Pi.
+**Scope.** The host supplies the OS event stream, paths and approved read results. No shell profile, credential or real registry was read. The [native monitor](#native-settings-notifications) adds event subscriptions. Live plugin reload, native Windows and macOS execution and the rest of the bundled plugin replay remain open. The POSIX-specific program replay skips Windows as in Pi.
 
 ```sh
 node scripts/vroom-settings-watch-conformance.mjs ../pi --check
@@ -203,7 +224,8 @@ done
 .tools/v/v -cc gcc hashish/internal/nativefs/bounded_test.v
 .tools/v/v hashish/source_views_test.v
 .tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/source_views.v \
-  hashish/internal/contracts/settings_watch.v test/verification/source_views_steps.v
+  hashish/internal/contracts/settings_watch.v hashish/internal/contracts/settings_native.v \
+  test/verification/source_views_steps.v
 ```
 
 ## Startup recovery

@@ -1161,6 +1161,7 @@ pub fn vroom_registry_read(names []string, user VroomRegistryRead, system VroomR
 // operation authorizer on every read and delivery. Use env.settings()
 // for one server-side owner, and close it when leaving the room.
 pub type VroomSettingsFollowers = roomenv.SettingsFollowers
+pub type VroomSettingsMonitor = roomenv.SettingsMonitor
 pub type VroomSettingsNotice = roomenv.SettingsNotice
 pub type VroomSettingsRequest = roomenv.SettingsRequest
 pub type VroomSettingResult = roomenv.SettingResult

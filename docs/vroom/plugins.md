@@ -29,6 +29,19 @@ For Windows, pass separate user and system `VroomRegistryRead` observations to `
 
 ### Follow live settings
 
+Use `machine.watch_settings(reader)` for an approved source on the selected machine. [Dispatch](../../examples/vroom/settings/main.v) follows a synthetic display preference and demonstrates revocation. The monitor has a single owner. Serialize its calls and close it when leaving the room.
+
+1. Supply a trusted `fn ([]string) !VroomLoginRead` that checks its own read permissions and returns a complete snapshot for exactly the requested names. Keep credentials in the system keystore. Use `kind: 'shell'` for file observations. Return slash-separated relative paths below the selected root. Map authorized profile paths to that root explicitly. The monitor never launches a shell.
+2. Call `register(id, names)` and keep the serial for `follow` or `remove`. Grant `settings` for each plugin and name. Allow `watch` for each selected file, parent and folder, including `.` for the root where needed. Approve `read` for file contents and `list` for folder entries. A final file link needs `resolve` and separate approval for its in-root target. Intermediate links are rejected.
+3. Drive `wait(ms)` from the host loop. Each call makes at most one read. Use zero for a nonblocking event check or up to 1,000 ms for the native wait. Callback time is outside that limit. A new file prompts a verification read on the next call. A burst of file changes settles after 500 ms of quiet. The monitor accepts up to 256 requested names, 256 files, 256 folders and 64 simultaneous notifications. macOS uses a notification per regular file as well as per folder.
+4. Send each notice only to its named follower. Check `status_current` for a status notice and call `resolve` immediately before using a changed value. Discard rejected or stale notices. Removing the last subscriber for a name releases the old sources and rebuilds the smaller watch. After two setup failures, restore access and call `reload`. Register revoked subscribers again.
+
+Use `machine.watch_fish_settings(reader)` for Fish. Return the selected `conf.d` directories in `folders`. Each immediate approved `.fish` file is tracked individually, including edits that keep the same filename. Nested files and other extensions are ignored.
+
+On Windows, `machine.watch_registry_settings(reader)` requires independent `watch_registry` grants for paths `user` and `system` before either notification opens. The reader supplies `kind: 'registry'` and approved values with no file paths. The native adapter receives signals only. Its two environment keys are fixed. See [checks and limits](quality.md#native-settings-notifications).
+
+#### Drive the watcher from a custom host
+
 A trusted host calls `machine.settings()` once per selected room and serializes calls on that owner. Its operation authorizer receives the current identity, product, room, machine and folder, with action `settings`, the plugin ID in `target` and one requested name in `args`. Allow only approved nonsecret names for that plugin. Keep the owner and its read tokens together. Never pass a token between owners.
 
 1. Call `register(id, names)`. Keep its serial for `follow` and `remove`. Deliver returned notices to the named plugin only. Check `status_current` for coverage and `resolve` for a current value just before delivery. A present empty value differs from an absent setting.
