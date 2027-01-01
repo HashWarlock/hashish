@@ -48,7 +48,24 @@ fn checked_handle(path string, directory bool, sharing u32) !voidptr {
 	return handle
 }
 
-fn C.SetFilePointerEx(handle voidptr, distance i64, position voidptr, method u32) int
+// Win32 takes LARGE_INTEGER by value, even on 64-bit targets. Use the
+// SDK typedef so the generated call passes the union and preserves both words.
+@[typedef]
+struct C.LARGE_INTEGER {
+mut:
+	QuadPart i64
+}
+
+fn C.SetFilePointerEx(handle voidptr, distance C.LARGE_INTEGER, position &C.LARGE_INTEGER, method u32) i32
+
+fn seek_local(handle voidptr, offset i64) ! {
+	distance := C.LARGE_INTEGER{QuadPart: offset}
+	mut position := C.LARGE_INTEGER{}
+	if C.SetFilePointerEx(handle, distance, &position, C.FILE_BEGIN) == 0
+		|| position.QuadPart != offset {
+		return error('Cannot seek local file')
+	}
+}
 
 fn local_read(root string, parts []string, maximum int, exact bool, expected ?LocalIdentity, offset i64) !LocalSnapshot {
 	mut path := os.abs_path(root)
@@ -73,8 +90,8 @@ fn local_read(root string, parts []string, maximum int, exact bool, expected ?Lo
 	}
 	if !exact {
 		id.check_window(expected, offset, maximum)!
-		if offset > 0 && C.SetFilePointerEx(handles.last(), offset, unsafe { nil }, u32(0)) == 0 {
-			return error('Cannot seek local file')
+		if offset > 0 {
+			seek_local(handles.last(), offset)!
 		}
 	}
 	capacity := if exact { id.checked_size(maximum, expected)! } else if id.size > 0 && id.size < maximum { int(id.size) } else { maximum }
