@@ -11,7 +11,7 @@ pub fn mcp_acquire(closed bool, busy bool, reading bool, present bool, matches b
 	return !reading || (present && matches)
 }
 
-// Stages 0 new, 1 accepted initialize, 2 ready. Actions 1 initialize,
+// Stages 0 new, 1 accepted initialize, 2 ready with tools, 3 without tools. Actions 1 initialize,
 // 2 initialized notification, 3 list, 4 call. Recheck the same grant
 // after the transport returns before releasing any result.
 pub fn mcp_exchange(stage int, action int, current bool, server bool, tool bool) bool
@@ -84,4 +84,19 @@ pub fn mcp_prefix(length int, collision bool) int
 	if length <= 0 { return 0 }
 	if length <= 55 || (!collision && length <= 64) { return length }
 	return 55
+}
+
+// A missing tools capability is a valid connection with an empty catalog.
+// A declared but malformed capability fails negotiation. Stage 3 is
+// connected and cannot send list or call requests through mcp_exchange.
+pub fn mcp_tool_stage(present bool, object_value bool, change_flag bool, boolean_flag bool) int
+	ensures
+		result == 0 || result == 2 || result == 3
+		(result == 3) == !present
+		(result == 2) == (present && object_value && (!change_flag || boolean_flag))
+		(result == 0) == (present && (!object_value || (change_flag && !boolean_flag)))
+{
+	if !present { return 3 }
+	if !object_value || (change_flag && !boolean_flag) { return 0 }
+	return 2
 }

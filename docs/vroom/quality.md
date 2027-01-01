@@ -4946,3 +4946,32 @@ v -o bin/mcp-stdio test/integration/mcp_stdio
 node --test --test-reporter=spec test/integration/mcp-lifetime.test.mjs
 bash scripts/verify.sh --sequences
 ```
+
+## MCP tool negotiation
+
+The [comparison](../../scripts/vroom-mcp-capabilities-conformance.mjs) runs
+Pi’s pinned `followTools` loop with its fake JSON-RPC server. A controlled
+client emits a change notification after the initial listing. V repeats
+the same sequence through the durable catalog and checks the public tool
+names and the calls that reached the server.
+
+| Server capabilities | First listing and refresh | Tool list requests |
+|---|---|---|
+| Prompts only, resources only or empty | Both lists are empty | Zero per connection |
+| Tools, static tools or tools alongside prompts | Both lists contain the approved echo tool | Two per connection |
+
+A mixed catalog test calls the tool server and rejects an invented tool
+on the prompts server. Eight invalid declarations fail before the initialized
+notification. The comparison covers tool negotiation. It does not exercise
+prompt execution or resource retrieval.
+
+The catalog proof checked 103 conditions across 14 functions with zero
+skipped, cached, unknown or disproved results. Its three new scenarios
+cover every action on the no-tools connection, rejection of a malformed
+declaration and the grant required to call a tool.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-capabilities-conformance.mjs ../pi --check
+v hashish/internal/durable/mcp_catalog_test.v
+v verify --resource-limit 2000000 hashish/internal/contracts/mcp_catalog.v test/verification/mcp_catalog_steps.v
+```

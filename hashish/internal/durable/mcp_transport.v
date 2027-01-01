@@ -84,7 +84,7 @@ pub fn mcp_response(wire string, id string) !map[string]json2.Any {
 }
 
 fn (mut c McpClient) connect(index int) ! {
-	if c.peers[index].stage == 2 { return }
+	if c.peers[index].stage in [2, 3] { return }
 	result, _ := c.exchange(index, 1, {
 		'protocolVersion': json2.Any(mcp_versions[0])
 		'clientInfo':      {
@@ -95,9 +95,13 @@ fn (mut c McpClient) connect(index int) ! {
 	})!
 	info := query_object(result, 'serverInfo')!
 	caps := query_object(result, 'capabilities')!
+	tools := field(caps, 'tools')
+	options := if tools is map[string]json2.Any { tools } else { map[string]json2.Any{} }
+	stage := contracts.mcp_tool_stage('tools' in caps, tools is map[string]json2.Any,
+		'listChanged' in options, field(options, 'listChanged') is bool)
 	instructions := str_field(result, 'instructions')
 	if !mcp_version_supported(str_field(result, 'protocolVersion')) || str_field(info, 'name') == ''
-		|| str_field(info, 'version') == '' || field(caps, 'tools') !is map[string]json2.Any
+		|| str_field(info, 'version') == '' || stage == 0
 		|| ('instructions' in result && field(result, 'instructions') !is string)
 		|| instructions.len > 8192 || !outcome_matches('noCredentials', json2.null, instructions) {
 		return error(mcp_unavailable)
@@ -107,13 +111,16 @@ fn (mut c McpClient) connect(index int) ! {
 		c.peers[index] = McpPeer{}
 		return error(mcp_unavailable)
 	}
-	c.peers[index] = McpPeer{2, instructions}
+	c.peers[index] = McpPeer{stage, instructions}
 }
 
 // A partial server list cannot silently transfer a plain name to another
 // server. Duplicate raw names are refused even across separate pages.
 fn (mut c McpClient) list(index int, part string, mut listing McpListing) ! {
 	c.connect(index)!
+	// Match Pi's followTools. A prompts-only or resources-only peer
+	// completes initialization but never receives a tools/list request.
+	if c.peers[index].stage == 3 { return }
 	server := c.servers[index]
 	ns := mcp_namespace(part, server.name, c.peers[index].instructions)
 	mut names := map[string]bool{}

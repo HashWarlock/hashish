@@ -40,3 +40,29 @@ pub fn mcp_handshake_step(stage int, authorized bool, confirmed bool) bool
 	second := mcp_exchange(1,2,first,confirmed,false)
 	return mcp_exchange(2,3,second,confirmed,false)
 }
+
+// No subsequent grant, notification or fabricated tool can promote a
+// connection with no advertised tools to a tool transport.
+pub fn mcp_without_tools_step(action int, current bool, server bool, tool bool) bool
+	ensures
+		!result
+{
+	stage := mcp_tool_stage(false, false, false, false)
+	return mcp_exchange(stage, action, current, server, tool)
+}
+
+pub fn mcp_malformed_tools_step(object_value bool, flag_present bool, flag_boolean bool) bool
+	ensures
+		result == (object_value && (!flag_present || flag_boolean))
+{
+	stage := mcp_tool_stage(true, object_value, flag_present, flag_boolean)
+	return mcp_exchange(stage, 3, true, true, false)
+}
+
+pub fn mcp_tools_grant_step(present bool, server bool, grant bool, current bool) bool
+	ensures
+		result == (present && server && grant && current)
+{
+	stage := mcp_tool_stage(present, true, false, false)
+	return mcp_exchange(stage, 4, current, server, grant)
+}

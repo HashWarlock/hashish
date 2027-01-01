@@ -183,7 +183,7 @@ fn test_mcp_transport_rejects_untrusted_envelopes_and_partial_results() ! {
 		mut p := &McpProbe{ bad: fault }
 		match fault {
 			'version' { p.init = mcp_ready.replace('2025-11-25', 'other') }
-			'caps' { p.init = mcp_ready.replace('"tools"', '"prompts"') }
+			'caps' { p.init = mcp_ready.replace('{"listChanged":true}', 'null') }
 			'malformed' { p.listing = '{"tools":[{"name":"x","inputSchema":1}]}' }
 			'oversize' { p.listing = ' '.repeat(262145) }
 			'tool-count' {
@@ -415,4 +415,67 @@ fn test_mcp_concurrent_change_invalidates_inflight_call() ! {
 	}
 	assert p.calls.len == 1
 	assert mcp_ticket(catalog)! != ticket
+}
+
+fn test_pinned_mcp_follow_tools_omits_unadvertised_calls() ! {
+	raw := $embed_file('@VMODROOT/hashish/internal/durable/testdata/pi-mcp-capabilities.json').to_string()
+	data := parse_json(raw)!.as_map()
+	assert str_field(data, 'revision') == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
+	cases := field(data, 'cases').as_array()
+	assert cases.len == 6
+	for item in cases {
+		row := item.as_map()
+		mut probe := &McpProbe{
+			init:    encode(field(row, 'init'))
+			listing: encode(field(row, 'listing'))
+		}
+		catalog := probe.open()!
+		defer { catalog.close() }
+		names := field(row, 'names').as_array().map('mcp__Billing__' + it.str())
+		mut ticket := ''
+		for pass in 0 .. 2 {
+			if pass == 1 { catalog.notify('one', mcp_changed)! }
+			result := catalog.refresh()!.as_map()
+			ticket = str_field(result, 'revision')
+			assert ticket != ''
+			tools := field(result, 'tools').as_array()
+			assert tools.map(str_field(it.as_map(), 'name')) == names
+		}
+		assert probe.seen == field(row, 'seen').as_array().map(it.str())
+		if names.len == 0 {
+			mcp_rejected(catalog, ticket, 'mcp__Billing__echo', '{"text":"unlisted"}')
+			assert probe.seen == ['initialize', 'notifications/initialized']
+			assert probe.calls.len == 0
+		}
+	}
+	println('PASS six pinned capability profiles, change notification and unlisted calls')
+}
+
+fn test_mcp_no_tools_peer_cannot_block_or_impersonate_another_server() ! {
+	mut prompts := &McpProbe{ init: mcp_ready.replace('"tools"', '"prompts"') }
+	mut tools := &McpProbe{}
+	catalog := open_mcp_catalog(sha('owner'), [prompts.binding('one', 'Docs', ''),
+		tools.binding('two', 'Billing', '')], fn (_ string, _ string, _ string) bool {
+		return true
+	})!
+	defer { catalog.close() }
+	ticket := mcp_ticket(catalog)!
+	catalog.call(ticket, 'mcp__Billing__lookup', '{}')!
+	assert tools.calls.len == 1 && prompts.calls.len == 0
+	mcp_rejected(catalog, ticket, 'mcp__Docs__lookup', '{}')
+	assert prompts.seen == ['initialize', 'notifications/initialized']
+	assert tools.calls.len == 1
+	println('PASS mixed catalog and isolated routing')
+}
+
+fn test_mcp_malformed_tool_capability_is_not_an_empty_catalog() ! {
+	for value in ['null', '[]', '"yes"', '1', 'false', '{"listChanged":null}',
+		'{"listChanged":"true"}', '{"listChanged":0}'] {
+		mut probe := &McpProbe{ init: mcp_ready.replace('{"listChanged":true}', value) }
+		catalog := probe.open()!
+		defer { catalog.close() }
+		if _ := catalog.refresh() { assert false, value }
+		assert probe.seen == ['initialize']
+	}
+	println('PASS eight malformed declarations rejected before acknowledgement')
 }

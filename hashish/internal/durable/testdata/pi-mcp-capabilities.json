@@ -1,0 +1,224 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "prompts",
+      "init": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {
+          "prompts": {}
+        },
+        "serverInfo": {
+          "name": "fake",
+          "version": "1.0.0"
+        }
+      },
+      "listing": {
+        "tools": [
+          {
+            "name": "echo",
+            "description": "Answers its text.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "names": [],
+      "seen": [
+        "initialize",
+        "notifications/initialized"
+      ]
+    },
+    {
+      "name": "tools",
+      "init": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {
+          "tools": {
+            "listChanged": true
+          }
+        },
+        "serverInfo": {
+          "name": "fake",
+          "version": "1.0.0"
+        }
+      },
+      "listing": {
+        "tools": [
+          {
+            "name": "echo",
+            "description": "Answers its text.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "names": [
+        "echo"
+      ],
+      "seen": [
+        "initialize",
+        "notifications/initialized",
+        "tools/list",
+        "tools/list"
+      ]
+    },
+    {
+      "name": "resources",
+      "init": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {
+          "resources": {}
+        },
+        "serverInfo": {
+          "name": "fake",
+          "version": "1.0.0"
+        }
+      },
+      "listing": {
+        "tools": [
+          {
+            "name": "echo",
+            "description": "Answers its text.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "names": [],
+      "seen": [
+        "initialize",
+        "notifications/initialized"
+      ]
+    },
+    {
+      "name": "empty",
+      "init": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {},
+        "serverInfo": {
+          "name": "fake",
+          "version": "1.0.0"
+        }
+      },
+      "listing": {
+        "tools": [
+          {
+            "name": "echo",
+            "description": "Answers its text.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "names": [],
+      "seen": [
+        "initialize",
+        "notifications/initialized"
+      ]
+    },
+    {
+      "name": "static",
+      "init": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {
+          "tools": {}
+        },
+        "serverInfo": {
+          "name": "fake",
+          "version": "1.0.0"
+        }
+      },
+      "listing": {
+        "tools": [
+          {
+            "name": "echo",
+            "description": "Answers its text.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "names": [
+        "echo"
+      ],
+      "seen": [
+        "initialize",
+        "notifications/initialized",
+        "tools/list",
+        "tools/list"
+      ]
+    },
+    {
+      "name": "mixed",
+      "init": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {
+          "prompts": {},
+          "tools": {
+            "listChanged": false
+          }
+        },
+        "serverInfo": {
+          "name": "fake",
+          "version": "1.0.0"
+        }
+      },
+      "listing": {
+        "tools": [
+          {
+            "name": "echo",
+            "description": "Answers its text.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "names": [
+        "echo"
+      ],
+      "seen": [
+        "initialize",
+        "notifications/initialized",
+        "tools/list",
+        "tools/list"
+      ]
+    }
+  ]
+}

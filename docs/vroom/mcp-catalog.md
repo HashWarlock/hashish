@@ -2,6 +2,12 @@
 
 A private V host can discover tools on several MCP servers, search the approved tools and call one by its published name. Each call checks that the tool still has the same meaning and that its grant is current. A retired name cannot silently select a different server.
 
+A server that offers prompts or resources without advertising tools can
+connect. Vroom shows an empty tool list for that server and never sends it
+a tool request. Other approved servers in the same catalog remain available.
+An invalid tools declaration stops the handshake. See the [negotiation
+checks](quality.md#mcp-tool-negotiation).
+
 ## Try a Billing review
 
 Run the [offline example](../../examples/vroom/mcp-catalog/main.v) from the repository root with `v -cc gcc run examples/vroom/mcp-catalog`. Its synthetic server replaces the review tool after the first call. The second call using the original listing is refused. A fresh listing exposes the release tool.
