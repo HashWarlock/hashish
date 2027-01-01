@@ -5143,3 +5143,43 @@ remaining four browser cases outside this comparison.
 node --disable-warning=ExperimentalWarning scripts/vroom-mcp-file-view-conformance.mjs ../pi --check
 node --test test/integration/mcp-lifetime.test.mjs
 ```
+
+## Files server
+
+The [local host](../../hashish/internal/roomfiles/server.v) implements the read and write decisions behind the [mounted file API](files.md#serve-a-mounted-file). The [workspace comparison](../../scripts/vroom-workspace-files-conformance.mjs) uses the pinned source in [upstream.json](upstream.json). The [response comparison](../../scripts/lib-pinned-files-server.mjs) exercises Pi's route encoding, page headers and Chord byte answers with a synthetic reader. It records 34 responses and the source locations of 46 integration tests. [V tests](../../hashish/internal/roomfiles/server_test.v) compare the statuses, encoded paths, lengths, offsets, chunk sizes and headers against those answers.
+
+| Check | Evidence and scope |
+| --- | --- |
+| Original Pi server | All 46 tests in 12 suites passed on Linux x64 with Node 26.15.1 in a temporary checkout. The generated AI catalog came from the matching `@earendil-works/pi-ai` 1.11.0 release. The tests ran in Pi. |
+| V host | GCC 14.2.0 and V 0.5.3 `396bde5` on Linux x64. Local tests exercise real directories, synthetic sign-ins, grant changes, stale listings, expired and substituted URLs, a cancelled response, replacement files, ranges, HTML sandbox headers and exclusive attachments. |
+| Decision proofs | 88 obligations in 11 functions passed with zero unknown, skipped or cached checks. [Contracts](../../hashish/internal/contracts/file_server.v) and [steps](../../test/verification/file_server_steps.v) cover identity, generation, expiry, ticket binding, range status, page size, chunk release and writes. Native I/O, the host callbacks, HTTP parsing and concurrent scheduling remain outside those proofs. |
+| Additional Pi suites | The broader Files and Mentions Node run exposed a missing search daemon. Its nine search cases passed on rerun with the matching 1.11.0 daemon. The exact 5,000-entry completion and pasted share-link tests reached time limits on this machine. Browser-only suites were disabled. |
+
+A combined GCC build ran 33 V test functions from the workspace, lookup, viewer and server suites. The Linux directory check created 5,000 real files and then added one. Both `Workspace.complete` and `FileHold.complete` returned 20 ranked matches at each size. Each reported `partial=false` at exactly 5,000 and `partial=true` at 5,001. Set `HASHISH_FILES_SERVER_LIMIT=1` to repeat it. This exercise covers the V boundary independently of the upstream timeout.
+
+The server suite also checks that a changed link cannot redirect a previously issued download. The V compiler checked this suite for Windows x64 and Arm64, macOS x64 and Arm64, and Linux Arm64. Native execution here was limited to Linux x64.
+
+The [timing samples](file-server-measurements.json) use a 1 MiB file in memory-backed storage. The range starts at 512 KiB. Each operation ran 10 warm-ups and 100 measured iterations on a shared host with concurrent builds. Times include the in-process host and exclude network, browser and external identity provider latency.
+
+| Operation | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: |
+| Issue a one-use link | 0.110 | 2.120 | 2.666 |
+| Serve and pull 256 KiB | 5.097 | 9.804 | 14.300 |
+| Reject replay | 0.014 | 0.951 | 2.760 |
+
+```sh
+node scripts/vroom-workspace-files-conformance.mjs "$PI_CHECKOUT" --check
+HASHISH_FILES_SERVER_BENCH=1 HASHISH_FILES_SERVER_LIMIT=1 v -cc gcc hashish/internal/roomfiles/server_test.v
+v -cc gcc run examples/vroom/workspace
+proof=$(mktemp -d)
+cp hashish/internal/contracts/file_server.v test/verification/file_server_steps.v "$proof/"
+v verify --resource-limit 2000000 "$proof"
+```
+
+For the optional upstream baseline, use a separate Pi checkout at the pinned revision with its own runtime, built package dependencies and generated catalog. Run this from `apps/roam`.
+
+```sh
+node --conditions=source --test --test-force-exit --test-reporter=spec plugins/files/test/server.test.ts
+```
+
+The [comparison ledger](comparisons.md) links all 46 registrations to the native test suite. Those links identify related behavior. Live HTTP integration with real sign-ins, subscriptions, transfer cancellation on the wire, streamed uploads, relay framing, chip rendering, localized messages and real-device coverage remain open. Windows rejects reparse points. The V host enforces portable component rules and keeps reserved credential paths out of hidden listings. A synthetic `.pi` folder exercises project data without exposing private storage.

@@ -10,7 +10,9 @@ fn C.fstat(fd i32, buf &C.stat) i32
 // The caller validates the path components first. Hold the current
 // directory descriptor until the next open so a rename cannot redirect
 // the walk through a symlink. Never block on a FIFO in a plugin folder.
-fn local_read(root string, parts []string, maximum int, exact bool, expected ?LocalIdentity) !LocalSnapshot {
+fn C.lseek(fd int, offset i64, whence int) i64
+
+fn local_read(root string, parts []string, maximum int, exact bool, expected ?LocalIdentity, offset i64) !LocalSnapshot {
 	flags := C.O_RDONLY | C.O_CLOEXEC | C.O_NOFOLLOW | C.O_NONBLOCK
 	mut fd := C.open(&char(root.str), flags | C.O_DIRECTORY)
 	if fd < 0 { return error('Cannot open local directory') }
@@ -28,6 +30,12 @@ fn local_read(root string, parts []string, maximum int, exact bool, expected ?Lo
 		return error('Expected a regular local file')
 	}
 	id := LocalIdentity{ device: u64(st.st_dev), inode: u64(st.st_ino), size: i64(st.st_size) }
+	if !exact {
+		id.check_window(expected, offset, maximum)!
+		if offset > 0 && C.lseek(fd, offset, C.SEEK_SET) != offset {
+			return error('Cannot seek local file')
+		}
+	}
 	capacity := if exact { id.checked_size(maximum, expected)! } else if id.size > 0 && id.size < maximum { int(id.size) } else { maximum }
 	mut bytes := []u8{len: capacity}
 	mut total := 0
@@ -43,7 +51,7 @@ fn local_read(root string, parts []string, maximum int, exact bool, expected ?Lo
 	mut after := C.stat{}
 	if C.fstat(fd, &after) != 0 || after.st_nlink != 1 || after.st_size != st.st_size
 		|| after.st_mtime != st.st_mtime || after.st_ctime != st.st_ctime
-		|| (total < capacity && total != st.st_size) {
+		|| (total < capacity && total != st.st_size - offset) {
 		return error('Local file changed while reading')
 	}
 	if exact && total != capacity { return error('Local file changed while reading') }

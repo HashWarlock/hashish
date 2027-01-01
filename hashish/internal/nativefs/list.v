@@ -4,12 +4,13 @@ pub struct LocalEntry {
 pub:
 	folder bool
 	size   u64
+	link   bool
 }
 
 // Existing callers require a closed set of regular files. Directory
 // browsing additionally returns folders and excludes special entries.
 pub fn regular_sizes_under(root string, parts []string, include fn (string) bool, limit int) !map[string]u64 {
-	rows := list_under(root, parts, include, limit, false, all_entries, none)!
+	rows := list_under(root, parts, include, limit, false, false, all_entries, none)!
 	mut sizes := map[string]u64{}
 	for name, row in rows {
 		sizes[name] = row.size
@@ -18,7 +19,7 @@ pub fn regular_sizes_under(root string, parts []string, include fn (string) bool
 }
 
 pub fn directory_under(root string, parts []string, include fn (string) bool, limit int) !map[string]LocalEntry {
-	return list_under(root, parts, include, limit, true, all_entries, none)!
+	return list_under(root, parts, include, limit, true, false, all_entries, none)!
 }
 
 fn all_entries() bool {
@@ -29,7 +30,7 @@ fn all_entries() bool {
 // the name and metadata filters, so skipped entries also consume budget.
 pub fn scan_under(root string, parts []string, include fn (string) bool, limit int,
 	more fn () bool, record fn (string, bool)) ! {
-	list_under(root, parts, include, limit, true, more, record)!
+	list_under(root, parts, include, limit, true, false, more, record)!
 }
 
 // Report one completed entry for every admitted budget slot. Empty
@@ -40,4 +41,11 @@ fn scanned(name string, items map[string]LocalEntry, record fn (string, bool)) {
 		return
 	}
 	record(name, item.folder)
+}
+
+// Only expose link *names* to the scoped Files host. Never stat a target.
+// Existing directory, lookup and regular-file callers still omit links.
+pub fn named_entries_under(root string, parts []string, include fn (string) bool, limit int,
+	more fn () bool) !map[string]LocalEntry {
+	return list_under(root, parts, include, limit, true, true, more, none)!
 }

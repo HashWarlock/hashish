@@ -22,7 +22,7 @@ fn single_file(path string, name string) bool {
 
 // Hold each checked directory without write/delete sharing through the
 // enumeration. read_under separately verifies the link count on the file.
-fn list_under(root string, parts []string, include fn (string) bool, limit int, browse bool,
+fn list_under(root string, parts []string, include fn (string) bool, limit int, browse bool, _ bool,
 	more fn () bool, record ?fn (string, bool)) !map[string]LocalEntry {
 	mut path := os.abs_path(root)
 	mut handles := []voidptr{cap: parts.len + 1}

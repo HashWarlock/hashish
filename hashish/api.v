@@ -1017,6 +1017,26 @@ pub type VroomWorkspaceGrant = roomfiles.Grant
 pub type VroomWorkspaceBudget = roomfiles.Budget
 pub type VroomWorkspaceEntry = roomfiles.Entry
 pub type VroomWorkspaceFile = roomfiles.File
+pub type VroomFileServer = roomfiles.FileServer
+pub type VroomFileSession = roomfiles.FileSession
+pub type VroomFileResponse = roomfiles.FileResponse
+pub type VroomFileHold = roomfiles.FileHold
+pub type VroomFileHome = roomfiles.FileHome
+pub type VroomFileShown = roomfiles.FileShown
+pub type VroomFileListing = roomfiles.FileListing
+pub type VroomFilePage = roomfiles.FilePage
+pub type VroomFileUpload = roomfiles.FileUpload
+
+// The host passes a sign-in lookup, independent of any client-supplied
+// URL, and the configured HTTPS relay origin (or an empty string).
+pub fn open_vroom_file_server(workspace VroomWorkspace,
+	session fn (string) VroomFileSession, relay string) !VroomFileServer {
+	return VroomFileServer(roomfiles.file_server(roomfiles.Workspace(workspace),
+		fn [session] (key string) roomfiles.FileSession {
+			return roomfiles.FileSession(session(key))
+		}, relay)!)
+}
+
 pub type VroomFileType = roomfiles.FileType
 pub type VroomFileViewer = roomfiles.FileViewer
 pub type VroomFileView = roomfiles.FileView

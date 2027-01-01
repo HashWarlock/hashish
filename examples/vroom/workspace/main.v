@@ -65,6 +65,24 @@ fn run() ! {
 	})!
 	rows := client.list('docs', '/review', false, false)!
 	println('Billing  |  ${rows.len} review files')
+	// The host only accepts this synthetic session. Never print a capability.
+	sign_in := 'sha256:' + sha256.hexhash('example session')
+	files := hashish.open_vroom_file_server(client, fn [sign_in, person, until] (key string) hashish.VroomFileSession {
+		return hashish.VroomFileSession{
+			person:     true
+			member:     key == sign_in
+			principal:  person
+			generation: 1
+			expires_ms: until
+		}
+	}, '')!
+	url := files.download(sign_in, 'docs', '/review/release.md', 'once')!
+	reply := files.serve('GET', url, '', 'bytes=8-')
+	if reply.status != 206 || reply.pull()!.bytestr() != 'approved' || reply.pull()!.len != 0
+		|| files.serve('GET', url, '', '').status != 401 {
+		return error('Unexpected file response')
+	}
+	println('Billing  |  Partial download verified, replay blocked')
 	found := client.search('docs', '/review', 'release')!
 	step := client.complete('docs', '/review', 'rel')!
 	if found.partial || step.partial || found.entries.len != 1 || step.entries != found.entries

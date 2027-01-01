@@ -11,6 +11,7 @@ pub:
 	path   string
 	folder bool
 	size   u64
+	link   bool
 }
 
 pub struct File {
@@ -50,6 +51,10 @@ fn before(a &Ordered, b &Ordered) int {
 fn (w Workspace) entries(req Request, folders bool, show_hidden bool) ![]Entry {
 	root := w.scope.mounts[req.machine] or { return error(unavailable) }
 	rows := nativefs.directory_under(root, parts(req.path)!, component, 16384) or { return error(unavailable) }
+	return sorted_entries(req, folders, show_hidden, rows)
+}
+
+fn sorted_entries(req Request, folders bool, show_hidden bool, rows map[string]nativefs.LocalEntry) []Entry {
 	prefix := if req.path == '/' { '/' } else { req.path + '/' }
 	mut sorted := []Ordered{cap: rows.len}
 	for name, item in rows {
@@ -57,7 +62,7 @@ fn (w Workspace) entries(req Request, folders bool, show_hidden bool) ![]Entry {
 			|| prefix.len + name.len > 4096 {
 			continue
 		}
-		entry := Entry{name, prefix + name, item.folder, item.size}
+		entry := Entry{name, prefix + name, item.folder, item.size, item.link}
 		sorted << Ordered{entry, utf16.encode(name)}
 	}
 	sorted.sort_with_compare(before)

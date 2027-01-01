@@ -835,6 +835,8 @@ The controller stores the automatic setting and completed checks in `.hashstack/
 
 ## Track bundled behavior
 
+The [Files server comparison](quality.md#files-server) exercises short-lived links, mounted folders, role changes, attachment slots and byte responses. Keep 06.13 open for live transport and UI checks and the remaining plugin workflows.
+
 The [control comparison](quality.md#page-plugins-and-failure-recovery) adds the 13 tool names and the page error summaries. Use `hashish.vroom_control_tool_names()` for discovery. Format an already authorized selection with `hashish.vroom_page_error_lines(rows, dropped)` or `hashish.vroom_applied_errors_line(rows)`. Empty results produce a short empty-state message for the list and no line for an apply. These [formatters](../../hashish/page_errors_test.v) take public fields only. The caller still needs to enforce access to the data and approval for each operation. The [test host](plugin-testing.md#mount-a-reviewed-page-plugin) exercises owner and reader behavior over local Chord.
 
 The [Things list and menu comparison](quality.md#workspace-item-lists-and-the-new-menu) covers all 68 workspace list callbacks, 11 override cases, 16 New menu cases and four origin labels. The [case inventory](item-coverage.md) includes invitation cleanup, live party labels and group membership. The comparison uses a component stand-in for labels. Browser behavior remains separate.

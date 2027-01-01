@@ -48,6 +48,8 @@ pub:
 	read        bool
 	use_machine bool
 	git_review  bool
+	attachments string
+	home        string
 	folders     []string
 	work        bool
 	context     bool
@@ -61,6 +63,7 @@ pub struct Workspace {
 	authorize fn (Request) Grant                        @[required]
 	generate  fn (string, string, json2.Any) !json2.Any @[required]
 	index     ?fn (FileIndexRequest) !FileIndexResult
+	place     ?fn (string) !FileIndexLink
 	lookups   chan bool = chan bool{cap: 8}
 }
 

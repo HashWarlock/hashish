@@ -248,3 +248,5 @@ const overrides=['review.MD','doc.json','.md','notes.'].map(name=>({name,
 save('internal/roomfiles/pi-viewers.json',{suites,hidden,types,groups,tabs,overrides,known:ft.KNOWN_TYPES});
 console.log('Pi Files',suites.flatMap(s=>s.names).length,'callbacks,',hidden.length,'visibility checks,',
   types.length,'names,',tabs.length,'viewer selections,',ft.KNOWN_TYPES.length,'types');
+import {checkFileServer} from './lib-pinned-files-server.mjs';
+await checkFileServer(git,projects,ft,table);

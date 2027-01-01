@@ -11,7 +11,7 @@ fn C.fstatat(parent i32, path &char, buf &C.stat, flags i32) i32
 
 // As for read_under, the caller validates the path components. Never
 // resolve a new path string for a subdirectory or an entry's metadata.
-fn list_under(root string, parts []string, include fn (string) bool, limit int, browse bool,
+fn list_under(root string, parts []string, include fn (string) bool, limit int, browse bool, links bool,
 	more fn () bool, record ?fn (string, bool)) !map[string]LocalEntry {
 	flags := C.O_RDONLY | C.O_CLOEXEC | C.O_DIRECTORY | C.O_NOFOLLOW | C.O_NONBLOCK
 	mut fd := C.open(&char(root.str), flags)
@@ -53,6 +53,8 @@ fn list_under(root string, parts []string, include fn (string) bool, limit int, 
 			sizes[name] = LocalEntry{ folder: true }
 		} else if kind == u32(C.S_IFREG) && st.st_nlink == 1 && st.st_size >= 0 {
 			sizes[name] = LocalEntry{ size: u64(st.st_size) }
+		} else if links && kind == u32(C.S_IFLNK) {
+			sizes[name] = LocalEntry{ link: true }
 		} else if !browse {
 			return error('Expected a regular local file')
 		}

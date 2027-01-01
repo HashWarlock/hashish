@@ -178,7 +178,12 @@ fn (w Workspace) offer_links(lease Lease, links []FileIndexLink, mut rank FileRa
 		candidates.offer(link.name, false)!
 	}
 	for item in candidates.top {
-		link := targets[item.path]
+		mut link := targets[item.path]
+		// A server-local scan returns names only. Resolve only shortlisted
+		// links on the caller thread, under the original person and lease.
+		if place := w.place {
+			link = place(item.path) or { continue }
+		}
 		resolved := contracts.lookup_resolved(link.placed != '', link.kind == 'file',
 			link.kind == 'directory', rank.folders_only)
 		if !resolved { continue }

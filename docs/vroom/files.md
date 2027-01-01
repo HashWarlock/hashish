@@ -84,11 +84,36 @@ Run `v -cc gcc run examples/vroom/workspace` to try a [native V host](../../exam
 
 ```text
 Billing  |  2 review files
+Billing  |  Partial download verified, replay blocked
 Billing  |  Found release.md
+Billing  |  Saved @Release once
 Billing  |  review.markdown / review.text
 Billing  |  Release approved
 Billing  |  Private folder blocked
 ```
+
+### Serve a mounted file
+
+Pass a workspace scoped to one authenticated principal, product and room to `hashish.open_vroom_file_server(client, session, relay)`. Use one long-lived server handle per scope. Its session callback resolves a host-side sign-in digest to a `VroomFileSession`. The callback must check current membership, principal, expiry and generation. Invalidate generations on revocation. Use an empty relay or one trusted HTTPS origin.
+
+```v
+link := files.download(sign_in, 'docs', '/review/release.md', 'once')!
+reply := files.serve('GET', link, '', 'bytes=8-')
+defer { reply.close() }
+assert reply.status == 206
+assert reply.pull()!.bytestr() == 'approved'
+assert files.serve('GET', link, '', '').status == 401
+```
+
+The [workspace example](../../examples/vroom/workspace/main.v) supplies a synthetic sign-in. For a direct request, resolve the bearer or SSO session in the trusted host and pass its digest separately. Never take a digest or relay origin from client parameters. For a link, pass the entire original request target and an empty digest. Keep query strings out of telemetry, history, persisted files and logs. The server signs the resolved path of an existing regular file and rejects a later redirect through a replacement link. It retains only hashes of URL secrets and has room for 1,024 active links. Restarting it invalidates outstanding links.
+
+- `download` accepts `once` (60 seconds), `hour` or `day`. `page` issues a reusable one-hour link for HTML only. Forward the status and every response header. Do not add a second framing policy.
+- Use `serve` for reads. A direct `HEAD` returns metadata. Read at most 256 KiB per `pull()` and stop on an empty chunk. Call `close()` when the client disconnects. Abort the transport on a pull error, including a grant change after headers were sent.
+- `hold(sign_in, machine)` allows a person to check `role()`, inspect a path with `show`, and read, search or complete within the current grant. `listing(path, folders, hidden)` returns a snapshot. Call `view()` for the visible rows, `more()` for another 200 on the same snapshot, and `refresh()` to reread. Retain the returned snapshot. A failed view carries an error key and zero rows.
+- With Use, `nearest_folder` previews missing names and `make_folder` creates them. `home()` uses the logical home and the sibling of the granted uploads folder named `scratch`. Configure these directories on the host. The server never infers a system home.
+- Only a user with Use can call `upload` for a new file. For Read, explicitly grant an `attachments` directory inside the readable area. `attach` returns a unique path and one-use URL for the chosen name. Route an already bounded PUT body to `put`. Enforce a memory-safe limit before buffering. The current adapter has no streaming upload API.
+
+Mount only storage the actor may download. Keep credential stores and the harness data root outside every mount. Reserved names remain blocked, and a file’s raw bytes can contain sensitive content even when it has an ordinary name. Unix resolves link names one at a time within a single mount. Windows refuses reparse points. The [Files server results](quality.md#files-server) describe the tested behavior and transport boundaries.
 
 ### Search a workspace
 

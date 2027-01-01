@@ -48,7 +48,9 @@ fn checked_handle(path string, directory bool, sharing u32) !voidptr {
 	return handle
 }
 
-fn local_read(root string, parts []string, maximum int, exact bool, expected ?LocalIdentity) !LocalSnapshot {
+fn C.SetFilePointerEx(handle voidptr, distance i64, position voidptr, method u32) int
+
+fn local_read(root string, parts []string, maximum int, exact bool, expected ?LocalIdentity, offset i64) !LocalSnapshot {
 	mut path := os.abs_path(root)
 	mut handles := []voidptr{cap: parts.len + 1}
 	defer {
@@ -68,6 +70,12 @@ fn local_read(root string, parts []string, maximum int, exact bool, expected ?Lo
 		device: data[7]
 		inode:  (u64(data[11]) << 32) | data[12]
 		size:   i64((u64(data[8]) << 32) | data[9])
+	}
+	if !exact {
+		id.check_window(expected, offset, maximum)!
+		if offset > 0 && C.SetFilePointerEx(handles.last(), offset, unsafe { nil }, u32(0)) == 0 {
+			return error('Cannot seek local file')
+		}
 	}
 	capacity := if exact { id.checked_size(maximum, expected)! } else if id.size > 0 && id.size < maximum { int(id.size) } else { maximum }
 	mut bytes := []u8{len: capacity}
