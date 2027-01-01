@@ -14,7 +14,9 @@ The three [comparison rows](comparisons.md#durable-context-queues-and-generation
 
 V additionally refuses changed bindings, missing approval, context edits, non-replayable reasoning and backwards clocks. A copied attempt cannot dispatch or record spend twice. Model rates use fixed-point arithmetic. Out-of-range prices or token counts fail closed. A valid calculation needs expected savings of at least $0.05. The worker checks a maximum of 100 million prompt tokens and $1,000 per million tokens for each rate.
 
-The [provider](../../test/verification/cache_warming_steps.v), [arrival](../../test/verification/arrival_steps.v) and [routing](../../test/verification/coding_route_steps.v) groups proved 149, 25 and 12 obligations respectively across 22 functions with V 0.5.3 and Z3. No unknown, disproved, skipped or cached results. These proofs cover the pure decisions and selected transitions. Session scheduling, the event adapters and native code require the runtime tests.
+The [provider](../../test/verification/cache_warming_steps.v), [arrival](../../test/verification/arrival_steps.v) and [routing](../../test/verification/coding_route_steps.v) groups proved 165, 25 and 12 obligations respectively across 23 functions with V 0.5.3 and Z3. No unknown, disproved, skipped or cached results. These proofs cover the pure decisions and selected transitions. Session scheduling, the event adapters and native code require the runtime tests.
+
+The full ARM run on `d17bdc1` exhausted the solver budget on one price-selection postcondition. The revised contract checks the input-price fallback separately from a paid write and passes only a bounded premium to the token calculation. It preserves the original postconditions. The focused group passed at both the CI budget of 2,000,000 resource units per query and 1,000,000 units. The runtime test compares 15,552 price, count and phase combinations with a separate calculation using full hit and miss costs.
 
 ### Local timing results
 
@@ -22,9 +24,9 @@ Linux x64, GCC and V 0.5.3 `396bde5`. Values are elapsed nanoseconds, with neare
 
 | Local operation | p50 | p95 | p99 | Maximum |
 | --- | ---: | ---: | ---: | ---: |
-| Create worker and arm timer | 1,317 | 4,171 | 24,731 | 4,677,978 |
-| Prepare and authorize | 1,841 | 4,370 | 9,967 | 2,875,879 |
-| Settle and schedule next timer | 181 | 245 | 464 | 160,395 |
+| Create worker and arm timer | 1,290 | 4,144 | 24,711 | 6,998,731 |
+| Prepare and authorize | 1,778 | 4,441 | 31,250 | 4,823,985 |
+| Settle and schedule next timer | 169 | 210 | 531 | 502,088 |
 | Observe call and deliver committed result | 3,874 | 6,709 | 138,111 | 7,688,188 |
 | Resolve local page and check message | 4,446 | 9,006 | 42,117 | 6,108,576 |
 

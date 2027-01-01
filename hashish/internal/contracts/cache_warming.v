@@ -10,12 +10,29 @@ pub fn warm_benefit(tokens i64, input i64, output i64, read i64, write i64, idle
 		!result || (input <= 1000000000 && output <= 1000000000 && read <= 1000000000 && write <= 1000000000)
 		!result || (write > read || (write == 0 && input > read))
 {
+	if input < 0 || input > 1000000000 || write < 0 || write > 1000000000 { return false }
+	if read < 0 || read > 1000000000 { return false }
+	if write == 0 {
+		if input <= read { return false }
+		return warm_tokens(tokens, input - read, read, output, idle)
+	}
+	if write <= read { return false }
+	return warm_tokens(tokens, write - read, read, output, idle)
+}
+
+// Resolve the applicable rate before multiplying. The selected premium
+// and read rate are bounded on both branches, even for a free read.
+fn warm_tokens(tokens i64, premium i64, read i64, output i64, idle bool) bool
+	requires
+		premium >= 1 && premium <= 1000000000
+		read >= 0 && read <= 1000000000
+	ensures
+		!result || (tokens >= 1 && tokens <= 100000000)
+		!result || (output >= 0 && output <= 1000000000)
+{
 	if tokens < 1 || tokens > 100000000 { return false }
-	if input < 0 || input > 1000000000 || output < 0 || output > 1000000000 { return false }
-	if read < 0 || read > 1000000000 || write < 0 || write > 1000000000 { return false }
-	rate := if write > 0 { write } else { input }
-	if rate <= read { return false }
-	miss := (rate - read) * tokens
+	if output < 0 || output > 1000000000 { return false }
+	miss := premium * tokens
 	cost := read * tokens + output
 	return warm_savings(miss, cost, idle)
 }

@@ -181,6 +181,37 @@ fn test_cost_and_dispatch_boundaries() {
 	assert !contracts.warm_dispatch_time(285000, 0, 270000, 300000, 285000)
 }
 
+// Compare rate selection to the original definition of expected savings.
+// The oracle subtracts the full hit and warm costs from the weighted miss
+// cost, independently of the worker’s premium and threshold helpers.
+fn test_write_price_or_input_fallback() {
+	rates := [i64(0), 1, 300000, 1000000, 3750000, 1000000000]
+	counts := [i64(1), 49999, 50000, 50001, 500000, 100000000]
+	mut checked := 0
+	for write in rates {
+		for input in rates {
+			for read in rates {
+				for output in rates {
+					for n in counts {
+						hit := read * n
+						miss := if write == 0 { input * n } else { write * n }
+						refresh := hit + output
+						for idle in [false, true] {
+							weight := if idle { 3 } else { 20 }
+							savings := (miss - hit) * weight - refresh * 20
+							expected := savings >= 1000000000000
+							assert contracts.warm_benefit(n, input, output, read, write, idle) == expected
+							checked++
+						}
+					}
+				}
+			}
+		}
+	}
+	assert checked == 15552
+	println('Cache prices: ${checked} fixed-point decisions')
+}
+
 fn test_probes_do_not_expose_context_and_recheck_every_grant() ! {
 	live := ordinary()
 	v := offer()
