@@ -12,6 +12,7 @@ import {chromium} from 'playwright';
 
 const pageHTML = await readFile('examples/vroom/reviews/editor.html','utf8');
 const fixture = JSON.parse(await readFile('hashish/internal/roomreviews/pi-review.json','utf8'));
+const rangeTape = JSON.parse(await readFile('hashish/internal/roomreviews/pi-ranges.json','utf8'));
 const executable = resolve(process.env.REVIEW_LISTENER ?? 'bin/review-listener');
 
 function listener(dir,actor) {
@@ -34,10 +35,10 @@ function listener(dir,actor) {
   };
 }
 
-async function select(page,word) {
-  await page.evaluate(word=>{
+async function select(page,word,last=false) {
+  await page.evaluate(([word,last])=>{
     const preview = document.querySelector('#preview');
-    const first = preview.textContent.indexOf(word);
+    const first = last ? preview.textContent.lastIndexOf(word) : preview.textContent.indexOf(word);
     if (first < 0) throw Error('Missing passage');
     const nodes = document.createTreeWalker(preview,NodeFilter.SHOW_TEXT);
     let offset = 0;
@@ -53,7 +54,7 @@ async function select(page,word) {
     }
     getSelection().removeAllRanges();
     getSelection().addRange(range);
-  },word);
+  },[word,last]);
   await page.waitForFunction(text=>document.querySelector('#picked').textContent===text,word);
   return page.evaluate(()=>{
     const editor = document.querySelector('#source');
@@ -73,6 +74,13 @@ async function expectSource(page,rev,markdown) {
     document.querySelector('#source').value===m,[rev,markdown]);
 }
 
+async function expectMarks(page, words) {
+  await page.waitForFunction(expected=>{
+    const marks = [...(CSS.highlights.get('saved-notes') ?? [])];
+    return JSON.stringify(marks.map(range=>range.toString()))===JSON.stringify(expected);
+  },words);
+}
+
 async function expectCaret(page,at) {
   await page.waitForFunction(at=>{
     const marker = document.querySelector('#location b');
@@ -81,7 +89,7 @@ async function expectCaret(page,at) {
   },at);
 }
 
-test('Live review in two browsers survives an interrupted listener and a repeated send', {timeout:60000},async t=>{
+test('Live review in two browsers survives an interrupted listener and a repeated send', {timeout:120000},async t=>{
   const root = await mkdtemp(join(tmpdir(),'vroom-review-'));
   const active = new Set(), browsers = [];
   const launch = actor => {
@@ -106,7 +114,7 @@ test('Live review in two browsers survives an interrupted listener and a repeate
     browsers.push(browser);
     const page = await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:820},
       isMobile:mobile,hasTouch:mobile});
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(15000);
     page.on('pageerror',e=>errors.push(e.message));
     await page.exposeFunction('reviewCall',async cmd=>{
       // Hold both writes until they refer to the same observed head.
@@ -139,6 +147,8 @@ test('Live review in two browsers survives an interrupted listener and a repeate
   await desktop.locator('#comment').fill(note);
   await desktop.locator('#add').click();
   await desktop.getByText('Saved privately').waitFor();
+  await expectMarks(desktop,['first']);
+  await expectMarks(phone,[]);
   const draft = await anna.call({op:'view'});
   assert.ok(draft.request);
   assert.equal(draft.notes[0].quote,'first');
@@ -151,6 +161,8 @@ test('Live review in two browsers survives an interrupted listener and a repeate
   await Promise.all([replace(desktop,0,0,head),replace(phone,seed.markdown.length,seed.markdown.length,tail)]);
   await Promise.all(pages.map(p=>expectSource(p,3,full)));
   assert.deepEqual(inputs,[1,1]);
+  await expectMarks(desktop,['first']);
+  await expectMarks(phone,[]);
   const shifted = at+head.length;
   await Promise.all(pages.map(p=>expectCaret(p,shifted)));
   assert.equal(await desktop.locator('#notes blockquote').textContent(),'first');
@@ -164,21 +176,30 @@ test('Live review in two browsers survives an interrupted listener and a repeate
   assert.equal(reopened.request,draft.request);
   assert.deepEqual([reopened.notes[0].start,reopened.notes[0].end,reopened.notes[0].text],[shifted,shifted+5,note]);
   const restored = await browsers[0].newPage();
-  restored.setDefaultTimeout(8000);
+  restored.setDefaultTimeout(15000);
   restored.on('pageerror',e=>errors.push(e.message));
+  const refreshing = Promise.withResolvers(), resume = Promise.withResolvers();
+  let holdRead = false;
   await restored.exposeFunction('reviewCall',async cmd=>{
     const reply = await anna.call(cmd);
+    if (holdRead && cmd.op==='view') {
+      holdRead = false;
+      refreshing.resolve();
+      await resume.promise;
+    }
     if (cmd.op==='send') sent.push(reply);
     return reply;
   });
   await restored.setContent(pageHTML);
   await expectSource(restored,3,full);
+  await expectMarks(restored,['first']);
   assert.equal(await restored.locator('#notes blockquote').textContent(),'first');
   assert.ok((await restored.locator('#notes li').textContent()).includes(note));
   await replace(phone,shifted,shifted+5,'');
   await expectSource(restored,4,full.replace('first',''));
   await replace(phone,shifted,shifted,'first');
   await expectSource(restored,5,full);
+  await expectMarks(restored,[]);
   assert.equal(await restored.locator('#notes blockquote').textContent(),'Passage removed');
   assert.equal((await anna.call({op:'fold'})).notes[0].deleted,true);
   t.diagnostic('The private note and request ID survived a fold and process restart. Reinserted text stayed detached.');
@@ -187,6 +208,56 @@ test('Live review in two browsers survives an interrupted listener and a repeate
   assert.deepEqual(sent,[1]);
   assert.equal(await anna.call({op:'send',request:draft.request}),1);
   assert.equal((await anna.call({op:'view'})).request,'');
+  await select(restored,'step');
+  await restored.locator('#comment').fill('Check step');
+  await restored.locator('#add').click();
+  await expectMarks(restored,['step']);
+  await select(restored,'Monday');
+  await restored.locator('#comment').fill('Confirm day');
+  await restored.locator('#add').click();
+  await expectMarks(restored,['step','Monday']);
+  await restored.getByRole('button',{name:'Remove note 1'}).click();
+  await expectMarks(restored,['Monday']);
+  assert.equal(await restored.locator('#notes li').count(),1);
+  assert.equal(await restored.locator('#notes blockquote').textContent(),'Monday');
+  await restored.locator('#discard').click();
+  await expectMarks(restored,[]);
+  assert.equal((await anna.call({op:'view'})).request,'');
+  // The paragraphs are the inputs from Pi's two-browser document test.
+  // Verify the actual DOM position. Both matches have the same label.
+  const {source,selected,start,end} = rangeTape.marks[0];
+  await replace(restored,0,full.length,source);
+  await Promise.all([restored,phone].map(p=>expectSource(p,6,source)));
+  assert.deepEqual(await select(restored,selected,true),[start,end,selected,selected]);
+  await restored.locator('#comment').fill('Confirm the second paragraph');
+  // A slow poll must not cancel a click or later replace its new draft.
+  holdRead = true;
+  await refreshing.promise;
+  try {
+    assert.equal(await restored.locator('#add').isEnabled(),true);
+    await restored.locator('#add').click();
+    await expectMarks(restored,[selected]);
+  } finally {
+    resume.resolve();
+  }
+  const target = () => restored.evaluate(()=>{
+    const range=CSS.highlights.get('saved-notes').values().next().value;
+    return [range.startOffset,range.endOffset];
+  });
+  assert.deepEqual(await target(),[start,end]);
+  const request=(await anna.call({op:'view'})).request;
+  assert.ok((await anna.call({op:'remove',request})).error);
+  const prefix='first ';
+  await replace(phone,0,0,prefix);
+  await expectSource(restored,7,prefix+source);
+  await expectMarks(restored,[selected]);
+  assert.equal((await anna.call({op:'fold'})).floor,7);
+  assert.deepEqual(await target(),[start+prefix.length,end+prefix.length]);
+  await expectMarks(phone,[]);
+  await restored.locator('#discard').click();
+  await expectMarks(restored,[]);
+  t.diagnostic('The highlight stayed in the second paragraph after an earlier identical word was inserted.');
   assert.deepEqual(errors,[]);
+  t.diagnostic('Only the author saw the saved highlights. Removing one kept the other.');
   t.diagnostic('Another person was denied. Repeating delivery produced one durable agent submission.');
 });

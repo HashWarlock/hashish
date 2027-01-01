@@ -932,6 +932,32 @@ pub type VroomReviewGrant = roomreviews.Grant
 pub type VroomReviewView = roomreviews.View
 pub type VroomSelection = roomreviews.Selection
 pub type VroomReviewEdit = roomfs.Edit
+pub type VroomHighlight = roomreviews.Highlight
+pub type VroomDocumentWorker = roomreviews.DocumentWorker
+pub type VroomDocumentScope = roomreviews.WorkerScope
+pub type VroomDocumentCheck = roomreviews.WorkerCheck
+pub type VroomDocumentGrant = roomreviews.WorkerGrant
+pub type VroomDocumentSummary = roomfs.DocumentSummary
+
+pub fn open_vroom_document_worker(scope VroomDocumentScope,
+	check fn (VroomDocumentCheck) VroomDocumentGrant) !VroomDocumentWorker {
+	return VroomDocumentWorker(roomreviews.document_worker(roomreviews.WorkerScope(scope),
+		fn [check] (q roomreviews.WorkerCheck) roomreviews.WorkerGrant {
+			return roomreviews.WorkerGrant(check(VroomDocumentCheck(q)))
+		})!)
+}
+
+pub fn (editor VroomEditor) highlight_words(revision int, first int, last int,
+	anchor VroomSelection, visible string) !VroomHighlight {
+	return VroomHighlight(roomreviews.Editor(editor).highlight(revision, first, last,
+		roomreviews.Selection(anchor), visible)!)
+}
+
+pub fn (editor VroomEditor) save_selection(request string, revision int,
+	selection VroomSelection, text string) !string {
+	return roomreviews.Editor(editor).note_selection(request, revision,
+		roomreviews.Selection(selection), text)!
+}
 
 pub fn (editor VroomEditor) replace_passages(edits []VroomReviewEdit) !int {
 	return roomreviews.Editor(editor).edit(edits.map(roomfs.Edit(it)))!

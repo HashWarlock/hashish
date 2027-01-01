@@ -39,6 +39,16 @@ Run `v run examples/vroom/image-inputs` from the project root. This [offline exa
 
 Run `v run examples/vroom/git-review` from the project root with Git on your path. The [example](git-review/main.v) builds a disposable Billing repository, compares one commit and a working edit with the main branch, and prints the two added lines. See [Git review](../../docs/vroom/files.md#git-review) for the host permissions and limits.
 
+## Edit a live document
+
+Run `v run examples/vroom/document-tools` from the project root. The [offline worker](document-tools/main.v) creates a Billing plan, changes one date and expands a live mention. Its grant permits precise edits and denies full rewrites. The example uses a temporary directory and synthetic permissions. See [document access](../../docs/vroom/files.md#give-a-worker-document-access) for the host contract.
+
+```text
+Billing  |  Ship on Friday.
+Review   |  Ship on Monday.
+Billing  |  Full rewrite denied
+```
+
 ## Ask about a saved document
 
 After [saving the example file](../../docs/vroom/files.md#read-or-update-a-file), choose **Ask model** and type “Which exceptions need a response within one business day? @plan/out”. Tap `plan/outcome.md` or press Enter. Check that the path appears under the prompt and choose **Preview files**. You can also select it through **Attach files** and **Add file**. Only submitting sends the selected text to the approved worker. The [CLI example](../../docs/vroom/files.md#preview-from-the-cli) shows the same revision and digest checks.

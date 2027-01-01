@@ -22,12 +22,12 @@ CREATE TABLE moves (rev INTEGER, step INTEGER, first_unit INTEGER NOT NULL,
  last_unit INTEGER NOT NULL, added INTEGER NOT NULL, units INTEGER NOT NULL, PRIMARY KEY(rev,step));
 CREATE TABLE drafts (owner TEXT PRIMARY KEY, request TEXT NOT NULL UNIQUE, frozen TEXT NOT NULL);
 CREATE TABLE notes (owner TEXT, position INTEGER, first_unit INTEGER NOT NULL,
- last_unit INTEGER NOT NULL, gone INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY(owner,position));
+ last_unit INTEGER NOT NULL, gone INTEGER NOT NULL, note TEXT NOT NULL, selected TEXT NOT NULL, PRIMARY KEY(owner,position));
 CREATE TABLE receipts (owner TEXT, request TEXT, PRIMARY KEY(owner,request));
 CREATE TABLE caret (id INTEGER PRIMARY KEY, actor TEXT NOT NULL, epoch INTEGER NOT NULL,
  expires INTEGER NOT NULL, at_unit INTEGER NOT NULL);
 PRAGMA application_id=1213418837;
-PRAGMA user_version=1;'
+PRAGMA user_version=2;'
 
 pub struct Scope {
 pub:
@@ -170,9 +170,14 @@ fn (w Editor) begin(action string) !(&sqlite.Connection, Ticket) {
 			return error(refused)
 		}
 		db.exec(schema)!
-	} else if tag != [['1213418837']] || version != [['1']]
+	} else if tag != [['1213418837']] || (version != [['1']] && version != [['2']])
 		|| read_rows(db, 'SELECT id FROM page', [], 1)! != [[w.key]] {
 		return error(refused)
+	}
+	// Legacy notes remain usable with no stored highlight. Upgrade on
+	// the first authorized write inside its rollback boundary.
+	if version == [['1']] && !read {
+		db.exec("ALTER TABLE notes ADD COLUMN selected TEXT NOT NULL DEFAULT ''; PRAGMA user_version=2;")!
 	}
 	ok = true
 	return db, t

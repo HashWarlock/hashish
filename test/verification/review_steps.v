@@ -39,3 +39,32 @@ pub fn review_expiry_step(when i64, epoch i64) bool
 		&& !review_access(true,true,false,true,true,false,true,true,0,when,epoch)
 		&& !review_access(true,true,true,false,true,false,true,false,0,when,epoch)
 }
+
+// Reading alone cannot authorize a write. Even an admin needs positive
+// context authorization for a mention and loses access at the deadline.
+pub fn document_worker_roles_step(rank int, epoch i64, now i64, until i64) bool
+	ensures
+		result
+{
+	return !document_worker_allowed(rank,4,true,true,true,false,true,epoch,now,until)
+		&& !document_worker_allowed(rank,1,true,true,true,true,true,epoch,until,until)
+		&& (rank >= 2 || !document_worker_allowed(rank,2,true,true,true,true,true,epoch,now,until))
+		&& (rank >= 3 || !document_worker_allowed(rank,3,true,true,true,true,true,epoch,now,until))
+}
+
+pub fn document_worker_recheck_step(held i64, fresh i64, same bool, now i64, until i64) bool
+	ensures
+		result
+{
+	live := document_worker_allowed(4,4,true,true,true,true,same,fresh,now,until)
+	ok := document_worker_held(live,same,fresh,held,now,until)
+	return !ok || (review_release(live,held,fresh) && same && now >= 0 && now < until)
+}
+
+pub fn document_worker_batch_step(count int, id bool, name bool, workspace bool, markdown bool) bool
+	ensures
+		result
+{
+	if !document_tool_shape(4,id,name,workspace,markdown,true,count) { return true }
+	return document_batch(true,count) && id && !workspace && !name && !markdown
+}

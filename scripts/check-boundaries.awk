@@ -32,7 +32,7 @@ BEGIN {
     imports["roomterminal"] = "chord contracts durable model nativefs nativeprocess roomfs security sqlite storage"
     imports["roomtranscript"] = "contracts model"
     imports["roomwarming"] = "contracts"
-    imports["roomreviews"] = "contracts durable model roomfs security sqlite storage"
+    imports["roomreviews"] = "contracts durable model roomfs roomroles security sqlite storage"
     imports["roomregistry"] = "chord contracts model nativeicu roombridge roomfs"
     imports["roomcontext"] = "contracts durable model roomplugins roomsearch schema"
     imports["roomdebug"] = "contracts durable model roomplugins schema"

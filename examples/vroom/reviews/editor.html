@@ -27,6 +27,8 @@ textarea:focus,button:focus-visible{outline:2px solid #926700;outline-offset:2px
 button{padding:10px 16px;font:600 .95rem system-ui;border:none;border-radius:8px;cursor:pointer;background:#eeefe9;color:inherit;margin:12px 4px 0 0}
 button:disabled{cursor:default;opacity:.5}
 #send{background:var(--gold)}
+::highlight(saved-notes){color:inherit;background:#f8d96c;text-decoration:underline #956200}
+#notes button{display:block;margin:6px 0;padding:4px 10px;font-size:.88rem}
 #picked,blockquote{display:block;margin:0 0 12px;font-size:.94rem;border-left:3px solid var(--gold);padding:6px 12px;background:#fff8e6}
 aside{overflow-wrap:anywhere}
 ol{list-style:none;margin:0;padding:0}
@@ -72,16 +74,43 @@ const call = async cmd => {
   return reply
 }
 let saved, picked, busy = false, dirty = false, paused = false
+let refreshing = false, generation = 0
 function buttons() {
-  el('add').disabled = busy || !picked || saved?.pending || !comment.value.trim()
-  el('send').disabled = busy || !saved?.request
+  el('add').disabled = busy || paused || !picked || saved?.pending || !comment.value.trim()
+  el('send').disabled = busy || paused || !saved?.request
   el('discard').hidden = !saved?.request || saved.pending
-  el('discard').disabled = busy
+  el('discard').disabled = busy || paused
+  for (const remove of el('notes').querySelectorAll('button')) remove.disabled = busy || paused
 }
 function resetRange() {
   picked = undefined
   CSS.highlights?.delete('passage')
   el('picked').textContent = 'Select text in the preview.'
+}
+// V returns current UTF-16 positions. Only the browser owns DOM nodes.
+async function paintNotes(view) {
+  if (!CSS.highlights) return
+  CSS.highlights.delete('saved-notes')
+  if (!view.request || !view.notes.length) return
+  const marks = await call({op:'marks',rev:view.revision,request:view.request,text:preview.textContent}).catch(()=>[])
+  if (paused || saved?.request !== view.request || saved.revision !== view.revision || !marks.length) return
+  const walker = document.createTreeWalker(preview,NodeFilter.SHOW_TEXT)
+  const nodes = []
+  let at = 0
+  while (walker.nextNode()) {
+    nodes.push({node:walker.currentNode,at})
+    at += walker.currentNode.length
+  }
+  const highlight = new Highlight()
+  for (const {start,end} of marks) {
+    const a = nodes.findLast(n=>n.at<=start), b = nodes.findLast(n=>n.at<end)
+    if (!a || !b || end>at || start>=end) continue
+    const range = document.createRange()
+    range.setStart(a.node,start-a.at)
+    range.setEnd(b.node,end-b.at)
+    highlight.add(range)
+  }
+  if (highlight.size) CSS.highlights.set('saved-notes',highlight)
 }
 function render(view) {
   if (view.revision !== saved?.revision) {
@@ -113,37 +142,63 @@ function render(view) {
     cursor.dataset.position = at
     locationLine.replaceChildren(view.markdown.slice(Math.max(0,at-20),at),cursor,view.markdown.slice(at,at+20))
   }
-  if (saved?.request !== view.request || saved?.revision !== view.revision) {
-    el('notes').replaceChildren(...view.notes.map(note => {
+  const changed = saved?.request !== view.request || saved?.revision !== view.revision || saved?.pending !== view.pending
+  if (changed) {
+    el('notes').replaceChildren(...view.notes.map((note,position) => {
       const item = document.createElement('li'), quote = document.createElement('blockquote')
       quote.textContent = note.deleted ? 'Passage removed' : note.quote
       item.append(quote,note.text)
+      if (!view.pending) {
+        const remove = document.createElement('button')
+        remove.textContent = 'Remove'
+        remove.setAttribute('aria-label','Remove note '+(position+1))
+        remove.onclick = () => interact(async () => {
+          render(await call({op:'remove',request:view.request,position}))
+          statusLine.textContent = 'Note removed'
+        })
+        item.append(remove)
+      }
       return item
     }))
   }
   saved = view
+  if (changed) void paintNotes(view)
   buttons()
 }
 async function interact(fn) {
   if (busy || paused) return
   busy = true
+  generation++
   buttons()
   try { await fn() }
-  catch {
-    paused = true
-    el('reload').hidden = false
-    statusLine.textContent = 'Could not sync. Copy any local edits before reloading.'
-  } finally {
+  catch { pauseSync() }
+  finally {
     busy = false
     buttons()
     if (dirty && !paused) void flush()
   }
 }
-function refresh() {
-  return interact(async () => {
+function pauseSync() {
+  CSS.highlights?.delete('saved-notes')
+  paused = true
+  el('reload').hidden = false
+  statusLine.textContent = 'Could not sync. Copy any local edits before reloading.'
+  buttons()
+}
+// A background read must not disable a button during a click. Ignore
+// its result if a local action started while the read was in flight.
+async function refresh() {
+  if (refreshing || busy || dirty || paused) return
+  refreshing = true
+  const started = generation
+  try {
     const view = await call({op:'view'})
-    if (!dirty) render(view)
-  })
+    if (generation === started && !dirty && !paused) render(view)
+  } catch {
+    if (generation === started) pauseSync()
+  } finally {
+    refreshing = false
+  }
 }
 el('reload').onclick = () => {
   paused = dirty = false
@@ -197,10 +252,10 @@ document.onselectionchange = async event => {
 }
 comment.oninput = buttons
 el('add').onclick = () => interact(async () => {
-  const {rev,start,end} = picked
+  const {rev,start,end,selected,exact} = picked
   if (!picked.exact && !window.confirm('Attach this note to the entire passage?')) return
   const text = comment.value
-  const updated = await call({op:'note',request:saved.request,rev,start,end,text})
+  const updated = await call({op:'note',request:saved.request,rev,start,end,selected,exact,text})
   if (comment.value === text) comment.value = ''
   resetRange()
   render(updated)

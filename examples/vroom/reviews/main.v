@@ -106,6 +106,9 @@ struct Command {
 	request string
 	before  string
 	through string
+	selected string
+	exact bool
+	position ?int
 }
 
 fn handle(root string, w hashish.VroomEditor, line string) !string {
@@ -117,7 +120,16 @@ fn handle(root string, w hashish.VroomEditor, line string) !string {
 		'selection' {
 			return json2.encode(w.selection(c.rev, c.start, c.end, c.text, c.before, c.through)!)
 		}
-		'note' { w.note(c.request, c.rev, c.start, c.end, c.text)! }
+		'note' {
+			w.save_selection(c.request, c.rev, hashish.VroomSelection{
+				start: c.start
+				end: c.end
+				selected: c.selected
+				exact: c.exact
+			}, c.text)!
+		}
+		'marks' { return json2.encode(w.saved_highlights(c.rev, c.request, c.text)!) }
+		'remove' { w.remove_note(c.request, c.position or { return error('Missing position') })! }
 		'discard' { w.discard(c.request)! }
 		'fold' { w.fold()! }
 		'caret' { w.move_caret(c.rev, c.start)! }

@@ -2389,6 +2389,34 @@ npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
 CHROMIUM_PATH="$(command -v chromium)" node --test --test-name-pattern='inline prompt|composer upload' test/integration/canvas-ui.mjs
 ```
 
+## Document worker and highlights
+
+The [comparison](../../scripts/vroom-document-worker-conformance.mjs) uses Pi revision `24110871cb139a4a4cfb77fcec32cc6ceb147708`. It runs the eight worker callbacks (25 operations) and twelve source range callbacks (26 operations) from Markdown Documents. Pi supplies the worker tool definitions, role handling, mutation planning, mention text and range logic. The generator substitutes a memory store and a small script runner for the Pi host. Four line-ending projections check both directions between rendered and live positions. Nine highlight comparisons run Pi’s range resolver against two text nodes, including an overlapping match, a missing occurrence, partial deletion and a selection cut before a surrogate pair.
+
+The [two-client browser test](../../test/integration/review-host.mjs) uses the plan and second paragraph from Pi’s browser test with Vroom’s own editor. It checks a private note on the second occurrence of a word, an earlier insertion of that same word, a delayed refresh during a click, selection movement, removal, a forced listener restart, a history fold and one submission after retry. The original Pi browser suite and its full editor are outside this comparison.
+
+Linux x64 passed 27 V tests in [worker](../../hashish/internal/roomreviews/worker_test.v), [highlights](../../hashish/internal/roomreviews/highlights_test.v), [review](../../hashish/internal/roomreviews/review_test.v), [workspace](../../hashish/internal/roomfiles/workspace_test.v) and [public API](../../hashish/document_tools_test.v), plus the Chromium test at desktop and phone widths. The [example](../../examples/vroom/document-tools/main.v) produced the same output on three runs. The worker, highlights and public API tests and both examples passed V type checking for Windows and macOS. Native execution on those systems remains open.
+
+V 0.5.3 (`396bde5`) and Z3 4.8.12 proved **479 obligations across 31 functions** in the focused run below, with zero disproved, unknown, skipped or cached. The [four worker decisions](../../hashish/internal/contracts/document_worker.v) contributed 45 postconditions. The [step checks](../../test/verification/review_steps.v) compose role limits, epoch rechecks and edit batch rules. Parsing, SQLite, broker callbacks, text matching and browser behavior are tested outside the proof.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-document-worker-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-document-conformance.mjs ../pi --check
+v verify --resource-limit 2000000 hashish/internal/contracts/{review_host,documents,workspace,document_worker}.v test/verification/review_steps.v
+HASHISH_DOCUMENT_WORKER_BENCH=1 v -cc gcc -stats hashish/internal/roomreviews/worker_test.v
+v -cc gcc -stats hashish/internal/roomreviews/highlights_test.v
+v -cc gcc -stats hashish/internal/roomfiles/workspace_test.v
+v -cc gcc -stats hashish/document_tools_test.v
+```
+
+The [live review instructions](#live-markdown-reviews) cover the remaining V test file and browser run. This Linux sample used GCC, SQLite in a temporary memory-backed filesystem and a 4,101-byte document. After ten warm-ups, each of 100 rounds changed one word, read the whole text and requested a mention capped at 1,024 bytes and 12 lines. Other builds were active. These local observations exclude network and physical disk latency.
+
+| Operation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Edit a passage | 2.539 ms | 7.951 ms | 9.490 ms |
+| Read the current document | 0.948 ms | 4.543 ms | 20.000 ms |
+| Expand a mention | 0.752 ms | 3.297 ms | 5.563 ms |
+
 ## Live Markdown reviews
 
 The [source comparison](../../scripts/vroom-review-host-conformance.mjs) runs the pinned selection, document limits, anchor and session send functions. The [V tests](../../hashish/internal/roomreviews/review_test.v) replay 20 ranges, 15 input sizes under both limit rules, six anchor movements and an escaped comment. They cover draft isolation, grant changes, queue recovery, retry after document changes and atomic rejection. The [browser test](../../test/integration/review-host.mjs) runs the [sample editor](files.md#live-markdown-reviews) in two Chromium processes on Linux. It synchronizes edits from the same revision, checks a visible caret and private quote, kills the listener, restores the draft in a new browser context and tests repeated delivery. The phone check uses a 390 px emulated viewport.

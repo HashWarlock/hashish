@@ -71,6 +71,8 @@ const checks=[
   ['git-review',['Billing  |  billing compared with main','Billing  |  Clear the billing check',
     'Billing  |  release.md  +2  -1','Billing  |  +Ready for review','Billing  |  +Ship on Friday',
     'Billing  |  Draft restored on line 2']],
+  ['document-tools',['Billing  |  Ship on Friday.','Review   |  Ship on Monday.',
+    'Billing  |  Full rewrite denied']],
   ['reviews',['Billing  |  Two edits merged','Billing  |  Review restored','Billing  |  One agent reply']],
   ['workspace',['Billing  |  2 review files','Billing  |  Partial download verified, replay blocked','Billing  |  Found release.md','Billing  |  Saved @Release once','Billing  |  review.markdown / review.text','Billing  |  Release approved','Billing  |  Private folder blocked','Billing  |  Attachment saved, reader notified']],
   ['search',['Billing  |  Invoice review approved','Billing  |  Opened the original entry']],

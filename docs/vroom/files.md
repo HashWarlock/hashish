@@ -511,3 +511,30 @@ Call `hashish.open_vroom_editor(scope, access)` in a trusted V process. Bind the
 6. After an interruption retry a pending send with its original ID. A committed receipt prevents another submission. A frozen draft cannot be edited or discarded until acknowledged. The worker must still advance the queue, recheck model access and handle external side effects safely. Queue deduplication does not guarantee exactly one remote model invocation.
 
 See [measured behavior](quality.md#live-markdown-reviews) for the source comparison, browser checks and timing commands.
+
+### Give a worker document access
+
+Use [the V example](../../examples/vroom/document-tools/main.v) to try this offline. In the trusted host, call `hashish.open_vroom_document_worker(scope, check)`. Set the private storage root, product ID, authenticated principal digest and session UUID in `VroomDocumentScope`. The workspace defaults to the session. To work in a different place, bind that workspace at open and supply its UUID explicitly when creating a document. A model cannot choose a different root, principal or product.
+
+Register only approved names from `worker.tools()` with the broker. Pass the exact name and one strict JSON object to `worker.execute(name, arguments)`. Each name has the prefix `pi__markdown_documents__document__`. The table gives the suffix, required role or higher, fields and result. Extra and duplicate keys are refused.
+
+| Tool | Minimum role | Input | Result |
+| --- | --- | --- | --- |
+| `make` | Editor | `name`, optional `markdown` and `workspace` | New `document` UUID |
+| `read` | Viewer | `document` | Current `markdown` |
+| `edit` | Participant | `document`, `edits` with 1–100 pairs of `old` and `new` | `{}` |
+| `write` | Participant | `document`, `markdown` | `{}` |
+
+Return a fresh `VroomDocumentGrant` for the exact `VroomDocumentCheck` each time. Require membership, Work access, tool approval, a positive grant epoch and a future expiry in Unix milliseconds. Check the document UUID inside the bound workspace. Creation grants no further rights. Change the epoch on revocation or reassignment. The worker rechecks scope, permission, epoch and deadline before releasing data or committing edits.
+
+Use `edit` to preserve changes elsewhere. Every old string must match exactly once when its turn comes. A failed replacement rolls back the entire batch. A full `write` replaces the current text, including intervening edits. Only `read` is safe for automatic replay. Keep human editors on revision-checked writes.
+
+To include live text in a prompt, call `worker.mention(document, bytes, lines)`. Approve `pi.markdown-documents.document` and set `context` for this request. A normal read grant alone cannot share text. The result includes a heading, complete lines and a separate `cut` notice when content remains. Budget 10–51,200 UTF-8 bytes and 2–2,000 lines for the text, including the heading. Reserve space separately for any notice. Private notes and caret positions stay out of worker replies.
+
+### Restore a selected passage
+
+For a renderer that normalizes CRLF, use `rendered_selection` with normalized UTF-16 block bounds. Pass the returned live selection to `save_selection` and retain the returned draft ID. For a short preview, `saved_highlights(revision, request, visible)` returns visible offsets for the author’s current draft. Larger views can call `highlight_words` for blocks up to 20,000 UTF-16 units. When the original occurrence no longer fills the anchor, the highlight disappears. Recreating deleted words does not restore a deleted passage.
+
+Use `remove_note(request, position)` with a zero-based index and keep the returned draft ID. An empty ID means there are no notes left. Stale IDs and frozen drafts reject removal. The first authorized write upgrades a version 1 review database inside its transaction. Existing notes retain their text and anchors. They have no saved selection label until a new selection is made.
+
+See [checks and timings](quality.md#document-worker-and-highlights) for the comparison scope and replay instructions.

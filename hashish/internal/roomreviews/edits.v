@@ -124,11 +124,22 @@ pub fn (w Editor) type_at(revision int, start int, end int, text string) !int {
 }
 
 pub fn (w Editor) write(revision int, markdown string) !int {
+	return w.apply_write(revision, markdown, true)
+}
+
+// The worker takes the current text and writes one changed stretch in
+// the same transaction. Human editors still supply an exact revision.
+fn (w Editor) write_current(markdown string) !int {
+	if w.scope.kind != 'agent' { return error(refused) }
+	return w.apply_write(0, markdown, false)
+}
+
+fn (w Editor) apply_write(revision int, markdown string, compare bool) !int {
 	if markdown.len > 2097152 || !safe(markdown) { return error(refused) }
 	mut db, t := w.begin('write')!
 	defer { db.close() }
 	p := page(db)!
-	if revision != p.rev { return error(conflict) }
+	if compare && revision != p.rev { return error(conflict) }
 	if markdown == p.body {
 		w.finish(db, t)!
 		return p.rev
@@ -148,6 +159,10 @@ pub fn (w Editor) write(revision int, markdown string) !int {
 // Exact replacements operate on the latest version while holding the
 // writer lock. No prefix of a failed batch becomes visible.
 pub fn (w Editor) edit(edits []roomfs.Edit) !int {
+	return w.apply_edits(edits, false)
+}
+
+fn (w Editor) apply_edits(edits []roomfs.Edit, detail bool) !int {
 	if !contracts.document_batch(true, edits.len) { return error(refused) }
 	mut db, t := w.begin('edit')!
 	defer { db.close() }
@@ -159,8 +174,8 @@ pub fn (w Editor) edit(edits []roomfs.Edit) !int {
 		if e.old.len == 0 || !safe(e.old) || !safe(e.new) || e.new.len > 2097152 {
 			return error(refused)
 		}
-		pos := body.index(e.old) or { return error(conflict) }
-		if _ := body.index_after(e.old, pos + 1) { return error(conflict) }
+		pos := body.index(e.old) or { return w.replacement_error(t, e.old, detail, false) }
+		if _ := body.index_after(e.old, pos + 1) { return w.replacement_error(t, e.old, detail, true) }
 		left := units(body[..pos])
 		move := Move{left, left + units(e.old), units(e.new), length}
 		if !contracts.review_change(move.left, move.right, move.added, move.units) {
