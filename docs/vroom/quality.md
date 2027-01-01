@@ -2,6 +2,36 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Transcript senders and chat
+
+The [sender replay](../../scripts/vroom-transcript-senders-conformance.mjs) runs **15 original callbacks across six pinned Pi files**. Four sender cases produced [11 display decisions and 13 comparisons](../../hashish/internal/roomtranscript/testdata/pi-senders.json), including three extra plugin identity pairs and one plugin display case. Chromium, Firefox and WebKit each ran the other 11 callbacks through a [page fixture](../../test/integration/transcript-senders-fixture.mjs) and the compiled [V host](../../test/integration/transcript_senders/main.v).
+
+| Check | Observed behavior |
+| --- | --- |
+| Identity | A directory rename updated the displayed name. The stored name remained the fallback. A missing reader, matching display name or absent grant never enabled withdrawal. Only an authorized conversation received an open button. The failed reviewer's outcome remained in its accessible name. |
+| Queue | Removing row 19 updated row 18's note and removed 19. The other 18 DOM nodes stayed mounted. System replies and writes stayed out of the visible list. Cancel and Edit restored words and mention handles ahead of the current draft once. A drawn input could only be cancelled. Its private prompt never entered the cache or the restored draft. |
+| Chat mode | The initial choice waited for the reader to appear in presence. Joins and departures preserved it. While a saved chat awaited access the field stayed editable, three Enter combinations sent nothing and a replacement composer could not force an early send. A fresh Enter routed to people or the agent after resolution. |
+| Roles | The native role resolver applied inherited grants, item overrides, group membership and direct denials. The member lookup returned only Send and group size. Five, zero and two members required eight live questions. Shrinking the first group to one released four questions. |
+| Proof scope | V proved 157 obligations across 17 functions with no skipped, cached, unknown or disproved obligations. These include 19 existing live decisions and 138 new obligations for selection, routing, disclosure and composed sequences. Runtime tests cover the V host, HTML, event order and the role resolver. |
+
+In 101 Linux x64 samples, computing the changes for the 20-row withdrawal took **27.8 µs median and 844.6 µs p95**. These are local measurements under concurrent compilation. They exclude transport and browser layout. The [native suite](../../hashish/internal/roomtranscript/senders_test.v) checks the two affected identities on every sample. The V host and suite also passed type checks for Linux ARM64, Windows x64, macOS x64 and macOS ARM64.
+
+### Host integration
+
+Use the [public V API](../../hashish/api.v) once per authorized reader, session and conversation. Give `VroomQueuedRows.project` only approved words, mention handles and safe body text. Apply the returned order, removals and replacements. Run `take_back` before the feed operation. Revalidate the signed sender and live grant at the feed, return the ticket to `finish` and replace the current draft only when `focus` is true. Drop this state when changing conversations.
+
+Keep `VroomChatScope` and its role snapshot on the server. Resolve each question from the caller's current share row and each person's effective Send permission. Refresh the answer set after grant or membership changes. Release retired holds. Keep `VroomChatSlot` in the reader's local page storage and pass the current authorization to `submit` on every attempt. A display name, saved preference or stale hold grants no permission.
+
+Reproduce with the checkout recorded in [upstream.json](upstream.json), the repository compiler, Node 24, the test dependencies and a local Chrome binary in `CHROMIUM_PATH`.
+
+```sh
+.tools/v/v -cc gcc hashish/internal/roomtranscript/senders_test.v
+.tools/v/v -cc gcc hashish/transcript_text_test.v
+node --disable-warning=ExperimentalWarning scripts/vroom-transcript-senders-conformance.mjs ../pi --check
+```
+
+Set `HASHISH_READER_ENGINE` to `firefox` or `webkit` for the other Playwright engines. The test adapter mounts synthetic pages and uses a local role snapshot. These runs do not exercise a deployed identity provider, production plugin composition, mobile assistive technology or remote transport. [06.12, 06.13 and 16.02](acceptance.md) remain open.
+
 ## Transcript reading
 
 [Reading replay](../../scripts/vroom-transcript-reading-conformance.mjs) and [shared views](../../scripts/vroom-transcript-views-conformance.mjs) use the pinned Pi revision. Together with the [lifetime replay](../../scripts/vroom-transcript-lifetime-conformance.mjs) and the [paging regression](../../test/integration/canvas-ui.mjs) they cover nine Transcript test files. They exercise read and presentation state. Full Transcript component and plugin parity remains open under [06.13](acceptance.md).

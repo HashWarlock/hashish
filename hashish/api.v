@@ -1246,6 +1246,44 @@ pub fn (mut rows VroomSharedRows) build(version VroomRowVersion, prepare fn () [
 	})!)
 }
 
+// One queue and set of live chat holds per authorized conversation.
+// Bound withdrawal tickets and roster snapshots belong to the host.
+// The page receives only row patches and per-hold Send/size answers.
+pub type VroomInputAuthor = roomtranscript.InputAuthor
+pub type VroomSender = roomtranscript.Sender
+pub type VroomReadership = roomtranscript.Readership
+pub type VroomTranscriptLabels = roomtranscript.TranscriptLabels
+pub type VroomDraftPiece = roomtranscript.DraftPiece
+pub type VroomQueuedInput = roomtranscript.QueuedInput
+pub type VroomQueuedRows = roomtranscript.QueuedRows
+pub type VroomQueueChange = roomtranscript.QueueChange
+pub type VroomRowPatch = roomtranscript.RowPatch
+pub type VroomTakeBack = roomtranscript.TakeBack
+pub type VroomChatSlot = roomtranscript.ChatSlot
+pub type VroomChatParty = roomtranscript.ChatParty
+pub type VroomChatScope = roomtranscript.ChatScope
+pub type VroomChatQuestion = roomtranscript.ChatQuestion
+pub type VroomChatAnswer = roomtranscript.ChatAnswer
+pub type VroomChatChecks = roomtranscript.ChatChecks
+pub type VroomChatPlan = roomtranscript.ChatPlan
+pub type VroomChatHold = roomtranscript.ChatHold
+pub type VroomChatComposer = roomtranscript.ChatComposer
+
+pub fn (mut rows VroomQueuedRows) project(view VroomReadership, inputs []VroomQueuedInput, labels VroomTranscriptLabels) !VroomQueueChange {
+	return VroomQueueChange(rows.update(roomtranscript.Readership(view),
+		inputs.map(roomtranscript.QueuedInput(it)), roomtranscript.TranscriptLabels(labels))!)
+}
+
+pub fn (mut rows VroomQueuedRows) finish(id i64, ticket i64, result string, failure string, draft []VroomDraftPiece) !VroomTakeBack {
+	return VroomTakeBack(rows.resolve(id, ticket, result, failure, draft.map(roomtranscript.DraftPiece(it)))!)
+}
+
+pub fn (mut checks VroomChatChecks) refresh(session string, thing string, reader string, parties []VroomChatParty, answers map[i64]VroomChatAnswer) !VroomChatPlan {
+	mut ready := map[i64]roomtranscript.ChatAnswer{}
+	for id, answer in answers { ready[id] = roomtranscript.ChatAnswer(answer) }
+	return VroomChatPlan(checks.plan(session, thing, reader, parties.map(roomtranscript.ChatParty(it)), ready)!)
+}
+
 pub fn vroom_show_queued_input(mode string, kind string) bool {
 	return roomtranscript.show_queued_input(mode, kind)
 }

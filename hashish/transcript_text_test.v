@@ -52,3 +52,28 @@ fn test_public_transcript_shares_builds_and_keeps_streamed_reveals() ! {
 	assert kept.origin == 'now'
 	println('PASS public V transcript builds and streaming handle continuity')
 }
+
+fn test_public_transcript_identity_queue_and_chat_controls() ! {
+	mut rows := VroomQueuedRows{}
+	reader := VroomReadership{reader:'anna', withdraw:true}
+	author := VroomInputAuthor{kind:'person', person:'anna', name:'Anna'}
+	input := VroomQueuedInput{id:1, mode:'steer', author:author, parts:[VroomDraftPiece{text:'First'}]}
+	change := rows.project(reader, [input], VroomTranscriptLabels{})!
+	assert change.render.len == 1
+	assert change.render.first().markup.contains('data-queued-edit')
+	ticket := rows.take_back(1, false)!
+	result := rows.finish(1, ticket, 'withdrawn', '', [VroomDraftPiece{text:'Next'}])!
+	assert result.focus
+	assert result.draft.map(it.text).join('') == 'First\nNext'
+	slot := VroomChatSlot{}.decide('room', 'anna', 2, ['leo','anna'], false)
+	assert slot.value == 'chat'
+	mut checks := VroomChatChecks{}
+	parties := [VroomChatParty{kind:'person', id:'leo'}]
+	waiting := checks.refresh('room','agent','anna',parties,{})!
+	assert slot.composer(waiting.access,true).pending
+	scope := VroomChatScope{session:'room', thing:'agent', reader:'anna', grant:true, parties:parties, sends:{'leo':true}}
+	hold := waiting.hold.first()
+	ready := checks.refresh('room','agent','anna',parties,{hold.id:VroomChatAnswer(scope.answer(hold.question)!)})!
+	assert slot.submit(ready.access,true,'people')! == 'people'
+	println('PASS public V transcript sender, queue, restored draft and chat access')
+}

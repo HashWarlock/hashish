@@ -1,0 +1,344 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    "is the reader for their own person id, and for every person while the reader isn't known",
+    "names another person by their name now, else by the name the entry stored",
+    "names a subagent's report by its name and outcome, another session's agent by its name, pi.user as Agent",
+    "are a person's by id, an agent's by session, a subagent's by conversation"
+  ],
+  "senders": [
+    {
+      "author": {
+        "kind": "person",
+        "person": "anna",
+        "name": "Anna"
+      },
+      "view": {
+        "reader": "anna",
+        "names": {}
+      },
+      "sender": {
+        "kind": "reader"
+      }
+    },
+    {
+      "author": {
+        "kind": "person",
+        "person": "leo",
+        "name": "Leo (then)"
+      },
+      "view": {
+        "reader": "anna",
+        "names": {
+          "leo": "Leo"
+        }
+      },
+      "sender": {
+        "kind": "person",
+        "name": "Leo"
+      }
+    },
+    {
+      "author": {
+        "kind": "person",
+        "person": "leo",
+        "name": "Leo (then)"
+      },
+      "view": {
+        "reader": "",
+        "names": {}
+      },
+      "sender": {
+        "kind": "reader"
+      }
+    },
+    {
+      "author": {
+        "kind": "person",
+        "person": "leo",
+        "name": "Leo (then)"
+      },
+      "view": {
+        "reader": "anna",
+        "names": {
+          "leo": "Leo"
+        }
+      },
+      "sender": {
+        "kind": "person",
+        "name": "Leo"
+      }
+    },
+    {
+      "author": {
+        "kind": "person",
+        "person": "mara",
+        "name": "Mara"
+      },
+      "view": {
+        "reader": "anna",
+        "names": {}
+      },
+      "sender": {
+        "kind": "person",
+        "name": "Mara"
+      }
+    },
+    {
+      "author": {
+        "kind": "subagent",
+        "conversation": "3",
+        "name": "reviewer",
+        "outcome": "failed"
+      },
+      "view": {
+        "reader": "anna",
+        "names": {}
+      },
+      "sender": {
+        "kind": "subagent",
+        "name": "reviewer",
+        "conversation": "3",
+        "outcome": "failed"
+      }
+    },
+    {
+      "author": {
+        "kind": "agent",
+        "session": "s2",
+        "name": "Deploy fix"
+      },
+      "view": {
+        "reader": "anna",
+        "names": {}
+      },
+      "sender": {
+        "kind": "agent",
+        "title": "Deploy fix"
+      }
+    },
+    {
+      "author": {},
+      "view": {
+        "reader": "anna",
+        "names": {}
+      },
+      "sender": {
+        "kind": "agent"
+      }
+    },
+    {
+      "author": {
+        "kind": "subagent",
+        "conversation": "3",
+        "name": "reviewer",
+        "outcome": "stopped"
+      },
+      "view": {
+        "reader": "anna",
+        "names": {}
+      },
+      "sender": {
+        "kind": "subagent",
+        "name": "reviewer",
+        "conversation": "3",
+        "outcome": "stopped"
+      }
+    },
+    {
+      "author": {
+        "kind": "conversation",
+        "conversation": "5",
+        "name": "tests"
+      },
+      "view": {
+        "reader": "anna",
+        "names": {}
+      },
+      "sender": {
+        "kind": "subagent",
+        "name": "tests",
+        "conversation": "5"
+      }
+    },
+    {
+      "author": {
+        "kind": "plugin",
+        "plugin": "example",
+        "name": "Build"
+      },
+      "view": {
+        "reader": "anna",
+        "names": {}
+      },
+      "sender": {
+        "kind": "plugin",
+        "name": "Build"
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "a": {
+        "kind": "person",
+        "person": "leo",
+        "name": "Leo (then)"
+      },
+      "b": {
+        "kind": "person",
+        "person": "leo",
+        "name": "Leo"
+      },
+      "same": true
+    },
+    {
+      "a": {
+        "kind": "person",
+        "person": "leo",
+        "name": "Leo (then)"
+      },
+      "b": {
+        "kind": "person",
+        "person": "mara",
+        "name": "Mara"
+      },
+      "same": false
+    },
+    {
+      "a": {
+        "kind": "agent",
+        "session": "s2",
+        "name": "Deploy fix"
+      },
+      "b": {
+        "kind": "agent",
+        "session": "s2",
+        "name": "renamed"
+      },
+      "same": true
+    },
+    {
+      "a": {
+        "kind": "agent",
+        "session": "s2",
+        "name": "Deploy fix"
+      },
+      "b": {
+        "kind": "agent",
+        "session": "s3",
+        "name": "Deploy fix"
+      },
+      "same": false
+    },
+    {
+      "a": {
+        "kind": "subagent",
+        "conversation": "3",
+        "name": "reviewer",
+        "outcome": "failed"
+      },
+      "b": {
+        "kind": "subagent",
+        "conversation": "3",
+        "name": "reviewer",
+        "outcome": "answered"
+      },
+      "same": true
+    },
+    {
+      "a": {
+        "kind": "subagent",
+        "conversation": "3",
+        "name": "reviewer",
+        "outcome": "failed"
+      },
+      "b": {
+        "kind": "subagent",
+        "conversation": "4",
+        "name": "reviewer",
+        "outcome": "failed"
+      },
+      "same": false
+    },
+    {
+      "a": {
+        "kind": "conversation",
+        "conversation": "5",
+        "name": "tests"
+      },
+      "b": {
+        "kind": "conversation",
+        "conversation": "5",
+        "name": "renamed"
+      },
+      "same": true
+    },
+    {
+      "a": {
+        "kind": "conversation",
+        "conversation": "5",
+        "name": "tests"
+      },
+      "b": {
+        "kind": "subagent",
+        "conversation": "5",
+        "name": "reviewer",
+        "outcome": "failed"
+      },
+      "same": false
+    },
+    {
+      "a": {},
+      "b": {},
+      "same": true
+    },
+    {
+      "a": {
+        "kind": "person",
+        "person": "leo",
+        "name": "Leo (then)"
+      },
+      "b": {},
+      "same": false
+    },
+    {
+      "a": {
+        "kind": "plugin",
+        "plugin": "example",
+        "name": "Build"
+      },
+      "b": {
+        "kind": "plugin",
+        "plugin": "example",
+        "name": "Build"
+      },
+      "same": true
+    },
+    {
+      "a": {
+        "kind": "plugin",
+        "plugin": "example",
+        "name": "Build"
+      },
+      "b": {
+        "kind": "plugin",
+        "plugin": "example",
+        "name": "Review"
+      },
+      "same": false
+    },
+    {
+      "a": {
+        "kind": "plugin",
+        "plugin": "example",
+        "name": "Build"
+      },
+      "b": {
+        "kind": "plugin",
+        "plugin": "another",
+        "name": "Build"
+      },
+      "same": false
+    }
+  ]
+}
