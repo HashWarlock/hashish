@@ -85,17 +85,29 @@ test('MCP settings across two editors, phone, restart and worker revocation', {t
     const btn = (name,page = one) => page.getByRole('button',{name,exact:true});
     const press = async (name,page = one,touch = false) => {
       const button = btn(name,page);
-      await Promise.all([page.waitForEvent('load'), touch ? button.tap() : button.click()]);
+      const url = page.url();
+      const [response] = await Promise.all([
+        page.waitForResponse(r => r.url() === url && r.request().method() === 'POST' && r.request().isNavigationRequest()),
+        page.waitForEvent('load'),
+        touch ? button.tap() : button.click(),
+      ]);
+      assert.equal(response.status(),200,name);
     };
     const capture = async name => {
       if (process.env.HASHISH_MCP_SCREENSHOT_DIR)
         await one.screenshot({path:join(process.env.HASHISH_MCP_SCREENSHOT_DIR,name+'.png'),fullPage:true});
     };
-    const check = async text => assert.ok((await one.locator('body').innerText()).includes(text),text);
+    // A touch navigation can finish before Chromium updates visible text.
+    const check = async text => {
+      await one.waitForFunction(expected => document.body?.innerText.includes(expected),text);
+    };
     const reload = async role => { await control(role); await one.goto(origin+route); };
     const first = 'https://mcp.example.org/first';
     const second = 'https://mcp.example.org/second';
-    const third = 'https://mcp.example.org/third';
+    const replay = JSON.parse(readFileSync(new URL('../../hashish/internal/mcpclient/testdata/pi-mcp-web.json',import.meta.url)));
+    assert.equal(replay.revision,'24110871cb139a4a4cfb77fcec32cc6ceb147708');
+    assert.deepEqual(replay.managed.map(x=>x.viewport.phone),[false,true]);
+    const third = replay.managed[0].url;
     const response = await one.goto(origin+route);
     assert.equal(response.status(),200);
     assert.match(response.headers()['cache-control'],/no-store/);
@@ -155,7 +167,26 @@ test('MCP settings across two editors, phone, restart and worker revocation', {t
     assert.equal(blocked.status(),403);
     await reload('offline');
     await check('The server is unreachable.');
+    const hint = await field('Alias').getAttribute('aria-describedby');
+    assert.ok(hint && (await one.locator('#'+hint).innerText()).includes(replay.alias));
+    const details = one.locator('details').filter({hasText:'Technical details'});
+    const summary = details.locator('summary');
+    const detail = details.locator('code');
+    assert.equal(await detail.count(),1);
+    for (const [action,selector] of replay.details) {
+      if (action === 'activate') {
+        assert.equal(selector,'[data-mcp-details-toggle]');
+        await summary.focus();
+        await summary.press('Enter');
+      } else {
+        assert.equal(selector,'[data-mcp-details]');
+        assert.equal(await detail.isVisible(),action === 'visible');
+      }
+    }
     await check('ECONNREFUSED');
+    await summary.press('Space');
+    assert.equal(await detail.isVisible(),false);
+    console.log('PASS linked agent naming hint and collapsed, expanded and restored connection details');
     await reload('opaque');
     await check('Vroom could not connect to this server.');
     assert.ok(!(await one.content()).includes('private-provider-output'));
@@ -172,8 +203,34 @@ test('MCP settings across two editors, phone, restart and worker revocation', {t
     await reload('account');
     assert.equal(await one.getByRole('link',{name:'Radius account'}).getAttribute('href'),'/account/radius');
     await reload('kept');
-    await check('Connection managed by file');
-    assert.equal(await field('Address').isEditable(),false);
+    // Map the recorded Pi checks to accessible rows in the V response.
+    const managed = one.getByRole('region',{name:'File-managed connection'});
+    const expectations = {
+      '[data-mcp-kept="pi"]':managed.getByText(third,{exact:true}),
+      '[data-things-kept-line]':managed.getByText('Connection managed by file.',{exact:true}),
+      'input[data-mcp-url]':field('Address').or(one.locator('input[name=url],input[type=url]')),
+      '[data-things-delete]':one.getByText(/^Delete/i),
+      '[data-things-move-open]':one.getByText(/^Move/i),
+    };
+    for (const {viewport,url,visible,absent} of replay.managed) {
+      const {width,height} = viewport;
+      await one.setViewportSize({width,height});
+      await one.reload();
+      assert.equal(url,third);
+      for (const key of visible) assert.ok(await expectations[key].isVisible(),key);
+      for (const key of absent) assert.equal(await expectations[key].count(),0,key);
+      assert.equal(await one.getByRole('combobox').count(),0);
+      assert.ok(await field('Alias').isEditable());
+      assert.ok(await one.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    const fixedTicket = await one.locator('input[name=ticket]').first().inputValue();
+    const forged = await context.request.post(origin+route,{headers:{origin,'Content-Type':media},
+      data:new URLSearchParams({ticket:fixedTicket,action:'save',alias:'forged',url:first}).toString()});
+    assert.equal(forged.status(),403);
+    await one.reload();
+    assert.equal(await field('Alias').inputValue(),'reports');
+    assert.ok(await managed.getByText(third,{exact:true}).isVisible());
+    console.log('PASS file-managed address and origin on both viewports, no destructive actions, forged update refused');
     await field('Alias').fill('documents');
     await press('Save');
     assert.equal(await field('Alias').inputValue(),'documents');
@@ -202,6 +259,12 @@ test('MCP settings across two editors, phone, restart and worker revocation', {t
     assert.equal(await field('Address').isVisible(),false);
     assert.equal(await field('Command').inputValue(),'ext.mcp-review');
     await capture('phone');
+    await reload('kept');
+    assert.ok(await managed.getByText('ext.mcp-review',{exact:true}).isVisible());
+    assert.equal(await field('Command').count(),0);
+    assert.equal(await field('Folder').count(),0);
+    assert.equal(await one.locator('input[name=command],input[name=folder]').count(),0);
+    await reload('editor');
     console.log('PASS mobile switch, saved alias visible to second editor, route retry and HTTP controls removed');
     await stop();
     await start('reopen');

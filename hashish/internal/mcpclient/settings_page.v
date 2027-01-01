@@ -137,7 +137,10 @@ fn settings_tools(watch ServerObservation, transport string) !string {
 	problem := connection_problem(watch.status, transport, watch.failure, map[string]string{})!
 	if problem.key != '' {
 		content += '<p role="alert">' + html.escape(problem.message) + '</p>'
-		if problem.details != '' { content += '<code>' + html.escape(problem.details) + '</code>' }
+		if problem.details != '' {
+			content += '<details><summary>Technical details</summary><code>' +
+				html.escape(problem.details) + '</code></details>'
+		}
 	}
 	content += '<details><summary>Tools · ' + watch.tools.len.str() + '</summary>'
 	if watch.tools.len == 0 { content += '<p>No tools available.</p>' }
@@ -152,24 +155,41 @@ fn settings_tools(watch ServerObservation, transport string) !string {
 
 fn editor_input(label string, key string, value string, fixed bool) string {
 	mode := if fixed { ' readonly' } else { ' name="' + key + '"' }
-	return '<label>' + label + '<input autocomplete="off" spellcheck="false"' + mode +
+	hint := if key == 'alias' && !fixed { ' aria-describedby="alias-hint"' } else { '' }
+	return '<label>' + label + '<input autocomplete="off" spellcheck="false"' + mode + hint +
 		' value="' + html.escape(value) + '"></label>'
+}
+
+// Use the registered transport for file-managed rows. The editable
+// alias is the only configuration field submitted with the save ticket.
+fn settings_file_rows(t TransportDraft) string {
+	mut rows := '<section aria-label="File-managed connection"><p>Connection managed by file.</p><dl>'
+	if t.kind == 'http' {
+		rows += '<dt>Address</dt><dd>' + html.escape(t.url) + '</dd>'
+	} else {
+		rows += '<dt>Command</dt><dd>' + html.escape(t.command) + '</dd>'
+		if t.folder != '' { rows += '<dt>Folder</dt><dd>' + html.escape(t.folder) + '</dd>' }
+	}
+	return rows + '</dl></section>'
 }
 
 fn settings_fields(v SettingsSnapshot, draft TransportDraft) string {
 	fields := v.rights.fields()
 	if fields == 0 { return '' }
 	mut form := '<h2>Configuration</h2>' + editor_input('Alias', 'alias', v.row.alias, fields == 1)
-	if fields == 2 { form += '<p>Connection managed by file.</p>' }
+	if fields >= 2 {
+		form += '<p id="alias-hint">Agents see tools as <code>mcp__alias__tool</code>.</p>'
+	}
+	if fields == 2 { form += settings_file_rows(v.choice.transport.draft()) }
 	if fields == 3 {
 		selected := if draft.kind == 'stdio' { ' selected' } else { '' }
 		form += '<label>Connection<select name="kind"><option value="http">HTTP</option><option value="stdio"'
 			+ selected + '>Local program</option></select></label>'
 	}
-	if fields == 3 || draft.kind == 'http' {
+	if fields == 3 || (fields == 1 && draft.kind == 'http') {
 		form += '<div class="web">' + editor_input('Address','url',draft.url,fields < 3) + '</div>'
 	}
-	if fields == 3 || draft.kind == 'stdio' {
+	if fields == 3 || (fields == 1 && draft.kind == 'stdio') {
 		form += '<div class="program">' + editor_input('Command','command',draft.command,fields < 3)
 			+ editor_input('Folder','folder',draft.folder,fields < 3) + '</div>'
 	}
@@ -189,6 +209,7 @@ form{display:block}h2{font-size:1.15rem;margin:1.5rem 0 .5rem}
 label{display:block;font-size:.92rem;font-weight:600;margin:.8rem 0}
 input,select{display:block;font:400 1rem/1.5 system-ui;color:inherit;background:white;width:100%;
 border:1px solid #99998d;border-radius:.5rem;padding:.65rem;margin-top:.3rem;min-height:46px}
+dt{font-weight:600}dd{margin:.25rem 0 .7rem;overflow-wrap:anywhere}\n#alias-hint{font-size:.92rem;margin:.25rem 0 1rem}
 input[readonly]{background:#f6f5f1}a{color:inherit;padding:.55rem}
 button:not([value=save]){background:#f3f2ec}
 form:has(option[value=stdio]:checked) .web,form:has(option[value=http]:checked) .program{display:none}

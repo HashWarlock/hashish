@@ -1,0 +1,39 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "views": [
+    {
+      "viewport": "desktop",
+      "steps": [
+        {
+          "report": "missing",
+          "processes": 0
+        },
+        {
+          "report": "known",
+          "processes": 1
+        },
+        {
+          "report": "missing",
+          "processes": 0
+        }
+      ]
+    },
+    {
+      "viewport": "phone",
+      "steps": [
+        {
+          "report": "missing",
+          "processes": 0
+        },
+        {
+          "report": "known",
+          "processes": 1
+        },
+        {
+          "report": "missing",
+          "processes": 0
+        }
+      ]
+    }
+  ]
+}

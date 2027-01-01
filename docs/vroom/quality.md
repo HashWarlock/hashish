@@ -4975,3 +4975,87 @@ node --disable-warning=ExperimentalWarning scripts/vroom-mcp-capabilities-confor
 v hashish/internal/durable/mcp_catalog_test.v
 v verify --resource-limit 2000000 hashish/internal/contracts/mcp_catalog.v test/verification/mcp_catalog_steps.v
 ```
+
+## MCP worker calls and name changes
+
+The [worker comparison](../../scripts/vroom-mcp-worker-conformance.mjs)
+runs five callbacks from Pi’s pinned worker suite. It uses the original
+script bodies, assertions, naming rules and fake MCP server responses.
+The test supplies an in-memory workspace for server creation, edits and
+removal. The [V replay](../../hashish/internal/durable/mcp_catalog_test.v)
+opens a catalog for each configuration and compares every public tool
+name and namespace in order.
+
+| Pi worker case | V catalog observation |
+|---|---|
+| Call the advertised echo tool | Check the destination, original name, arguments and returned text. |
+| Add a tool during a session | Keep the same connection. Reject the old revision on notification, refresh and return the new tool’s error payload. |
+| Duplicate a server name, then rename it | Only the nearest server keeps the plain name. Renaming restores both plain names. |
+| Set and clear an alias | Replace the public name and restore it when the alias is cleared. |
+| List two tools that normalize to the same name | Retain both disambiguated tool names and the plain echo name. |
+
+Seven configurations produce nine listings and three calls. The original
+worker suite also tests the script API display, namespace links in Things
+rows and waiting for a server that is still connecting. Those three cases
+remain outside this replay. Listing metadata alone cannot establish those
+behaviors. This comparison uses the catalog boundary and does not execute
+a live model or a remote provider.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-catalog-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-worker-conformance.mjs ../pi --check
+v hashish/internal/durable/mcp_catalog_test.v
+```
+
+## MCP settings in a browser
+
+The [web comparison](../../scripts/vroom-mcp-web-conformance.mjs) records
+the assertions from Pi’s two file-managed settings callbacks using a
+synthetic page. Removing the address, its value or the file notice, or
+adding an address field, Delete or Move must invalidate the reference.
+All six changes are checked in each layout. The generator also reads the
+editor’s tool naming hint and the steps to disclose a diagnostic.
+
+The [Chromium replay](../../test/integration/mcp-settings.mjs) checks the
+[V settings page](../../hashish/internal/mcpclient/settings_page.v) at
+1280 × 900 and 390 × 844 using accessible labels. The file controls the
+address. Its owner can still edit the alias. A forged form with a replacement
+URL must return HTTP 403 and leave both values unchanged. The test also
+checks the file-managed local command and the keyboard controls for
+diagnostics. The original provider details stay subject to redaction.
+
+These cases cover the managed rows and part of the desktop editor.
+Creating a connection, the full interactive sign-in flow and remaining
+editor interactions need their own comparisons. Browser sizes alone
+cannot establish VoiceOver or TalkBack behavior on a phone.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-web-conformance.mjs ../pi --check
+node --test test/integration/mcp-settings.mjs
+```
+
+Use the same compiled settings and stdio fixtures and Playwright setup
+as the settings integration test in the native workflow.
+
+## MCP status without a worker hold
+
+The [comparison](../../scripts/vroom-mcp-file-view-conformance.mjs) runs
+the four desktop and phone callbacks about opening an idle session and
+releasing its last worker. A page adapter records the reference transitions.
+The [V probe](../../test/integration/mcp_catalog/file_view.v) keeps a
+product’s file board open for both traces. It reads an empty board,
+connects a real server and calls echo, publishes the report, then closes
+the session while the reporter is still attached. The board must reject
+the old report. Each read must leave the configuration read count unchanged.
+
+The [process test](../../test/integration/mcp-lifetime.test.mjs) checks
+the operating system at every observation. It requires zero, one and
+zero live workers, with one launch per cycle. The V host releases the
+session explicitly. This checks status and process ownership, leaving
+Pi’s timed idle scheduling, the full file settings interface and its
+remaining four browser cases outside this comparison.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-file-view-conformance.mjs ../pi --check
+node --test test/integration/mcp-lifetime.test.mjs
+```

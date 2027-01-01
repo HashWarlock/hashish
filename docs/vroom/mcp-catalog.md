@@ -429,6 +429,11 @@ Grant `retire` separately. The first removal closes the server durably. The `gon
 
 Use `vroom_mcp_message` to render a catalog key with an optional translated template. A single `{0}` denotes the supplied parameter. Treat the result as plain text and escape it for the output surface. Pass only approved display values. Use `VroomMcpObservation.failure` to report a connection problem in Settings. The supported kinds are `expired`, `http`, `initialize`, `rpc`, `timeout`, `closed`, `request`, `fetch` and `lost`. The renderer shows recognized error codes and bounded HTTP status numbers. It does not display raw provider output, addresses or standard error. See [the comparison scope](quality.md#mcp-managed-sign-in).
 
+A file-managed connection shows its address or local command as text.
+An authorized editor can change the alias. Agents see names in the form
+`mcp__alias__tool`. Open **Technical details** to inspect a diagnostic
+when a safe explanation is available.
+
 ## Keep device servers in sync
 
 Use this path for product servers controlled by the local installation or its administrator. [Agent file sessions](#recover-mcp-file-sessions) have separate machine and project switches. The host reads each private file, resolves the product and user, and supplies only reviewed server registrations. An administrator entry wins by name. Removing an override exposes the local entry again.

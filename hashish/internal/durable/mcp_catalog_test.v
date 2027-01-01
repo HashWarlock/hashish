@@ -479,3 +479,80 @@ fn test_mcp_malformed_tool_capability_is_not_an_empty_catalog() ! {
 	}
 	println('PASS eight malformed declarations rejected before acknowledgement')
 }
+
+fn test_mcp_pinned_worker_calls_updates_and_namespace_changes() ! {
+	raw := $embed_file('@VMODROOT/hashish/internal/durable/testdata/pi-mcp-worker.json').to_string()
+	data := parse_json(raw)!.as_map()
+	assert str_field(data, 'revision') == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
+	listings := field(data, 'listings').as_array()
+	runs := field(data, 'runs').as_array()
+	assert runs.len == 7
+	mut cases := []int{}
+	mut dispatched := 0
+	mut updates := 0
+	for run in runs {
+		mut probes := []&McpProbe{}
+		mut servers := []McpServer{}
+		for server in field(run.as_map(), 'servers').as_array() {
+			row := server.as_map()
+			mut probe := &McpProbe{}
+			probes << probe
+			servers << probe.binding(str_field(row, 'id'), str_field(row, 'name'), str_field(row, 'alias'))
+		}
+		catalog := open_mcp_catalog(sha('owner'), servers, fn (_ string, _ string, _ string) bool {
+			return true
+		})!
+		defer { catalog.close() }
+		mut previous := ''
+		for item in field(run.as_map(), 'steps').as_array() {
+			step := item.as_map()
+			cases << field(step, 'test').int()
+			ids := field(step, 'listings').as_array()
+			assert ids.len == probes.len
+			for i, mut probe in probes {
+				probe.listing = encode(listings[ids[i].int()])
+			}
+			changed := str_field(step, 'changed')
+			if changed != '' {
+				assert previous != ''
+				catalog.notify(changed, mcp_changed)!
+				mcp_rejected(catalog, previous, 'mcp__Local__grown', '{}')
+				updates++
+			}
+			listing := catalog.refresh()!.as_map()
+			revision := str_field(listing, 'revision')
+			assert revision != ''
+			if previous != '' {
+				assert (revision != previous) == (changed != '')
+			}
+			previous = revision
+			rows := field(listing, 'tools').as_array()
+			names := rows.map(str_field(it.as_map(), 'name'))
+			namespaces := rows.map(str_field(field(it.as_map(), 'namespace').as_map(), 'name'))
+			assert names == field(step, 'names').as_array().map(it.str())
+			assert namespaces == field(step, 'namespaces').as_array().map(it.str())
+			if 'call' !in step { continue }
+			call := field(step, 'call').as_map()
+			target := servers.map(it.id).index(str_field(call, 'server'))
+			assert target >= 0
+			before := probes.map(it.calls.len)
+			mut receiver := probes[target]
+			expected := field(call, 'result')
+			receiver.result = encode(expected)
+			args := field(call, 'args')
+			result := catalog.call(revision, str_field(call, 'name'), encode(args))!.as_map()
+			assert render(field(result, 'structuredOutput'), .canonical) == render(expected, .canonical)
+			assert field(result, 'isError').bool() == field(expected.as_map(), 'isError').bool()
+			for i, probe in probes {
+				assert probe.calls.len == before[i] + int(i == target)
+			}
+			wire := parse_json(receiver.calls.last())!.as_map()
+			assert str_field(wire, 'name') == str_field(call, 'raw')
+			assert render(field(wire, 'arguments'), .canonical) == render(args, .canonical)
+			dispatched++
+		}
+	}
+	assert cases == [1, 2, 2, 3, 3, 4, 4, 4, 7]
+	assert dispatched == 3 && updates == 1
+	println('PASS five worker cases, nine snapshots, three routed calls and one live update')
+}

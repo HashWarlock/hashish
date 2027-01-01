@@ -195,6 +195,10 @@ fn main() {
 		}
 		return
 	}
+	if os.args.len > 1 && os.args[1] == '--file-view' {
+		file_view_probe() or { eprintln('File status probe failed'); exit(1) }
+		return
+	}
 	if os.args.len > 1 && os.args[1] == '--files' {
 		file_probe() or {
 			eprintln('File peer probe failed')

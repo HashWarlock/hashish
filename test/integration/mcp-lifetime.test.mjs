@@ -23,7 +23,7 @@ function alive(pid){
   catch(e){if(e.code!=='ESRCH')throw e;return false}
 }
 
-function install(t){
+function install(t,linger=true){
   const root=realpathSync(mkdtempSync(join(tmpdir(),'vroom-lifetime-')));
   const hosts=new Set();
   t.after(async()=>{
@@ -43,7 +43,7 @@ function install(t){
   const who=randomBytes(32).toString('hex');
   const pids=join(root,'pids');
   mkdirSync(pids,{mode:0o700});
-  mkdirSync(join(root,'lingering'),{mode:0o700});
+  if(linger)mkdirSync(join(root,'lingering'),{mode:0o700});
   writeFileSync(join(root,'mcp.json'),JSON.stringify({mcpServers:{fake:{command:'ext.mcp-files'}}}),{mode:0o600});
   writeFileSync(join(root,'project.json'),'{}',{mode:0o600});
 
@@ -56,15 +56,19 @@ function install(t){
       await delay(10);
     }
   }
-  async function start(reopen=false){
-    const args=['--files',who,pin];
-    if(reopen)args.push('reopen');
+  function launch(args){
     const child=spawn(program,args,{
       cwd:root,windowsHide:true,timeout:60000,killSignal:'SIGKILL',
       env:{...base,HASHISH_PARENT_TEST:'private-parent',HASHISH_EXTENSIONS_DIR:root,LD_LIBRARY_PATH:process.env.LD_LIBRARY_PATH??''}
     });
     hosts.add(child);
     child.stderr.resume();
+    return child;
+  }
+  async function start(reopen=false){
+    const args=['--files',who,pin];
+    if(reopen)args.push('reopen');
+    const child=launch(args);
     const lines=createInterface({input:child.stdout,crlfDelay:Infinity});
     const line=await lines[Symbol.asyncIterator]().next();
     assert.equal(line.value,'echo','Expected a real MCP call before killing the owner');
@@ -90,7 +94,29 @@ function install(t){
     const survivors=await observe(0,guard);
     return {survivors,elapsedMs:Math.round((performance.now()-start)*100)/100};
   }
-  return {start,crash,observe};
+  async function view(views){
+    const child=launch(['--file-view',who,pin]);
+    const finished=once(child,'close');
+    const lines=createInterface({input:child.stdout,crlfDelay:Infinity});
+    const steps=views.flatMap(view=>view.steps);
+    let index=0,launches=0;
+    for await(const line of lines){
+      const step=steps[index++];
+      assert.ok(step);
+      assert.equal(line,step.report);
+      await observe(step.processes);
+      if(step.processes)launches++;
+      // PID files survive exit. A view that briefly started a second
+      // process would fail even if the extra process had already left.
+      assert.equal(readdirSync(pids).length,launches);
+      child.stdin.write('continue\n');
+    }
+    const [code]=await finished;
+    hosts.delete(child);
+    assert.equal(code,0);
+    assert.equal(index,steps.length);
+  }
+  return {start,crash,observe,view};
 }
 
 test('A hard crash removes the MCP server tree and a restart uses fresh processes',async t=>{
@@ -109,4 +135,11 @@ test('A hard crash removes the MCP server tree and a restart uses fresh processe
   const last=await other.crash(sibling);
   console.log('MCP crash recovery',JSON.stringify({counts,fresh:true,siblingPreserved:true,
     cleanupMs:[stopped.elapsedMs,restarted.elapsedMs,last.elapsedMs]}));
+});
+
+test('Viewing MCP file status starts no worker and retains none after release',async t=>{
+  const trace=JSON.parse(readFileSync(new URL('../../hashish/internal/mcpclient/testdata/pi-mcp-file-view.json',import.meta.url)));
+  assert.equal(trace.revision,'24110871cb139a4a4cfb77fcec32cc6ceb147708');
+  assert.deepEqual(trace.views.map(v=>v.viewport),['desktop','phone']);
+  await install(t,false).view(trace.views);
 });

@@ -31,7 +31,7 @@ mut:
 fn selected(home string, principal string, pin string, create bool, mut host SettingsSession) !hashish.VroomMcpServerSettings {
 	target := hashish.VroomMcpSettingsTarget{principal, 'orders', 'edbbfca7-debb-4557-8806-643c3335ad12', 'files'}
 	mut choices := []hashish.VroomMcpChoice{}
-	for url in ['https://mcp.example.org/first','https://mcp.example.org/second','https://mcp.example.org/third'] {
+	for url in ['https://mcp.example.org/first','https://mcp.example.org/second','https://a.example/third'] {
 		choices << hashish.VroomMcpChoice{
 			peer: hashish.VroomMcpPeer{id: 'files', name: 'Product files', url: url}
 			transport: hashish.VroomMcpTransport{kind: 'http', url: url}
