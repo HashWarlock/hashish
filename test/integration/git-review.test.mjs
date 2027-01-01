@@ -207,3 +207,88 @@ if (process.env.VROOM_GIT_BENCH === '1') {
     console.log('Git review samples '+JSON.stringify({warmups,trials,unit:'us',samples}));
   }));
 }
+
+async function discussion(run) {
+  return project(env=>{
+    env.put('a.txt','one\ntwo\n');
+    env.commit('Base');
+    env.command('switch','-qc','topic');
+    env.put('a.txt','one\n2\nthree\n');
+    env.commit('Change');
+    env.put('a.txt','one\n2\nthree\nfour\n');
+    const anchor={op:'comment',path:'a.txt',side:'new',line:2,end_line:3,body:'Check'};
+    return run(env,anchor);
+  });
+}
+
+test('review comments survive restarts with a shared anchor and a stable thread',async()=>discussion((env,anchor)=>{
+  const stack=request(env,{op:'repository'});
+  assert.equal(stack.kind,'repository');
+  const {review,revisions}=stack.stack;
+  const start=request(env,{...anchor,agent:true});
+  const reply=request(env,{op:'reply',comment:start,body:'First'});
+  const nested=request(env,{op:'reply',agent:true,comment:reply,body:'Next'});
+  const draft=request(env,{...anchor,from:'working',to:'working',review,
+    quote:['four'],line:4,end_line:2,body:'Line four'});
+  const rows=request(env,{op:'list'});
+  assert.deepEqual(rows.map(c=>[c.comment,c.parent,c.author.kind,c.state]),[
+    [start,'','agent','open'],[reply,start,'person','draft'],
+    [nested,start,'agent','open'],[draft,'','person','draft']]);
+  assert.deepEqual(rows[0].anchor.quote,['2','three']);
+  assert.deepEqual(rows[0].anchor.range,{from:revisions.at(-1).revision,to:'working'});
+  assert.deepEqual(rows[2].anchor,rows[0].anchor);
+  assert.equal(rows[3].anchor.end_line,4);
+  assert.ok(rows.every((r,i)=>i===0||r.at>rows[i-1].at));
+  assert.ok(!JSON.stringify(rows).includes(env.mount));
+  request(env,{op:'resolve',comment:nested,resolved:true});
+  assert.deepEqual(request(env,{op:'list'}).map(c=>c.state),['resolved','draft','resolved','draft']);
+  request(env,{op:'edit',agent:true,comment:start,body:'Ready'});
+  assert.equal(request(env,{op:'list'})[0].body,'Ready');
+  request(env,{op:'remove',agent:true,comment:start});
+  assert.deepEqual(request(env,{op:'list'}).map(c=>c.comment),[draft]);
+}));
+
+test('comment reads, writes and queue commits require a fresh grant and a matching scope',async()=>discussion((env,anchor)=>{
+  const id=request(env,anchor);
+  const list={op:'list'};
+  const edit={op:'edit',comment:id,body:'Do not commit'};
+  for(const mode of ['removed','expired','denied','unreadable','moved','no-author','disabled']){
+    request(env,{...list,mode},true);
+    request(env,{...edit,mode},true);
+  }
+  for(const mode of ['rotate','removed','tools','agent','moved','expired']){
+    request(env,{...list,mode,after:3},true);
+    request(env,{...edit,mode,after:3},true);
+  }
+  assert.equal(request(env,list)[0].body,'Check');
+  for(const scope of [{product:'shop'},{room:'87ea42c1-c4ba-4309-9ab5-8104afec5cc8'}]){
+    assert.deepEqual(request(env,{...list,...scope}),[]);
+    request(env,{...edit,...scope},true);
+  }
+  const ben=request(env,{...anchor,person:'ben',body:'Separate'});
+  const send={op:'send',request:'review-1'};
+  request(env,{...send,mode:'no-model'},true);
+  request(env,{...send,resume:true,mode:'no-context'},true);
+  request(env,{...send,resume:true,agent:true},true);
+  assert.deepEqual(request(env,list).map(r=>r.state),['draft','draft']);
+  assert.equal(request(env,{...send,resume:true}),1);
+  assert.equal(request(env,{...send,resume:true}),1);
+  assert.deepEqual(request(env,list).map(r=>[r.comment,r.state]),[[id,'open'],[ben,'draft']]);
+}));
+
+test('comment quotes reject stale selections, unsafe paths, secret text and oversized drafts',async()=>discussion((env,anchor)=>{
+  const {review}=request(env,stack);
+  for(const invalid of [{path:'../a.txt'},{path:'/a.txt'},{path:'a//b'},{path:'.git/config'},
+    {path:'.env',quote:['supplied']},{line:99},{line:0},{side:'outside'},{quote:['a'.repeat(4001)]},
+    {quote:Array(51).fill('x')},{body:''},{body:'a'.repeat(8001)},
+    {from:'working',to:'working',review:'stale'},{from:'HEAD',to:'working',review}]){
+    request(env,{...anchor,...invalid},true);
+  }
+  if(process.platform!=='win32'){
+    symlinkSync('a.txt',join(env.root,'other.txt'));
+    request(env,{...anchor,path:'other.txt'},true);
+  }
+  env.put('secrets.txt','Authorization: Bearer example-test-token-0123456789\n');
+  request(env,{...anchor,path:'secrets.txt',line:1,end_line:1},true);
+  assert.deepEqual(request(env,{op:'list'}),[]);
+}));

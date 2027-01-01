@@ -49,6 +49,8 @@ pub:
 	use_machine   bool
 	replace_files bool
 	git_review    bool
+	git_author    string
+	git_name      string
 	attachments   string
 	home          string
 	folders       []string
@@ -163,7 +165,12 @@ fn admitted(req Request, g Grant) bool {
 	active := g.generation > 0 && contracts.workspace_admit(g.member, g.read, !doc && g.use_machine,
 		doc || inside(g.folders, req.path), mention, doc || g.work, g.context, time.now().unix_milli(), g.expires_ms)
 		&& contracts.workspace_dispatch(req.action == 'send', g.model, false, false, 0)
-	if req.action in ['git_stack', 'git_files', 'git_patch'] {
+	if req.action in ['git_stack', 'git_files', 'git_patch', 'git_comments', 'git_send'] {
+		if req.action in ['git_comments', 'git_send'] {
+			return contracts.git_comment_access(contracts.git_access(active, g.read, g.git_review,
+				!doc && inside(g.folders, req.path)), g.git_author == 'person', g.git_author == 'agent',
+				req.action == 'git_send', g.context && g.work, g.model)
+		}
 		return contracts.git_access(active, g.read, g.git_review, !doc && inside(g.folders, req.path))
 	}
 	return active
@@ -189,6 +196,10 @@ fn (w Workspace) recheck(lease Lease) ! {
 }
 
 fn (w Workspace) validate_grant(lease Lease, fresh Grant) ! {
+	if lease.request.action in ['git_comments', 'git_send']
+		&& (lease.grant.git_author != fresh.git_author || lease.grant.git_name != fresh.git_name) {
+		return error(unavailable)
+	}
 	if lease.request.action in ['upload', 'attach', 'page', 'download']
 		&& !contracts.transfer_reach(lease.grant.use_machine, fresh.use_machine, lease.grant.folders == fresh.folders) {
 		return error(unavailable)

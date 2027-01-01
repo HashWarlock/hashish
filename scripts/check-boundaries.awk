@@ -1,7 +1,7 @@
 # Each row names the internal modules a domain may depend on. Cross-domain
 # coordination belongs in engine. Tests may compose modules for integration.
 BEGIN {
-    imports["api"]        = "auth catalog chord dashboard durable engine github mcpclient model pipelines pluginworker registryreader roomboard roombridge roomcoding roomcontext roomdebug roomenv roomfiles roomfs roomgit roomimages roomlocale roommentions roommodels roomplugins roomports roomregistry roomrelay roomreviews roomsearch roomssh roomtelemetry roomterminal roomtranscript roomwarming storage telemetry"
+    imports["api"]        = "auth catalog chord dashboard durable engine github mcpclient model pipelines pluginworker registryreader roomboard roombridge roomcoding roomcontext roomdebug roomenv roomfiles roomfs roomgit roomgitcomments roomimages roomlocale roommentions roommodels roomplugins roomports roomregistry roomrelay roomreviews roomsearch roomssh roomtelemetry roomterminal roomtranscript roomwarming storage telemetry"
     # Opt-in test fixtures cannot be imported by any production domain.
     imports["testing"]    = "chord contracts durable model nativefs nativeicu nativeprocess pluginworker roombackup roomenv roomimages roomlocale roomplugins roomregistry roomroles"
     imports["roomroles"]  = "contracts"
@@ -39,10 +39,11 @@ BEGIN {
     imports["roomcoding"] = "chord contracts durable model roomenv roomfs roomregistry"
     imports["roomenv"]    = "contracts model nativefs nativeprocess roomfs"
     imports["roommentions"] = "contracts durable model roomfs roomimages security"
-    imports["roomfiles"] = "contracts durable model nativefs nativeicu roomfs roomgit roomimages roommentions security"
+    imports["roomfiles"] = "contracts durable model nativefs nativeicu roomfs roomgit roomgitcomments roomimages roommentions security"
     imports["roommodels"] = "contracts durable model nativefs roomimages roomplugins roomsearch"
     imports["roomimages"] = "contracts model"
     imports["roomgit"]   = "contracts model nativefs nativeprocess"
+    imports["roomgitcomments"] = "contracts durable model nativefs roomfs roomgit sqlite storage"
     imports["roomfs"]     = "contracts"
     imports["roomcheckout"] = "contracts model roomfs schema storage"
     imports["roommigration"] = "chord contracts model nativefs sqlite storage"

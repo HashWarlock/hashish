@@ -22,6 +22,7 @@ import hashish.internal.roomlocale
 import hashish.internal.roommentions
 import hashish.internal.roomfs
 import hashish.internal.roomgit
+import hashish.internal.roomgitcomments
 import hashish.internal.roomimages
 import hashish.internal.roommodels
 import hashish.internal.roomplugins
@@ -1080,6 +1081,10 @@ pub type VroomFileViewer = roomfiles.FileViewer
 pub type VroomFileView = roomfiles.FileView
 pub type VroomGitRange = roomgit.Range
 pub type VroomGitStack = roomgit.Stack
+pub type VroomGitRepository = roomgit.Repository
+pub type VroomGitComments = roomgitcomments.Session
+pub type VroomGitAnchor = roomgitcomments.Selection
+pub type VroomGitComment = roomgitcomments.Comment
 pub type VroomGitFiles = roomgit.Files
 pub type VroomGitPatch = roomgit.Patch
 pub type VroomReviewComment = roomgit.ReviewComment

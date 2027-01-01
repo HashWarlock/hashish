@@ -104,7 +104,7 @@ function nativeBackend(program){
   }};
 }
 
-async function withReviewer(work){
+export async function withReviewer(work){
   if(process.env.VROOM_REVIEWER)return work(resolve(process.env.VROOM_REVIEWER));
   const root=fileURLToPath(new URL('../',import.meta.url));
   const temp=await mkdtemp(join(tmpdir(),'vroom-git-check-'));

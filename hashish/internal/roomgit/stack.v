@@ -226,3 +226,21 @@ fn (repo Repo) release(review string) ! {
 	if repo.view()!.stack.review != review { return error(unavailable) }
 	repo.current()!
 }
+
+pub struct Repository {
+pub:
+	kind  string
+	stack ?Stack
+}
+
+// Absence has a distinct result. An unsafe .git directory, unreadable
+// metadata or revoked grant is still an error.
+pub fn (host Host) repository() !Repository {
+	root := host.placed_root()!
+	os.lstat(os.join_path(root, '.git')) or {
+		if !os.is_not_exist(err) { return error(unavailable) }
+		host.check()!
+		return Repository{kind: 'none'}
+	}
+	return Repository{kind: 'repository', stack: host.stack()!}
+}

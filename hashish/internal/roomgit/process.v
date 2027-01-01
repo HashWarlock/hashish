@@ -59,7 +59,7 @@ fn git_environment() map[string]string {
 
 // Only the placed folder itself may name the root. Never search ancestors,
 // accept a .git indirection file or enter a linked worktree.
-fn (host Host) open() !Repo {
+fn (host Host) placed_root() !string {
 	host.check()!
 	if !os.is_abs_path(host.program) || !os.is_abs_path(host.mount)
 		|| os.is_link(host.mount) || !os.is_dir(host.mount) { return error(unavailable) }
@@ -69,6 +69,11 @@ fn (host Host) open() !Repo {
 		root = os.join_path(root, part)
 		if os.is_link(root) || !os.is_dir(root) { return error(unavailable) }
 	}
+	return root
+}
+
+fn (host Host) open() !Repo {
+	root := host.placed_root()!
 	for name in ['.git', '.git/refs', '.git/objects'] {
 		dir := os.join_path(root, name)
 		if os.is_link(dir) || !os.is_dir(dir) { return error(unavailable) }

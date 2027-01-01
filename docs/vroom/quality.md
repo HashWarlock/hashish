@@ -2250,7 +2250,7 @@ The [pinned runner](../../scripts/vroom-changes-pane-conformance.mjs) executed 1
 
 The [Git integration tests](../../test/integration/git-review.test.mjs) compare direct and queued results, cancel a dismissed request, rotate a grant and remove access between admission and dispatch. The [native example](../../examples/vroom/git-review/main.v) exercises the public API on a disposable local repository. Set `VROOM_GIT_BENCH=1` for 20 timing samples per operation after two warmups. The benchmark compares each queued patch with the direct response.
 
-This brings direct references to eight of ten VCS test files. The complete interactive pane and the session-bound comment object have separate upstream suites. See [the source index](bundled-replay.md).
+With the [session comment tests](#session-git-comments), nine of ten VCS test files now have direct references. The [source index](bundled-replay.md) leaves the interactive Changes pane open.
 
 ```sh
 node scripts/vroom-changes-pane-conformance.mjs ../pi --check
@@ -2259,6 +2259,24 @@ node scripts/vroom-changes-pane-conformance.mjs ../pi --check
 node --test --test-concurrency=1 test/integration/git-review.test.mjs
 ```
 
+
+### Session Git comments
+
+The [session runner](../../scripts/vroom-git-comments-conformance.mjs) runs all nine original callbacks from the pinned `vcs-object.test.ts`. It uses the upstream repository setup and swaps the test server for a [native V process](../../test/integration/git_review/main.v) per call. The fixture maps physical folders to logical roots, translates refusals, and supplies the current V review token for an explicit range. The host uses synthetic principals. These tests do not contact a production identity provider.
+
+The [native tests](../../hashish/internal/roomgitcomments/comments_test.v) stop after queue admission and before acknowledgement. They reopen both stores, check that the model sees one copy and that later and other users' drafts remain unsent. Additional checks cover revocation at commit, independent product and session scopes, removal of an entire thread, and clipping a quote before a supplementary character. The [integration suite](../../test/integration/git-review.test.mjs) uses a temporary Git repository to exercise real path checks, grant rotation and delivery.
+
+The [decision contracts](../../hashish/internal/contracts/git_comments.v) and [sequence proofs](../../test/verification/git_comments_steps.v) discharged 67 obligations in eight functions with no counterexamples, unknowns, skips or cache hits. They cover author selection, draft preservation, mutation of a frozen batch, delivery after access loss and ordering through clock rollback. The Git process, SQLite driver and durable queue are outside this proof boundary.
+
+With 21 comments in a private SQLite store on Linux x64, 20 samples measured 5.45 ms at p50 and 13.44 ms at p95 to reopen and list. Editing one comment took 3.93 ms at p50 and 8.58 ms at p95. The test used V 0.5.3 `396bde5` with GCC and concurrent compilation and proof jobs. The nearest-rank timings exclude Git discovery and queue delivery.
+
+```sh
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/git-review test/integration/git_review
+VROOM_REVIEWER=bin/git-review node --disable-warning=ExperimentalWarning scripts/vroom-git-comments-conformance.mjs ../pi --check
+VROOM_COMMENT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomgitcomments/comments_test.v
+node --test --test-concurrency=1 test/integration/git-review.test.mjs
+```
 
 ## Mention delivery
 

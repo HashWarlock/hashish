@@ -110,6 +110,28 @@ Use one request per patch. Submit loads from the host’s background tasks. Up t
 `hashish.vroom_review_prompt` formats the selected review comments, including side, line range, optional quotes and reply status. It escapes markup in both attributes and text. It does not grant access, persist comments or deliver a message. Keep those actions with the signed-in session host. See [Changes pane checks](quality.md#changes-pane).
 
 
+### Discuss a Git change
+
+The signed-in host supplies `git_author` (`person` or `agent`) and `git_name` on the `git_comments` grant. Use an empty name for an agent. Bind the agent's authenticated principal to its home session. Each call checks membership, read and review privileges, expiry, the folder, tool set and generation. A separate `git_send` grant must also allow work, context and model use. An agent cannot send a person's drafts. Reopen the handle after a grant change.
+
+```v
+discussion := client.git_comments('build', '/project')!
+id := discussion.comment(hashish.VroomGitAnchor{
+    path: 'a.txt'
+    side: 'new'
+    line: 2
+    end_line: 3
+}, 'Does the new limit apply to retries?')!
+discussion.edit(id, 'Does the retry limit include the first attempt?')!
+notes := discussion.list()!
+```
+
+Use `git_repository` to distinguish an approved folder without Git metadata from a refused read. To target a specific comparison, supply `review`, `from` and `to` from the current stack. Omitting all three selects the full stack. Supply the displayed lines in `quote` for a historical selection. Without a quote, Vroom reads the working file under the mount, up to 2 MiB. It keeps up to 50 lines of 4,000 UTF-16 units each. Pass `comment.marker()` to the thread mapper only after filtering by path and range.
+
+Comments are shared within the authorized product, session, machine and repository. A person's draft is visible in that review, including to agents. Only its author can edit or send it. Replies share the start's anchor. `resolve(id, true)` affects all non-drafts in the thread. `remove(id)` removes a reply or, for a start, the entire thread. A pending delivery protects the rows it needs.
+
+Keep the session root private. On Unix it must grant no access to other users. The store under `.hashstack` accepts up to 3,000 comments within a 7 MiB budget, with 8,000 UTF-16 units per body. For delivery call `discussion.send(request_id, turns)!` with the matching durable turn session. At most 500 of the caller's drafts can fit in one batch and the encoded turn input must fit in 1,024 bytes. Shorten an oversized batch before trying again. Reuse the same request ID on recovery. The returned count covers only the acknowledged batch. See [session Git checks](quality.md#session-git-comments).
+
 ## Native workspace files
 
 Run `v -cc gcc run examples/vroom/workspace` to try a [native V host](../../examples/vroom/workspace/main.v) with two disposable machine roots, one review folder and a local model receiver. It prints the following lines.
