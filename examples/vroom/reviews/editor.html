@@ -80,7 +80,7 @@ aside li{margin-bottom:1em;white-space:pre-wrap}
 <button id="add" data-markdown-documents-comment-add disabled>Add note</button>
 </div>
 <button id="send" data-markdown-documents-comments-send disabled>Send to agent</button>
-<button id="discard" hidden>Discard notes</button>
+<button id="discard" data-markdown-documents-comments-clear hidden>Clear all</button>
 <p id="status" role="status"></p>
 <button id="reload" hidden>Load saved text</button>
 </aside>
@@ -97,19 +97,23 @@ const call = async cmd => {
   if (reply.error) throw Error('Refused')
   return reply
 }
-let saved, picked, busy = false, dirty = false, paused = false
+let saved, picked, composing = false, busy = false, dirty = false, paused = false
 let refreshing = false, generation = 0
 function buttons() {
   mode.disabled = busy || paused || dirty
-  el('startNote').hidden = !picked
-  el('startNote').toggleAttribute('data-markdown-documents-comment',!!picked)
-  el('add').disabled = busy || paused || !picked || saved?.pending || !comment.value.trim()
+  const available = !busy && !paused && !saved?.pending && saved?.notes.length < 50
+  const offer = !!picked && available && !composing
+  el('startNote').hidden = !offer
+  el('startNote').toggleAttribute('data-markdown-documents-comment',offer)
+  el('form').toggleAttribute('data-markdown-documents-comment-form',composing)
+  el('add').disabled = !available || !picked || !comment.value.trim()
   el('send').disabled = busy || paused || !saved?.request
   el('discard').hidden = !saved?.request || saved.pending
   el('discard').disabled = busy || paused
   for (const remove of el('notes').querySelectorAll('button')) remove.disabled = busy || paused
 }
 function resetRange() {
+  composing = false
   picked = undefined
   CSS.highlights?.delete('passage')
   el('picked').textContent = 'Select text in the preview.'
@@ -256,10 +260,13 @@ function present({state,place}) {
   if (changed) {
     el('notes').replaceChildren(...view.notes.map((note,position) => {
       const item = document.createElement('li'), quote = document.createElement('blockquote')
-      quote.textContent = note.deleted ? 'Passage removed' : note.quote
+      item.dataset.markdownDocumentsDraft = position
+      quote.toggleAttribute('data-markdown-documents-draft-deleted',note.deleted)
+      quote.textContent = note.deleted ? 'Its text was deleted.' : note.quote
       item.append(quote,note.text)
       if (!view.pending) {
         const remove = document.createElement('button')
+        remove.dataset.markdownDocumentsDraftRemove = position
         remove.textContent = 'Remove'
         remove.setAttribute('aria-label','Remove note '+(position+1))
         remove.onclick = () => interact(async () => {
@@ -376,11 +383,17 @@ mode.onclick = () => interact(async () => {
 source.oninput = () => {if (editing) {dirty = true; flush()}}
 el('startNote').onmousedown = e => e.preventDefault()
 el('startNote').onclick = () => comment.focus()
+comment.onfocus = () => {
+  if (picked) {composing = true; buttons()}
+}
 document.onselectionchange = async event => {
   // Setting the source highlight also emits a bubbling textarea event.
   if (event.target !== document) return
   const selection = window.getSelection()
-  if (editing || saved?.pending || !saved || !selection.rangeCount || selection.isCollapsed || dirty || paused) return
+  if (editing || saved?.pending || !saved || dirty || paused || composing) return
+  resetRange()
+  buttons()
+  if (!selection.rangeCount || selection.isCollapsed) return
   const range = selection.getRangeAt(0).cloneRange()
   if (!preview.contains(range.commonAncestorContainer)) return
   const blockOf = node => (node.nodeType === Node.TEXT_NODE ? node.parentElement : node)?.closest('[data-block]')
@@ -390,11 +403,9 @@ document.onselectionchange = async event => {
   prefix.setStart(first,0)
   prefix.setEnd(range.startContainer,range.startOffset)
   const before = prefix.toString(), text = range.toString(), rev = saved.revision
-  resetRange()
-  buttons()
   if (!text.trim()) return
   const result = await call({op:'passage',rev,start:Number(first.dataset.start),end:Number(last.dataset.end),text,before,through:before+text}).catch(()=>null)
-  if (!result || rev !== saved?.revision || dirty || selection.toString() !== text ||
+  if (!result || rev !== saved?.revision || dirty || paused || editing || composing || saved.pending || selection.toString() !== text ||
       !selection.rangeCount || selection.getRangeAt(0).compareBoundaryPoints(Range.START_TO_START,range)) return
   picked = {...result,rev}
   el('picked').textContent = result.exact ? result.selected : 'Entire passage'
@@ -411,6 +422,7 @@ el('add').onclick = () => interact(async () => {
   await call({op:'note',request:saved.request,rev,start,end,selected,exact,text})
   if (comment.value === text) comment.value = ''
   resetRange()
+  window.getSelection()?.removeAllRanges()
   present(await read())
   statusLine.textContent = 'Saved privately'
 })

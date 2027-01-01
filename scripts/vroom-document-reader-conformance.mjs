@@ -54,7 +54,19 @@ async function workspace({viewport:{width,height,phone},colorScheme='light'},act
     peer=listener(dir,ticks?.includes('read')?'reader':actor,executable);
     return {thing:'review'};
   }
-  await page.exposeFunction('reviewCall',command=>peer.call(command));
+  const sent=[];
+  await page.exposeFunction('reviewCall',async command=>{
+    if(command.op!=='send')return peer.call(command);
+    // Observe the V-owned draft at the send boundary. These isolated cases
+    // have no simultaneous writes. Only record an acknowledged delivery.
+    const snapshot=await peer.call({op:'view'});
+    const answer=await peer.call(command);
+    if(typeof answer==='number' && snapshot.request===command.request){
+      sent.push({comments:snapshot.notes.map(({text,start,end,deleted})=>deleted?{text}:
+        {text,anchor:{start:['initial',start],end:['initial',end-1]}})});
+    }
+    return answer;
+  });
   async function close(){
     await page.close();
     await Promise.all([owner.stop(),peer?.stop()]);
@@ -63,7 +75,7 @@ async function workspace({viewport:{width,height,phone},colorScheme='light'},act
   const session=await page.context().newCDPSession(page);
   const value=code=>page.evaluate(code);
   const ref={readText,writeText,create:open};
-  return {open,readText,writeText,close,tab:page,team:'billing',value,
+  return {open,readText,writeText,close,sent,owner,tab:page,team:'billing',value,
     probe:()=>page.setContent(html),
     shows:selector=>page.locator(selector).first().waitFor({state:'visible'}),
     gone:async selector=>(await page.locator(selector).count())===0,
@@ -100,29 +112,56 @@ async function runBrowser(){
   for(const {name,body} of cases){await body();console.log('PASS',name);}
 }
 
-// Preserve the five stand-in test bodies. Replacing the JSX mount markers
-// actually destroys and recreates the page. No editor state is carried by JS.
+// Run the five view cases and selected private comment cases. Replacing JSX
+// mounts actually destroys and recreates the page. No UI state is copied.
+function pageCases(){
+  const view=suite('document-view.stand-ins.test.tsx');
+  const shared=suite('view-stand-in.tsx');
+  const comments=suite('comments.stand-ins.test.tsx');
+  const helpers=shared.slice(shared.indexOf('export function select('),
+    shared.indexOf('/** The words `anchor`')).replaceAll('export ','');
+  const inputs=comments.slice(comments.indexOf('const PLAN ='),comments.indexOf('describe("a comment"'));
+  const selected=[73,83,103,132,150,196,246,466,483].map(line=>{
+    const body=comments.split('\n').slice(line-1).join('\n').match(/^\tit\([^\n]+async \(\) => \{[^]*?^\t\}\);/m);
+    assert.equal(body?.index,0,'Pinned comment callback at '+line);
+    return body[0];
+  });
+  const cases=stripTypeScriptTypes((view.slice(view.indexOf('function controls()'))+'\n'+
+    helpers+inputs+selected.join('\n')).replaceAll('<p>elsewhere</p>','false').replaceAll('<Page />','true'));
+  assert.equal((cases.match(/\bit\(["']/g)||[]).length,14);
+  return cases;
+}
+
 async function runStandIns(){
-  const ts=suite('document-view.stand-ins.test.tsx');
-  const cases=stripTypeScriptTypes(ts.slice(ts.indexOf('function controls()'))
-    .replace('<p>elsewhere</p>','false').replace('<Page />','true'));
-  assert.equal((cases.match(/\bit\("/g)||[]).length,5);
-  for(let index=0;index<5;index++){
+  const cases=pageCases();
+  for(let index=0;index<14;index++){
     const w=await workspace({viewport:views.DESKTOP},'ben');
     try{
       const diagnostics=[];
       w.tab.on('pageerror',error=>diagnostics.push(error.message));
+      w.tab.on('dialog',async dialog=>{
+        if(dialog.message()!=='Attach this note to the entire passage?')return dialog.dismiss();
+        await dialog.accept();
+      });
       await w.tab.exposeFunction('openDocument',w.open);
-      await w.tab.exposeFunction('pageErrors',()=>diagnostics);
-      await w.tab.exposeFunction('ownerText',async()=>(await w.readText()).markdown);
-      await w.tab.exposeFunction('appendText',async text=>{
-        await w.writeText({markdown:(await w.readText()).markdown+text});
+      await w.tab.exposeFunction('ownerSnapshot',async()=>({
+        markdown:(await w.readText()).markdown,errors:diagnostics,sent:w.sent,
+      }));
+      await w.tab.exposeFunction('ownerEdit',async({op,from,to,text})=>{
+        const before=await w.readText();
+        const reply=await w.owner.call({op,rev:before.revision,start:from??before.markdown.length,
+          end:to??before.markdown.length,text:text??''});
+        assert.ok(!reply.error);
       });
       const title=await w.tab.evaluate(async({index,cases,html})=>{
         const checks=[];
-        let frame,current,errors,pending=Promise.resolve();
+        let frame,current,errors,sent,pending=Promise.resolve();
         const doc=()=>frame?.contentDocument;
         const selectors={
+          createTreeWalker:(...args)=>doc().createTreeWalker(...args),
+          createRange:()=>doc().createRange(),
+          getSelection:()=>doc().getSelection(),
+          dispatchEvent:event=>doc().dispatchEvent(event),
           querySelector:selector=>doc()?.querySelector(selector)??null,
           querySelectorAll:selector=>doc()?.querySelectorAll(selector)??[],
         };
@@ -144,8 +183,7 @@ async function runStandIns(){
           const limit=performance.now()+15000;
           for(;;){
             await pending;
-            current=await window.ownerText();
-            errors=await window.pageErrors();
+            ({markdown:current,errors,sent}=await window.ownerSnapshot());
             try{return check();}
             catch(error){if(performance.now()>=limit)throw error;}
             await new Promise(resolve=>setTimeout(resolve,40));
@@ -155,8 +193,11 @@ async function runStandIns(){
           await window.openDocument(options);
           render(true);
           return {
+            get sent(){return sent;},
             owner:{
-              type:text=>{pending=window.appendText(text);},
+              type:text=>{pending=pending.then(()=>window.ownerEdit({op:'type',text}));},
+              replace:(from,to,text)=>{pending=pending.then(()=>window.ownerEdit({op:'type',from,to,text}));},
+              fold:()=>{pending=pending.then(()=>window.ownerEdit({op:'fold'}));},
               state:{text:{text:{toString:()=>current}}},
             },
             page:{render,get errors(){return errors;},user:{async click(button){
@@ -177,9 +218,15 @@ async function runStandIns(){
           };
         }
         const shownText=()=>selectors.querySelector('[data-markdown-documents-text]')?.textContent??'';
-        Function('describe','it','assert','document','openView','waitFor','editor','shownText',
+        const fireEvent={change(field,{target:{value}}){
+          field.value=value;
+          field.dispatchEvent(new Event('input',{bubbles:true}));
+        }};
+        const quoted=(owner,anchor)=>anchor===undefined?'deleted':
+          owner.state.text.text.toString().slice(anchor.start[1],anchor.end[1]+1);
+        Function('describe','it','assert','document','openView','waitFor','editor','shownText','fireEvent','quoted',
           '"use strict";let view;\n'+cases)((name,run)=>run(),(name,run)=>checks.push({name,run}),
-            assert,selectors,openView,waitFor,editor,shownText);
+            assert,selectors,openView,waitFor,editor,shownText,fireEvent,quoted);
         await checks[index].run();
         return checks[index].name;
       },{index,cases,html});

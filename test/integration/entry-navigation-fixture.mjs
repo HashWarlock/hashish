@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {setTimeout as delay} from 'node:timers/promises';
 import {chromium} from 'playwright';
 
 const moduleText = readFileSync(new URL('../../hashish/internal/canvas/viewport.js',import.meta.url),'utf8');
@@ -208,6 +209,11 @@ export async function host({frameSource}) {
       async call(method,options) {
         assert.ok(['Input.dispatchKeyEvent','Input.dispatchMouseEvent','HeapProfiler.collectGarbage',
           'Page.addScriptToEvaluateOnNewDocument'].includes(method),method);
+        // Playwright's local CDP round trips can all complete inside a
+        // single compositor tick. Allow pending native scroll events to
+        // drain even when page requestAnimationFrame callbacks are held.
+        // Keep Pi's three collections, weak references and assertions.
+        if (method === 'HeapProfiler.collectGarbage') await delay(60);
         const reply = await cdp.send(method,options);
         if (method === 'Page.addScriptToEvaluateOnNewDocument') scripts.push(reply);
         return reply;

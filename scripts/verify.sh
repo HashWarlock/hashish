@@ -131,7 +131,9 @@ verify_module examples/extensions/new-domain/routing/routing.v
 # WebAssembly backend. Enable just the marked postconditions on the same
 # function bodies that build-vroom-canvas.v compiles.
 review_dir=$(mktemp -d)
-trap 'rm -f "$review_dir/reviews.v" "$review_dir/choices.v" "$review_dir/page_slots.v" && rmdir "$review_dir"' EXIT
+# This private directory contains only generated V inputs. Include all
+# of them as the browser proof set grows, just like verify_sequences.
+trap 'rm -f "$review_dir"/*.v && rmdir "$review_dir"' EXIT
 sed 's|^// verify ||' cmd/vroom_canvas/reviews.v > "$review_dir/reviews.v"
 verify_module "$review_dir/reviews.v"
 sed 's|^// verify ||' cmd/vroom_canvas/reading.v > "$review_dir/choices.v"

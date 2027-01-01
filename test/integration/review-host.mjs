@@ -187,7 +187,7 @@ test('Live review in two browsers survives an interrupted listener and a repeate
   await replace(phone,shifted,shifted,'first');
   await expectSource(restored,5,full);
   await expectMarks(restored,[]);
-  assert.equal(await restored.locator('#notes blockquote').textContent(),'Passage removed');
+  assert.equal(await restored.locator('#notes blockquote').textContent(),'Its text was deleted.');
   assert.equal((await anna.call({op:'fold'})).notes[0].deleted,true);
   t.diagnostic('The private note and request ID survived a fold and process restart. Reinserted text stayed detached.');
   await restored.locator('#send').click();
