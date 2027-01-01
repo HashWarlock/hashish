@@ -1483,7 +1483,15 @@ node test/integration/ssh-host.mjs
 
 The [pinned runner](../../scripts/vroom-page-stand-ins-conformance.mjs) executes Pi’s `pageWorld` and `storeWrites` with a synthetic Things adapter. The [native V suite](../../hashish/testing/page_world_test.v) matches [six sign-ins and three rejected guest outcomes](../../hashish/testing/testdata/pi-page-world.json), 38 store calls and 12 paths. It checks the difference between an explicit denial and removal of a role override. Additional checks cover an owner ID returned for a new person, setup errors, a changed workspace result, cancellation, unsafe routes, private frame data and teardown. The [reference browser](../../test/integration/world-reference.mjs) runs the original Pi attribute test and adds a detached subtree and a new document.
 
-The [V browser case](../../test/integration/browser_sessions/world.v) ran in Chromium on Linux x86-64 as a desktop editor and a guest with emulated touch. Across four navigations it checked 18 Chord frames, 14 holds and six attribute snapshots. After revocation each page refused three operations before reaching the driver. Both browser contexts closed with zero external requests. The test uses a signed-in loopback fixture, a mock socket and synthetic store records. Production component hosting and physical accessibility tests remain open.
+The [V browser case](../../test/integration/browser_sessions/world.v) runs a desktop editor, touch editor, desktop guest and touch guest in separate sessions. For each session V verifies the current principal, the browser's pointer type from a trusted event, two workspace routes, nine Chord frames, seven holds and three attribute snapshots. After revocation each client must refuse frame reads, attribute reads and navigation before dispatch to the driver.
+
+| Engine on Linux x64 | Sessions | Navigations | Frames | Holds | Attribute snapshots | Refusals |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chromium 156.0.8078.79 | 4 | 8 | 36 | 28 | 12 | 12 |
+| WebKit 26.5 | 4 | 8 | 36 | 28 | 12 | 12 |
+| Firefox 153.0 | 4 | 8 | 36 | 28 | 12 | 12 |
+
+All twelve contexts closed with no external requests. The [adapter](../../test/integration/browser-sessions.mjs) uses portable Playwright events and WebSocket interception for the workspace tests. Firefox uses a 390 × 844 touch viewport without mobile layout emulation. The other engines use mobile emulation for touch. Identity, sockets and the Things store are local test fixtures. Production identity and physical accessibility tests remain open.
 
 V and Z3 proved 51 [decision conditions](../../hashish/internal/contracts/page_world.v) and six [sequence conditions](../../test/verification/page_world_steps.v), with zero skipped, unknown or cached. These cover sign-in, role selection, navigation limits and attribute bounds. Browser and native tests check the actual interfaces. Thirty batches of 100 UTF-8 probe paths took a median 334.08 µs and nearest-rank p95 of 3342.66 µs per batch on shared Linux x86-64. Times include path assertions and exclude navigation.
 
@@ -1492,6 +1500,8 @@ CHROMIUM_PATH=/usr/bin/chromium node --disable-warning=ExperimentalWarning scrip
 .tools/v/v -cc gcc hashish/testing/page_world_test.v
 .tools/v/v -cc gcc -o bin/browser-sessions test/integration/browser_sessions
 CHROMIUM_PATH=/usr/bin/chromium node test/integration/browser-sessions.mjs bin/browser-sessions --world
+node test/integration/browser-sessions.mjs bin/browser-sessions --world webkit
+node test/integration/browser-sessions.mjs bin/browser-sessions --world firefox
 ```
 
 ## Caret editing

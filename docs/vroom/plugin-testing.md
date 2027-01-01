@@ -1608,6 +1608,12 @@ The [server writes](../../hashish/testing/world_writes.v) are for trusted test s
 
 The [browser fixture](../../test/integration/world-fixture.mjs) records up to 32 public `data-` attributes from the next document. Read `attribute_values(name)!` for distinct values including transient changes. `sent_frames()!` and `holds()!` report outgoing fixture messages in order. Each new document starts fresh. Read at most 256 items per snapshot within the browser’s 16 KiB response limit. Oversized, malformed and private results fail the observation. The [browser example](../../test/integration/browser_sessions/world.v) uses a disposable WebSocket intercepted by Playwright. A separate [frame gate](#hold-and-release-chord-frames) controls partial releases on native test links.
 
+### Test workspace pages across browsers
+
+Run the [workspace matrix](quality.md#workspace-page-tests) from the repository root after installing the integration dependencies and the desired Playwright browser. The `--world` command accepts `chromium`, `webkit` or `firefox`. It defaults to Chromium. A local Chromium executable can be specified with `CHROMIUM_PATH`. The other two engines use their Playwright installations.
+
+The same editor and guest roles run independently on desktop and touch. The fixture records the trusted pointer event and confirms that all three operations attempted after sign-out are denied. The general browser and choice suites still require Chromium DevTools.
+
 ## Insert text at the caret
 
 Use `testing.page_editor` for a text commit from a keyboard input method or dictation. Each insertion delivers the whole phrase. It sends no individual key events. Use the [browser driver](#drive-signed-in-browser-sessions) for a live page.

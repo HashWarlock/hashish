@@ -10,13 +10,18 @@ import {resolve,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {mkdtemp,rm,writeFile} from 'node:fs/promises';
-import {chromium} from 'playwright';
+import {chromium,firefox,webkit} from 'playwright';
 import {choicePages} from './choice-fixture.mjs';
 
 import {worldPages,dataObservation,recordFrames} from './world-fixture.mjs';
 
 const world=process.argv[3]==='--world';
 const choices=process.argv[3]==='--choices';
+// The page-world driver uses only portable Playwright operations. The
+// other suites also inspect Chromium DevTools events and the AX tree.
+const engine=world ? process.argv[4]??'chromium' : 'chromium';
+assert.ok(['chromium','firefox','webkit'].includes(engine),'Unknown page world browser');
+const launcher={chromium,firefox,webkit}[engine];
 let pages=new Map(),build;
 
 const html=`<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1"></head>
@@ -66,15 +71,20 @@ else if(!choices)pages=new Map([['/w/pi',html],['/w/pi/next',html]]);
 const issued=new Map(), seen=new Map(), used=new Set();
 const server=createServer((req,res)=>{
   const session=issued.get(req.headers.cookie);
-  if(!session || !pages.has(req.url)) {
+  // WebKit transmits the unreserved tilde literally after Playwright
+  // checks the exact encoded route. Keep reserved escapes byte-for-byte.
+  const path=world ? req.url.replaceAll('~','%7E') : req.url;
+  if(!session || !pages.has(path)) {
     res.writeHead(403).end('Signed out');
     return;
   }
   seen.set(session,(seen.get(session)??0)+1);
-  const connect=world?"; connect-src "+origin.replace('http:','ws:')+"/frames":"";
+  // Both fixture pages declare a blank inline icon so Firefox never
+  // requests a default favicon. No network images are allowed.
+  const connect=world?"; img-src data:; connect-src "+origin.replace('http:','ws:')+"/frames":"";
   const wasm=choices?" 'wasm-unsafe-eval'":"";
   res.writeHead(200,{'content-type':'text/html;charset=utf-8','cache-control':'no-store',
-    'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'"+wasm+"; style-src 'unsafe-inline'; base-uri 'none'"+connect}).end(pages.get(req.url));
+    'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'"+wasm+"; style-src 'unsafe-inline'; base-uri 'none'"+connect}).end(pages.get(path));
 });
 const tmp=await mkdtemp(join(tmpdir(),'vroom-browser-'));
 const opened=new Map(),times=[],closeSteps=[];
@@ -87,7 +97,9 @@ async function execute(q) {
     assert.ok(!used.has(key));
     used.add(key);
     const ctx=await browser.newContext({viewport:{width:v.width,height:v.height},
-      hasTouch:v.phone,isMobile:v.phone,colorScheme:v.dark?'dark':'light',serviceWorkers:'block'});
+      // Firefox supports touch and the phone viewport without the
+      // mobile Safari/Chrome layout emulation flag.
+      hasTouch:v.phone,isMobile:v.phone&&engine!=='firefox',colorScheme:v.dark?'dark':'light',serviceWorkers:'block'});
     const id=randomUUID(), cookie='session='+id, events=[];
     opened.set(key,{ctx,cookie,events,n:0});
     assert.equal((await ctx.cookies()).length,0);
@@ -100,7 +112,7 @@ async function execute(q) {
       return route.continue();
     });
     const page=await ctx.newPage();
-    const cdp=await ctx.newCDPSession(page);
+    const cdp=world?undefined:await ctx.newCDPSession(page);
     const bars=await page.evaluate(()=>({width:outerWidth-innerWidth,height:outerHeight-innerHeight}));
     Object.assign(opened.get(key),{page,cdp,bars,touch:v.phone});
     page.setDefaultTimeout(8000);
@@ -236,7 +248,10 @@ async function execute(q) {
       await cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
       break;
     }
-    case 'click': await page.locator(target).click();break;
+    case 'click':
+      if(world&&state.touch)await page.locator(target).tap();
+      else await page.locator(target).click();
+      break;
     case 'type': await page.locator(target).click();await page.keyboard.insertText(value);break;
     case 'enter': await page.keyboard.press('Enter');break;
     case 'escape': await page.keyboard.press('Escape');break;
@@ -283,7 +298,7 @@ export async function runBrowserSessions(file, replay) {
     const blocked=await fetch(origin+'/w/pi');
     assert.equal(blocked.status,403);
     await blocked.text();
-    browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+    browser=await launcher.launch(engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH}:{});
     worker=spawn(file,probes?['--probes']:choices?['--choices',tmp]:world?['--world']:[],{stdio:['pipe','pipe','inherit'],timeout:choices?180000:90000});
     const done=once(worker,'exit');
     const lines=createInterface({input:worker.stdout,crlfDelay:Infinity});
@@ -330,18 +345,21 @@ export async function runBrowserSessions(file, replay) {
       worker.stdin.write(JSON.stringify({page:q.page,sequence:q.sequence,ok:true,...result})+'\n');
     }
     assert.deepEqual(await done,[0,null]);
-    if(world)assert.deepEqual(closeSteps,[4,4]);
-    const contexts=choices||world?2:3;
+    if(world){
+      assert.deepEqual(closeSteps,[4,4,4,4]);
+      assert.deepEqual([...seen.values()],[2,2,2,2]);
+    }
+    const contexts=world?4:choices?2:3;
     assert.equal(shots,world?0:choices?2:4);
     assert.equal(used.size,contexts);
     assert.equal(seen.size,contexts);
     assert.equal(disposed,contexts);
     assert.equal(browser.contexts().length,0);
     assert.equal(issued.size+opened.size+denied,0);
-    console.log(world?'Vroom page worlds passed, editor and guest, 4 navigations, 18 frames, 14 holds, 6 attribute sets, 2 revocations, 0 external requests':
+    console.log(world?'Vroom page worlds passed, editor and guest with mouse and touch, 8 navigations, 36 frames, 28 holds, 12 attribute sets, 4 revocations, 0 external requests':
       choices?'Vroom web facet passed, 25 desktop and 25 touch steps, 2 reloads, 0 external requests':
       'Vroom signed-in browser checks passed, 3 contexts disposed, 4 screenshots, 0 external requests');
-    console.log(JSON.stringify({chromium:browser.version(),build,actions_us:times}));
+    console.log(JSON.stringify({[engine]:browser.version(),build,actions_us:times}));
   } finally {
     if(worker && worker.exitCode===null)worker.kill();
     await browser?.close();
