@@ -10,6 +10,12 @@
           "markdown-documents": "Markdown-Dokumente"
         },
         "pi.chrome": {
+          "me": "Deine Einstellungen",
+          "yourPreferences": "Deine Präferenzen",
+          "signOut": "Abmelden",
+          "signOutHere": "In diesem Browser abmelden",
+          "signOutHereAsk": "In diesem Browser abmelden?",
+          "signOutHereWhat": "Hier musst du dich danach erneut anmelden.",
           "preferences": "Präferenzen",
           "theme": "Farbschema",
           "system": "System",
@@ -102,6 +108,12 @@
           "markdown-documents": "Markdown documents"
         },
         "pi.chrome": {
+          "me": "Your settings",
+          "yourPreferences": "Your preferences",
+          "signOut": "Sign out",
+          "signOutHere": "Sign out of this browser",
+          "signOutHereAsk": "Sign out of this browser?",
+          "signOutHereWhat": "This browser has to sign in again.",
           "preferences": "Preferences",
           "theme": "Theme",
           "system": "System",
@@ -194,6 +206,12 @@
           "markdown-documents": "Documentos Markdown"
         },
         "pi.chrome": {
+          "me": "Tus ajustes",
+          "yourPreferences": "Tus preferencias",
+          "signOut": "Cerrar sesión",
+          "signOutHere": "Cerrar sesión en este navegador",
+          "signOutHereAsk": "¿Cerrar sesión en este navegador?",
+          "signOutHereWhat": "Este navegador tendrá que volver a iniciar sesión.",
           "preferences": "Preferencias",
           "theme": "Tema",
           "system": "Sistema",
@@ -286,6 +304,12 @@
           "markdown-documents": "Documents Markdown"
         },
         "pi.chrome": {
+          "me": "Vos paramètres",
+          "yourPreferences": "Vos préférences",
+          "signOut": "Se déconnecter",
+          "signOutHere": "Se déconnecter de ce navigateur",
+          "signOutHereAsk": "Se déconnecter de ce navigateur ?",
+          "signOutHereWhat": "Ce navigateur devra se connecter à nouveau.",
           "preferences": "Préférences",
           "theme": "Thème",
           "system": "Système",
@@ -378,6 +402,12 @@
           "markdown-documents": "Markdownドキュメント"
         },
         "pi.chrome": {
+          "me": "自分の設定",
+          "yourPreferences": "環境設定",
+          "signOut": "サインアウト",
+          "signOutHere": "このブラウザーからサインアウト",
+          "signOutHereAsk": "このブラウザーからサインアウトしますか？",
+          "signOutHereWhat": "このブラウザーでもう一度サインインが必要になります。",
           "preferences": "環境設定",
           "theme": "テーマ",
           "system": "システム",
@@ -470,6 +500,12 @@
           "markdown-documents": "Markdown 문서"
         },
         "pi.chrome": {
+          "me": "내 설정",
+          "yourPreferences": "내 환경설정",
+          "signOut": "로그아웃",
+          "signOutHere": "이 브라우저에서 로그아웃",
+          "signOutHereAsk": "이 브라우저에서 로그아웃할까요?",
+          "signOutHereWhat": "이 브라우저에서 다시 로그인해야 합니다.",
           "preferences": "환경설정",
           "theme": "테마",
           "system": "시스템",
@@ -562,6 +598,12 @@
           "markdown-documents": "Markdown 文档"
         },
         "pi.chrome": {
+          "me": "你的设置",
+          "yourPreferences": "你的偏好设置",
+          "signOut": "退出登录",
+          "signOutHere": "在此浏览器上退出登录",
+          "signOutHereAsk": "在此浏览器上退出登录？",
+          "signOutHereWhat": "此浏览器需要重新登录。",
           "preferences": "偏好设置",
           "theme": "主题",
           "system": "跟随系统",
@@ -654,6 +696,12 @@
           "markdown-documents": "Markdown 文件"
         },
         "pi.chrome": {
+          "me": "您的設定",
+          "yourPreferences": "您的偏好設定",
+          "signOut": "登出",
+          "signOutHere": "登出這個瀏覽器",
+          "signOutHereAsk": "要登出這個瀏覽器嗎？",
+          "signOutHereWhat": "這個瀏覽器必須重新登入。",
           "preferences": "偏好設定",
           "theme": "佈景主題",
           "system": "系統",

@@ -227,8 +227,8 @@
     {
       "locale": "de",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "de",
@@ -287,8 +287,8 @@
     {
       "locale": "es",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "es",
@@ -347,8 +347,8 @@
     {
       "locale": "fr",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "fr",
@@ -407,8 +407,8 @@
     {
       "locale": "ja",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "ja",
@@ -467,8 +467,8 @@
     {
       "locale": "ko",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "ko",
@@ -527,8 +527,8 @@
     {
       "locale": "zh-Hans",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "zh-Hans",
@@ -587,8 +587,8 @@
     {
       "locale": "zh-Hant",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "zh-Hant",

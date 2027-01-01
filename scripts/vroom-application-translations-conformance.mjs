@@ -34,7 +34,7 @@ const options=Function('checkValue','Language',stripTypeScriptTypes(offered)+'\n
   ()=>undefined,{schema:{}})(locales);
 
 const keys={
-  chrome:'preferences theme system light dark language browserLanguage signIns thisBrowser close back plugins details profile appearance languageAndRegion',
+  chrome:'me yourPreferences signOut signOutHere signOutHereAsk signOutHereWhat preferences theme system light dark language browserLanguage signIns thisBrowser close back plugins details profile appearance languageAndRegion',
   home:'coding cancel',
   transcript:'detail detailHint message send stepsTitle',
   search:'searchMessages messagePlaceholder searching messageSearchEmpty searchUnavailable searchRetry',

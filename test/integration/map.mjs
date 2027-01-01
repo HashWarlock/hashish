@@ -1,3 +1,4 @@
+import { translatedPages } from './translated-pages.mjs';
 import { exercisePersonalPreferences } from './personal-preferences.mjs';
 import { exerciseBudgets } from './budget-profiles.mjs';
 import { isolatedKeyring } from './keyring.mjs';
@@ -99,6 +100,9 @@ async function permissions({ cli, home, first, peer, user, reviewer, secrets, st
 }
 
 export const mapChecks = {
+  ...(process.env.HASHISH_VROOM_BROWSER === '1' ? {
+    'localized browser sessions': fixture => withProduct(fixture, translatedPages, false),
+  } : {}),
   'recovery of interrupted tool calls and provider jobs': recovery,
   'model tools and replay': exerciseModelTools,
   'role access, directory and workspace backup': permissions,

@@ -4,7 +4,9 @@ The [V registry](../../hashish/internal/chord/translations.v) and [language rend
 
 ## Browser language and appearance
 
-On a signed-in map, select the **globe** in the header to open **Preferences**. Choose **Language** to switch between English, German, Spanish, French, Japanese, Korean, Simplified Chinese and Traditional Chinese. Choose **Browser language** to follow the device again. Under **Theme**, select **System**, **Light** or **Dark**. The [dashboard tile theme](dashboard.md#choose-a-theme) and [terminal language](terminal.md#pick-a-language) are independent.
+On a signed-in map, select the **globe** in the header to open **Your settings**. Choose **Language** to switch between English, German, Spanish, French, Japanese, Korean, Simplified Chinese and Traditional Chinese. Choose **Browser language** to follow the device again. Under **Theme**, select **System**, **Light** or **Dark**. The [dashboard tile theme](dashboard.md#choose-a-theme) and [terminal language](terminal.md#pick-a-language) are independent.
+
+Under **Sign-ins**, choose **Sign out** to review the confirmation. Cancel to keep working or confirm to clear the current tab. Other signed-in tabs and saved preferences remain available.
 
 An explicit language follows your sign-ins on the same primary data directory. Without a match, V checks your browser languages in order and falls back to English. An unavailable saved language stays visible until you replace or reset it. On a conflicting save or lost reply, check the reloaded setting before trying again. The client keeps the current draft. Separate directories do not synchronize.
 

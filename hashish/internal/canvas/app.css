@@ -57,7 +57,7 @@ svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width:
 #identity::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 6px }
 #identity:empty { display: none }
 .personal-settings h3 { margin: 4px 0 6px; font-size: 13px; color: var(--soft) }
-.personal-session { display: flex; align-items: baseline; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line) }
+.personal-session { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line) }
 .pairing-buttons { display: flex; gap: 12px; flex-wrap: wrap }
 .pairing-controls input { width: 100%; min-width: 0; font: 13px monospace }
 .pairing-controls [hidden], .pairing-controls [role=status]:empty { display: none }

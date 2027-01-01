@@ -219,6 +219,7 @@ function personalSettings(focus,problem='') {
   const user = product.user;
   const view = node('div','stack personal-settings');
   view.id = 'personal-settings';
+  view.dataset.me = '';
   const live = () => dialog.open && view.isConnected && settings === data?.presentation?.settings;
   function row(name,heading,current,options) {
     const source = settings[name];
@@ -268,19 +269,47 @@ function personalSettings(focus,problem='') {
   }
   const identity = node('section','personal-session',node('h3','',chrome('thisBrowser')),muted(short(user)));
   identity.dataset.signInGroup = 'here';
-  view.append(node('h3','',chrome('signIns')),identity);
+  identity.dataset.thisBrowser = '';
+  const signOut = button(chrome('signOut'),() => {
+    if (!live() || busy) return;
+    const confirm = node('div','stack personal-settings',muted(chrome('signOutHereWhat')));
+    const current = () => !busy && dialog.open && confirm.isConnected &&
+      data?.presentation?.settings === settings && product?.user === user;
+    const cancel = button(webText('pi.home.cancel','Cancel'),() => {
+      if (current()) personalSettings('sign-in');
+    },'link');
+    const leave = button(chrome('signOut'),() => {
+      if (!current()) return;
+      // This launch key belongs to one tab. Drop it before tearing down
+      // the page. Keep other sessions and OS credentials intact.
+      generation++;
+      key = '';
+      try { clearData(); } finally { location.replace('/'); }
+    });
+    leave.dataset.confirmSignOut = '';
+    confirm.append(cancel,leave);
+    modal(chrome('signOutHereAsk'),confirm);
+    cancel.focus();
+  },'link');
+  signOut.dataset.signInOut = '';
+  signOut.setAttribute('aria-label',chrome('signOutHere'));
+  identity.append(signOut);
+  const accounts = button(chrome('signIns'),() => { if (live()) signOut.focus(); },'link');
+  accounts.dataset.meSection = 'sign-ins';
+  view.append(accounts,identity);
   if (pairingEnabled && /^[0-9a-f]{64}$/.test(key)) pairingControls(view,live);
   if (key.startsWith('vroom-tab.')) identity.append(muted('Paired browser'));
   const unavailable = chrome('unavailable').replace('{tag}',settings.language.value || '');
   const languages = [{value:'',label:chrome('browserLanguage')},...settings.options];
   const current = settings.unavailable ? unavailable :
     languages.find(o=>o.value === settings.selected)?.label || chrome('browserLanguage');
+  view.append(node('h3','',chrome('yourPreferences')));
   const language = row('language','languageAndRegion',current,languages);
   const theme = row('theme','appearance',chrome(settings.theme.value),
     ['system','light','dark'].map(value=>({value,label:chrome(value)})));
-  modal(chrome('preferences'),view);
+  modal(chrome('me'),view);
   $('#problem').textContent = problem;
-  (focus === 'theme' ? theme : language).focus();
+  (focus === 'sign-in' ? signOut : focus === 'theme' ? theme : language).focus();
 }
 $('#preferences').onclick = () => personalSettings();
 window.addEventListener('languagechange',() => { if (data) refresh(active,true); });
