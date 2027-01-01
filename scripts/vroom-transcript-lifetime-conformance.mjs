@@ -66,6 +66,12 @@ try{
   assert.equal(tests.length,1);
   await tests[0].fn();
   assert.deepEqual(states,['inline','after','after','after']);
+  // Give Chromium a chance to paint the removal before probing the detached
+  // row. The pinned test already settles each mount this way. Keep the page,
+  // controller and original WeakRefs alive for the final collection.
+  await page.evaluate(()=>new Promise(done=>
+    requestAnimationFrame(()=>requestAnimationFrame(()=>requestIdleCallback(()=>done(true))))));
+  assert.equal(await page.locator('[data-transcript-scroller]').count(),0);
   await collect();
   const retained=await page.evaluate(()=>cardGenerations.map(ref=>ref.deref()!==undefined));
   assert.deepEqual(retained,[false,false,false,false]);
