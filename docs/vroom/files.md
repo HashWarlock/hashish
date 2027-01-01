@@ -84,10 +84,27 @@ Run `v -cc gcc run examples/vroom/workspace` to try a [native V host](../../exam
 
 ```text
 Billing  |  2 review files
+Billing  |  Found release.md
 Billing  |  review.markdown / review.text
 Billing  |  Release approved
 Billing  |  Private folder blocked
 ```
+
+### Search a workspace
+
+Use the handle that opened the authorized mount. `search` ranks paths relative to the folder. `complete` ranks a single path segment and puts directories first on equal scores.
+
+```v
+matches := client.search('docs', '/review', 'release')!
+folders := client.search('docs', '/review', 'notes', folders_only: true)!
+step := client.complete('docs', '/review', 'rel')!
+```
+
+Show up to 20 `entries` with `path`, `kind` and `score`. Show a partial-results indicator when `partial` is true. Search skips `node_modules` and checks up to 20,000 entries. Completion checks up to 5,000 names and probes for one more to distinguish an exact fit. Both use one two-second listing budget. Pass `cancelled: callback` to stop an obsolete request. Cancellation and grant changes withhold the results.
+
+A signed-in host can supply a trusted index with `hashish.vroom_index_workspace`. Its callback runs on a worker thread and receives the folder, caller, operation, limits and exclusions. Return relative paths in `entries`, with one name per entry for completion. Mark incomplete results `truncated`. Only `unsupported` requests a native walk. An index failure withholds results.
+
+Local mounts skip links. A trusted host can include `links` in a completion response. Supply a name, target kind (`file` or `directory`) and a resolved `placed` path on the same logical machine. Leave the kind empty for a missing target. Vroom checks up to 40 link candidates against the user’s folder grants and checks each selected target again before release. Never expose a host filesystem path. Opening any result requires a fresh grant.
 
 ### Choose file viewers
 

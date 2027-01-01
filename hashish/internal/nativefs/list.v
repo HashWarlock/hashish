@@ -9,7 +9,7 @@ pub:
 // Existing callers require a closed set of regular files. Directory
 // browsing additionally returns folders and excludes special entries.
 pub fn regular_sizes_under(root string, parts []string, include fn (string) bool, limit int) !map[string]u64 {
-	rows := list_under(root, parts, include, limit, false)!
+	rows := list_under(root, parts, include, limit, false, all_entries, none)!
 	mut sizes := map[string]u64{}
 	for name, row in rows {
 		sizes[name] = row.size
@@ -18,5 +18,26 @@ pub fn regular_sizes_under(root string, parts []string, include fn (string) bool
 }
 
 pub fn directory_under(root string, parts []string, include fn (string) bool, limit int) !map[string]LocalEntry {
-	return list_under(root, parts, include, limit, true)!
+	return list_under(root, parts, include, limit, true, all_entries, none)!
+}
+
+fn all_entries() bool {
+	return true
+}
+
+// Stop after the first entry past the caller's budget. Invoke more before
+// the name and metadata filters, so skipped entries also consume budget.
+pub fn scan_under(root string, parts []string, include fn (string) bool, limit int,
+	more fn () bool, record fn (string, bool)) ! {
+	list_under(root, parts, include, limit, true, more, record)!
+}
+
+// Report one completed entry for every admitted budget slot. Empty
+// stands for a filtered name. No name or metadata crosses that filter.
+fn scanned(name string, items map[string]LocalEntry, record fn (string, bool)) {
+	item := items[name] or {
+		record('', false)
+		return
+	}
+	record(name, item.folder)
 }

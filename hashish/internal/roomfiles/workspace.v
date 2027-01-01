@@ -60,6 +60,8 @@ pub struct Workspace {
 	scope     Scope
 	authorize fn (Request) Grant                        @[required]
 	generate  fn (string, string, json2.Any) !json2.Any @[required]
+	index     ?fn (FileIndexRequest) !FileIndexResult
+	lookups   chan bool = chan bool{cap: 8}
 }
 
 struct Lease {

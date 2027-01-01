@@ -37,7 +37,7 @@ BEGIN {
     imports["roomdebug"] = "contracts durable model roomplugins schema"
     imports["roomcoding"] = "chord contracts durable model roomenv roomfs"
     imports["roomenv"]    = "contracts model nativefs nativeprocess roomfs"
-    imports["roomfiles"] = "contracts durable model nativefs roomfs roomgit roomimages security"
+    imports["roomfiles"] = "contracts durable model nativefs nativeicu roomfs roomgit roomimages security"
     imports["roommodels"] = "contracts durable model nativefs roomimages roomplugins roomsearch"
     imports["roomimages"] = "contracts model"
     imports["roomgit"]   = "contracts model nativefs nativeprocess"

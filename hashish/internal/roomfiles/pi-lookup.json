@@ -1,0 +1,1994 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "suites": [
+    {
+      "suite": "rank",
+      "names": [
+        "orders exact, prefix, word start, substring, in order, none",
+        "scores prepared titles and queries exactly like ordinary labels",
+        "scores characters closer together higher",
+        "folds case and accents, and keeps every label for an empty query",
+        "matches a query of punctuation alone only where the label has it",
+        "scores characters outside the Basic Multilingual Plane on the same scale",
+        "matches only labels that are paths",
+        "is by score, then label; a source reports its top 20"
+      ]
+    },
+    {
+      "suite": "search",
+      "names": [
+        "answers the best entries by their paths relative to the folder, files and folders, at most SEARCH_MAX",
+        "answers the folders alone, by their paths",
+        "come after the rest, even when better ranked, unless the query is dotted",
+        "are the composer's scale, never above the one before (a better ranked dotted path too)",
+        "asks the machine's listFiles within the bounds, node_modules left out, where it has one",
+        "walks where the machine's daemon is older than listFiles",
+        "ends at its one deadline when a batch never comes, cut",
+        "counts skipped entries towards its bound",
+        "stops at the caller's cancellation, also when a folder fails to open",
+        "reads no more entries than its bound, and says the listing was cut",
+        "stops at its time bound, and says the listing was cut"
+      ]
+    },
+    {
+      "suite": "complete",
+      "names": [
+        "answers the folder's entries matching the start typed, by rank, folders first among equals, at most COMPLETE_MAX",
+        "reads the folder once, at most COMPLETE_ENTRIES entries, and says when it was cut",
+        "of a folder of exactly COMPLETE_ENTRIES entries, nothing more, is not cut",
+        "come after the rest, dotted folders too, unless the start typed is dotted",
+        "to a folder is offered as a folder, with what it leads to as placed; one leading nowhere is not offered",
+        "is resolved before the best are taken: a link to a folder goes before the files it ties",
+        "is cut at the deadline, and a reader that opens later is closed",
+        "is left out, as a link leading nowhere: the step answers its other entries, valid",
+        "aren't offered, and a read of them that never ends is cut at the deadline"
+      ]
+    }
+  ],
+  "limits": [
+    20000,
+    2000,
+    20,
+    5000,
+    2000,
+    20,
+    40
+  ],
+  "scores": [
+    {
+      "query": "release",
+      "label": "Release",
+      "score": 100
+    },
+    {
+      "query": "rel",
+      "label": "Release checklist",
+      "score": 80
+    },
+    {
+      "query": "check",
+      "label": "Release checklist",
+      "score": 60
+    },
+    {
+      "query": "lease",
+      "label": "Release checklist",
+      "score": 50
+    },
+    {
+      "query": "rck",
+      "label": "Release checklist",
+      "score": 5
+    },
+    {
+      "query": "xyz",
+      "label": "Release checklist",
+      "score": 0
+    },
+    {
+      "query": "",
+      "label": "Café release notes",
+      "score": 1
+    },
+    {
+      "query": "  ",
+      "label": "Café release notes",
+      "score": 1
+    },
+    {
+      "query": "Release",
+      "label": "Café release notes",
+      "score": 60
+    },
+    {
+      "query": " ReL ",
+      "label": "Café release notes",
+      "score": 60
+    },
+    {
+      "query": "fé",
+      "label": "Café release notes",
+      "score": 50
+    },
+    {
+      "query": "CAFE no",
+      "label": "Café release notes",
+      "score": 60
+    },
+    {
+      "query": "rle",
+      "label": "Café release notes",
+      "score": 15
+    },
+    {
+      "query": "...",
+      "label": "Café release notes",
+      "score": 0
+    },
+    {
+      "query": "./pi",
+      "label": "Café release notes",
+      "score": 0
+    },
+    {
+      "query": "src/ap",
+      "label": "Café release notes",
+      "score": 0
+    },
+    {
+      "query": "😀b",
+      "label": "Café release notes",
+      "score": 0
+    },
+    {
+      "query": "",
+      "label": "Release",
+      "score": 1
+    },
+    {
+      "query": "  ",
+      "label": "Release",
+      "score": 1
+    },
+    {
+      "query": "Release",
+      "label": "Release",
+      "score": 100
+    },
+    {
+      "query": " ReL ",
+      "label": "Release",
+      "score": 80
+    },
+    {
+      "query": "fé",
+      "label": "Release",
+      "score": 0
+    },
+    {
+      "query": "CAFE no",
+      "label": "Release",
+      "score": 0
+    },
+    {
+      "query": "rle",
+      "label": "Release",
+      "score": 15
+    },
+    {
+      "query": "...",
+      "label": "Release",
+      "score": 0
+    },
+    {
+      "query": "./pi",
+      "label": "Release",
+      "score": 0
+    },
+    {
+      "query": "src/ap",
+      "label": "Release",
+      "score": 0
+    },
+    {
+      "query": "😀b",
+      "label": "Release",
+      "score": 0
+    },
+    {
+      "query": "",
+      "label": "src/app.ts",
+      "score": 1
+    },
+    {
+      "query": "  ",
+      "label": "src/app.ts",
+      "score": 1
+    },
+    {
+      "query": "Release",
+      "label": "src/app.ts",
+      "score": 0
+    },
+    {
+      "query": " ReL ",
+      "label": "src/app.ts",
+      "score": 0
+    },
+    {
+      "query": "fé",
+      "label": "src/app.ts",
+      "score": 0
+    },
+    {
+      "query": "CAFE no",
+      "label": "src/app.ts",
+      "score": 0
+    },
+    {
+      "query": "rle",
+      "label": "src/app.ts",
+      "score": 0
+    },
+    {
+      "query": "...",
+      "label": "src/app.ts",
+      "score": 0
+    },
+    {
+      "query": "./pi",
+      "label": "src/app.ts",
+      "score": 0
+    },
+    {
+      "query": "src/ap",
+      "label": "src/app.ts",
+      "score": 80
+    },
+    {
+      "query": "😀b",
+      "label": "src/app.ts",
+      "score": 0
+    },
+    {
+      "query": "",
+      "label": "a😀xb",
+      "score": 1
+    },
+    {
+      "query": "  ",
+      "label": "a😀xb",
+      "score": 1
+    },
+    {
+      "query": "Release",
+      "label": "a😀xb",
+      "score": 0
+    },
+    {
+      "query": " ReL ",
+      "label": "a😀xb",
+      "score": 0
+    },
+    {
+      "query": "fé",
+      "label": "a😀xb",
+      "score": 0
+    },
+    {
+      "query": "CAFE no",
+      "label": "a😀xb",
+      "score": 0
+    },
+    {
+      "query": "rle",
+      "label": "a😀xb",
+      "score": 0
+    },
+    {
+      "query": "...",
+      "label": "a😀xb",
+      "score": 0
+    },
+    {
+      "query": "./pi",
+      "label": "a😀xb",
+      "score": 0
+    },
+    {
+      "query": "src/ap",
+      "label": "a😀xb",
+      "score": 0
+    },
+    {
+      "query": "😀b",
+      "label": "a😀xb",
+      "score": 15
+    },
+    {
+      "query": "",
+      "label": "Wait...",
+      "score": 1
+    },
+    {
+      "query": "  ",
+      "label": "Wait...",
+      "score": 1
+    },
+    {
+      "query": "Release",
+      "label": "Wait...",
+      "score": 0
+    },
+    {
+      "query": " ReL ",
+      "label": "Wait...",
+      "score": 0
+    },
+    {
+      "query": "fé",
+      "label": "Wait...",
+      "score": 0
+    },
+    {
+      "query": "CAFE no",
+      "label": "Wait...",
+      "score": 0
+    },
+    {
+      "query": "rle",
+      "label": "Wait...",
+      "score": 0
+    },
+    {
+      "query": "...",
+      "label": "Wait...",
+      "score": 50
+    },
+    {
+      "query": "./pi",
+      "label": "Wait...",
+      "score": 0
+    },
+    {
+      "query": "src/ap",
+      "label": "Wait...",
+      "score": 0
+    },
+    {
+      "query": "😀b",
+      "label": "Wait...",
+      "score": 0
+    },
+    {
+      "query": "",
+      "label": "pi",
+      "score": 1
+    },
+    {
+      "query": "  ",
+      "label": "pi",
+      "score": 1
+    },
+    {
+      "query": "Release",
+      "label": "pi",
+      "score": 0
+    },
+    {
+      "query": " ReL ",
+      "label": "pi",
+      "score": 0
+    },
+    {
+      "query": "fé",
+      "label": "pi",
+      "score": 0
+    },
+    {
+      "query": "CAFE no",
+      "label": "pi",
+      "score": 0
+    },
+    {
+      "query": "rle",
+      "label": "pi",
+      "score": 0
+    },
+    {
+      "query": "...",
+      "label": "pi",
+      "score": 0
+    },
+    {
+      "query": "./pi",
+      "label": "pi",
+      "score": 0
+    },
+    {
+      "query": "src/ap",
+      "label": "pi",
+      "score": 0
+    },
+    {
+      "query": "😀b",
+      "label": "pi",
+      "score": 0
+    },
+    {
+      "query": "dpl",
+      "label": "deploy",
+      "score": 15
+    },
+    {
+      "query": "dpl",
+      "label": "d is p and then l",
+      "score": 4
+    },
+    {
+      "query": "ARGER",
+      "label": "Ärger",
+      "score": 100
+    },
+    {
+      "query": "  ",
+      "label": "anything",
+      "score": 1
+    },
+    {
+      "query": "...",
+      "label": "Release checklist",
+      "score": 0
+    },
+    {
+      "query": "...",
+      "label": "Wait...",
+      "score": 50
+    },
+    {
+      "query": "😀",
+      "label": "a😀b",
+      "score": 50
+    },
+    {
+      "query": "😀b",
+      "label": "a😀xb",
+      "score": 15
+    },
+    {
+      "query": "ab",
+      "label": "a😀b",
+      "score": 10
+    },
+    {
+      "query": "./pi",
+      "label": "pi",
+      "score": 0
+    },
+    {
+      "query": "src/ap",
+      "label": "src/app.ts",
+      "score": 80
+    }
+  ],
+  "groups": [
+    {
+      "input": [
+        {
+          "label": "n00",
+          "score": 0
+        },
+        {
+          "label": "n01",
+          "score": 1
+        },
+        {
+          "label": "n02",
+          "score": 2
+        },
+        {
+          "label": "n03",
+          "score": 3
+        },
+        {
+          "label": "n04",
+          "score": 4
+        },
+        {
+          "label": "n05",
+          "score": 5
+        },
+        {
+          "label": "n06",
+          "score": 6
+        },
+        {
+          "label": "n07",
+          "score": 7
+        },
+        {
+          "label": "n08",
+          "score": 8
+        },
+        {
+          "label": "n09",
+          "score": 9
+        },
+        {
+          "label": "n10",
+          "score": 10
+        },
+        {
+          "label": "n11",
+          "score": 11
+        },
+        {
+          "label": "n12",
+          "score": 12
+        },
+        {
+          "label": "n13",
+          "score": 13
+        },
+        {
+          "label": "n14",
+          "score": 14
+        },
+        {
+          "label": "n15",
+          "score": 15
+        },
+        {
+          "label": "n16",
+          "score": 16
+        },
+        {
+          "label": "n17",
+          "score": 17
+        },
+        {
+          "label": "n18",
+          "score": 18
+        },
+        {
+          "label": "n19",
+          "score": 19
+        },
+        {
+          "label": "n20",
+          "score": 20
+        },
+        {
+          "label": "n21",
+          "score": 21
+        },
+        {
+          "label": "n22",
+          "score": 22
+        },
+        {
+          "label": "n23",
+          "score": 23
+        },
+        {
+          "label": "n24",
+          "score": 24
+        },
+        {
+          "label": "n25",
+          "score": 25
+        },
+        {
+          "label": "n26",
+          "score": 26
+        },
+        {
+          "label": "n27",
+          "score": 27
+        },
+        {
+          "label": "n28",
+          "score": 28
+        },
+        {
+          "label": "n29",
+          "score": 29
+        }
+      ],
+      "order": [
+        29,
+        28,
+        27,
+        26,
+        25,
+        24,
+        23,
+        22,
+        21,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10
+      ]
+    },
+    {
+      "input": [
+        {
+          "label": "b",
+          "score": 50
+        },
+        {
+          "label": "a",
+          "score": 50
+        },
+        {
+          "label": "c",
+          "score": 80
+        }
+      ],
+      "order": [
+        2,
+        1,
+        0
+      ]
+    }
+  ],
+  "lookups": [
+    {
+      "id": "search-1",
+      "query": "deploy",
+      "completion": false,
+      "folders": false,
+      "input": [
+        {
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "path": "src/deploy.ts",
+          "kind": "file"
+        },
+        {
+          "path": "docs",
+          "kind": "directory"
+        },
+        {
+          "path": "docs/deploy.md",
+          "kind": "file"
+        },
+        {
+          "path": "deploy",
+          "kind": "file"
+        },
+        {
+          "path": "src/other.ts",
+          "kind": "file"
+        },
+        {
+          "path": "node_modules",
+          "kind": "directory"
+        },
+        {
+          "path": "node_modules/deploy.js",
+          "kind": "file"
+        },
+        {
+          "path": "deploys",
+          "kind": "directory"
+        }
+      ],
+      "matches": [
+        {
+          "path": "deploy",
+          "kind": "file",
+          "score": 100
+        },
+        {
+          "path": "deploys",
+          "kind": "directory",
+          "score": 80
+        },
+        {
+          "path": "docs/deploy.md",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "src/deploy.ts",
+          "kind": "file",
+          "score": 60
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "search-1",
+      "query": "a",
+      "completion": false,
+      "folders": false,
+      "input": [
+        {
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "path": "src/deploy.ts",
+          "kind": "file"
+        },
+        {
+          "path": "docs",
+          "kind": "directory"
+        },
+        {
+          "path": "docs/deploy.md",
+          "kind": "file"
+        },
+        {
+          "path": "deploy",
+          "kind": "file"
+        },
+        {
+          "path": "src/other.ts",
+          "kind": "file"
+        },
+        {
+          "path": "node_modules",
+          "kind": "directory"
+        },
+        {
+          "path": "node_modules/deploy.js",
+          "kind": "file"
+        },
+        {
+          "path": "deploys",
+          "kind": "directory"
+        },
+        {
+          "path": "many",
+          "kind": "directory"
+        },
+        {
+          "path": "many/a0.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a1.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a2.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a3.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a4.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a5.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a6.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a7.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a8.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a9.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a10.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a11.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a12.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a13.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a14.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a15.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a16.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a17.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a18.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a19.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a20.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a21.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a22.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a23.txt",
+          "kind": "file"
+        },
+        {
+          "path": "many/a24.txt",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "many/a0.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a1.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a10.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a11.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a12.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a13.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a14.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a15.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a16.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a17.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a18.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a19.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a2.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a20.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a21.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a22.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a23.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a24.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a3.txt",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "many/a4.txt",
+          "kind": "file",
+          "score": 60
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "search-2",
+      "query": "deploy",
+      "completion": false,
+      "folders": true,
+      "input": [
+        {
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "path": "src/deploy.ts",
+          "kind": "file"
+        },
+        {
+          "path": "deploy",
+          "kind": "file"
+        },
+        {
+          "path": "deploys",
+          "kind": "directory"
+        },
+        {
+          "path": "deploys/a.txt",
+          "kind": "file"
+        },
+        {
+          "path": "ops",
+          "kind": "directory"
+        },
+        {
+          "path": "ops/deploy",
+          "kind": "directory"
+        },
+        {
+          "path": "ops/deploy/run.sh",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "deploys",
+          "kind": "directory",
+          "score": 80
+        },
+        {
+          "path": "ops/deploy",
+          "kind": "directory",
+          "score": 60
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "search-3",
+      "query": "env",
+      "completion": false,
+      "folders": false,
+      "input": [
+        {
+          "path": ".env",
+          "kind": "file"
+        },
+        {
+          "path": ".config",
+          "kind": "directory"
+        },
+        {
+          "path": ".config/env.ts",
+          "kind": "file"
+        },
+        {
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "path": "src/.env.local",
+          "kind": "file"
+        },
+        {
+          "path": "src/environment.ts",
+          "kind": "file"
+        },
+        {
+          "path": "docs",
+          "kind": "directory"
+        },
+        {
+          "path": "docs/setup-env.md",
+          "kind": "file"
+        },
+        {
+          "path": "docs/e-n-v.md",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "docs/setup-env.md",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "src/environment.ts",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "docs/e-n-v.md",
+          "kind": "file",
+          "score": 12
+        },
+        {
+          "path": ".config/env.ts",
+          "kind": "file",
+          "score": 12
+        },
+        {
+          "path": ".env",
+          "kind": "file",
+          "score": 12
+        },
+        {
+          "path": "src/.env.local",
+          "kind": "file",
+          "score": 12
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "search-3",
+      "query": ".env",
+      "completion": false,
+      "folders": false,
+      "input": [
+        {
+          "path": ".env",
+          "kind": "file"
+        },
+        {
+          "path": ".config",
+          "kind": "directory"
+        },
+        {
+          "path": ".config/env.ts",
+          "kind": "file"
+        },
+        {
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "path": "src/.env.local",
+          "kind": "file"
+        },
+        {
+          "path": "src/environment.ts",
+          "kind": "file"
+        },
+        {
+          "path": "docs",
+          "kind": "directory"
+        },
+        {
+          "path": "docs/setup-env.md",
+          "kind": "file"
+        },
+        {
+          "path": "docs/e-n-v.md",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": ".env",
+          "kind": "file",
+          "score": 100
+        },
+        {
+          "path": ".config/env.ts",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "docs/setup-env.md",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "src/.env.local",
+          "kind": "file",
+          "score": 60
+        },
+        {
+          "path": "src/environment.ts",
+          "kind": "file",
+          "score": 60
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "search-4",
+      "query": "todo",
+      "completion": false,
+      "folders": false,
+      "input": [
+        {
+          "path": "todo",
+          "kind": "file"
+        },
+        {
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "path": "src/to-do.ts",
+          "kind": "file"
+        },
+        {
+          "path": ".todo",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "todo",
+          "kind": "file",
+          "score": 100
+        },
+        {
+          "path": "src/to-do.ts",
+          "kind": "file",
+          "score": 16
+        },
+        {
+          "path": ".todo",
+          "kind": "file",
+          "score": 16
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "search-5",
+      "query": "a",
+      "completion": false,
+      "folders": false,
+      "input": [
+        {
+          "path": "src/a.ts",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "src/a.ts",
+          "kind": "file",
+          "score": 60
+        }
+      ],
+      "partial": true
+    },
+    {
+      "id": "search-6",
+      "query": "a.ts",
+      "completion": false,
+      "folders": false,
+      "input": [
+        {
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "path": "src/a.ts",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "src/a.ts",
+          "kind": "file",
+          "score": 60
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "complete-1",
+      "query": "Dev",
+      "completion": true,
+      "folders": false,
+      "input": [
+        {
+          "path": "Development",
+          "kind": "directory"
+        },
+        {
+          "path": "Documents",
+          "kind": "directory"
+        },
+        {
+          "path": "Dev.txt",
+          "kind": "file"
+        },
+        {
+          "path": "notes.md",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "Development",
+          "kind": "directory"
+        },
+        {
+          "path": "Dev.txt",
+          "kind": "file"
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "complete-1",
+      "query": "",
+      "completion": true,
+      "folders": false,
+      "input": [
+        {
+          "path": "Development",
+          "kind": "directory"
+        },
+        {
+          "path": "Documents",
+          "kind": "directory"
+        },
+        {
+          "path": "Dev.txt",
+          "kind": "file"
+        },
+        {
+          "path": "notes.md",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "Development",
+          "kind": "directory"
+        },
+        {
+          "path": "Documents",
+          "kind": "directory"
+        },
+        {
+          "path": "Dev.txt",
+          "kind": "file"
+        },
+        {
+          "path": "notes.md",
+          "kind": "file"
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "complete-1",
+      "query": "ind",
+      "completion": true,
+      "folders": false,
+      "input": [
+        {
+          "path": "Development",
+          "kind": "directory"
+        },
+        {
+          "path": "Documents",
+          "kind": "directory"
+        },
+        {
+          "path": "Dev.txt",
+          "kind": "file"
+        },
+        {
+          "path": "notes.md",
+          "kind": "file"
+        },
+        {
+          "path": "kind-data",
+          "kind": "directory"
+        },
+        {
+          "path": "index.ts",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "index.ts",
+          "kind": "file"
+        },
+        {
+          "path": "kind-data",
+          "kind": "directory"
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "complete-1",
+      "query": "x",
+      "completion": true,
+      "folders": false,
+      "input": [
+        {
+          "path": "Development",
+          "kind": "directory"
+        },
+        {
+          "path": "Documents",
+          "kind": "directory"
+        },
+        {
+          "path": "Dev.txt",
+          "kind": "file"
+        },
+        {
+          "path": "notes.md",
+          "kind": "file"
+        },
+        {
+          "path": "kind-data",
+          "kind": "directory"
+        },
+        {
+          "path": "index.ts",
+          "kind": "file"
+        },
+        {
+          "path": "x0",
+          "kind": "file"
+        },
+        {
+          "path": "x1",
+          "kind": "file"
+        },
+        {
+          "path": "x2",
+          "kind": "file"
+        },
+        {
+          "path": "x3",
+          "kind": "file"
+        },
+        {
+          "path": "x4",
+          "kind": "file"
+        },
+        {
+          "path": "x5",
+          "kind": "file"
+        },
+        {
+          "path": "x6",
+          "kind": "file"
+        },
+        {
+          "path": "x7",
+          "kind": "file"
+        },
+        {
+          "path": "x8",
+          "kind": "file"
+        },
+        {
+          "path": "x9",
+          "kind": "file"
+        },
+        {
+          "path": "x10",
+          "kind": "file"
+        },
+        {
+          "path": "x11",
+          "kind": "file"
+        },
+        {
+          "path": "x12",
+          "kind": "file"
+        },
+        {
+          "path": "x13",
+          "kind": "file"
+        },
+        {
+          "path": "x14",
+          "kind": "file"
+        },
+        {
+          "path": "x15",
+          "kind": "file"
+        },
+        {
+          "path": "x16",
+          "kind": "file"
+        },
+        {
+          "path": "x17",
+          "kind": "file"
+        },
+        {
+          "path": "x18",
+          "kind": "file"
+        },
+        {
+          "path": "x19",
+          "kind": "file"
+        },
+        {
+          "path": "x20",
+          "kind": "file"
+        },
+        {
+          "path": "x21",
+          "kind": "file"
+        },
+        {
+          "path": "x22",
+          "kind": "file"
+        },
+        {
+          "path": "x23",
+          "kind": "file"
+        },
+        {
+          "path": "x24",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "x0",
+          "kind": "file"
+        },
+        {
+          "path": "x1",
+          "kind": "file"
+        },
+        {
+          "path": "x10",
+          "kind": "file"
+        },
+        {
+          "path": "x11",
+          "kind": "file"
+        },
+        {
+          "path": "x12",
+          "kind": "file"
+        },
+        {
+          "path": "x13",
+          "kind": "file"
+        },
+        {
+          "path": "x14",
+          "kind": "file"
+        },
+        {
+          "path": "x15",
+          "kind": "file"
+        },
+        {
+          "path": "x16",
+          "kind": "file"
+        },
+        {
+          "path": "x17",
+          "kind": "file"
+        },
+        {
+          "path": "x18",
+          "kind": "file"
+        },
+        {
+          "path": "x19",
+          "kind": "file"
+        },
+        {
+          "path": "x2",
+          "kind": "file"
+        },
+        {
+          "path": "x20",
+          "kind": "file"
+        },
+        {
+          "path": "x21",
+          "kind": "file"
+        },
+        {
+          "path": "x22",
+          "kind": "file"
+        },
+        {
+          "path": "x23",
+          "kind": "file"
+        },
+        {
+          "path": "x24",
+          "kind": "file"
+        },
+        {
+          "path": "x3",
+          "kind": "file"
+        },
+        {
+          "path": "x4",
+          "kind": "file"
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "complete-4",
+      "query": "",
+      "completion": true,
+      "folders": false,
+      "input": [
+        {
+          "path": ".github",
+          "kind": "directory"
+        },
+        {
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "path": ".env",
+          "kind": "file"
+        },
+        {
+          "path": "README.md",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "path": "README.md",
+          "kind": "file"
+        },
+        {
+          "path": ".github",
+          "kind": "directory"
+        },
+        {
+          "path": ".env",
+          "kind": "file"
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "complete-4",
+      "query": ".e",
+      "completion": true,
+      "folders": false,
+      "input": [
+        {
+          "path": ".github",
+          "kind": "directory"
+        },
+        {
+          "path": "src",
+          "kind": "directory"
+        },
+        {
+          "path": ".env",
+          "kind": "file"
+        },
+        {
+          "path": "README.md",
+          "kind": "file"
+        },
+        {
+          "path": "a.env",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": ".env",
+          "kind": "file"
+        },
+        {
+          "path": "a.env",
+          "kind": "file"
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "complete-5",
+      "query": "",
+      "completion": true,
+      "folders": false,
+      "input": [
+        {
+          "path": "real-folder",
+          "kind": "directory"
+        },
+        {
+          "path": "linked-folder",
+          "kind": "symlink",
+          "target": "/review/real-folder",
+          "target_kind": "directory"
+        },
+        {
+          "path": "dangling",
+          "kind": "symlink",
+          "target": "/review/missing"
+        },
+        {
+          "path": "file.txt",
+          "kind": "file"
+        },
+        {
+          "path": "linked-file",
+          "kind": "symlink",
+          "target": "/review/file.txt",
+          "target_kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "linked-folder",
+          "kind": "directory",
+          "placed": "/review/real-folder"
+        },
+        {
+          "path": "real-folder",
+          "kind": "directory"
+        },
+        {
+          "path": "file.txt",
+          "kind": "file"
+        },
+        {
+          "path": "linked-file",
+          "kind": "file",
+          "placed": "/review/file.txt"
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "complete-6",
+      "query": "",
+      "completion": true,
+      "folders": false,
+      "input": [
+        {
+          "path": "a01",
+          "kind": "file"
+        },
+        {
+          "path": "a02",
+          "kind": "file"
+        },
+        {
+          "path": "a03",
+          "kind": "file"
+        },
+        {
+          "path": "a04",
+          "kind": "file"
+        },
+        {
+          "path": "a05",
+          "kind": "file"
+        },
+        {
+          "path": "a06",
+          "kind": "file"
+        },
+        {
+          "path": "a07",
+          "kind": "file"
+        },
+        {
+          "path": "a08",
+          "kind": "file"
+        },
+        {
+          "path": "a09",
+          "kind": "file"
+        },
+        {
+          "path": "a10",
+          "kind": "file"
+        },
+        {
+          "path": "a11",
+          "kind": "file"
+        },
+        {
+          "path": "a12",
+          "kind": "file"
+        },
+        {
+          "path": "a13",
+          "kind": "file"
+        },
+        {
+          "path": "a14",
+          "kind": "file"
+        },
+        {
+          "path": "a15",
+          "kind": "file"
+        },
+        {
+          "path": "a16",
+          "kind": "file"
+        },
+        {
+          "path": "a17",
+          "kind": "file"
+        },
+        {
+          "path": "a18",
+          "kind": "file"
+        },
+        {
+          "path": "a19",
+          "kind": "file"
+        },
+        {
+          "path": "a20",
+          "kind": "file"
+        },
+        {
+          "path": "target",
+          "kind": "directory"
+        },
+        {
+          "path": "z",
+          "kind": "symlink",
+          "target": "/outside",
+          "target_kind": "directory"
+        }
+      ],
+      "matches": [
+        {
+          "path": "target",
+          "kind": "directory"
+        },
+        {
+          "path": "z",
+          "kind": "directory",
+          "placed": "/outside"
+        },
+        {
+          "path": "a01",
+          "kind": "file"
+        },
+        {
+          "path": "a02",
+          "kind": "file"
+        },
+        {
+          "path": "a03",
+          "kind": "file"
+        },
+        {
+          "path": "a04",
+          "kind": "file"
+        },
+        {
+          "path": "a05",
+          "kind": "file"
+        },
+        {
+          "path": "a06",
+          "kind": "file"
+        },
+        {
+          "path": "a07",
+          "kind": "file"
+        },
+        {
+          "path": "a08",
+          "kind": "file"
+        },
+        {
+          "path": "a09",
+          "kind": "file"
+        },
+        {
+          "path": "a10",
+          "kind": "file"
+        },
+        {
+          "path": "a11",
+          "kind": "file"
+        },
+        {
+          "path": "a12",
+          "kind": "file"
+        },
+        {
+          "path": "a13",
+          "kind": "file"
+        },
+        {
+          "path": "a14",
+          "kind": "file"
+        },
+        {
+          "path": "a15",
+          "kind": "file"
+        },
+        {
+          "path": "a16",
+          "kind": "file"
+        },
+        {
+          "path": "a17",
+          "kind": "file"
+        },
+        {
+          "path": "a18",
+          "kind": "file"
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "complete-8",
+      "query": "",
+      "completion": true,
+      "folders": false,
+      "input": [
+        {
+          "path": "a.md",
+          "kind": "file"
+        },
+        {
+          "path": "link",
+          "kind": "symlink",
+          "target": "C:\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\projects\\file.txt",
+          "target_kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "a.md",
+          "kind": "file"
+        }
+      ],
+      "partial": false
+    },
+    {
+      "id": "complete-9",
+      "query": "",
+      "completion": true,
+      "folders": false,
+      "input": [
+        {
+          "path": "plain.txt",
+          "kind": "file"
+        }
+      ],
+      "matches": [
+        {
+          "path": "plain.txt",
+          "kind": "file"
+        }
+      ],
+      "partial": false
+    }
+  ],
+  "bounds": [
+    {
+      "id": "search-7",
+      "partial": true,
+      "count": 1
+    },
+    {
+      "id": "search-8",
+      "partial": true,
+      "count": 0
+    },
+    {
+      "id": "search-9",
+      "cancelled": true
+    },
+    {
+      "id": "search-10",
+      "partial": true,
+      "count": 20
+    },
+    {
+      "id": "search-11",
+      "partial": true
+    },
+    {
+      "id": "complete-2",
+      "partial": true,
+      "count": 20
+    },
+    {
+      "id": "complete-3",
+      "partial": false,
+      "count": 20
+    },
+    {
+      "id": "complete-7",
+      "partial": true,
+      "count": 0
+    },
+    {
+      "id": "complete-9",
+      "partial": true,
+      "count": 0
+    }
+  ]
+}

@@ -952,6 +952,30 @@ pub fn fit_vroom_tool_images(result json2.Any, nested bool, limits VroomImageLim
 	return roomimages.after_tool(result, nested, limits)!
 }
 
+pub type VroomFileHit = roomfiles.FileHit
+pub type VroomFileMatches = roomfiles.FileMatches
+pub type VroomFileLookupOptions = roomfiles.LookupOptions
+pub type VroomFileIndexRequest = roomfiles.FileIndexRequest
+pub type VroomFileIndexResult = roomfiles.FileIndexResult
+pub type VroomFileIndexLink = roomfiles.FileIndexLink
+pub type VroomMentionRank = roomfiles.MentionRank
+
+pub fn vroom_mention_score(query string, label string) !int {
+	return roomfiles.mention_score(query, label)!
+}
+
+pub fn vroom_top_mentions(rows []VroomMentionRank) ![]int {
+	return roomfiles.top_mentions(rows.map(roomfiles.MentionRank(it)))!
+}
+
+// The signed-in host can select a trusted, scoped file index.
+pub fn vroom_index_workspace(workspace VroomWorkspace,
+	index fn (VroomFileIndexRequest) !VroomFileIndexResult) VroomWorkspace {
+	return VroomWorkspace(roomfiles.Workspace(workspace).with_file_index(fn [index] (req roomfiles.FileIndexRequest) !roomfiles.FileIndexResult {
+		return roomfiles.FileIndexResult(index(VroomFileIndexRequest(req))!)
+	}))
+}
+
 // Name-only hints. Supply viewers in approved plugin order. These
 // functions cannot read, open or serve a file.
 pub fn vroom_file_types() []VroomFileType {

@@ -2146,6 +2146,31 @@ The same run repeated the small Billing repository benchmark above. Median and p
 
 The verifier discharged 146 obligations across ten [production decisions](../../hashish/internal/contracts/git_review.v) and 24 across eleven [sequence models](../../test/verification/git_steps.v). These cover authorization, range selection, parent choice, process limits, exit codes, protected renames, grouping, untracked counts and result sizes. The proofs assume accurate host observations. The integration suite exercises Git, native process handling, the filesystem and parsers.
 
+## Workspace search and completion
+
+The [Pi comparison](../../scripts/lib-pinned-lookup.mjs) runs the original eight ranking, eleven search and nine single-directory completion callbacks. Pi’s `NodeDirReader` reads a synthetic POSIX volume. The replay runs the actual deadline, cancellation, ranking, schema and link checks. It uses in-memory directory entries, metadata and targets in place of a live daemon.
+
+The [native tests](../../hashish/internal/roomfiles/lookup_test.v) compare 83 scores, two group orderings, 18 ordered responses and nine boundary reports. The tests compare dotted names before applying the [workspace access rules](files.md#search-a-workspace), then check that protected names stay out of public results. Mounted folders on Linux also exercise directory traversal, FIFO and symlink omission, early termination before name filtering, authorization changes and native fallback.
+
+A trusted index can return partial listings or pre-resolved link targets. Tests inject delayed calls, reclaim all eight worker slots after cancellation and discard results received after the two-second deadline. A 1,003-file mount checks a full 1,000-entry batch followed by a short final batch. The stalled-reader test keeps the completed batch at the deadline and withholds it when the user cancels. These tests do not establish live remote daemon or browser editor parity.
+
+The [lookup rules](../../hashish/internal/contracts/file_lookup.v) and [composed checks](../../test/verification/file_lookup_steps.v) proved 77 and nine conditions respectively. Including the existing workspace grant rules, `v verify` proved 146 conditions across 23 functions with zero skipped, unknown, disproved or cached. The proof covers the decision functions for limits, index validation, target eligibility, score ordering, cancellation and release. Native calls, scheduling and trusted host responses use runtime tests.
+
+```sh
+node scripts/vroom-mention-conformance.mjs "$PI" --check
+v -cc gcc hashish/internal/roomfiles/lookup_test.v
+HASHISH_WORKSPACE_LOOKUP_BENCH=1 v -cc gcc hashish/internal/roomfiles/lookup_test.v
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+```
+
+The [local measurements](workspace-lookup-measurements.json) use a shared Linux x64 builder, V 0.5.3 (`396bde5`), GCC 14.2, ten warm-up iterations and 100 measured calls per operation. Authorization and the worker are included. Concurrent builds and verification were active. These are local observations without a network, browser or model call.
+
+| Operation | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Search 200 files in ten subfolders | 83.97 ms | 266.94 ms | 375.95 ms |
+| Complete one name in a folder of 20 files | 16.22 ms | 56.30 ms | 98.52 ms |
+
 ## Native workspace files
 
 The [viewer replay](../../hashish/internal/roomfiles/viewers_test.v) checks 15 original Pi callbacks from the hidden name, file type and viewer selection suites. The generator runs the pinned assertions with local test functions and records the returned values. V compares 23 visibility decisions, 73 names, all 41 MIME declarations, the ordered image, audio, video and HTML lists, host overrides and eight viewer selections. The [workspace example](../../examples/vroom/workspace/main.v) selects the Markdown and text tabs for a review file through the public API.

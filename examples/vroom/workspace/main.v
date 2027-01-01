@@ -65,6 +65,14 @@ fn run() ! {
 	})!
 	rows := client.list('docs', '/review', false, false)!
 	println('Billing  |  ${rows.len} review files')
+	found := client.search('docs', '/review', 'release')!
+	step := client.complete('docs', '/review', 'rel')!
+	if found.partial || step.partial || found.entries.len != 1 || step.entries != found.entries
+		|| found.entries[0].path != 'release.md' || found.entries[0].kind != 'file'
+		|| found.entries[0].score != 80 {
+		return error('Unexpected search results')
+	}
+	println('Billing  |  Found ' + found.entries[0].path)
 	// The host supplies its approved viewers in plugin order. A name
 	// chooses tabs only. Opening the content still requires a fresh grant.
 	viewers := [
