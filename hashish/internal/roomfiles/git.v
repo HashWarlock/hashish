@@ -44,3 +44,16 @@ pub fn (w Workspace) git_patch(machine string, path string, selected roomgit.Ran
 	reviewer := w.review(machine, path, 'git_patch')!
 	return reviewer.patch(selected, file, full) or { return error(unavailable) }
 }
+
+// Acquire a grant before joining the pane queue. Its generation may
+// change while a different file loads. Check again at dispatch and delivery.
+pub fn (w Workspace) queued_git_patch(request roomgit.PatchRequest, machine string, path string,
+	selected roomgit.Range, file string, full bool) !roomgit.Patch {
+	reviewer := w.review(machine, path, 'git_patch')!
+	return request.run(fn [reviewer, selected, file, full] () !roomgit.Patch {
+		reviewer.check()!
+		answer := reviewer.patch(selected, file, full)!
+		reviewer.check()!
+		return answer
+	}) or { return error(unavailable) }
+}

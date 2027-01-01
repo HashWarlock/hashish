@@ -1086,6 +1086,22 @@ pub type VroomReviewComment = roomgit.ReviewComment
 pub type VroomReviewPatch = roomgit.ReviewPatch
 pub type VroomReviewThread = roomgit.ReviewThread
 
+pub type VroomChangesRoute = roomgit.ChangesRoute
+pub type VroomPatchSlots = roomgit.PatchSlots
+pub type VroomSentComment = roomgit.SentComment
+
+pub fn vroom_changes_route(segments []string) !VroomChangesRoute {
+	return VroomChangesRoute(roomgit.changes_route(segments)!)
+}
+
+pub fn vroom_patch_slots(limit int) !VroomPatchSlots {
+	return VroomPatchSlots(roomgit.patch_slots(limit)!)
+}
+
+pub fn vroom_review_prompt(root string, comments []VroomSentComment) !string {
+	return roomgit.comments_text(root, comments.map(roomgit.SentComment(it)))!
+}
+
 pub fn vroom_review_threads(patch VroomReviewPatch, comments []VroomReviewComment) ![]VroomReviewThread {
 	rows := patch.threads(comments.map(roomgit.ReviewComment(it)))!
 	return rows.map(VroomReviewThread(it))

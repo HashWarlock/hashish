@@ -39,6 +39,19 @@ const stack={op:'stack'};
 const work=review=>({op:'files',review,from:'working',to:'working'});
 const patch=(review,path='note.md')=>({...work(review),op:'patch',path});
 
+test('queued patches recheck permission and grant generation before dispatch',async()=>project(env=>{
+  env.put('note.md','one\n');
+  env.commit('Initial');
+  env.put('note.md','two\n');
+  const {review}=request(env,stack);
+  const queued={...patch(review),op:'queued'};
+  const expected=request(env,patch(review));
+  assert.deepEqual(request(env,queued),expected);
+  for(const mode of ['dismissed','expired','removed','denied','rotate','tools','moved','unreadable'])
+    request(env,{...queued,mode,after:1},true);
+  assert.deepEqual(request(env,queued),expected);
+}));
+
 test('review permission, principal, grant generation and branch are all live',async()=>project(env=>{
   env.put('note.md','one\n');
   const first=env.commit('Initial');
@@ -167,10 +180,12 @@ if (process.env.VROOM_GIT_BENCH === '1') {
     env.put('note.md','Ready for review\nShip on Friday\n');
     env.put('changes.txt','Release notes\n');
     const {review}=request(env,stack);
-    const inputs=[stack,{...work(review),from:first},{...patch(review),from:first}];
-    const samples={stack:[],files:[],patch:[]};
+    const direct={...patch(review),from:first};
+    const inputs=[stack,{...work(review),from:first},direct,{...direct,op:'queued'}];
+    const samples={stack:[],files:[],patch:[],queued:[]};
     const warmups=2, trials=20;
     for(let i=-warmups;i<trials;i++) {
+      let reference;
       for(const q of inputs) {
         const start=process.hrtime.bigint();
         const result=request(env,q);
@@ -182,7 +197,10 @@ if (process.env.VROOM_GIT_BENCH === '1') {
         } else if(q.op==='files') {
           assert.deepEqual(result.files.map(f=>[f.path,f.additions,f.deletions]),
             [['changes.txt',1,0],['note.md',2,1]]);
-        } else assert.match(result.text,/\+Ship on Friday\n/);
+        } else if(q.op==='patch') {
+          assert.match(result.text,/\+Ship on Friday\n/);
+          reference=result;
+        } else assert.deepEqual(result,reference);
         if(i>=0) samples[q.op].push(us);
       }
     }

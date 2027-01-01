@@ -93,9 +93,24 @@ fn run() ! {
 	}
 	changes := client.git_files('build', '/project', span, '')!
 	if changes.files.len != 1 { return error('Expected one changed file') }
-	file := changes.files[0]
+	tree := changes.tree('')!
+	if tree.len != 1 || tree[0].kind != 'file' { return error('Expected one file in the tree') }
+	file := tree[0].file
 	println('Billing  |  ${file.path}  +${file.additions}  -${file.deletions}')
-	patch := client.git_patch('build', '/project', span, file.path, false)!
+	slots := hashish.vroom_patch_slots(2)!
+	patch := client.queued_git_patch(slots.request(), 'build', '/project', span, file.path, false)!
+	review := patch.review()!
+	if review.rows.len == 0 { return error('Missing review rows') }
+	prompt := hashish.vroom_review_prompt('/project', [hashish.VroomSentComment{
+		comment:  'c1'
+		path:     file.path
+		side:     'new'
+		line:     2
+		end_line: 2
+		quote:    ['Ship on Friday']
+		body:     'Confirm with <billing>.'
+	}])!
+	if !prompt.contains('&lt;billing&gt;') { return error('Expected escaped review text') }
 	for line in patch.text.split_into_lines() {
 		if line.starts_with('+') && !line.starts_with('+++') { println('Billing  |  ' + line) }
 	}

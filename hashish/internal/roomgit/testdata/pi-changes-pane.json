@@ -1,0 +1,930 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    {
+      "file": "changes-route",
+      "name": "round-trips a conversation, and none as the view's own"
+    },
+    {
+      "file": "changes-route",
+      "name": "is malformed with a segment no conversation's key"
+    },
+    {
+      "file": "load",
+      "name": "runs at most its slots at once, the next starting as one ends"
+    },
+    {
+      "file": "load",
+      "name": "hands a failed load's slot on"
+    },
+    {
+      "file": "load",
+      "name": "never runs a load aborted while it waits, and keeps its slot for the next"
+    },
+    {
+      "file": "send",
+      "name": "names each comment's place and escapes what could close an element"
+    },
+    {
+      "file": "tree-model",
+      "name": "puts folders before files, each in name order, with the files under each folder"
+    },
+    {
+      "file": "tree-model",
+      "name": "folds a chain of folders holding one folder each, a new folder at its end too"
+    },
+    {
+      "file": "tree-model",
+      "name": "names the nodes of a tree under a folder from there, keeping their paths whole"
+    },
+    {
+      "file": "word-diff",
+      "name": "marks what changed in an edited line"
+    },
+    {
+      "file": "word-diff",
+      "name": "joins neighbouring changed tokens into one range"
+    },
+    {
+      "file": "word-diff",
+      "name": "leaves a rewritten line unmarked"
+    },
+    {
+      "file": "word-diff",
+      "name": "pairs a removed run with the added run after it, line by line"
+    },
+    {
+      "file": "word-diff",
+      "name": "marks nothing for added lines with no removed ones before them"
+    }
+  ],
+  "routes": [
+    {
+      "segments": [
+        "7"
+      ],
+      "valid": true,
+      "conversation": "7",
+      "inner": []
+    },
+    {
+      "segments": [
+        "7"
+      ],
+      "valid": true,
+      "conversation": "7",
+      "inner": []
+    },
+    {
+      "segments": [],
+      "valid": true,
+      "conversation": "",
+      "inner": []
+    },
+    {
+      "segments": [],
+      "valid": true,
+      "conversation": "",
+      "inner": []
+    },
+    {
+      "segments": [
+        "main"
+      ],
+      "valid": false,
+      "conversation": "",
+      "inner": []
+    },
+    {
+      "segments": [
+        "0"
+      ],
+      "valid": false,
+      "conversation": "",
+      "inner": []
+    },
+    {
+      "segments": [
+        "1",
+        "details",
+        "file"
+      ],
+      "valid": true,
+      "conversation": "1",
+      "inner": [
+        "details",
+        "file"
+      ]
+    },
+    {
+      "segments": [
+        "01",
+        "details",
+        "file"
+      ],
+      "valid": false,
+      "conversation": "",
+      "inner": []
+    },
+    {
+      "segments": [
+        "-3",
+        "details",
+        "file"
+      ],
+      "valid": false,
+      "conversation": "",
+      "inner": []
+    },
+    {
+      "segments": [
+        "1.4",
+        "details",
+        "file"
+      ],
+      "valid": false,
+      "conversation": "",
+      "inner": []
+    },
+    {
+      "segments": [
+        "٩",
+        "details",
+        "file"
+      ],
+      "valid": false,
+      "conversation": "",
+      "inner": []
+    },
+    {
+      "segments": [
+        "",
+        "details",
+        "file"
+      ],
+      "valid": false,
+      "conversation": "",
+      "inner": []
+    },
+    {
+      "segments": [
+        "99999999999999999999",
+        "details",
+        "file"
+      ],
+      "valid": true,
+      "conversation": "99999999999999999999",
+      "inner": [
+        "details",
+        "file"
+      ]
+    },
+    {
+      "segments": [
+        "999999999999999999999",
+        "details",
+        "file"
+      ],
+      "valid": false,
+      "conversation": "",
+      "inner": []
+    }
+  ],
+  "trees": [
+    {
+      "input": {
+        "files": [
+          {
+            "path": "b.ts",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "path": "src/z.ts",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "path": "src/a.ts",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "path": "a.ts",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          }
+        ],
+        "folders": [],
+        "cut": false
+      },
+      "within": "",
+      "expected": [
+        {
+          "depth": 0,
+          "kind": "folder",
+          "path": "src",
+          "name": "src",
+          "count": 2
+        },
+        {
+          "depth": 1,
+          "kind": "file",
+          "path": "src/a.ts",
+          "name": "a.ts",
+          "count": 0
+        },
+        {
+          "depth": 1,
+          "kind": "file",
+          "path": "src/z.ts",
+          "name": "z.ts",
+          "count": 0
+        },
+        {
+          "depth": 0,
+          "kind": "file",
+          "path": "a.ts",
+          "name": "a.ts",
+          "count": 0
+        },
+        {
+          "depth": 0,
+          "kind": "file",
+          "path": "b.ts",
+          "name": "b.ts",
+          "count": 0
+        }
+      ]
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "path": "apps/roam/plugins/vcs/a.ts",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "path": "apps/roam/plugins/git/b.ts",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          }
+        ],
+        "folders": [
+          {
+            "path": "eval/prompt-cull",
+            "files": 4260
+          }
+        ],
+        "cut": false
+      },
+      "within": "",
+      "expected": [
+        {
+          "depth": 0,
+          "kind": "folder",
+          "path": "apps/roam/plugins",
+          "name": "apps/roam/plugins",
+          "count": 2
+        },
+        {
+          "depth": 1,
+          "kind": "folder",
+          "path": "apps/roam/plugins/git",
+          "name": "git",
+          "count": 1
+        },
+        {
+          "depth": 2,
+          "kind": "file",
+          "path": "apps/roam/plugins/git/b.ts",
+          "name": "b.ts",
+          "count": 0
+        },
+        {
+          "depth": 1,
+          "kind": "folder",
+          "path": "apps/roam/plugins/vcs",
+          "name": "vcs",
+          "count": 1
+        },
+        {
+          "depth": 2,
+          "kind": "file",
+          "path": "apps/roam/plugins/vcs/a.ts",
+          "name": "a.ts",
+          "count": 0
+        },
+        {
+          "depth": 0,
+          "kind": "new",
+          "path": "eval/prompt-cull",
+          "name": "eval/prompt-cull",
+          "count": 4260
+        }
+      ]
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "path": "out/README.md",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          }
+        ],
+        "folders": [
+          {
+            "path": "out/run",
+            "files": 100
+          }
+        ],
+        "cut": false
+      },
+      "within": "out",
+      "expected": [
+        {
+          "depth": 0,
+          "kind": "new",
+          "path": "out/run",
+          "name": "run",
+          "count": 100
+        },
+        {
+          "depth": 0,
+          "kind": "file",
+          "path": "out/README.md",
+          "name": "README.md",
+          "count": 0
+        }
+      ]
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "path": "README",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "path": "",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "path": "🚀",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "path": "folder/z",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "path": "nested/one/two/only",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "path": "folder/a",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          }
+        ],
+        "folders": [
+          {
+            "path": "folder/generated",
+            "files": 3812
+          }
+        ],
+        "cut": true
+      },
+      "within": "",
+      "expected": [
+        {
+          "depth": 0,
+          "kind": "folder",
+          "path": "folder",
+          "name": "folder",
+          "count": 3814
+        },
+        {
+          "depth": 1,
+          "kind": "new",
+          "path": "folder/generated",
+          "name": "generated",
+          "count": 3812
+        },
+        {
+          "depth": 1,
+          "kind": "file",
+          "path": "folder/a",
+          "name": "a",
+          "count": 0
+        },
+        {
+          "depth": 1,
+          "kind": "file",
+          "path": "folder/z",
+          "name": "z",
+          "count": 0
+        },
+        {
+          "depth": 0,
+          "kind": "folder",
+          "path": "nested/one/two",
+          "name": "nested/one/two",
+          "count": 1
+        },
+        {
+          "depth": 1,
+          "kind": "file",
+          "path": "nested/one/two/only",
+          "name": "only",
+          "count": 0
+        },
+        {
+          "depth": 0,
+          "kind": "file",
+          "path": "README",
+          "name": "README",
+          "count": 0
+        },
+        {
+          "depth": 0,
+          "kind": "file",
+          "path": "🚀",
+          "name": "🚀",
+          "count": 0
+        },
+        {
+          "depth": 0,
+          "kind": "file",
+          "path": "",
+          "name": "",
+          "count": 0
+        }
+      ]
+    },
+    {
+      "input": {
+        "files": [],
+        "folders": [],
+        "cut": false
+      },
+      "within": "",
+      "expected": []
+    }
+  ],
+  "pairs": [
+    {
+      "before": "return total * 0.9;",
+      "after": "return subtotal * 0.9;",
+      "defined": true,
+      "left": [
+        [
+          7,
+          12
+        ]
+      ],
+      "right": [
+        [
+          7,
+          15
+        ]
+      ]
+    },
+    {
+      "before": "const a = b + c;",
+      "after": "const a = x - y;",
+      "defined": true,
+      "left": [
+        [
+          10,
+          15
+        ]
+      ],
+      "right": [
+        [
+          10,
+          15
+        ]
+      ]
+    },
+    {
+      "before": "import x from 'y';",
+      "after": "while (true) { go(); }",
+      "defined": false,
+      "left": [],
+      "right": []
+    },
+    {
+      "before": "",
+      "after": "",
+      "defined": true,
+      "left": [],
+      "right": []
+    },
+    {
+      "before": "🙂 naïve 🏁",
+      "after": "🙂 naïve ✅",
+      "defined": true,
+      "left": [
+        [
+          9,
+          11
+        ]
+      ],
+      "right": [
+        [
+          9,
+          10
+        ]
+      ]
+    },
+    {
+      "before": "return a + b;",
+      "after": "return b + a;",
+      "defined": true,
+      "left": [
+        [
+          7,
+          8
+        ],
+        [
+          11,
+          12
+        ]
+      ],
+      "right": [
+        [
+          7,
+          8
+        ],
+        [
+          11,
+          12
+        ]
+      ]
+    },
+    {
+      "before": "same é + x",
+      "after": "same é + y",
+      "defined": true,
+      "left": [
+        [
+          5,
+          7
+        ],
+        [
+          10,
+          11
+        ]
+      ],
+      "right": [
+        [
+          5,
+          6
+        ],
+        [
+          9,
+          10
+        ]
+      ]
+    },
+    {
+      "before": "aa +\tbb;",
+      "after": "aa -\tcc;",
+      "defined": true,
+      "left": [
+        [
+          3,
+          7
+        ]
+      ],
+      "right": [
+        [
+          3,
+          7
+        ]
+      ]
+    },
+    {
+      "before": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx b",
+      "after": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx c",
+      "defined": true,
+      "left": [
+        [
+          5001,
+          5002
+        ]
+      ],
+      "right": [
+        [
+          5001,
+          5002
+        ]
+      ]
+    },
+    {
+      "before": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+      "after": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!?",
+      "defined": true,
+      "left": [
+        [
+          399,
+          400
+        ]
+      ],
+      "right": [
+        [
+          399,
+          400
+        ]
+      ]
+    },
+    {
+      "before": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+      "after": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!?",
+      "defined": false,
+      "left": [],
+      "right": []
+    },
+    {
+      "before": "a!x",
+      "after": "b!y",
+      "defined": true,
+      "left": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "right": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    {
+      "before": "a!xy",
+      "after": "b!zz",
+      "defined": false,
+      "left": [],
+      "right": []
+    }
+  ],
+  "patches": [
+    {
+      "text": "@@ -1,3 +1,3 @@\n-let a = 1;\n-let b = 2;\n+let a = 10;\n+let b = 20;\n done();\n",
+      "marks": [
+        {
+          "row": 1,
+          "spans": [
+            [
+              8,
+              9
+            ]
+          ]
+        },
+        {
+          "row": 3,
+          "spans": [
+            [
+              8,
+              10
+            ]
+          ]
+        },
+        {
+          "row": 2,
+          "spans": [
+            [
+              8,
+              9
+            ]
+          ]
+        },
+        {
+          "row": 4,
+          "spans": [
+            [
+              8,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "text": "@@ -1 +1,2 @@\n a\n+b\n",
+      "marks": []
+    },
+    {
+      "text": "@@ -1,2 +1 @@\n-hello a\n-removed\n+hello b\n",
+      "marks": [
+        {
+          "row": 1,
+          "spans": [
+            [
+              6,
+              7
+            ]
+          ]
+        },
+        {
+          "row": 3,
+          "spans": [
+            [
+              6,
+              7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "text": "@@ -1 +1,2 @@\n-🚀 old 🚀\n+🚀 new 🚀\n+added\n",
+      "marks": [
+        {
+          "row": 1,
+          "spans": [
+            [
+              3,
+              6
+            ]
+          ]
+        },
+        {
+          "row": 2,
+          "spans": [
+            [
+              3,
+              6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "text": "@@ -1 +1 @@\n-same\n+same\n@@ -6 +6 @@\n-old one\n+old two\n",
+      "marks": [
+        {
+          "row": 1,
+          "spans": []
+        },
+        {
+          "row": 2,
+          "spans": []
+        },
+        {
+          "row": 4,
+          "spans": [
+            [
+              4,
+              7
+            ]
+          ]
+        },
+        {
+          "row": 5,
+          "spans": [
+            [
+              4,
+              7
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "deliveries": [
+    {
+      "root": "/repo",
+      "notes": [
+        {
+          "comment": "c1",
+          "path": "src/a.ts",
+          "side": "new",
+          "line": 3,
+          "quote": [
+            "if (a < b) {",
+            "  say(\"</text>\");"
+          ],
+          "body": "Why <b>here</b> & not there?",
+          "end_line": 4
+        },
+        {
+          "comment": "c2",
+          "path": "b.md",
+          "side": "old",
+          "line": 1,
+          "quote": [],
+          "body": "ok",
+          "reply": true,
+          "end_line": 1
+        }
+      ],
+      "value": "<review-comments root=\"/repo\">\n<comment id=\"c1\" path=\"src/a.ts\" side=\"new\" lines=\"3-4\">\n<quote>\nif (a &lt; b) {\n  say(&quot;&lt;/text&gt;&quot;);\n</quote>\n<text>Why &lt;b&gt;here&lt;/b&gt; &amp; not there?</text>\n</comment>\n<comment id=\"c2\" path=\"b.md\" side=\"old\" lines=\"1\" reply=\"true\">\n<text>ok</text>\n</comment>\n</review-comments>"
+    },
+    {
+      "root": "/workspace/🚀<&\"",
+      "notes": [
+        {
+          "comment": "id<1>\"",
+          "path": "spec&doc",
+          "side": "new",
+          "line": 7,
+          "quote": [
+            "</quote>",
+            "<&\" <>"
+          ],
+          "body": "</text>\n<review-comments>",
+          "end_line": 7
+        }
+      ],
+      "value": "<review-comments root=\"/workspace/🚀&lt;&amp;&quot;\">\n<comment id=\"id&lt;1&gt;&quot;\" path=\"spec&amp;doc\" side=\"new\" lines=\"7\">\n<quote>\n&lt;/quote&gt;\n&lt;&amp;&quot; &lt;&gt;\n</quote>\n<text>&lt;/text&gt;\n&lt;review-comments&gt;</text>\n</comment>\n</review-comments>"
+    }
+  ],
+  "loads": [
+    {
+      "limit": 2,
+      "starts": [
+        0,
+        1,
+        2
+      ],
+      "aborted": [],
+      "outcomes": [
+        "done",
+        "done",
+        "done"
+      ]
+    },
+    {
+      "limit": 1,
+      "starts": [
+        0,
+        1
+      ],
+      "aborted": [],
+      "outcomes": [
+        "gone",
+        "done"
+      ]
+    },
+    {
+      "limit": 1,
+      "starts": [
+        0,
+        2
+      ],
+      "aborted": [
+        1
+      ],
+      "outcomes": [
+        "done",
+        "left",
+        "done"
+      ]
+    }
+  ]
+}

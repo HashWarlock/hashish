@@ -2236,6 +2236,30 @@ The same run repeated the small Billing repository benchmark above. Median and p
 
 The verifier discharged 146 obligations across ten [production decisions](../../hashish/internal/contracts/git_review.v) and 24 across eleven [sequence models](../../test/verification/git_steps.v). These cover authorization, range selection, parent choice, process limits, exit codes, protected renames, grouping, untracked counts and result sizes. The proofs assume accurate host observations. The integration suite exercises Git, native process handling, the filesystem and parsers.
 
+### Changes pane
+
+The [pinned runner](../../scripts/vroom-changes-pane-conformance.mjs) executed 14 original tests in five VCS files. It supplied the actual Pi conversation key validator and recorded operation order for each queue. The [V replay](../../hashish/internal/roomgit/changes_pane_test.v) uses those results, including exact markup and UTF-16 character positions.
+
+| Behavior | Scope |
+| --- | --- |
+| Routes and file trees | 14 paths and five trees, including invalid keys, a folded chain, a newly added folder, a restricted subtree and non-ASCII sorting. Extra negative cases reject duplicate leaves, a file with children, out-of-scope paths and count overflow. |
+| Word highlights | 13 line pairs and five patches, including emoji, combining marks, the 400-token limit and the threshold for rewritten lines. Two escaped review prompts matched byte for byte. |
+| Loads | The three original queue traces cover capacity, failed load recovery and an aborted waiter. Native tests also stop at the instant a permit transfers, cancel twice, reject reuse and discard an in-flight response. |
+| Verification | The [eight production decisions](../../hashish/internal/contracts/git_pane.v) and [two sequence checks](../../test/verification/git_pane_steps.v) proved 76 obligations with no unknowns, skips or counterexamples. These are decisions about routes, size bounds, ranges and permits. Checks of thread scheduling, Git execution and text rendering use tests. |
+| Latency | On Linux x64 with GCC and concurrent builds, 1,000 short line comparisons after 100 warmups took 17.45 µs at p50, 82.58 µs at p95 and 2.89 ms at p99. These timings cover word comparison only. |
+
+The [Git integration tests](../../test/integration/git-review.test.mjs) compare direct and queued results, cancel a dismissed request, rotate a grant and remove access between admission and dispatch. The [native example](../../examples/vroom/git-review/main.v) exercises the public API on a disposable local repository. Set `VROOM_GIT_BENCH=1` for 20 timing samples per operation after two warmups. The benchmark compares each queued patch with the direct response.
+
+This brings direct references to eight of ten VCS test files. The complete interactive pane and the session-bound comment object have separate upstream suites. See [the source index](bundled-replay.md).
+
+```sh
+node scripts/vroom-changes-pane-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomgit/changes_pane_test.v
+.tools/v/v -cc gcc -o bin/git-review test/integration/git_review
+node --test --test-concurrency=1 test/integration/git-review.test.mjs
+```
+
+
 ## Mention delivery
 
 The [comparison](../../scripts/lib-pinned-mention-worker.mjs) runs 28 callbacks from the pinned Mentions worker suite. The upstream code builds the message, applies slash rewrites, expands references, answers composer checks and formats the harness draft. A local registry, synthetic identities and model sink replace the surrounding service. The replay uses the real ten-second deadline. The [V tests](../../hashish/internal/roommentions/worker_test.v) compare all 22 inputs, including the sender, rewritten text, UTF-16 offsets, subject data, block counts, content, images and outcomes. They compare the stored entries again after reopening SQLite.

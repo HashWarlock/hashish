@@ -62,6 +62,12 @@ fn run(q Request) !string {
 	match q.op {
 		'stack' { return json2.encode(client.git_stack(q.machine, q.root)!) }
 		'files' { return json2.encode(client.git_files(q.machine, q.root, selected, q.folder)!) }
+		'queued' {
+			slots := hashish.vroom_patch_slots(1)!
+			request := slots.request()
+			if q.mode == 'dismissed' { request.cancel('Pane closed') }
+			return json2.encode(client.queued_git_patch(request, q.machine, q.root, selected, q.path, q.full)!)
+		}
 		'patch' { return json2.encode(client.git_patch(q.machine, q.root, selected, q.path, q.full)!) }
 		else { return error('Unknown request') }
 	}

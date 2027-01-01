@@ -86,6 +86,30 @@ The host rechecks the grant before each command and before returning results. Re
 
 Workspace path rules apply to both sides of detected renames. Credential checks can reject a patch or commit title, but cannot identify every secret or infer provenance when Git reports unrelated additions and deletions. This API reads changes locally. It does not send patches to a model or implement the browser review pane. See [quality checks](quality.md#git-review) for the verification scope.
 
+### Review files in a Changes pane
+
+Pass the conversation segment to `hashish.vroom_changes_route`. Empty segments select the open conversation. An explicit key must contain one to 20 decimal digits and start above zero. Use `route.inner` for the remaining segments and `route.segments()!` for the return link. Opening a link still requires access to the workspace.
+
+Build the file list from the approved `git_files` response. The [example](../../examples/vroom/git-review/main.v) uses one queue per pane.
+
+```v
+tree := changes.tree('')!
+if tree.len == 0 || tree[0].kind != 'file' { return error('Choose a file') }
+slots := hashish.vroom_patch_slots(2)!
+request := slots.request()
+patch := client.queued_git_patch(request, 'build', '/project', span, tree[0].path, false)!
+marks := patch.review()!.word_changes()
+```
+
+Choose a file row before asking for a patch. Folder rows precede files. A chain with only one folder at each level uses one name and retains its full repository path. A `new` folder shows its file count. Expand it by passing its path to both `git_files` and `tree`. Vroom rejects a result outside that folder.
+
+Use one request per patch. Submit loads from the host’s background tasks. Up to 64 slots and 3,000 waiting requests are supported. Call `request.cancel('Pane closed')` from the owner when the file is dismissed. A canceled waiter never starts. A running Git operation retains its slot until it finishes and its response is discarded. The grant is checked on submission, at dispatch and before delivery.
+
+`word_changes` maps patch row indexes to half-open UTF-16 ranges. The pane pairs adjacent removed and added runs. Pairs over 400 tokens per line or sharing less than a third of the longer line stay unmarked. A retained word separates two highlights. Whitespace alone joins them.
+
+`hashish.vroom_review_prompt` formats the selected review comments, including side, line range, optional quotes and reply status. It escapes markup in both attributes and text. It does not grant access, persist comments or deliver a message. Keep those actions with the signed-in session host. See [Changes pane checks](quality.md#changes-pane).
+
+
 ## Native workspace files
 
 Run `v -cc gcc run examples/vroom/workspace` to try a [native V host](../../examples/vroom/workspace/main.v) with two disposable machine roots, one review folder and a local model receiver. It prints the following lines.
