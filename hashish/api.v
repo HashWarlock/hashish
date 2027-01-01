@@ -952,6 +952,20 @@ pub fn fit_vroom_tool_images(result json2.Any, nested bool, limits VroomImageLim
 	return roomimages.after_tool(result, nested, limits)!
 }
 
+// Name-only hints. Supply viewers in approved plugin order. These
+// functions cannot read, open or serve a file.
+pub fn vroom_file_types() []VroomFileType {
+	return roomfiles.file_types().map(VroomFileType(it))
+}
+
+pub fn vroom_file_extensions(kind string) []string {
+	return roomfiles.file_extensions(kind)
+}
+
+pub fn vroom_file_view(name string, registered []VroomFileViewer, text string) !VroomFileView {
+	return VroomFileView(roomfiles.file_view(name, registered.map(roomfiles.FileViewer(it)), text)!)
+}
+
 // Signed-in host with fixed product, room, machine roots and model.
 // The caller receives only the scoped workspace handle.
 pub type VroomWorkspace = roomfiles.Workspace
@@ -961,6 +975,9 @@ pub type VroomWorkspaceGrant = roomfiles.Grant
 pub type VroomWorkspaceBudget = roomfiles.Budget
 pub type VroomWorkspaceEntry = roomfiles.Entry
 pub type VroomWorkspaceFile = roomfiles.File
+pub type VroomFileType = roomfiles.FileType
+pub type VroomFileViewer = roomfiles.FileViewer
+pub type VroomFileView = roomfiles.FileView
 pub type VroomGitRange = roomgit.Range
 pub type VroomGitStack = roomgit.Stack
 pub type VroomGitFiles = roomgit.Files

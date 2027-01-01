@@ -2148,10 +2148,15 @@ The verifier discharged 146 obligations across ten [production decisions](../../
 
 ## Native workspace files
 
+The [viewer replay](../../hashish/internal/roomfiles/viewers_test.v) checks 15 original Pi callbacks from the hidden name, file type and viewer selection suites. The generator runs the pinned assertions with local test functions and records the returned values. V compares 23 visibility decisions, 73 names, all 41 MIME declarations, the ordered image, audio, video and HTML lists, host overrides and eight viewer selections. The [workspace example](../../examples/vroom/workspace/main.v) selects the Markdown and text tabs for a review file through the public API.
+
+The tests also check duplicate IDs, invalid registrations and restricted files when listing with hidden entries enabled. The [selection API](files.md#choose-file-viewers) returns names only. These tests do not mount browser viewers, run plugins, execute HTML or inspect media bytes.
+
 The [source comparison](../../scripts/vroom-workspace-files-conformance.mjs) runs pinned Roam file expansion, folder reads, path checks, Markdown and message placement with synthetic machine and document adapters. The [V replay](../../hashish/internal/roomfiles/workspace_test.v) uses two directory roots and a saved Vroom. It compares 24 listings, 34 reads and 40 complete messages, including two different model IDs at the native callback. Separate tests cover the text-only receiver, links, credential markers, expiry, changed grants, revocation while waiting for a reply and failure without partial delivery. External provider processing, resizing and remote machine login remain separate checks.
 
 ```sh
 node scripts/vroom-workspace-files-conformance.mjs ../pi --check
+v -cc gcc hashish/internal/roomfiles/viewers_test.v
 HASHISH_WORKSPACE_FILES_BENCH=1 v -cc gcc hashish/internal/roomfiles/workspace_test.v
 v -cc gcc run examples/vroom/workspace
 bash scripts/verify.sh --recovery

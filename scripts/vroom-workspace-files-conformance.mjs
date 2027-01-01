@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
+import {evaluate,save} from './lib-pinned-roam.mjs';
 
 const [repo,mode] = process.argv.slice(2);
 if (!repo || !['--check','--write'].includes(mode) || process.argv.length!==4)
@@ -187,3 +188,63 @@ const dest=new URL('../hashish/internal/roomfiles/pi-workspace.json',import.meta
 const data=JSON.stringify(fixture,null,2)+'\n';
 if(mode==='--write') writeFileSync(dest,data); else assert.equal(readFileSync(dest,'utf8'),data);
 console.log('Pi workspace',cases.length,'packets,',browse.length,'listings,',reads.length,'reads,',closed,'closed file readers');
+
+// Run the original assertions. Record the name and registry at each call,
+// including an absent registry, and compare the complete public selection
+// in V. No viewer gets mounted and no file contents are evaluated.
+const ft=evaluate(source('plugins/files/file-type.ts'),{},
+  '{extensionOf,mediaOf,mediaExtensions,PAGE_EXTENSIONS,isPage,KNOWN_TYPES,typeIn}');
+const pick=evaluate(source('plugins/files/viewer-pick.ts'),{extensionOf:ft.extensionOf},
+  '{listedViewers,viewersOf}');
+const hidden=[],lookups=new Set(),tabs=[],suites=[];
+const held=viewer=>({viewer:viewer.viewer,extensions:viewer.extensions,holds:viewer.holds});
+const textViewer={viewer:'pi.files.text',holds:'text',extensions:[]};
+function choices(name,registry,text=textViewer){
+  const listed=pick.listedViewers(name,registry);
+  const all=pick.viewersOf(name,registry,text);
+  tabs.push({name,registry:Array.from(registry?.values()??[],item=>held(item.value)),
+    text:text.viewer,listed:listed.map(v=>v.viewer),viewers:all.map(v=>v.viewer)});
+  return {listed,all};
+}
+const env={...ft,assert,
+  describe:(_name,run)=>run(),
+  hiddenName:name=>{
+    const value=pi.hiddenName(name);
+    hidden.push({name,value});
+    return value;
+  },
+  viewersOf:(name,registry,text)=>choices(name,registry,text).all,
+  listedViewers:(name,registry)=>choices(name,registry).listed
+};
+for(const key of ['extensionOf','mediaOf','isPage']){
+  env[key]=name=>{lookups.add(name);return ft[key](name)};
+}
+for(const [suite,count] of [['hidden-names',4],['file-type',8],['viewer-pick',3]]){
+  const names=[];
+  evaluate(source('plugins/files/test/'+suite+'.test.ts'),{...env,it:(title,run)=>{
+    assert.equal(run(),undefined);
+    names.push(title);
+  }});
+  assert.equal(names.length,count);
+  suites.push({suite,names});
+}
+assert.equal(hidden.length,23);
+assert.equal(tabs.length,8);
+const table=new Map(ft.KNOWN_TYPES.map(value=>[value.extension,{value}]));
+assert.equal(table.size,41);
+for(const key of table.keys()) lookups.add('sample.'+key.toUpperCase());
+for(const key of ['.env.local','README.','a.tar.ZIP','notes.custom','clip.svg.txt','雪.aViF']) lookups.add(key);
+const types=Array.from(lookups,name=>{
+  const media=ft.mediaOf(name);
+  const mime=ft.typeIn(table,name);
+  return {name,has_extension:ft.extensionOf(name)!==undefined,extension:ft.extensionOf(name)??'',
+    mime:mime??'',kind:media?.kind??(ft.isPage(name)?'page':mime?'named':'')};
+});
+const groups=['image','audio','video','page'].map(kind=>({kind,
+  extensions:kind==='page'?ft.PAGE_EXTENSIONS:ft.mediaExtensions(kind)}));
+const custom=new Map([['md',{value:{extension:'md',type:'text/x-review'}}]]);
+const overrides=['review.MD','doc.json','.md','notes.'].map(name=>({name,
+  result:ft.typeIn(custom,name)??'',missing:ft.typeIn(undefined,name)??''}));
+save('internal/roomfiles/pi-viewers.json',{suites,hidden,types,groups,tabs,overrides,known:ft.KNOWN_TYPES});
+console.log('Pi Files',suites.flatMap(s=>s.names).length,'callbacks,',hidden.length,'visibility checks,',
+  types.length,'names,',tabs.length,'viewer selections,',ft.KNOWN_TYPES.length,'types');

@@ -287,12 +287,14 @@ fn test_workspace_skips_reserved_names_links_and_untrusted_text() ! {
 	os.write_file(os.join_path(build, 'outside.txt'), 'Outside')!
 	os.write_file(os.join_path(build, 'review', 'credentials.txt'), 'password=private')!
 	os.write_file(os.join_path(build, 'review', 'escaped.json'), r'{"pass\u0077ord":"private"}')!
-	os.write_file(os.join_path(build, 'review', '.env'), 'Secret')!
+	for reserved in ['.env', '.env.local', '.npmrc'] {
+		os.write_file(os.join_path(build, 'review', reserved), 'Secret')!
+	}
 	mut p := &Probe{}
 	w := host(s, mut p)!
 	for path in ['review', '/review/../outside.txt', '/review//outside.txt', '/review/.', '/review/..',
 		r'/review/C:\data', '/review/aux.md', '/review/x.txt:stream', '/review/test.', '/review/.env',
-		'/review/.hashstack/record', '/review/a\x00b', '/review/id.pem', '/review/.ssh/key',
+		'/review/.env.local', '/review/.npmrc', '/review/.hashstack/record', '/review/a\x00b', '/review/id.pem', '/review/.ssh/key',
 		'/review/.git/config'] {
 		blocked(w, [reference('build', path)])
 		if _ := w.read('build', path) {

@@ -65,6 +65,26 @@ fn run() ! {
 	})!
 	rows := client.list('docs', '/review', false, false)!
 	println('Billing  |  ${rows.len} review files')
+	// The host supplies its approved viewers in plugin order. A name
+	// chooses tabs only. Opening the content still requires a fresh grant.
+	viewers := [
+		hashish.VroomFileViewer{
+			viewer:     'review.markdown'
+			extensions: ['md', 'markdown']
+			holds:      'text'
+		},
+	]
+	for entry in rows {
+		if entry.folder || entry.name != 'release.md' { continue }
+		view := hashish.vroom_file_view(entry.name, viewers, 'review.text')!
+		if view.mime != 'text/markdown' || view.viewers != ['review.markdown', 'review.text']
+			|| (view.type_in({
+				'md': 'text/markdown'
+			}) or { '' }) != view.mime {
+			return error('Unexpected review viewer')
+		}
+		println('Billing  |  ' + view.viewers.join(' / '))
+	}
 	refs := rows.reverse().map(json2.Any({
 		'machine': json2.Any('docs')
 		'path':    it.path

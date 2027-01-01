@@ -84,9 +84,21 @@ Run `v -cc gcc run examples/vroom/workspace` to try a [native V host](../../exam
 
 ```text
 Billing  |  2 review files
+Billing  |  review.markdown / review.text
 Billing  |  Release approved
 Billing  |  Private folder blocked
 ```
+
+### Choose file viewers
+
+Call `hashish.vroom_file_view(entry.name, viewers, text_viewer)` on a file from an authorized listing. Skip folders. Supply only approved `VroomFileViewer` entries in plugin order. Each entry declares a `viewer` ID, lowercase `extensions` without leading periods and `holds` set to `text` or `bytes`.
+
+- `listed` contains the matching IDs. `viewers` adds the text viewer last unless a matching viewer holds bytes. If nothing matches, the text viewer stands alone.
+- The first declaration of an ID wins. Report later entries from `duplicates` to the host. A missing ID, missing text viewer or unknown `holds` value fails the call.
+- `extension` uses the last period. `has_extension` distinguishes a missing extension from an empty suffix. `mime` and `kind` are empty for unknown types. Use `view.type_in(types)` to look up a host MIME table independently.
+- `hashish.vroom_file_types()` lists the 41 built-in declarations in order. Use `hashish.vroom_file_extensions(kind)` for the image, audio, video or page list. SVG has a MIME type and the `named` kind. HTML uses the `page` kind.
+
+Viewer selection inspects only a name. It opens no file and grants no access. Recheck the scoped workspace on every read. Honor a `download` result and keep active content out of inline previews. In particular, a suffix cannot establish that the bytes are safe. The workspace keeps restricted names such as `.env`, `.env.local` and `.npmrc` out of listings even when the display rule would show them.
 
 ### Bind the workspace
 

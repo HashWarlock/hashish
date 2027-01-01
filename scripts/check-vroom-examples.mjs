@@ -69,7 +69,7 @@ const checks=[
   ['git-review',['Billing  |  billing compared with main','Billing  |  Clear the billing check',
     'Billing  |  release.md  +2  -1','Billing  |  +Ready for review','Billing  |  +Ship on Friday']],
   ['reviews',['Billing  |  Two edits merged','Billing  |  Review restored','Billing  |  One agent reply']],
-  ['workspace',['Billing  |  2 review files','Billing  |  Release approved','Billing  |  Private folder blocked']],
+  ['workspace',['Billing  |  2 review files','Billing  |  review.markdown / review.text','Billing  |  Release approved','Billing  |  Private folder blocked']],
   ['search',['Billing  |  Invoice review approved','Billing  |  Opened the original entry']],
   ['surfaces',['Billing  |  1,234 checks','Billing  |  1.234 Tests','Billing  |  Tests 1.234','Billing  |  1.234 Tests']],
   ['relay',['Billing  |  Remote access off','Billing  |  Reviewer connected','Billing  |  Release view restored','Billing  |  Reviewer disconnected']],
