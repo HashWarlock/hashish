@@ -2284,7 +2284,23 @@ On shared Linux x86-64, the [30 rounds](subagent-measurements.json) used V 0.5.3
 | Reopen and replay the session | 1.643 | 3.118 |
 | Read and acknowledge the report | 3.840 | 14.943 |
 
-Twelve [V decision functions](../../hashish/internal/contracts/subagents.v) have 117 obligations. Nine [sequence models](../../test/verification/subagent_steps.v) add 15. The proofs cover authorization and state decisions. Recovery, registered callback behavior and Chord persistence also need runtime checks. See [host responsibilities and limits](subagents.md).
+## Subagent settings and model recovery
+
+The [comparison](../../scripts/vroom-subagent-switches-conformance.mjs) ran 34 original callbacks from seven Pi suites. The [test host](../../test/integration/subagents/main.v) uses the Vroom API, SQLite, Chord and generated HTML. The directory, people, policy file notifications, main transcript and model answers are synthetic. Pi supplies the reference declaration, diagnostic wording, reference watches and test assertions. Browser event dispatch is a test adapter.
+
+| Check | Result on Linux x86-64 |
+| --- | --- |
+| Declaration and server | Three declaration and six server callbacks passed. The public V declaration, default values, independent switches, explicit writes, edit rights, lock and deletion matched. |
+| Worker | Five management and five call-time callbacks passed. Four model cases covered explicit choice, refusal, and two restarts with explicit or inherited models. |
+| Transcript | One nested-call callback passed. All 34 full and truncated label comparisons matched Pi. |
+| Browser | Eight desktop and two phone-sized Chromium callbacks passed at 1280 × 900 and 390 × 844. They cover pending changes, refusal, retry, read-only visits and inherited drafts. |
+| V tests | Fifteen [durable](../../hashish/internal/durable/subagent_session_test.v), five [delegation](../../hashish/internal/roomplugins/subagent_switches_test.v), four [shared panel](../../hashish/internal/roomplugins/model_panel_test.v), three [tool family](../../hashish/internal/roomplugins/tool_switches_test.v) and two [public API](../../hashish/tool_switches_test.v) tests passed. |
+| Restart | Three worker processes shared one private root. A disabled delegation switch rejected a new send, both accepted inputs completed, and acknowledged reports stayed cleared after reopening. The [process-loss suite](../../test/integration/turn-restart.mjs) passed 30 cases, including six delegated checkpoints. |
+| Proofs | V 0.5.3 at `396bde5` with Z3 and a resource limit of 2,000,000 proved 151 obligations in 17 [decision functions](../../hashish/internal/contracts/subagents.v) and 21 in 12 [sequence models](../../test/verification/subagent_steps.v). None were disproved, unknown, skipped or cached. I/O, the host callbacks and the browser require runtime tests. |
+
+One TCC run on the shared Linux host measured 100 sequential checks of a held list tool after ten warmups. Median latency was 0.335 ms and p95 was 8.105 ms by nearest rank. This includes opening the local SQLite reader in temporary memory-backed storage and rechecking the grant. It excludes model, network and browser time. Use the comparison command in the [host guide](subagents.md#scope-and-verification) to measure again.
+
+The test panel runs in a local browser fixture. Integration with signed-in navigation, live provider and policy services, real mobile assistive technology and native platform results still need separate checks. See [host responsibilities and limits](subagents.md).
 
 ## Local execution environments
 

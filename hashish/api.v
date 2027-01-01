@@ -1445,6 +1445,7 @@ pub const vroom_context_read = roomplugins.context_read
 pub const vroom_coding_tools = roomplugins.coding_family
 pub const vroom_model_tools = roomplugins.model_family
 pub const vroom_mail_tools = roomplugins.mail_family
+pub const vroom_subagent_tools = roomplugins.subagent_family
 
 pub type VroomBoard = roomboard.Board
 pub type VroomBoardScope = roomboard.Scope
@@ -1944,6 +1945,58 @@ pub type VroomSubagentAddress = durable.SubagentAddress
 pub type VroomSubagentResult = durable.SubagentResult
 pub type VroomSubagentView = durable.SubagentView
 pub type VroomSubagentReport = durable.SubagentReport
+pub type VroomSubagentInput = roomplugins.SubagentInput
+pub type VroomSubagentSwitches = roomplugins.SubagentSwitches
+pub type VroomSubagentStored = roomplugins.SubagentStored
+pub type VroomSubagentCard = roomplugins.SubagentCard
+
+pub fn vroom_subagent_tool_spec() VroomModelToolSpec {
+	return VroomModelToolSpec(roomplugins.subagent_tool_spec())
+}
+
+pub fn vroom_subagent_card(tool string, args json2.Any) VroomSubagentCard {
+	return VroomSubagentCard(roomplugins.subagent_card(tool, args))
+}
+
+// The host binds a visit to an authenticated person. The inherited
+// switches are a draft until submit().apply() commits them.
+pub fn vroom_subagent_settings(family VroomToolFamily, read_only bool) !VroomModelPanel {
+	return VroomModelPanel(family.subagent_panel(read_only)!)
+}
+
+pub fn vroom_subagent_form(target VroomToolFamily, source ?VroomToolFamily,
+	input VroomSubagentInput) !VroomModelPanel {
+	mut parent := ?roomplugins.ToolFamily(none)
+	if inherited := source { parent = roomplugins.ToolFamily(inherited) }
+	return VroomModelPanel(target.subagent_form(parent, roomplugins.SubagentInput(input))!)
+}
+
+// Intersect the durable host's grants with the current delegated tool
+// offer. A settings change doesn't revoke the host's existing deliveries.
+pub fn open_vroom_delegation(root string, name string, mode string, owner string, host VroomSubagentHost,
+	tools []VroomSubagentTool, offered VroomToolOffer) !VroomSubagents {
+	offer := roomplugins.ToolOffer(offered)
+	if !offer.subagent_bound(root, host.principal, host.product, host.room) {
+		return error('Subagent unavailable')
+	}
+	base := durable.SubagentHost(host)
+	bound := durable.SubagentHost{
+		...base
+		authorize: fn [base, offer, root] (q durable.SubagentCheck) durable.SubagentGrant {
+			g := base.authorize(q)
+			if !g.approved || !g.use || !g.enabled || q.action !in ['spawn', 'send', 'answer',
+				'update', 'stop', 'list'] {
+				return g
+			}
+			return durable.SubagentGrant{
+				...g
+				enabled: offer.subagent_permits(root, q.principal, q.product, q.room, q.action)
+			}
+		}
+	}
+	return VroomSubagents(durable.open_subagents(root, name, mode, owner, bound,
+		tools.map(durable.SubagentTool(it)))!)
+}
 
 pub fn open_vroom_subagents(root string, name string, mode string, owner string, host VroomSubagentHost,
 	tools []VroomSubagentTool) !VroomSubagents {

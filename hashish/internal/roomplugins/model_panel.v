@@ -9,6 +9,7 @@ import sync
 @[heap]
 struct ModelVisit {
 	family    ToolFamily
+	unavailable bool
 	epoch     int
 	form      bool
 	read_only bool
@@ -59,7 +60,7 @@ const switch_lines = ['Returns a label, a score or a yes-or-no answer.',
 	'Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.']
 
 fn (f ToolFamily) panel_row(form bool) !ToolRow {
-	if f.scope.kind != model_family || f.scope.agent { return error(tool_denied) }
+	if f.scope.kind !in [model_family, subagent_family] || f.scope.agent { return error(tool_denied) }
 	op := if form { 2 } else { 1 }
 	verb := if form { 'make' } else { 'read' }
 	f.require(op, verb, '', true)!
@@ -70,6 +71,11 @@ fn (f ToolFamily) panel_row(form bool) !ToolRow {
 }
 
 pub fn (f ToolFamily) model_settings(read_only bool) !ModelPanel {
+	if f.scope.kind != model_family { return error(tool_denied) }
+	return f.switch_panel(read_only)!
+}
+
+fn (f ToolFamily) switch_panel(read_only bool) !ModelPanel {
 	row := f.panel_row(false)!
 	return ModelPanel{&ModelVisit{ family: f, epoch: row.epoch, read_only: read_only }}
 }
@@ -77,18 +83,28 @@ pub fn (f ToolFamily) model_settings(read_only bool) !ModelPanel {
 // Read the inherited choices once. Never use an unrelated product, user,
 // session or storage root as the source. The host resolves the ancestor.
 pub fn (f ToolFamily) model_form(overrides ?ToolFamily, prefill ?[]string) !ModelPanel {
+	if f.scope.kind != model_family { return error(tool_denied) }
+	return f.switch_form(overrides, prefill)!
+}
+
+fn (f ToolFamily) switch_form(overrides ?ToolFamily, prefill ?[]string) !ModelPanel {
 	row := f.panel_row(true)!
 	mut draft := []string{}
+	mut unavailable := false
 	if source := overrides {
 		if source.root != f.root || source.scope.principal != f.scope.principal
 			|| source.scope.product != f.scope.product || source.scope.room != f.scope.room
 			|| source.scope.kind != f.scope.kind || source.scope.agent || source.key == f.key {
 			return error(tool_denied)
 		}
-		if inherited := source.panel_row(false) { draft = inherited.settings.disabled.clone() }
+		if inherited := source.panel_row(false) {
+			draft = inherited.settings.disabled.clone()
+		} else {
+			unavailable = true
+		}
 	}
 	if names := prefill { draft = f.ordered(names, false)! }
-	return ModelPanel{&ModelVisit{ family: f, epoch: row.epoch, form: true, draft: draft }}
+	return ModelPanel{&ModelVisit{ family: f, epoch: row.epoch, form: true, draft: draft, unavailable: unavailable }}
 }
 
 pub fn (p ModelPanel) close() {
@@ -144,7 +160,10 @@ pub fn (p ModelPanel) view() !ModelScreen {
 		state := v.states[i]
 		if state in [1, 2] { busy = true }
 		ready := contracts.model_panel_ready(allowed[i], v.read_only, v.form, v.states[3], state)
-		rows << ModelSwitchRow{name, switch_labels[i], switch_lines[i], name !in off, !ready, if state == 3 {
+		sub := v.family.scope.kind == subagent_family
+		label := if sub { sub_labels[i] } else { switch_labels[i] }
+		line := if sub { sub_lines[i] } else { switch_lines[i] }
+		rows << ModelSwitchRow{name, label, line, name !in off, !ready, if state == 3 {
 			'Refused'
 		} else {
 			''
@@ -202,7 +221,7 @@ fn (p ModelPanel) queue(name string, on bool) !ModelEdit {
 	v.states[i] = next
 	v.serial[i]++
 	change := if v.form {
-		ToolChange{ op: 2, action: 'make', disabled: v.draft.clone(), expected: v.epoch }
+		ToolChange{ op: 2, action: 'make', disabled: v.draft.clone(), expected: v.epoch, explicit: true }
 	} else {
 		ToolChange{ op: 3, action: 'switch', name: name, on: on, expected: v.epoch }
 	}

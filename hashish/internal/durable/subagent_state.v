@@ -24,6 +24,26 @@ struct SubEvent {
 	phase    int
 	observed []int
 	prior    string
+	// Omit this field for legacy journals and explicitly selected models.
+	captured string @[omitempty]
+}
+
+fn (e SubEvent) request_digest() string {
+	// The caller did not supply the host's resolution. Retrying the same
+	// request after a model change must find the original receipt.
+	return model.sha(json2.encode(SubEvent{...e, captured: ''}))
+}
+
+fn (e SubEvent) selected_model(host SubagentHost) !string {
+	choice := if e.model != '' { e.model } else if e.captured != '' {
+		e.captured
+	} else {
+		host.models[0]
+	}
+	if contracts.sub_model_choice(e.model != '', e.captured != '', choice in host.models) == 0 {
+		return error(sub_unavailable)
+	}
+	return choice
 }
 
 struct SubChild {
@@ -150,6 +170,9 @@ fn (mut s SubState) submit(mut ch SubChild, binding TurnBindings, e SubEvent) ! 
 }
 
 fn (mut s SubState) apply_event(b SubBinding, e SubEvent) !int {
+	if (e.captured != '' && e.op !in ['spawn', 'update']) || (e.person && e.op != 'stop') {
+		return error(sub_unavailable)
+	}
 	if s.rev == 1 {
 		if e.op != 'open' || e.text != b.manifest { return error(sub_unavailable) }
 		return 0
@@ -187,7 +210,7 @@ fn (mut s SubState) apply_event(b SubBinding, e SubEvent) !int {
 		return e.id
 	}
 	if e.op == 'spawn' {
-		model_id := if e.model == '' { b.host.models[0] } else { e.model }
+		model_id := e.selected_model(b.host)!
 		holder := s.find(e.name)
 		if !contracts.sub_register(sub_name(e.name), e.name == 'main',
 			holder > 0 && !s.children[holder - 1].archived, model_id in b.host.models, s.children.len) {
@@ -229,7 +252,7 @@ fn (mut s SubState) apply_event(b SubBinding, e SubEvent) !int {
 			if ch.turn.run != 0 || ch.archived || ch.history.len >= 32 {
 				return error(sub_unavailable)
 			}
-			model_id := if e.model == '' { b.host.models[0] } else { e.model }
+			model_id := e.selected_model(b.host)!
 			ch.history = ch.history.clone()
 			ch.history << ch.scope
 			ch.scope = b.scope(SubagentAddress{ ...address, model: model_id }, e.inherit, e.tools)!
@@ -287,7 +310,7 @@ fn (s SubState) reduce(b SubBinding, e SubEvent) !(SubState, int) {
 	id := next.apply_event(b, e)!
 	if e.request != '' {
 		if !task_label(e.request) || e.request in s.receipts { return error(sub_unavailable) }
-		next.receipts[e.request] = SubReceipt{model.sha(json2.encode(e)), id}
+		next.receipts[e.request] = SubReceipt{e.request_digest(), id}
 	}
 	return next, id
 }

@@ -1,5 +1,57 @@
 module contracts
 
+// An explicit model wins. A choice captured at admission wins over
+// the legacy default. A recorded choice must be in the pinned manifest.
+pub fn sub_model_choice(explicit bool, captured bool, offered bool) int
+	ensures
+		(result == 0) == (!offered || (explicit && captured))
+		(result == 1) == (offered && explicit && !captured)
+		(result == 2) == (offered && !explicit && captured)
+		(result == 3) == (offered && !explicit && !captured)
+{
+	if !offered || (explicit && captured) { return 0 }
+	if explicit { return 1 }
+	if captured { return 2 }
+	return 3
+}
+
+// A person can interrupt a child with its own Stop grant. The
+// delegation switch only controls agent calls. Both need Stop approval.
+pub fn sub_stop_allowed(person bool, stop_grant bool, person_grant bool, enabled bool) bool
+	ensures
+		result == (stop_grant && ((person && person_grant) || (!person && enabled)))
+		!result || stop_grant
+		!result || enabled || (person && person_grant)
+{
+	return stop_grant && if person { person_grant } else { enabled }
+}
+
+// 1 = main controls, 2 = send/answer/list, 3 = settings. A management
+// grant never implies permission to start work, or the reverse.
+pub fn sub_switch_access(allowed bool, main bool, namespace bool, group int, enabled bool, manage bool) bool
+	ensures
+		result == (allowed && ((group == 1 && main && enabled) || (group == 2 && enabled)
+			|| (group == 3 && (main || namespace) && manage)))
+		!result || main || (group == 2 && enabled) || (group == 3 && namespace && manage)
+		!result || group == 3 || enabled
+		!result || group != 3 || manage
+{
+	if !allowed { return false }
+	if group == 3 { return (main || namespace) && manage }
+	return enabled && (group == 2 || (group == 1 && main))
+}
+
+// Read both the origin and destination inside the write transaction.
+// A change to manage on the target may turn itself off.
+pub fn sub_switch_origin(same_session bool, present bool, held int, current int, granted bool,
+	managed bool) bool
+	ensures
+		result == (same_session && present && held > 0 && current == held && granted && managed)
+		!result || (present && managed && held == current && held > 0)
+{
+	return same_session && present && held > 0 && held == current && granted && managed
+}
+
 // A host-supplied main-only flag can restrict additional tools. It can
 // never widen the scope of an agent-to-agent name or namespace.
 pub fn sub_main_only(declared bool, mail_name bool, mail_namespace bool) bool

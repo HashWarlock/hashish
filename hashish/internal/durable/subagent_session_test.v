@@ -86,6 +86,20 @@ fn (mut p SubTest) open(root string, mode string) !Subagents {
 	return open_subagents(root, 'children', mode, 'billing', p.host(), p.tools())!
 }
 
+fn test_subagent_management_is_a_separately_registered_namespace() ! {
+	mut p := &SubTest{}
+	name := sub_prefix + 'config'
+	for tool in [p.tool(name, '', false), p.tool('read', sub_namespace, false),
+		p.tool(sub_prefix + 'spawn', sub_namespace, false), p.tool(sub_prefix + 'stop', '', false)] {
+		if _ := sub_binding(p.host(), [tool], 'children', 'billing') { assert false }
+	}
+	b := sub_binding(p.host(), [p.tool(name, sub_namespace, false)], 'children', 'billing')!
+	assert b.selection(false, []).len == 0
+	assert b.selection(false, [name]).len == 0
+	assert b.selection(false, [sub_namespace]).map(it.name) == [name]
+	assert b.selection(true, []).map(it.name) == [name]
+}
+
 fn test_mail_namespace_cannot_be_delegated_even_with_a_missing_scope_flag() ! {
 	mut host := &SubTest{}
 	root := sub_root()!
@@ -309,6 +323,74 @@ fn test_live_reference_and_grant_expiry_before_and_after_dispatch() ! {
 	}
 	assert current.pending()!.len == 0
 	assert current.list(true)!.len == 0
+}
+
+fn test_user_stop_requires_both_grants_but_not_agent_delegation() ! {
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	s := p.open(root, 'create')!
+	defer { s.close() }
+	s.spawn_child('check', SubagentOptions{name: 'reviewer', task: 'Check'})!
+	p.enabled = false
+	p.use = false
+	if _ := s.stop('agent', 1, false) { assert false }
+	p.block = 'stop'
+	if _ := s.user_stop('refused', 1, false) { assert false }
+	p.block = ''
+	p.approved = false
+	if _ := s.user_stop('inactive', 1, false) { assert false }
+	p.approved = true
+	assert s.result('check')!.state == 'working'
+	s.user_stop('authorized', 1, false)!
+	assert s.result('check')!.state == 'stopped'
+	assert s.pending()!.len == 1
+}
+
+fn test_subagent_model_choice_captured_once_including_retry_and_restart() ! {
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	choices := chan string{cap: 4}
+	choices <- 'other'
+	choices <- 'local'
+	choices <- 'missing'
+	choices <- ''
+	host := SubagentHost{
+		...p.host()
+		current_model: fn [choices] () !string {
+			if choices.len == 0 { return error('unexpected choice') }
+			return <-choices
+		}
+	}
+	assert !json2.encode(SubEvent{op: 'spawn'}).contains('captured')
+	options := SubagentOptions{name: 'one', task: 'Check'}
+	s := open_subagents(root, 'session', 'create', 'billing', host, [])!
+	assert s.spawn_child('one', options)!.agent.model == 'other'
+	assert s.spawn_child('two', SubagentOptions{name: 'two', task: 'Check', model: 'local'})!.agent.model == 'local'
+	assert choices.len == 3
+	s.close()
+	recovered := open_subagents(root, 'session', 'write', 'billing', host, [])!
+	defer { recovered.close() }
+	assert recovered.spawn_child('one', options)!.agent.model == 'other'
+	if _ := recovered.spawn_child('one', SubagentOptions{...options, model: 'other'}) { assert false }
+	assert choices.len == 3
+	p.next = [sub_text('Checked')]
+	assert recovered.run('one', 2)!.agent.model == 'other'
+	assert recovered.update('update', 1, '', none)!.agent.model == 'local'
+	assert recovered.update('update', 1, '', none)!.agent.model == 'local'
+	for i in 0 .. 3 {
+		if _ := recovered.spawn_child('bad' + i.str(), SubagentOptions{name: 'bad', task: 'Check'}) {
+			assert false
+		}
+	}
+	assert choices.len == 0
+	assert recovered.list(false)!.len == 2
+	recovered.close()
+	third := open_subagents(root, 'session', 'write', 'billing', host, [])!
+	defer { third.close() }
+	assert third.update('update', 1, '', none)!.agent.model == 'local'
+	assert third.result('one')!.agent.model == 'other'
 }
 
 fn test_stop_archive_restore_and_queued_delivery_semantics() ! {

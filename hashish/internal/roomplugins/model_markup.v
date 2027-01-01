@@ -6,6 +6,7 @@ import strings
 // come from the fixed switch schema. No principal, grant, path, server
 // exception or stored free text is written to the page.
 pub fn (p ModelPanel) html() !string {
+	if p.visit.family.scope.kind == subagent_family { return p.subagent_html()! }
 	screen := p.view()!
 	mut out := strings.new_builder(1300)
 	if screen.form {

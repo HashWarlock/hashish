@@ -11,9 +11,23 @@ fn (s Subagents) command(e SubEvent) !SubagentView {
 		return error(sub_unavailable)
 	}
 	mut r := s.owner
+	mut captured := ''
+	if e.op in ['spawn', 'update'] && e.model == '' {
+		if choose := r.binding.host.current_model {
+			r.gate.lock()
+			active := r.active()
+			known := e.request in r.state.receipts
+			r.gate.unlock()
+			if !active { return error(sub_unavailable) }
+			if !known {
+				captured = choose() or { return error(sub_unavailable) }
+				if captured !in r.binding.host.models { return error(sub_unavailable) }
+			}
+		}
+	}
 	r.gate.lock()
 	defer { r.gate.unlock() }
-	id := r.publish(e)!
+	id := r.publish(SubEvent{...e, captured: captured})!
 	return r.state.get(id)!.view()
 }
 

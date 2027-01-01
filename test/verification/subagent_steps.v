@@ -1,5 +1,25 @@
 module contracts
 
+fn sub_stop_approval_step(person bool, approved bool, use bool, enabled bool, authorized bool) bool
+	ensures
+		result == (approved && ((person && authorized) || (!person && use && enabled)))
+{
+	held := sub_access(true, true, true, approved, false, use, enabled, 1, 10, 100)
+	return sub_stop_allowed(person, held, authorized, use && enabled)
+}
+
+fn sub_switch_step(main bool, namespace bool, group int, enabled bool, manage bool, approved bool, held int,
+	current int) bool
+	ensures
+		!result || (approved && held == current && held > 0)
+		!result || main || group == 2 || (group == 3 && namespace)
+		!result || group != 3 || ((main || namespace) && manage)
+		!result || enabled || group == 3
+{
+	offered := sub_switch_access(approved, main, namespace, group, enabled, manage)
+	return sub_switch_origin(true, true, held, current, offered, group != 3 || manage)
+}
+
 fn sub_mail_step(declared bool, mail_name bool, mail_namespace bool, inherit bool, nested bool,
 	named bool, namespace bool) bool
 	ensures

@@ -41,8 +41,12 @@ pub:
 	nearest   string
 	locked    bool
 	loading   bool
-	// Only the authenticated main conversation may use mail tools.
+	// Only the authenticated main conversation may use mail tools and
+	// create, update or stop delegated conversations.
 	main      bool
+	// A trusted host may grant a child the settings namespace separately.
+	// It never grants spawn, update, stop or elevation.
+	subagent_namespace bool
 }
 
 pub struct ToolHost {
@@ -97,7 +101,8 @@ pub fn (o ToolOffer) tools() []string {
 pub fn tool_family(root string, scope ToolScope, host ToolHost) !ToolFamily {
 	if root == '' || root.contains('\x00') || os.is_link(root) || !model.valid_principal(scope.principal)
 		|| !roomfs.valid_product(scope.product) || !roomfs.valid_room(scope.room)
-		|| scope.kind !in [coding_family, model_family, context_family, mail_family] || scope.thing.len !in 1 .. 129
+		|| scope.kind !in [coding_family, model_family, context_family, mail_family, subagent_family]
+		|| scope.thing.len !in 1 .. 129
 		|| !scope.thing.bytes().all(it.is_alnum() || it in [45, 46, 58, 95]) {
 		return error(tool_denied)
 	}
@@ -110,6 +115,7 @@ fn (f ToolFamily) coding() bool {
 }
 
 fn (f ToolFamily) switches() []string {
+	if f.scope.kind == subagent_family { return ['enabled', 'manage'] }
 	if f.scope.kind == mail_family { return ['send', 'answer', 'stop', 'list', 'manage'] }
 	if f.scope.kind == context_family { return ['search', 'read', 'handoff', 'manage'] }
 	return if f.coding() {
@@ -145,8 +151,18 @@ fn (f ToolFamily) access(op int, action string, name string, managed bool, wait 
 		grant = f.host.authorize(check)
 	}
 	role := ['viewer', 'participant', 'editor', 'admin'].index(grant.role) + 1
+	// For an agent creating an override, the origin supplies the nearest
+	// grant. The destination checks its own make permission separately.
+	destination := f.scope.kind == subagent_family && op == 2
 	allowed := contracts.tool_family_access(op, role, f.scope.agent, grant.live && !grant.loading,
-		grant.approved, grant.cancelled, grant.nearest == f.scope.thing, managed)
+		grant.approved, grant.cancelled, destination || grant.nearest == f.scope.thing, managed)
+	if f.scope.kind == subagent_family {
+		if op == 5 && name != '' {
+			return contracts.sub_switch_access(allowed, grant.main, grant.subagent_namespace,
+				sub_group(name), true, true), grant.locked
+		}
+		if op in [2, 3, 4] { return allowed && !grant.locked, grant.locked }
+	}
 	if f.scope.kind == mail_family {
 		return contracts.mail_tool_access(allowed, op, role, f.scope.agent, grant.main), grant.locked
 	}
@@ -170,6 +186,12 @@ pub fn (f ToolFamily) read() !ToolSettings {
 // invocation. A stale offer cannot regain authority by recycling a thing ID.
 fn (f ToolFamily) enabled(row ToolRow, epoch int, name string, allowed bool) bool {
 	off := row.settings.disabled
+	if f.scope.kind == subagent_family {
+		live := contracts.tool_switch_call(allowed, row.settings.present, epoch, row.epoch,
+			true, true, false, false)
+		return contracts.sub_switch_access(live, true, false, sub_group(name), 'enabled' !in off,
+			'manage' !in off)
+	}
 	if f.scope.kind == mail_family {
 		verb := name.trim_string_left(mail_prefix)
 		key := if verb in ['inbox', 'make', 'config', 'switch'] { 'manage' } else { verb }
@@ -203,7 +225,9 @@ pub fn (f ToolFamily) offer() !ToolOffer {
 	f.require(5, 'offer', '', true)!
 	row := f.snapshot()!
 	if !row.settings.present { return error(tool_denied) }
-	tools := if f.scope.kind == mail_family {
+	tools := if f.scope.kind == subagent_family {
+		sub_actions.map(sub_prefix + it)
+	} else if f.scope.kind == mail_family {
 		['send', 'answer', 'stop', 'list', 'inbox', 'make', 'config', 'switch'].map(mail_prefix + it)
 	} else if f.scope.kind == context_family {
 		[context_search, context_read, 'handoff']
@@ -225,9 +249,14 @@ pub fn (f ToolFamily) offer() !ToolOffer {
 }
 
 pub fn (o ToolOffer) check(name string) !ToolSettings {
+	return o.checked(name, true)!
+}
+
+fn (o ToolOffer) checked(name string, wait bool) !ToolSettings {
 	if name !in o.names { return error(tool_denied) }
 	f := o.family
-	f.require(5, 'invoke', name, true)!
+	first, _ := f.access(5, 'invoke', name, true, wait)!
+	if !first { return error(tool_denied) }
 	row := f.snapshot()!
 	allowed, _ := f.access(5, 'invoke', name, true, false)!
 	if !f.enabled(row, o.epoch, name, allowed) { return error(tool_denied) }
@@ -278,6 +307,8 @@ pub fn (o ToolOffer) mail_switch(name string, on bool) !ToolSettings {
 }
 
 struct ToolChange {
+	origin       ?ToolOffer
+	explicit     bool
 	search_limit ?int
 	expected     ?int
 	current      ?fn () bool

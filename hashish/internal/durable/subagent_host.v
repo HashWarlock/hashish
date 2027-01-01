@@ -9,6 +9,8 @@ import time
 
 const sub_unavailable = 'Subagent unavailable'
 const sub_prefix = 'pi__subagents__tools__'
+const sub_namespace = 'pi__subagents__tools'
+const sub_management = [sub_prefix + 'config', sub_prefix + 'make', sub_prefix + 'switch']
 const sub_kept = ['codemode', sub_prefix + 'send', sub_prefix + 'answer', sub_prefix + 'list']
 
 // The embedding host owns identity, installed callbacks, model bindings
@@ -19,6 +21,9 @@ pub:
 	product     string
 	room        string
 	models      []string
+	// Read only for a new spawn or update that inherits the main model.
+	// The resolved choice is committed with the command, never re-read on replay.
+	current_model ?fn () !string
 	version     int
 	wait_change ?fn (SubagentCheck) bool
 	authorize   fn (SubagentCheck) SubagentGrant           @[required]
@@ -164,12 +169,18 @@ fn sub_binding(host SubagentHost, tools []SubagentTool, store string, owner stri
 	names.clear()
 	mut manifest := []json2.Any{}
 	for t in tools {
-		if !task_label(t.name) || t.name in names || t.name.starts_with(sub_prefix) || t.name in [
+		// The only installable members of this reserved namespace are
+		// broker-backed management tools. A direct name cannot grant one.
+		if (t.name.starts_with(sub_prefix) || t.namespace == sub_namespace) &&
+			(t.name !in sub_management || t.namespace != sub_namespace) {
+			return error(sub_unavailable)
+		}
+		if !task_label(t.name) || t.name in names || t.name == sub_namespace || t.name in [
 			'reply',
 			'codemode',
 		]
 			|| !t.replay_safe || t.version <= 0 || (t.namespace != '' && (!task_label(t.namespace)
-			|| t.namespace in ['reply', 'codemode', 'pi__subagents__tools'] || t.namespace.starts_with(sub_prefix)
+			|| t.namespace in ['reply', 'codemode'] || t.namespace.starts_with(sub_prefix)
 			|| !t.name.bytes().all(code_word(it)) || t.name[0].is_digit())) {
 			return error(sub_unavailable)
 		}
