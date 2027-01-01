@@ -1094,7 +1094,8 @@ jobs:
   reference:
     name: Pinned Pi comparisons
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    # Include the native builds and all browser and server fixture replays.
+    timeout-minutes: 25
     strategy:
       matrix:
         include:
