@@ -10,8 +10,13 @@ pub fn shown_answer(previous int, candidate int, reset int, newest int, visible 
 			&& candidate > previous && candidate > reset && candidate <= newest)
 		result == previous || (result > reset && result <= newest)
 {
-	if !visible || !attached || previous < 0 || reset < 0 { return previous }
-	if candidate <= previous || candidate <= reset || candidate > newest { return previous }
+	if !visible { return previous }
+	if !attached { return previous }
+	if previous < 0 { return previous }
+	if reset < 0 { return previous }
+	if candidate <= previous { return previous }
+	if candidate <= reset { return previous }
+	if candidate > newest { return previous }
 	return candidate
 }
 
@@ -24,8 +29,16 @@ pub fn dispatch_answer(shown int, read int, confirmed int, newest int, scope boo
 		!result || (scope && ready && online && shown > 0 && shown <= newest)
 		!result || (!pending && !refused)
 {
-	if !scope || !ready || !online || pending || refused { return false }
-	return read >= 0 && confirmed >= 0 && shown > read && shown > confirmed && shown <= newest
+	if !scope { return false }
+	if !ready { return false }
+	if !online { return false }
+	if pending { return false }
+	if refused { return false }
+	if read < 0 { return false }
+	if confirmed < 0 { return false }
+	if shown <= read { return false }
+	if shown <= confirmed { return false }
+	return shown <= newest
 }
 
 // A write can race a later answer or another reader tab. Accept only a
@@ -35,7 +48,12 @@ pub fn answer_receipt(sent int, latest int, seen int, status int, scope bool) bo
 		result == (scope && sent > 0 && seen >= sent && seen <= latest && status >= 0 && status <= 3)
 		!result || (latest >= sent && scope)
 {
-	return scope && sent > 0 && seen >= sent && seen <= latest && status >= 0 && status <= 3
+	if !scope { return false }
+	if sent <= 0 { return false }
+	if seen < sent { return false }
+	if seen > latest { return false }
+	if status < 0 { return false }
+	return status <= 3
 }
 
 // A redraw may reuse a grouped element for different entries. Of the
@@ -64,7 +82,10 @@ pub fn transcript_resume_route(same_viewer bool, product_visible bool, unchanged
 		(result == 1) == (same_viewer && product_visible && unchanged && (!can_read || !listed))
 		(result == 2) == (same_viewer && product_visible && unchanged && can_read && listed)
 {
-	if !same_viewer || !product_visible || !unchanged { return 0 }
-	if !can_read || !listed { return 1 }
+	if !same_viewer { return 0 }
+	if !product_visible { return 0 }
+	if !unchanged { return 0 }
+	if !can_read { return 1 }
+	if !listed { return 1 }
 	return 2
 }

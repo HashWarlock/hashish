@@ -105,6 +105,109 @@ globalThis.VroomReader = (() => {
     return !!v.transcript_preview(current,task.kind === 'generation',task.status === 'running',
       committed,!!task.preview,!!task.streamSteps?.before?.length,!!task.streamSteps?.after?.length);
   }
+  // Compare only the three fields in Pi's ModelChoice. An absent saved
+  // value is loading, null is the agent default. Length and grant checks,
+  // overlap and reply policy run in V.
+  function pickKind(value) {
+    const length = s => typeof s === 'string' ? s.length : 0;
+    return v.pick_kind(value === undefined,value === null,length(value?.provider),length(value?.model),
+      globalThis.VroomSession?.levels.indexOf(value?.thinking) ?? -1);
+  }
+  function relation(a,b) {
+    return v.pick_relation(pickKind(a),pickKind(b),a?.provider === b?.provider,
+      a?.model === b?.model,a?.thinking === b?.thinking);
+  }
+  const levelPicked = (a,b) => relation(a,b) === 2;
+  function shownPick(pending,saved,attached=true,read=true,configure=true) {
+    const over = pending?.over.some(item => relation(item,saved) === 1);
+    return v.pick_visible(attached,read,configure,!!pending,!!over) ? pending : undefined;
+  }
+  const snapshot = value => value == null ? value : Object.freeze({
+    provider:value.provider,model:value.model,thinking:value.thinking,
+  });
+
+  // Use a distinct scope object per reader, conversation and grant life.
+  // read() supplies current scope, read/configure grants, saved value,
+  // setter and a formatter for approved refusal text. Never echo raw errors.
+  class ModelChoice {
+    #read;
+    #scope;
+    #notify;
+    #pending;
+    #notice;
+    #requests = new Set();
+    constructor(read,notify) {
+      const scope = read().scope;
+      if (!scope || typeof scope !== 'object') throw Error('Missing model choice scope');
+      this.#read = read;
+      this.#scope = scope;
+      this.#notify = notify;
+    }
+    #current() {
+      if (!this.#read) return;
+      const row = this.#read();
+      if (row?.scope !== this.#scope || row.read !== true || pickKind(row.saved) < 0) {
+        this.close();
+        return;
+      }
+      const writable = row.configure === true && typeof row.set === 'function';
+      this.#pending = shownPick(this.#pending,row.saved,true,true,writable);
+      if (!writable) {
+        this.#requests.clear();
+        this.#notice = undefined;
+      }
+      return row;
+    }
+    get state() {
+      const row = this.#current();
+      return {chosen:this.#pending?.choice ?? row?.saved,notice:this.#notice,choose:this.choose};
+    }
+    choose = input => {
+      const row = this.#current();
+      const choice = snapshot(input);
+      if (!v.pick_allowed(!!row,row?.read === true,row?.configure === true,
+        typeof row?.set === 'function',pickKind(row?.saved),pickKind(choice))) return false;
+      const previous = this.#pending;
+      const level = levelPicked(previous?.choice ?? row.saved,choice);
+      const over = previous ? [...previous.over] : [snapshot(row.saved)];
+      if (previous && !over.some(x => relation(x,previous.choice) === 1)) over.push(previous.choice);
+      const mine = {choice,over};
+      this.#pending = mine;
+      this.#notice = undefined;
+      this.#requests.add(mine);
+      const finish = taken => {
+        const fresh = this.#current();
+        const result = v.pick_reply(!!fresh,fresh?.configure === true,
+          this.#requests.delete(mine),mine === this.#pending,taken);
+        if (!result) return;
+        if (result === 1) {
+          mine.over = mine.over.filter(x => relation(x,choice) !== 1);
+        } else {
+          if (result === 3) this.#pending = undefined;
+          const line = fresh.refusal?.(choice,level) || (level ? choice.thinking : choice.model);
+          const text = this.#notice ? this.#notice.text + '; ' + line : line;
+          const notice = {text,onClose:() => {
+            if (this.#notice !== notice) return;
+            this.#notice = undefined;
+            this.#notify?.();
+          }};
+          this.#notice = notice;
+        }
+        this.#notify?.();
+      };
+      let request;
+      try { request = row.set(choice) }
+      catch { request = Promise.reject() }
+      Promise.resolve(request).then(result => finish(result !== false),() => finish(false));
+      this.#notify?.();
+      return true;
+    };
+    close() {
+      this.#requests.clear();
+      this.#pending = this.#notice = this.#read = this.#scope = this.#notify = undefined;
+    }
+  }
+
   // The V renderer owns all labels, amounts and detail templates. Inspect
   // the container's actual layout only at open, then keep that composition.
   function bindFigures(root) {
@@ -164,6 +267,6 @@ globalThis.VroomReader = (() => {
     };
   }
 
-  return Object.freeze({bindFigures,ScrollGesture,settleMs,LiveRows,preview,
+  return Object.freeze({ModelChoice,shownPick,levelPicked,bindFigures,ScrollGesture,settleMs,LiveRows,preview,
     shown:v.shown_answer,dispatch:v.dispatch_answer,receipt:v.answer_receipt,retained:v.retained_row,route:v.transcript_resume_route});
 })();

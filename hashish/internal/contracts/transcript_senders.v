@@ -125,3 +125,19 @@ pub fn transcript_destination(grant bool, saved_chat bool, resolved bool, others
 	if requested == 2 && resolved && others { return 2 }
 	return 0
 }
+
+// The native queued-input list and its reusable rows. Neither function
+// needs to ship with the browser frame scheduler.
+pub fn transcript_queue(steer bool, follow_up bool, reply bool, status bool, ended bool) bool
+	ensures
+		result == ((steer || follow_up) && !reply && !status && !ended)
+{
+	return (steer || follow_up) && !reply && !status && !ended
+}
+
+pub fn transcript_reuse(held bool, inputs_match bool) bool
+	ensures
+		result == (held && inputs_match)
+{
+	return held && inputs_match
+}

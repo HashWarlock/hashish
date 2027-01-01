@@ -2,6 +2,30 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Model picks and compact commands
+
+A composer can show a new model immediately while its write is in flight. The [V reader](../../cmd/vroom_reader/model_choice.v) distinguishes a loading choice, an inherited default and an explicit provider, model and thinking level. It checks the host grants before a pick. When the saved value changes outside the pending choices the reader shows that saved value immediately. A late refusal can report its own error without undoing the newer choice.
+
+Create `new VroomReader.ModelChoice(read, notify)` for one conversation. Load `VroomSession` first for the shared thinking vocabulary. Have `read()` return the current `scope` object, boolean `read` and `configure` grants, `saved`, `set(choice)` and `refusal(choice, levelOnly)`. Keep the same scope object for the authorized reader's lifetime and replace it when identity, conversation or grant life changes. Read `state` on each grant and settings update and on notifications. Call `state.choose(choice)` to submit and `close()` on detach. A stale handle cannot issue a write after losing access.
+
+The server must still authorize the operation. Return a promise from `set` that resolves on acceptance, rejects or resolves to `false` on refusal. Supply an approved, localized refusal label from the latest catalog and render `state.notice.text` as text. Raw exception text never enters the notice. An old notice's close callback cannot dismiss its replacement. Model settings and message sends remain separate operations.
+
+For `/compact`, `VroomSession.compactAsked(parts)` returns `undefined` for an ordinary message, an empty object for a bare command and otherwise the trimmed instructions. A mention contributes its public label only. Run `compactFocus` on the proposed instructions before sending to enforce the existing one-line, 256-byte limit.
+
+| Check | Result |
+| --- | --- |
+| Pi comparison | Three command callbacks, three model choice callbacks and one overlapping-pick callback in each of Chromium, Firefox and WebKit. The [model replay](../../scripts/vroom-transcript-picks-conformance.mjs) also compared 27,000 combinations of saved and pending choices and 812 level comparisons. |
+| Grant and error behavior | [Seven tests](../../test/integration/pane-model-choice.test.mjs) covered revoked access, two outstanding writes, edits from another viewer, repeated choices, exception redaction, invalid choices and label-only instructions. The hook used local test providers. |
+| Reader regressions | [Reader tests](../../test/integration/pane-reader.test.mjs) checked 230,528 read cursor, dispatch, receipt and route cases. The build reproduced the 8,143-byte reader under its 8,192-byte limit. The native queue and row reuse decisions stay outside the browser. |
+| V verification | All 375 obligations passed in 28 functions. These include 114 for five new picker decisions and five [sequences](../../test/verification/model_pick_steps.v), 118 for the existing read controls and 143 for the native transcript and frame rules. The changed read controls replace their previous 52 obligations. |
+
+```sh
+.tools/v/v -cc gcc run scripts/build-vroom-canvas.v --check
+node --disable-warning=ExperimentalWarning scripts/vroom-compact-command-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-transcript-picks-conformance.mjs ../pi --check
+node --test test/integration/pane-model-choice.test.mjs test/integration/pane-reader.test.mjs test/integration/pane-compact-command.test.mjs
+```
+
 ## Transcript figures
 
 The [native reader](../../hashish/internal/durable/transcript_figures.v) computes context size, last request usage and total spend for a single authorized transcript. It returns numbers only. The [controls](../../hashish/internal/roomtranscript/figures.v) use the transcript language catalog. The [page replay](../../test/integration/transcript-figures-fixture.mjs) uses a synthetic provider and a local V process. A live account, product deployment and physical phones are outside this test.

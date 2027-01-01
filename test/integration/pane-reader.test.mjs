@@ -75,3 +75,26 @@ test('only uncommitted running generations in the current room can publish previ
     assert.equal(preview(current,task,done),current && gen && live && !done && (text || before || after));
   }
 });
+
+test('the shipped read cursor, receipt and resume decisions respect view boundaries',()=>{
+  const {shown,dispatch,receipt,route}=globalThis.VroomReader;
+  const counters=[-1,0,1,2,3,4,2147483647];
+  let checked=0;
+  for(let flags=0;flags<32;flags++){
+    const [same,ready,online,pending,refused]=[1,2,4,8,16].map(bit=>!!(flags&bit));
+    assert.equal(route(same,ready,online,pending,refused),
+      !same||!ready||!online?0:pending&&refused?2:1);
+    checked++;
+    for(const previous of counters)for(const next of counters)
+      for(const barrier of counters)for(const latest of counters){
+        const advances=same&&ready&&previous>=0&&barrier>=0&&next>previous&&next>barrier&&next<=latest;
+        assert.equal(shown(previous,next,barrier,latest,same,ready),advances?next:previous);
+        const sends=advances&&online&&!pending&&!refused;
+        assert.equal(!!dispatch(next,previous,barrier,latest,same,ready,online,pending,refused),sends);
+        const accepted=same&&previous>0&&next>=previous&&next<=latest&&barrier>=0&&barrier<=3;
+        assert.equal(!!receipt(previous,latest,next,barrier,same),accepted);
+        checked+=3;
+      }
+  }
+  assert.equal(checked,230528);
+});

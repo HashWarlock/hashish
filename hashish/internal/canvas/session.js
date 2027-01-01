@@ -37,6 +37,19 @@ globalThis.VroomSession = (() => {
         text.length === 8 ? -1 : text.charCodeAt(8))) return null;
     return {focus:text.slice(8).trim()};
   }
+  // Flatten authorized mention labels only. Subjects and expansion data
+  // stay out of the requested instructions. Validation on send is separate.
+  function compactAsked(parts) {
+    if (!Array.isArray(parts)) return;
+    const said = [];
+    for (const item of parts) {
+      if (typeof item === 'string') said.push(item);
+      else if (item?.kind === 'mention' && typeof item.label === 'string') said.push('@'+item.label);
+      else return;
+    }
+    const request = compact(said.join(''));
+    if (request) return request.focus ? {instructions:request.focus} : {};
+  }
   function compactFocus(focus) {
     if (typeof focus !== 'string' || focus !== focus.trim()) return false;
     let bytes = 0;
@@ -46,6 +59,6 @@ globalThis.VroomSession = (() => {
     }
     return true;
   }
-  return Object.freeze({compact,compactFocus,retryWait,follow_probe,follow_reply,choice:v.provider_choice,command:v.provider_command,tools:v.tool_command,
+  return Object.freeze({compact,compactAsked,compactFocus,retryWait,follow_probe,follow_reply,choice:v.provider_choice,command:v.provider_command,tools:v.tool_command,
     thinking:v.thinking_rank,levels:Object.freeze(["off", "minimal", "low", "medium", "high", "xhigh", "max"])});
 })();

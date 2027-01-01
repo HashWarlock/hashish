@@ -21,17 +21,3 @@ pub fn transcript_ticket(last i64, pending i64, dirty bool) i64
 	if last < 0 || last == 9223372036854775807 { return -1 }
 	return last + 1
 }
-
-pub fn transcript_queue(steer bool, follow_up bool, reply bool, status bool, ended bool) bool
-	ensures
-		result == ((steer || follow_up) && !reply && !status && !ended)
-{
-	return (steer || follow_up) && !reply && !status && !ended
-}
-
-pub fn transcript_reuse(held bool, inputs_match bool) bool
-	ensures
-		result == (held && inputs_match)
-{
-	return held && inputs_match
-}
