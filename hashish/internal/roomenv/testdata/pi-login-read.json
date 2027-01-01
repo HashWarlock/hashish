@@ -1,0 +1,509 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": 14,
+  "reads": [
+    {
+      "names": [
+        "ROOM_THEME",
+        "ROOM_LAYOUT"
+      ],
+      "env": {
+        "PATH": "/usr/bin"
+      },
+      "shell": "/bin/zsh",
+      "home": "/Users/ann",
+      "first": {
+        "completed": true,
+        "marker": true,
+        "trace": "+/Users/ann/.zshenv:1> <sourcetrace>\n+/Users/ann/.config/secrets.zsh:1> <sourcetrace>\nsome error\n",
+        "records": {
+          "ROOM_THEME": "sample-one\n"
+        }
+      },
+      "retry": {
+        "completed": false,
+        "marker": false,
+        "trace": "",
+        "records": {}
+      },
+      "attempt": 1,
+      "kind": "shell",
+      "values": {
+        "ROOM_THEME": "sample-one"
+      },
+      "files": [
+        "/Users/ann/.zshenv",
+        "/Users/ann/.config/secrets.zsh",
+        "/Users/ann/.zprofile",
+        "/Users/ann/.zshrc",
+        "/Users/ann/.zlogin",
+        "/etc/zshenv",
+        "/etc/zprofile",
+        "/etc/zshrc",
+        "/etc/zlogin"
+      ],
+      "folders": [],
+      "failed": false
+    },
+    {
+      "names": [
+        "ROOM_THEME",
+        "ROOM_LAYOUT"
+      ],
+      "env": {
+        "PATH": "/usr/bin"
+      },
+      "shell": "/bin/zsh",
+      "home": "/Users/ann",
+      "first": {
+        "completed": false,
+        "marker": false,
+        "trace": "",
+        "records": {}
+      },
+      "retry": {
+        "completed": true,
+        "marker": true,
+        "trace": "",
+        "records": {
+          "ROOM_LAYOUT": "sample-ant\n"
+        }
+      },
+      "attempt": 2,
+      "kind": "shell",
+      "values": {
+        "ROOM_LAYOUT": "sample-ant"
+      },
+      "files": [
+        "/Users/ann/.zshenv",
+        "/Users/ann/.zprofile",
+        "/Users/ann/.zshrc",
+        "/Users/ann/.zlogin",
+        "/etc/zshenv",
+        "/etc/zprofile",
+        "/etc/zshrc",
+        "/etc/zlogin"
+      ],
+      "folders": [],
+      "failed": false
+    },
+    {
+      "names": [
+        "ROOM_THEME",
+        "ROOM_LAYOUT"
+      ],
+      "env": {
+        "PATH": "/usr/bin"
+      },
+      "shell": "/bin/zsh",
+      "home": "/Users/ann",
+      "first": {
+        "completed": true,
+        "marker": false,
+        "trace": "",
+        "records": {}
+      },
+      "retry": {
+        "completed": true,
+        "marker": false,
+        "trace": "",
+        "records": {}
+      },
+      "attempt": 0,
+      "kind": "",
+      "values": {},
+      "files": [],
+      "folders": [],
+      "failed": true
+    },
+    {
+      "names": [
+        "ROOM_THEME",
+        "ROOM_LAYOUT"
+      ],
+      "env": {
+        "PATH": "/usr/bin"
+      },
+      "shell": "/opt/homebrew/bin/bash",
+      "home": "/Users/ann",
+      "first": {
+        "completed": true,
+        "marker": true,
+        "trace": "",
+        "records": {
+          "ROOM_THEME": "sample-one\n"
+        }
+      },
+      "retry": {
+        "completed": false,
+        "marker": false,
+        "trace": "",
+        "records": {}
+      },
+      "attempt": 1,
+      "kind": "shell",
+      "values": {
+        "ROOM_THEME": "sample-one"
+      },
+      "files": [
+        "/Users/ann/.bash_profile",
+        "/Users/ann/.bash_login",
+        "/Users/ann/.profile",
+        "/Users/ann/.bashrc",
+        "/etc/profile",
+        "/etc/bashrc"
+      ],
+      "folders": [],
+      "failed": false
+    },
+    {
+      "names": [
+        "ROOM_THEME",
+        "ROOM_LAYOUT"
+      ],
+      "env": {
+        "PATH": "/usr/bin"
+      },
+      "shell": "/usr/bin/fish",
+      "home": "/Users/ann",
+      "first": {
+        "completed": true,
+        "marker": true,
+        "trace": "",
+        "records": {}
+      },
+      "retry": {
+        "completed": false,
+        "marker": false,
+        "trace": "",
+        "records": {}
+      },
+      "attempt": 1,
+      "kind": "shell",
+      "values": {},
+      "files": [
+        "/Users/ann/.config/fish/config.fish",
+        "/Users/ann/.config/fish/fish_variables",
+        "/etc/fish/config.fish"
+      ],
+      "folders": [
+        "/Users/ann/.config/fish/conf.d",
+        "/etc/fish/conf.d"
+      ],
+      "failed": false
+    },
+    {
+      "names": [
+        "ROOM_THEME",
+        "ROOM_LAYOUT"
+      ],
+      "env": {
+        "PATH": "/usr/bin"
+      },
+      "shell": "/opt/homebrew/bin/nu",
+      "home": "/Users/ann",
+      "first": {
+        "completed": false,
+        "marker": false,
+        "trace": "",
+        "records": {}
+      },
+      "retry": {
+        "completed": false,
+        "marker": false,
+        "trace": "",
+        "records": {}
+      },
+      "attempt": 0,
+      "kind": "skipped",
+      "values": {},
+      "files": [],
+      "folders": [],
+      "failed": false
+    },
+    {
+      "names": [
+        "ROOM_THEME",
+        "ROOM_LAYOUT"
+      ],
+      "env": {
+        "HOME": "/Users/ann",
+        "ZDOTDIR": "/Users/ann/.zsh",
+        "XDG_CONFIG_HOME": "/Users/ann/cfg"
+      },
+      "shell": "/bin/zsh",
+      "home": "/Users/ann",
+      "first": {
+        "completed": true,
+        "marker": true,
+        "trace": "",
+        "records": {}
+      },
+      "retry": {
+        "completed": false,
+        "marker": false,
+        "trace": "",
+        "records": {}
+      },
+      "attempt": 1,
+      "kind": "shell",
+      "values": {},
+      "files": [
+        "/Users/ann/.zsh/.zshenv",
+        "/Users/ann/.zsh/.zprofile",
+        "/Users/ann/.zsh/.zshrc",
+        "/Users/ann/.zsh/.zlogin",
+        "/etc/zshenv",
+        "/etc/zprofile",
+        "/etc/zshrc",
+        "/etc/zlogin"
+      ],
+      "folders": [],
+      "failed": false
+    },
+    {
+      "names": [
+        "ROOM_THEME",
+        "ROOM_LAYOUT"
+      ],
+      "env": {
+        "HOME": "/Users/ann",
+        "ZDOTDIR": "/Users/ann/.zsh",
+        "XDG_CONFIG_HOME": "/Users/ann/cfg"
+      },
+      "shell": "/usr/bin/fish",
+      "home": "/Users/ann",
+      "first": {
+        "completed": true,
+        "marker": true,
+        "trace": "",
+        "records": {}
+      },
+      "retry": {
+        "completed": false,
+        "marker": false,
+        "trace": "",
+        "records": {}
+      },
+      "attempt": 1,
+      "kind": "shell",
+      "values": {},
+      "files": [
+        "/Users/ann/cfg/fish/config.fish",
+        "/Users/ann/cfg/fish/fish_variables",
+        "/etc/fish/config.fish"
+      ],
+      "folders": [
+        "/Users/ann/cfg/fish/conf.d",
+        "/etc/fish/conf.d"
+      ],
+      "failed": false
+    }
+  ],
+  "windows": [
+    {
+      "names": [
+        "ROOM_THEME",
+        "ROOM_LAYOUT"
+      ],
+      "env": {
+        "PATH": "/usr/bin"
+      },
+      "user": {
+        "completed": false,
+        "code": -1,
+        "missing": false,
+        "text": ""
+      },
+      "system": {
+        "completed": true,
+        "code": 0,
+        "missing": false,
+        "text": "\r\nHKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment\r\n    ROOM_THEME    REG_SZ    sample-system\r\n    ROOM_LAYOUT    REG_SZ    sample-ant-system\r\n"
+      },
+      "values": {},
+      "failed": true
+    },
+    {
+      "names": [
+        "ROOM_THEME",
+        "ROOM_LAYOUT"
+      ],
+      "env": {
+        "PATH": "/usr/bin"
+      },
+      "user": {
+        "completed": true,
+        "code": 1,
+        "missing": false,
+        "text": ""
+      },
+      "system": {
+        "completed": true,
+        "code": 0,
+        "missing": false,
+        "text": "\r\nHKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment\r\n    ROOM_THEME    REG_SZ    sample-system\r\n    ROOM_LAYOUT    REG_SZ    sample-ant-system\r\n"
+      },
+      "values": {},
+      "failed": true
+    },
+    {
+      "names": [
+        "ROOM_THEME",
+        "ROOM_LAYOUT"
+      ],
+      "env": {
+        "PATH": "/usr/bin"
+      },
+      "user": {
+        "completed": true,
+        "code": 1,
+        "missing": true,
+        "text": ""
+      },
+      "system": {
+        "completed": true,
+        "code": 0,
+        "missing": false,
+        "text": "\r\nHKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment\r\n    ROOM_THEME    REG_SZ    sample-system\r\n    ROOM_LAYOUT    REG_SZ    sample-ant-system\r\n"
+      },
+      "values": {
+        "ROOM_THEME": "sample-system",
+        "ROOM_LAYOUT": "sample-ant-system"
+      },
+      "failed": false
+    },
+    {
+      "names": [
+        "ROOM_THEME",
+        "ROOM_LAYOUT"
+      ],
+      "env": {
+        "PATH": "/usr/bin"
+      },
+      "user": {
+        "completed": true,
+        "code": 0,
+        "missing": false,
+        "text": "\r\nHKEY_CURRENT_USER\\Environment\r\n    ROOM_THEME    REG_SZ    sample-user\r\n    Path    REG_EXPAND_SZ    %USERPROFILE%\\bin\r\n    KEY_HOME    REG_EXPAND_SZ    %USERPROFILE%\\keys;%UNKNOWN%\r\n    EMPTY    REG_SZ    \r\n"
+      },
+      "system": {
+        "completed": true,
+        "code": 0,
+        "missing": false,
+        "text": "\r\nHKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment\r\n    ROOM_THEME    REG_SZ    sample-system\r\n    ROOM_LAYOUT    REG_SZ    sample-ant-system\r\n"
+      },
+      "values": {
+        "ROOM_THEME": "sample-user",
+        "ROOM_LAYOUT": "sample-ant-system"
+      },
+      "failed": false
+    }
+  ],
+  "starts": [
+    {
+      "env": {
+        "HOME": "/Users/ann",
+        "USER": "ann",
+        "SHELL": "/bin/zsh",
+        "PATH": "/usr/bin",
+        "LANG": "de_DE.UTF-8",
+        "TMPDIR": "/tmp/ann",
+        "ROOM_THEME": "sample-server",
+        "ZDOTDIR": "/Users/ann/.zsh"
+      },
+      "picked": {
+        "HOME": "/Users/ann",
+        "USER": "ann",
+        "SHELL": "/bin/zsh",
+        "PATH": "/usr/bin",
+        "LANG": "de_DE.UTF-8",
+        "TMPDIR": "/tmp/ann",
+        "ZDOTDIR": "/Users/ann/.zsh"
+      }
+    },
+    {
+      "env": {
+        "HOME": "/Users/ann",
+        "ZDOTDIR": "/Users/ann/.zsh",
+        "XDG_CONFIG_HOME": "/Users/ann/cfg"
+      },
+      "picked": {
+        "HOME": "/Users/ann",
+        "ZDOTDIR": "/Users/ann/.zsh",
+        "XDG_CONFIG_HOME": "/Users/ann/cfg"
+      }
+    }
+  ],
+  "traces": [
+    {
+      "raw": "+/a/.zshenv:1> <sourcetrace>\n+/a/b:c.zsh:1> <sourcetrace>\n+/a/.zshenv:1> <sourcetrace>\nx\n",
+      "files": [
+        "/a/.zshenv",
+        "/a/b:c.zsh"
+      ]
+    },
+    {
+      "raw": "+/a/.zshrc:1> <sourcetrace>\n+/proc/self/fd/13:1> <sourcetrace>\n+/dev/fd/12:1> <sourcetrace>\n+/devices/rc:1> <sourcetrace>\n",
+      "files": [
+        "/a/.zshrc",
+        "/devices/rc"
+      ]
+    }
+  ],
+  "parses": [
+    {
+      "raw": "\r\nHKEY_CURRENT_USER\\Environment\r\n    ROOM_THEME    REG_SZ    sample-user\r\n    Path    REG_EXPAND_SZ    %USERPROFILE%\\bin\r\n    KEY_HOME    REG_EXPAND_SZ    %USERPROFILE%\\keys;%UNKNOWN%\r\n    EMPTY    REG_SZ    \r\n",
+      "values": {
+        "ROOM_THEME": "sample-user",
+        "PATH": "%USERPROFILE%\\bin",
+        "KEY_HOME": "%USERPROFILE%\\keys;%UNKNOWN%",
+        "EMPTY": ""
+      },
+      "expanded": [
+        "PATH",
+        "KEY_HOME"
+      ]
+    },
+    {
+      "raw": "\r\nHKEY_CURRENT_USER\\Environment\r\n    ROOM_THEME    REG_SZ    sample-user\r\n    Path    REG_EXPAND_SZ    %USERPROFILE%\\bin\r\n    KEY_HOME    REG_EXPAND_SZ    %USERPROFILE%\\keys;%UNKNOWN%\r\n    EMPTY    REG_SZ    \r\n",
+      "values": {
+        "ROOM_THEME": "sample-user",
+        "PATH": "%USERPROFILE%\\bin",
+        "KEY_HOME": "%USERPROFILE%\\keys;%UNKNOWN%",
+        "EMPTY": ""
+      },
+      "expanded": [
+        "PATH",
+        "KEY_HOME"
+      ]
+    },
+    {
+      "raw": "\r\nHKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment\r\n    ROOM_THEME    REG_SZ    sample-system\r\n    ROOM_LAYOUT    REG_SZ    sample-ant-system\r\n",
+      "values": {
+        "ROOM_THEME": "sample-system",
+        "ROOM_LAYOUT": "sample-ant-system"
+      },
+      "expanded": []
+    }
+  ],
+  "lookups": [
+    {
+      "names": [
+        "ROOM_THEME",
+        "room_layout",
+        "KEY_HOME"
+      ],
+      "env": {
+        "USERPROFILE": "C:\\Users\\ann"
+      },
+      "user": "\r\nHKEY_CURRENT_USER\\Environment\r\n    ROOM_THEME    REG_SZ    sample-user\r\n    Path    REG_EXPAND_SZ    %USERPROFILE%\\bin\r\n    KEY_HOME    REG_EXPAND_SZ    %USERPROFILE%\\keys;%UNKNOWN%\r\n    EMPTY    REG_SZ    \r\n",
+      "system": "\r\nHKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment\r\n    ROOM_THEME    REG_SZ    sample-system\r\n    ROOM_LAYOUT    REG_SZ    sample-ant-system\r\n",
+      "values": {
+        "ROOM_THEME": "sample-user",
+        "room_layout": "sample-ant-system",
+        "KEY_HOME": "C:\\Users\\ann\\keys;%UNKNOWN%"
+      }
+    }
+  ]
+}

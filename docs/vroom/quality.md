@@ -175,6 +175,27 @@ Create a `VroomSharedRows` per authorized conversation. Call `build` with an imm
 
 Create `vroom_reveals` with the opening rows and optional streaming timestamp. Feed committed snapshots in order. Use `handle` for streaming text and `kept` for a committed answer. Display a missing handle in full. The host renders text, sends `writing` transitions and dispatches the returned listener IDs. Drop this state on unmount or revocation. See the [V API test](../../hashish/transcript_text_test.v).
 
+## Startup recovery
+
+[Login settings](plugins.md#recover-a-settings-read) support two attempts on POSIX systems and separate user and system observations on Windows. The [generator](../../scripts/vroom-login-read-conformance.mjs) runs 14 original callbacks from four Pi suites with stand-in programs and in-memory files. The test adapter checks Pi's record layout without executing the commands. The checked-in data uses display settings in place of the original synthetic variable names.
+
+| Check | Evidence |
+| --- | --- |
+| Native playback | [Four V tests](../../hashish/internal/roomenv/login_read_test.v) passed under GCC and TinyCC on Linux x64. All eight startup reads, four registry reads and eight direct projections matched. These cover zsh, bash, fish, Nushell, case-insensitive registry lookup, empty values and one-level expansion. |
+| Recovery | A missing marker discards the whole first attempt. Only the successful read contributes file paths and values. The tests preserve internal newlines, exclude unrequested records, reject malformed names and reject either unreadable registry source. The original 36 settings examples also passed. |
+| Proofs | [Decision contracts](../../hashish/internal/contracts/source_views.v) proved 73 obligations across seven functions, including 20 for attempt selection and 16 for registry status. Zero skipped, unknown or disproved. The parser, host observations and file paths have execution tests. |
+| Timing | GCC on Linux x64, one run during concurrent builds. After 100 warmups, 1,000 in-memory zsh retry projections took 9.78 µs at the median, 48.14 µs at p95 and 1.78 ms at p99. This excludes I/O and process startup. |
+
+A trusted host supplies the observations. No startup file or registry was opened. Actual process supervision, platform watches, live plugin reload and native Windows and macOS behavior require separate checks.
+
+```sh
+node scripts/vroom-login-read-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomenv/login_read_test.v
+.tools/v/v -cc gcc hashish/internal/roomenv/shell_settings_test.v
+.tools/v/v -cc gcc hashish/source_views_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/source_views.v
+```
+
 ## Localized plugin messages
 
 The [Pi comparison](../../scripts/vroom-localized-messages-conformance.mjs) replays 16 tests from the pinned Translations catalog suite. The [native V reader](translations.md) resolves English, German, Spanish, French, Japanese, Korean, Simplified Chinese and Traditional Chinese. The generator reads the reviewed Pi sources at build time. Rendering uses V and the selected local data files.

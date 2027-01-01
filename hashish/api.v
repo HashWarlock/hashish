@@ -1141,6 +1141,22 @@ pub fn vroom_shell_values(names []string, snapshot VroomShellSnapshot) !map[stri
 	return roomenv.shell_values(names,snapshot)!
 }
 
+pub type VroomLoginAttempt = roomenv.LoginAttempt
+pub type VroomLoginRead = roomenv.LoginRead
+pub type VroomRegistryRead = roomenv.RegistryRead
+
+// These calls consume approved, nonsecret observations from a trusted host.
+// No program is started and no machine environment is read.
+pub fn vroom_login_read(shell string, home string, env map[string]string, allowed []string,
+	first VroomLoginAttempt, retry VroomLoginAttempt) !VroomLoginRead {
+	return VroomLoginRead(roomenv.login_read(shell, home, env, allowed, first, retry)!)
+}
+
+pub fn vroom_registry_read(names []string, user VroomRegistryRead, system VroomRegistryRead,
+	fallback map[string]string, allowed []string) !map[string]string {
+	return roomenv.registry_read(names, user, system, fallback, allowed)!
+}
+
 pub type VroomPreferencePanel = roomplugins.PreferencePanel
 
 pub fn new_vroom_preference_panel() VroomPreferencePanel {

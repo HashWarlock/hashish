@@ -57,3 +57,34 @@ pub fn guide_end(whole bool, first bool, own int, span int, length int) int
 	if !whole && first && span == length { return own }
 	return span
 }
+
+// No startup runs for an unsupported shell. A retry follows only an
+// incomplete interactive attempt. Neither partial result is trusted.
+pub fn settings_attempt(skip bool, first bool, retry bool) int
+	ensures
+		(result == 0) == skip
+		(result == 1) == (!skip && first)
+		(result == 2) == (!skip && !first && retry)
+		(result == -1) == (!skip && !first && !retry)
+		result >= -1 && result <= 2
+{
+	if skip { return 0 }
+	if first { return 1 }
+	if retry { return 2 }
+	return -1
+}
+
+// A host confirms absence separately. A timeout or an ambiguous status
+// must never expose a value from a less specific source.
+pub fn settings_registry(completed bool, code int, missing bool) int
+	ensures
+		(result == 1) == (completed && code == 0)
+		(result == 0) == (completed && code > 0 && missing)
+		(result == -1) == (!completed || code < 0 || (code > 0 && !missing))
+		result >= -1 && result <= 1
+{
+	if !completed || code < 0 { return -1 }
+	if code == 0 { return 1 }
+	if missing { return 0 }
+	return -1
+}

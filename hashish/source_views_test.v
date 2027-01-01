@@ -17,3 +17,15 @@ fn test_review_comments_shell_settings_and_guide_access_from_v() ! {
 	assert vroom_shell_values(['THEME'],VroomShellSnapshot{user_known:true,system_known:true,
 		allowed:['THEME'],user:'    Theme    REG_SZ    gold'})! == {'THEME':'gold'}
 }
+
+fn test_public_startup_recovery_distinguishes_denial_from_absence() ! {
+	first := VroomLoginAttempt{completed: true, records: {'LANG': 'old'}}
+	retry := VroomLoginAttempt{completed: true, marker: true, records: {'LANG': 'de\n'}}
+	result := vroom_login_read('/bin/bash', '/demo', {}, ['LANG'], first, retry)!
+	assert result.attempt == 2 && result.values == {'LANG': 'de'}
+	system := VroomRegistryRead{completed: true, text: '    LANG    REG_SZ    en'}
+	denied := VroomRegistryRead{completed: true, code: 1}
+	assert vroom_registry_read(['LANG'], denied, system, {}, ['LANG']) == none
+	missing := VroomRegistryRead{...denied, missing: true}
+	assert vroom_registry_read(['LANG'], missing, system, {}, ['LANG'])! == {'LANG': 'en'}
+}
