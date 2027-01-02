@@ -1908,6 +1908,20 @@ node --disable-warning=ExperimentalWarning scripts/vroom-link-conformance.mjs ..
 HASHISH_TEST_STREAMS_BENCH=1 .tools/v/v -cc gcc hashish/testing/loopback_streams_test.v
 ```
 
+## Live page sources
+
+The [Pi comparison](../../scripts/vroom-page-sources-conformance.mjs) and [native tests](../../hashish/testing/page_sources_test.v) matched 15 changes across three observer traces. The checks include an equal value with reordered fields, a listener detaching another during delivery, a new listener after unobserved changes, exact replacement and splice operations, and sorting by hidden state, name and ID.
+
+The same run matched 36 ordered windows across a whole list and page sizes 1, 2 and 4. The V host used a signed loopback connection. It rejected a different person, a worker, extra parameters, invalid rows, a closed source and a stale grant. A fresh subscription saw the current rows. V and Z3 proved 20 conditions across the [grant and page size functions](../../hashish/internal/contracts/page_sources.v) with no skips, unknown results or cache hits.
+
+Pi used synthetic contract registration, observers and full snapshot reads of its ordered window. These checks do not cover arbitrary component mounting, network pagination or production identity federation. [06.12](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open.
+
+~~~sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-sources-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/testing/page_sources_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/page_sources.v
+~~~
+
 ## Page frame recording
 
 The [reference runner](../../scripts/vroom-page-frames-conformance.mjs) executes the pinned page stand-in and the browser recorder with an in-memory WebSocket substitute. The [V tests](../../hashish/testing/frames_test.v) match all 58 snapshots across six traces, including zero, negative, oversized and partial releases. They check the exact forwarded bytes, queue order and visible holds at each step. No browser or network connection is required.
