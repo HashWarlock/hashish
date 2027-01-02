@@ -1,8 +1,8 @@
 module testing
 
-// Narrow page endpoint for a single fixture server. pi.page-plugins
-// accepts diagnostics from a currently signed-in owner only. A separate
-// observer publishes the version of the visible list over Chord.
+// A fixture server keeps load failures and runtime errors separately.
+// pi.page-plugins is owner-only. Signed people may report runtime
+// errors to pi.page-errors. Both observers require a live owner grant.
 import hashish.internal.chord
 import hashish.internal.model
 import hashish.internal.roomplugins
@@ -30,8 +30,11 @@ struct PageReports {
 	gate    &sync.Mutex = sync.new_mutex()
 	events  chord.LiveState
 	counter chord.LiveSource
+	incident_counter chord.LiveSource
 mut:
 	book    roomplugins.PluginFailures = roomplugins.plugin_failures()
+	incidents roomplugins.PageIncidents
+	symbols ?roomplugins.PageLookup
 	surface roomplugins.PageSet
 	edition i64
 	active  bool = true
@@ -52,12 +55,15 @@ pub fn (h Host) page_plugins(owner WebPolicy) !TestPagePlugins {
 	if instance.plan.tier != 3 || !instance.tree.intact() { return error(unavailable) }
 	events := chord.new_live_state()
 	counter := events.writable(json2.Any(0))!
-	mut hub := &PageReports{ host: h, owner: owner, events: events, counter: counter }
+	incident_counter := events.writable(json2.Any(0))!
+	mut hub := &PageReports{ host: h, owner: owner, events: events, counter: counter, incident_counter: incident_counter }
 	h.on_close(fn [mut hub] () ! {
 		hub.gate.lock()
 		defer { hub.gate.unlock() }
 		hub.active = false
 		hub.book = roomplugins.plugin_failures()
+		hub.incidents = roomplugins.PageIncidents{}
+		hub.symbols = none
 		hub.surface = roomplugins.PageSet{}
 		hub.events.close()!
 	}) or {
@@ -155,8 +161,11 @@ pub fn (t TestPagePlugins) apply_web(builds []WebBuild, allow fn (WebScript) boo
 	result := hub.surface.publish(mut hub.book, builds.map(roomplugins.PageBuild(it)), fn [approved] (s roomplugins.PageScript) bool {
 		return s.plugin in approved && approved[s.plugin] == s.digest
 	})!
-	hub.notify(prior_version)!
+	previous := hub.incidents.revision()
+	hub.incidents.published(result)
 	hub.edition++
+	hub.notify(prior_version)!
+	hub.notify_incidents(previous)!
 	return WebPublication(result)
 }
 
@@ -222,14 +231,14 @@ fn (mut h PageReports) accept(actor Actor, bound i64, args json2.Any) !json2.Any
 	return json2.Any(json2.null)
 }
 
-fn (t TestPagePlugins) endpoint(observer bool) TestObject {
+fn (t TestPagePlugins) endpoint(name string) TestObject {
 	mut hub := t.hub
-	name := if observer { page_observe_name } else { page_reports_name }
+	observer := name != page_reports_name
 	return TestObject{
 		name:        name
 		version:     1
 		fingerprint: reports_key(name)
-		admit:       fn [mut hub, observer] (actor Actor, params json2.Any) !ObjectBinding {
+		admit:       fn [mut hub, observer, name] (actor Actor, params json2.Any) !ObjectBinding {
 			if params !is map[string]json2.Any || params.as_map().len != 0 {
 				return error(unavailable)
 			}
@@ -237,7 +246,8 @@ fn (t TestPagePlugins) endpoint(observer bool) TestObject {
 			bound := grant.generation
 			if !grant.allows(bound) { return error(unavailable) }
 			mut signals := map[int]chord.LiveSignal{}
-			if observer { signals[0] = hub.counter.signal() }
+			if name == page_observe_name { signals[0] = hub.counter.signal() }
+			if name == incident_observe_name { signals[0] = hub.incident_counter.signal() }
 			return ObjectBinding{
 				observe_gate: hub.gate
 				followed:     signals
@@ -256,7 +266,8 @@ fn (t TestPagePlugins) endpoint(observer bool) TestObject {
 }
 
 pub fn (t TestPagePlugins) objects() []TestObject {
-	return [t.endpoint(false), t.endpoint(true)]
+	return [t.endpoint(page_reports_name), t.endpoint(page_observe_name), t.incident_endpoint(),
+		t.endpoint(incident_observe_name)]
 }
 
 pub fn (client LocalClient) page_reporter() !ClientObject {

@@ -1646,6 +1646,37 @@ The [pinned runner](../../scripts/vroom-thing-calls-conformance.mjs) executes 17
 
 V and Z3 proved 47 conditions for [four decisions](../../hashish/internal/contracts/thing_calls.v) and 13 for [four sequences](../../test/verification/thing_call_steps.v). The proofs cover counts, the last writer, an intervening call, stale observations and cancellation. Thread scheduling and the shared wakeup channel are exercised in native tests.
 
+## Signed page diagnostics
+
+The [collector comparison](../../scripts/vroom-page-error-collector-conformance.mjs) and [server comparison](../../scripts/vroom-page-errors-conformance.mjs) run 17 original Pi callbacks at `24110871cb139a4a4cfb77fcec32cc6ceb147708`. The reference uses synthetic time, transport, identity records and script positions. The [V tests](../../hashish/testing/page_diagnostics_test.v) use the fixture directory, signed loopback Chord WebSocket and a synthetic browser driver. See [reporting from a page](plugin-testing.md#report-an-error-from-a-page).
+
+| Check | Linux x86-64 result |
+| --- | --- |
+| Capture and batching | The [V collector](../../hashish/internal/roomplugins/page_collector.v) matched ten timed reports from seven cases. New keys wait one second. A count-only batch waits ten seconds from the previous send. The page admits 20 new keys per minute and remembers 100 sent keys. |
+| Attribution | Across 98 steps, seven [store cases](../../hashish/internal/roomplugins/page_incidents.v) matched on final views, log lines and each revision. Combined scripts and single-plugin scripts grouped by mapped throw site. Raw count aliases found the same row. A plugin retained its newest 20 entries. Each row counted at most 100 distinct pages. |
+| Identity and access | Three upstream facet cases covered two signed people, promotion and worker refusal. V also rechecked demotion, removal, unknown identities and the observer permission. Two connections for one person shared a 60-report window. A second person retained their allowance. The endpoint refused issued fixture tokens, bearer text and private mapping output. |
+| Publication | Failed builds kept the approved digest. Only a changed plugin lost its old entries. A reentrant web change during symbol lookup invalidated the pending report. The host did not retain a raw URL query in the displayed stack. |
+| Browser lifetime | The collector held an early report, grouped repeated validated exceptions, reset keys on script replacement and discarded pending work at browser close. An idle reporter stopped after sign-out without a subsequent error. The retired page refused a new identity. |
+| Decisions | V and Z3 proved 65 [server checks](../../hashish/internal/contracts/page_incidents.v), 13 [sequence checks](../../test/verification/page_incident_steps.v) and 53 [collector checks](../../hashish/internal/contracts/page_collector.v). No skips, unknowns or counterexamples remained. These proofs cover decision functions. The parser, WebSocket, timers and filesystem use executable tests. |
+
+**Local timing.** The signed report benchmark used a warm connection, one mapped frame, three warmups and 50 measured calls. Linux x86-64, V 0.5.3 `396bde5`, TCC, concurrent builds. Median 3.66 ms, 95th percentile 6.19 ms, maximum 7.60 ms. This is a development measurement with synthetic inputs. The new store, collector and signed test host passed Windows and macOS compiler checks. CI tracks native results separately.
+
+**Limits.** The store is process-local, like Pi. Product records and durable work are separate. This fixture uses a trusted symbol lookup with the approved digest. Its browser driver supplies object handles, display text and component frames. It has no production source map loader or complete live React page integration. A case journal truncates lines to 200 UTF-16 units. The trusted snapshot retains the first message and stack. Use synthetic, pre-sanitized text. Only the local host sees the full view.
+
+For bounded memory, the V collector keeps the last 512 object handles, caps unsent new keys at 20 across minute boundaries, and the store retains 100 raw aliases per row. It avoids splitting Unicode scalars and saturates counters at the JSON safe-integer limit. Each page needs a fresh binding after disconnect. The [collector tests](../../hashish/internal/roomplugins/page_collector_test.v) and [server boundary tests](../../hashish/internal/roomplugins/page_incidents_test.v) cover these limits and the control plugin projection.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-error-collector-conformance.mjs /path/to/pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-page-errors-conformance.mjs /path/to/pi --check
+v -stats hashish/internal/roomplugins/page_collector_test.v
+v -stats hashish/internal/roomplugins/page_incidents_test.v
+HASHISH_PAGE_ERRORS_BENCH=1 v -stats hashish/testing/page_diagnostics_test.v
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/page_incidents.v test/verification/page_incident_steps.v "$proof_dir/"
+v verify --resource-limit 2000000 "$proof_dir"/*.v
+v verify --resource-limit 2000000 hashish/internal/contracts/page_collector.v
+```
+
 ## Workspace removal and recovery
 
 The [comparison](../../scripts/vroom-workspace-removal-conformance.mjs) runs all six callbacks from Pi's `test/things/removal.test.ts` at revision `24110871cb139a4a4cfb77fcec32cc6ceb147708`. It executes Pi's cut, clear, item removal, child lookup, jobs, retry loop, watch and crash gate against in-memory tables, a synthetic access view and a controlled plugin registry. The [V tests](../../hashish/testing/workspace_removal_test.v) open a private Chord directory, use signed holders and compare the [recorded results](../../hashish/testing/testdata/pi-workspace-removal.json). Independent notification keys may finish in different orders. The comparison checks per-key counts and the sequence within a broadcast.

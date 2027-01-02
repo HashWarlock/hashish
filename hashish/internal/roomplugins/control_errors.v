@@ -20,7 +20,7 @@ pub:
 	where     string
 	component string
 	stack     []string
-	count     int
+	count     i64
 	pages     int
 	last      i64
 	actor     string
@@ -40,7 +40,7 @@ pub fn applied_errors_line(applied []AppliedErrors) ?string {
 	return 'page errors: ${each} (${control_prefix}errors)'
 }
 
-pub fn page_error_lines(errors []PageErrorRow, dropped int) []string {
+pub fn page_error_lines(errors []PageErrorRow, dropped i64) []string {
 	mut lines := []string{}
 	for e in errors {
 		plugin := if e.plugin == '' { 'the page' } else { e.plugin }

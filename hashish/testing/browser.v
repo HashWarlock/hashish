@@ -60,6 +60,7 @@ mut:
 	console        []string
 	renders        RenderQueue
 	render_access  ?fn () bool
+	diagnostics    ?&BrowserDiagnostics
 	lock           &sync.Mutex = sync.new_mutex()
 	number         int
 	busy           bool
@@ -207,7 +208,10 @@ fn (t BrowserTurn) exchange(action string, target string, value string, view Vie
 					warnings << page_line(event.text)
 				}
 			}
-			'exception' { p.errors.report('uncaught: ' + event.text, false) }
+			'exception' {
+				p.errors.report('uncaught: ' + event.text, false)
+				t.page.collect_exception(event.text)
+			}
 			'error' { p.errors.report(event.text, false) }
 			else {}
 		}
@@ -296,7 +300,10 @@ fn (b Browser) dispose() ! {
 	p.disposing = true
 	p.number++
 	request := BrowserRequest{p.id, p.number, p.viewport, 'close', '', ''}
+	diagnostics := p.diagnostics
+	p.diagnostics = none
 	p.lock.unlock()
+	if mut reports := diagnostics { reports.stop() }
 	reply := p.driver(request) or { BrowserReply{} }
 	ok := reply.ok && reply.page == request.page && reply.sequence == request.sequence
 	p.lock.lock()

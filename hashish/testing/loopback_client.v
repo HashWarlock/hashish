@@ -20,6 +20,7 @@ mut:
 	serial int
 	last_hold i64 = 1
 	streams map[i64]&ClientStream
+	report_wakes map[i64]chan bool
 	received i64
 	closed bool
 }
@@ -93,6 +94,15 @@ fn (mut s LocalSession) exchange_frame(data []u8) !chord.LinkFrame {
 fn (mut s LocalSession) finish() {
 	if s.closed { return }
 	s.closed = true
+	// Wake each reporter without waiting for a callback or taking a
+	// browser lock while the socket is being retired.
+	for _, wake in s.report_wakes {
+		select {
+			wake <- true {}
+			else {}
+		}
+	}
+	s.report_wakes.clear()
 	s.streams.clear()
 	mut instance := s.host.instance
 	instance.gate.lock()

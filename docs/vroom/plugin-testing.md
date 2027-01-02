@@ -1933,6 +1933,46 @@ Access   | The view closed after revocation.
 
 Reporting and rendering use separate permissions. An authorized reader can see a component without getting owner diagnostics. The `page_reporter()!` and `follow_plugins()!` handles are limited to current owners. Release each handle after use. The observer sends a revision only. The trusted host inspects details with `pages.failures()!`. A worker named `web` has a separate entry from the page. Restarting the server drops the previous diagnostic history and invalidates its handles.
 
+### Report an error from a page
+
+Install the People fixture and register `pages.objects()` in the server listener. Give the person a live directory row. The reporting method accepts synthetic error text only. Keep credentials in the system keystore and strip private application data before building any report.
+
+```v
+reporter := client.page_error_reporter()!
+defer { reporter.release() or {} }
+reporter.call(0, json2.Any({
+    'page':    json2.Any('billing-review')
+    'errors':  [json2.Any({
+        'kind':       json2.Any('reported')
+        'message':    'Review is unavailable'
+        'frames':     []json2.Any{}
+        'components': []json2.Any{}
+        'count':      1
+    })]
+    'counts':  []json2.Any{}
+    'dropped': 0
+}))!
+```
+
+`page_error_reporter()` is write-only. Workers cannot bind it. Use `follow_page_errors()` for an owner-only revision signal. The trusted host can read `pages.page_errors()!` and `pages.page_error_revision()!`. Use the authorized runtime snapshot’s `pageErrors` field for the control plugin. Never forward the full snapshot as a public event.
+
+Use `pages.map_page_errors(lookup)!` to register a local symbol lookup. Resolve an exact script URL and coordinates against trusted build metadata and return `testing.WebPosition` with the approved plugin and digest. Never fetch a URL supplied by the client. Unknown or outdated mappings produce a page-level error. A web publication during lookup invalidates the pending report. The [signed fixture](../../hashish/testing/page_diagnostics_test.v) exercises this race, role changes, duplicate counts and observer permissions.
+
+For a browser fixture, call `page.collect_page_errors()!` to buffer early exceptions before signing in, or connect a signed person directly. The browser then sends validated exception events automatically. A driver can supply a render failure, a rejected promise, a hidden script error or a caught error directly.
+
+```v
+page.connect_page_errors(client)!
+page.capture_page_error(testing.PageFault{
+    kind:       'render'
+    message:    'Review is unavailable'
+    stack:      '    at open (https://demo.invalid/acme.js:41:22)'
+    components: '    at Review (https://demo.invalid/acme.js:30:4)'
+    object_id:  1
+})!
+```
+
+Send the same positive `object_id` when multiple handlers see the same object. Leave it at zero for primitives. Use `forwarded: true` for a browser event that echoes an error you have already forwarded. Call `page.scripts_changed()!` after the page takes new scripts. Close the browser when the case ends. Closing discards pending reports and releases the handle. A disconnected browser cannot transfer pending errors to another sign-in. See the [scope and measurements](quality.md#signed-page-diagnostics).
+
 ### Exercise a component editor
 
 Set `testing.WebComponent.controls` to a `testing.WebControls` with the same callbacks as the [product editor](plugins.md#collect-a-private-review). Read the handle from `page.refresh()!.forms[plugin]` and call `page.submit(handle, action, fields)!` with a string map. Refresh again to inspect the saved answer. A test page keeps answers in memory for its own sign-in and release. The product host persists answers in its private SQLite journal.

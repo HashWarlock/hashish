@@ -1,0 +1,4196 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "traces": [
+    {
+      "name": "goes to the plugin of the first frame in a plugin's script, a base frame passed over; none at all is the page's",
+      "steps": [
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "TypeError: count is undefined",
+                "frames": [
+                  {
+                    "fn": "h",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 900
+                  },
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 41,
+                    "column": 22
+                  }
+                ],
+                "components": [
+                  {
+                    "fn": "Yd",
+                    "url": "https://pi.test/_chord/web/plugin/beta.js",
+                    "line": 3,
+                    "column": 5
+                  },
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 40,
+                    "column": 3
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "kind": "render",
+                "message": "Error: the page's own",
+                "frames": [
+                  {
+                    "fn": "h",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 2,
+                    "column": 10
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 1
+        }
+      ],
+      "view": {
+        "errors": [
+          {
+            "id": 1,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "TypeError: count is undefined",
+            "where": "web.tsx:41:22",
+            "component": "TitleBarView",
+            "stack": [
+              "at h (/_chord/web/base.abc.js:1:900)",
+              "at TitleBarView (acme/web.tsx:41:22)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 2,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: the page's own",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at h (/_chord/web/base.abc.js:2:10)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          }
+        ],
+        "dropped": 0
+      },
+      "logs": [
+        "page error: acme.acme: TitleBarView (render) TypeError: count is undefined at web.tsx:41:22, from Ann",
+        "page error: the page: (render) Error: the page's own, from Ann"
+      ]
+    },
+    {
+      "name": "maps the combined file's frames through the plugin whose part holds the line",
+      "steps": [
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: beta broke",
+                "frames": [
+                  {
+                    "fn": "Qz",
+                    "url": "https://pi.test/_chord/web/plugins.def.js",
+                    "line": 150,
+                    "column": 7
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 1
+        }
+      ],
+      "view": {
+        "errors": [
+          {
+            "id": 1,
+            "plugin": "beta",
+            "kind": "render",
+            "message": "Error: beta broke",
+            "where": "web.tsx:51:7",
+            "component": null,
+            "stack": [
+              "at Qz (beta/web.tsx:51:7)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          }
+        ],
+        "dropped": 0
+      },
+      "logs": [
+        "page error: acme.beta: (render) Error: beta broke at web.tsx:51:7, from Leo"
+      ]
+    },
+    {
+      "name": "are one per plugin, kind, message and place: another page or script only counts, a page's counts find theirs",
+      "steps": [
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "TypeError: x",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugins.def.js",
+                    "line": 41,
+                    "column": 22
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 1
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p2",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "TypeError: x",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 41,
+                    "column": 22
+                  }
+                ],
+                "components": [],
+                "count": 2
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 2
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "counts": [
+              {
+                "kind": "render",
+                "message": "TypeError: x",
+                "frame": {
+                  "fn": "Xc",
+                  "url": "https://pi.test/_chord/web/plugins.def.js",
+                  "line": 41,
+                  "column": 22
+                },
+                "count": 4
+              }
+            ],
+            "errors": [],
+            "dropped": 0
+          },
+          "revision": 3
+        }
+      ],
+      "view": {
+        "errors": [
+          {
+            "id": 1,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "TypeError: x",
+            "where": "web.tsx:41:22",
+            "component": null,
+            "stack": [
+              "at TitleBarView (acme/web.tsx:41:22)"
+            ],
+            "count": 7,
+            "pages": 2,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          }
+        ],
+        "dropped": 0
+      },
+      "logs": [
+        "page error: acme.acme: (render) TypeError: x at web.tsx:41:22, from Ann"
+      ]
+    },
+    {
+      "name": "keep the newest 20 of a plugin, the oldest going first",
+      "steps": [
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 0",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 1
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 1",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 2,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 2
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 2",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 3,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 3
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 3",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 4,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 4
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 4",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 5,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 5
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 5",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 6,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 6
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 6",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 7,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 7
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 7",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 8,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 8
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 8",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 9,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 9
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 9",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 10,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 10
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 10",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 11,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 11
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 11",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 12,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 12
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 12",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 13,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 13
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 13",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 14,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 14
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 14",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 15,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 15
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 15",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 16,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 16
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 16",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 17,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 17
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 17",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 18,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 18
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 18",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 19,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 19
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 19",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 20,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 20
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 20",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 21,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 21
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 21",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 22,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 22
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [],
+            "counts": [
+              {
+                "kind": "render",
+                "message": "Error: 0",
+                "frame": {
+                  "fn": "f",
+                  "url": "https://pi.test/_chord/web/plugin/acme.js",
+                  "line": 1,
+                  "column": 5
+                },
+                "count": 1
+              }
+            ],
+            "dropped": 0
+          },
+          "revision": 22
+        }
+      ],
+      "view": {
+        "errors": [
+          {
+            "id": 3,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 2",
+            "where": "web.tsx:3:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:3:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 4,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 3",
+            "where": "web.tsx:4:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:4:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 5,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 4",
+            "where": "web.tsx:5:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:5:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 6,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 5",
+            "where": "web.tsx:6:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:6:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 7,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 6",
+            "where": "web.tsx:7:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:7:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 8,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 7",
+            "where": "web.tsx:8:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:8:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 9,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 8",
+            "where": "web.tsx:9:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:9:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 10,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 9",
+            "where": "web.tsx:10:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:10:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 11,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 10",
+            "where": "web.tsx:11:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:11:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 12,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 11",
+            "where": "web.tsx:12:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:12:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 13,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 12",
+            "where": "web.tsx:13:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:13:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 14,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 13",
+            "where": "web.tsx:14:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:14:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 15,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 14",
+            "where": "web.tsx:15:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:15:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 16,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 15",
+            "where": "web.tsx:16:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:16:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 17,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 16",
+            "where": "web.tsx:17:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:17:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 18,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 17",
+            "where": "web.tsx:18:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:18:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 19,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 18",
+            "where": "web.tsx:19:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:19:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 20,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 19",
+            "where": "web.tsx:20:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:20:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 21,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 20",
+            "where": "web.tsx:21:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:21:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 22,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: 21",
+            "where": "web.tsx:22:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:22:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          }
+        ],
+        "dropped": 0
+      },
+      "logs": [
+        "page error: acme.acme: (render) Error: 0 at web.tsx:1:5, from Ann",
+        "page error: acme.acme: (render) Error: 1 at web.tsx:2:5, from Ann",
+        "page error: acme.acme: (render) Error: 2 at web.tsx:3:5, from Ann",
+        "page error: acme.acme: (render) Error: 3 at web.tsx:4:5, from Ann",
+        "page error: acme.acme: (render) Error: 4 at web.tsx:5:5, from Ann",
+        "page error: acme.acme: (render) Error: 5 at web.tsx:6:5, from Ann",
+        "page error: acme.acme: (render) Error: 6 at web.tsx:7:5, from Ann",
+        "page error: acme.acme: (render) Error: 7 at web.tsx:8:5, from Ann",
+        "page error: acme.acme: (render) Error: 8 at web.tsx:9:5, from Ann",
+        "page error: acme.acme: (render) Error: 9 at web.tsx:10:5, from Ann",
+        "page error: acme.acme: (render) Error: 10 at web.tsx:11:5, from Ann",
+        "page error: acme.acme: (render) Error: 11 at web.tsx:12:5, from Ann",
+        "page error: acme.acme: (render) Error: 12 at web.tsx:13:5, from Ann",
+        "page error: acme.acme: (render) Error: 13 at web.tsx:14:5, from Ann",
+        "page error: acme.acme: (render) Error: 14 at web.tsx:15:5, from Ann",
+        "page error: acme.acme: (render) Error: 15 at web.tsx:16:5, from Ann",
+        "page error: acme.acme: (render) Error: 16 at web.tsx:17:5, from Ann",
+        "page error: acme.acme: (render) Error: 17 at web.tsx:18:5, from Ann",
+        "page error: acme.acme: (render) Error: 18 at web.tsx:19:5, from Ann",
+        "page error: acme.acme: (render) Error: 19 at web.tsx:20:5, from Ann",
+        "page error: acme.acme: (render) Error: 20 at web.tsx:21:5, from Ann",
+        "page error: acme.acme: (render) Error: 21 at web.tsx:22:5, from Ann"
+      ]
+    },
+    {
+      "name": "of a plugin an apply published anew are cleared, the others' kept",
+      "steps": [
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: a",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "render",
+                "message": "Error: b",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/beta.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "render",
+                "message": "Error: page",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 1
+        },
+        {
+          "change": {
+            "added": [],
+            "changed": [
+              "acme"
+            ],
+            "removed": []
+          },
+          "revision": 2
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: a",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 3
+        }
+      ],
+      "view": {
+        "errors": [
+          {
+            "id": 2,
+            "plugin": "beta",
+            "kind": "render",
+            "message": "Error: b",
+            "where": "web.tsx:1:5",
+            "component": null,
+            "stack": [
+              "at f (beta/web.tsx:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 3,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: page",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 4,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: a",
+            "where": "web.tsx:1:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          }
+        ],
+        "dropped": 0
+      },
+      "logs": [
+        "page error: acme.acme: (render) Error: a at web.tsx:1:5, from Ann",
+        "page error: acme.beta: (render) Error: b at web.tsx:1:5, from Ann",
+        "page error: the page: (render) Error: page, from Ann",
+        "page error: acme.acme: (render) Error: a at web.tsx:1:5, from Ann"
+      ]
+    },
+    {
+      "name": "are published only when they changed, an unchanged row the same object",
+      "steps": [
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: a",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/plugin/acme.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "render",
+                "message": "Error: b",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 1
+        },
+        {
+          "change": {
+            "added": [],
+            "changed": [
+              "zeta"
+            ],
+            "removed": []
+          },
+          "revision": 1
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [],
+            "counts": [],
+            "dropped": 0
+          },
+          "revision": 1
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [],
+            "counts": [
+              {
+                "kind": "render",
+                "message": "Error: b",
+                "frame": {
+                  "fn": "f",
+                  "url": "https://pi.test/_chord/web/base.abc.js",
+                  "line": 1,
+                  "column": 5
+                },
+                "count": 1
+              }
+            ],
+            "dropped": 0
+          },
+          "revision": 2
+        }
+      ],
+      "view": {
+        "errors": [
+          {
+            "id": 1,
+            "plugin": "acme",
+            "kind": "render",
+            "message": "Error: a",
+            "where": "web.tsx:1:5",
+            "component": null,
+            "stack": [
+              "at f (acme/web.tsx:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 2,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: b",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 2,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          }
+        ],
+        "dropped": 0
+      },
+      "logs": [
+        "page error: acme.acme: (render) Error: a at web.tsx:1:5, from Ann",
+        "page error: the page: (render) Error: b, from Ann"
+      ]
+    },
+    {
+      "name": "send at most 60 reports a minute each, the rest dropped and counted; the next minute they report again",
+      "steps": [
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 0",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 1
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 1",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 2
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 2",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 3
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 3",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 4
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 4",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 5
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 5",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 6
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 6",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 7
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 7",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 8
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 8",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 9
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 9",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 10
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 10",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 11
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 11",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 12
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 12",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 13
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 13",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 14
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 14",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 15
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 15",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 16
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 16",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 17
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 17",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 18
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 18",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 19
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 19",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 20
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 20",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 21
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 21",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 22
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 22",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 23
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 23",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 24
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 24",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 25
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 25",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 26
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 26",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 27
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 27",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 28
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 28",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 29
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 29",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 30
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 30",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 31
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 31",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 32
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 32",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 33
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 33",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 34
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 34",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 35
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 35",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 36
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 36",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 37
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 37",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 38
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 38",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 39
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 39",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 40
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 40",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 41
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 41",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 42
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 42",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 43
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 43",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 44
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 44",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 45
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 45",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 46
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 46",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 47
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 47",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 48
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 48",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 49
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 49",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 50
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 50",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 51
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 51",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 52
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 52",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 53
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 53",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 54
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 54",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 55
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 55",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 56
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 56",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 57
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 57",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 58
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 58",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 59
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: 59",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 60
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: late",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 61
+        },
+        {
+          "person": "ann",
+          "name": "Ann",
+          "owner": true,
+          "now": 1000000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: Ann's",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 62
+        },
+        {
+          "person": "leo",
+          "name": "Leo",
+          "owner": false,
+          "now": 1060000,
+          "report": {
+            "page": "p1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: next minute",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/_chord/web/base.abc.js",
+                    "line": 1,
+                    "column": 5
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          },
+          "revision": 63
+        }
+      ],
+      "view": {
+        "errors": [
+          {
+            "id": 43,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 42",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 44,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 43",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 45,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 44",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 46,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 45",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 47,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 46",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 48,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 47",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 49,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 48",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 50,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 49",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 51,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 50",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 52,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 51",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 53,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 52",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 54,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 53",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 55,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 54",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 56,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 55",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 57,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 56",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 58,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 57",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 59,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 58",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 60,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: 59",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          },
+          {
+            "id": 61,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: Ann's",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1000000,
+            "last": 1000000,
+            "by": {
+              "kind": "person",
+              "person": "ann"
+            },
+            "name": "Ann",
+            "owner": true
+          },
+          {
+            "id": 62,
+            "plugin": null,
+            "kind": "render",
+            "message": "Error: next minute",
+            "where": null,
+            "component": null,
+            "stack": [
+              "at f (/_chord/web/base.abc.js:1:5)"
+            ],
+            "count": 1,
+            "pages": 1,
+            "first": 1060000,
+            "last": 1060000,
+            "by": {
+              "kind": "person",
+              "person": "leo"
+            },
+            "name": "Leo",
+            "owner": false
+          }
+        ],
+        "dropped": 64
+      },
+      "logs": [
+        "page error: the page: (render) Error: 0, from Leo",
+        "page error: the page: (render) Error: 1, from Leo",
+        "page error: the page: (render) Error: 2, from Leo",
+        "page error: the page: (render) Error: 3, from Leo",
+        "page error: the page: (render) Error: 4, from Leo",
+        "page error: the page: (render) Error: 5, from Leo",
+        "page error: the page: (render) Error: 6, from Leo",
+        "page error: the page: (render) Error: 7, from Leo",
+        "page error: the page: (render) Error: 8, from Leo",
+        "page error: the page: (render) Error: 9, from Leo",
+        "page error: the page: (render) Error: 10, from Leo",
+        "page error: the page: (render) Error: 11, from Leo",
+        "page error: the page: (render) Error: 12, from Leo",
+        "page error: the page: (render) Error: 13, from Leo",
+        "page error: the page: (render) Error: 14, from Leo",
+        "page error: the page: (render) Error: 15, from Leo",
+        "page error: the page: (render) Error: 16, from Leo",
+        "page error: the page: (render) Error: 17, from Leo",
+        "page error: the page: (render) Error: 18, from Leo",
+        "page error: the page: (render) Error: 19, from Leo",
+        "page error: the page: (render) Error: 20, from Leo",
+        "page error: the page: (render) Error: 21, from Leo",
+        "page error: the page: (render) Error: 22, from Leo",
+        "page error: the page: (render) Error: 23, from Leo",
+        "page error: the page: (render) Error: 24, from Leo",
+        "page error: the page: (render) Error: 25, from Leo",
+        "page error: the page: (render) Error: 26, from Leo",
+        "page error: the page: (render) Error: 27, from Leo",
+        "page error: the page: (render) Error: 28, from Leo",
+        "page error: the page: (render) Error: 29, from Leo",
+        "page error: the page: (render) Error: 30, from Leo",
+        "page error: the page: (render) Error: 31, from Leo",
+        "page error: the page: (render) Error: 32, from Leo",
+        "page error: the page: (render) Error: 33, from Leo",
+        "page error: the page: (render) Error: 34, from Leo",
+        "page error: the page: (render) Error: 35, from Leo",
+        "page error: the page: (render) Error: 36, from Leo",
+        "page error: the page: (render) Error: 37, from Leo",
+        "page error: the page: (render) Error: 38, from Leo",
+        "page error: the page: (render) Error: 39, from Leo",
+        "page error: the page: (render) Error: 40, from Leo",
+        "page error: the page: (render) Error: 41, from Leo",
+        "page error: the page: (render) Error: 42, from Leo",
+        "page error: the page: (render) Error: 43, from Leo",
+        "page error: the page: (render) Error: 44, from Leo",
+        "page error: the page: (render) Error: 45, from Leo",
+        "page error: the page: (render) Error: 46, from Leo",
+        "page error: the page: (render) Error: 47, from Leo",
+        "page error: the page: (render) Error: 48, from Leo",
+        "page error: the page: (render) Error: 49, from Leo",
+        "page error: the page: (render) Error: 50, from Leo",
+        "page error: the page: (render) Error: 51, from Leo",
+        "page error: the page: (render) Error: 52, from Leo",
+        "page error: the page: (render) Error: 53, from Leo",
+        "page error: the page: (render) Error: 54, from Leo",
+        "page error: the page: (render) Error: 55, from Leo",
+        "page error: the page: (render) Error: 56, from Leo",
+        "page error: the page: (render) Error: 57, from Leo",
+        "page error: the page: (render) Error: 58, from Leo",
+        "page error: the page: (render) Error: 59, from Leo",
+        "page error: the page: (render) Error: Ann's, from Ann",
+        "page error: the page: (render) Error: next minute, from Leo"
+      ]
+    }
+  ],
+  "server": {
+    "name": "pi.page-errors",
+    "steps": [
+      {
+        "person": "anna",
+        "name": "Anna",
+        "owner": true,
+        "now": 1000000,
+        "report": {
+          "page": "p1",
+          "errors": [
+            {
+              "kind": "uncaught",
+              "message": "Error: Anna's page",
+              "frames": [
+                {
+                  "fn": "f",
+                  "url": "http://127.0.0.1/_chord/web/base.x.js",
+                  "line": 1,
+                  "column": 2
+                }
+              ],
+              "components": [],
+              "count": 1
+            }
+          ],
+          "counts": [],
+          "dropped": 0
+        },
+        "revision": 1
+      },
+      {
+        "person": "leo",
+        "name": "Leo",
+        "owner": false,
+        "now": 1000000,
+        "report": {
+          "page": "p1",
+          "errors": [
+            {
+              "kind": "uncaught",
+              "message": "Error: Leo's page",
+              "frames": [
+                {
+                  "fn": "f",
+                  "url": "http://127.0.0.1/_chord/web/base.x.js",
+                  "line": 1,
+                  "column": 2
+                }
+              ],
+              "components": [],
+              "count": 1
+            }
+          ],
+          "counts": [],
+          "dropped": 0
+        },
+        "revision": 2
+      },
+      {
+        "person": "leo",
+        "name": "Leo",
+        "owner": false,
+        "now": 1000000,
+        "report": {
+          "page": "p1",
+          "errors": [
+            {
+              "kind": "uncaught",
+              "message": "Error: Leo's page",
+              "frames": [
+                {
+                  "fn": "f",
+                  "url": "http://127.0.0.1/_chord/web/base.x.js",
+                  "line": 1,
+                  "column": 2
+                }
+              ],
+              "components": [],
+              "count": 1
+            }
+          ],
+          "counts": [],
+          "dropped": 0
+        },
+        "revision": 3
+      },
+      {
+        "promote": "kim",
+        "revision": 3
+      },
+      {
+        "person": "kim",
+        "name": "Kim",
+        "owner": true,
+        "now": 1000000,
+        "report": {
+          "page": "p1",
+          "errors": [
+            {
+              "kind": "uncaught",
+              "message": "Error: Kim's page",
+              "frames": [
+                {
+                  "fn": "f",
+                  "url": "http://127.0.0.1/_chord/web/base.x.js",
+                  "line": 1,
+                  "column": 2
+                }
+              ],
+              "components": [],
+              "count": 1
+            }
+          ],
+          "counts": [],
+          "dropped": 0
+        },
+        "revision": 4
+      },
+      {
+        "worker": "s1",
+        "report": {
+          "page": "p1",
+          "errors": [
+            {
+              "kind": "uncaught",
+              "message": "Error: a worker's",
+              "frames": [
+                {
+                  "fn": "f",
+                  "url": "http://127.0.0.1/_chord/web/base.x.js",
+                  "line": 1,
+                  "column": 2
+                }
+              ],
+              "components": [],
+              "count": 1
+            }
+          ],
+          "counts": [],
+          "dropped": 0
+        },
+        "revision": 4
+      }
+    ],
+    "view": {
+      "errors": [
+        {
+          "id": 1,
+          "plugin": null,
+          "kind": "uncaught",
+          "message": "Error: Anna's page",
+          "where": null,
+          "component": null,
+          "stack": [
+            "at f (/_chord/web/base.x.js:1:2)"
+          ],
+          "count": 1,
+          "pages": 1,
+          "first": 1000000,
+          "last": 1000000,
+          "by": {
+            "kind": "person",
+            "person": "anna"
+          },
+          "name": "Anna",
+          "owner": true
+        },
+        {
+          "id": 2,
+          "plugin": null,
+          "kind": "uncaught",
+          "message": "Error: Leo's page",
+          "where": null,
+          "component": null,
+          "stack": [
+            "at f (/_chord/web/base.x.js:1:2)"
+          ],
+          "count": 2,
+          "pages": 1,
+          "first": 1000000,
+          "last": 1000000,
+          "by": {
+            "kind": "person",
+            "person": "leo"
+          },
+          "name": "Leo",
+          "owner": false
+        },
+        {
+          "id": 3,
+          "plugin": null,
+          "kind": "uncaught",
+          "message": "Error: Kim's page",
+          "where": null,
+          "component": null,
+          "stack": [
+            "at f (/_chord/web/base.x.js:1:2)"
+          ],
+          "count": 1,
+          "pages": 1,
+          "first": 1000000,
+          "last": 1000000,
+          "by": {
+            "kind": "person",
+            "person": "kim"
+          },
+          "name": "Kim",
+          "owner": true
+        }
+      ],
+      "dropped": 0
+    },
+    "logs": [
+      "page error: the page: (uncaught) Error: Anna's page, from Anna",
+      "page error: the page: (uncaught) Error: Leo's page, from Leo",
+      "page error: the page: (uncaught) Error: Kim's page, from Kim"
+    ],
+    "cases": [
+      "keeps an owner's and another person's with who sent it, and logs each new one once",
+      "reads the owner flag live: a person made an owner reports as one",
+      "refuses a session's worker"
+    ]
+  }
+}

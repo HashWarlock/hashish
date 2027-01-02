@@ -100,10 +100,10 @@ fn control_pages(data json2.Any, names map[string]string, plugin string) !Contro
 	mut rows := []PageErrorRow{}
 	mut counts := map[string]int{}
 	lost := source_value(data, 'dropped')
-	if !source_uint(lost) || lost.i64() > 2147473647 || source_value(data, 'errors') !is []json2.Any {
+	if !source_uint(lost) || source_value(data, 'errors') !is []json2.Any {
 		return error(agent_control_denied)
 	}
-	mut dropped := lost.int()
+	mut dropped := lost.i64()
 	errors := source_list(data, 'errors')
 	if errors.len > 10000 { return error(agent_control_denied) }
 	for i := errors.len - 1; i >= 0; i-- {
@@ -111,7 +111,7 @@ fn control_pages(data json2.Any, names map[string]string, plugin string) !Contro
 		path := source_text(item, 'plugin')
 		name := names[path] or { path }
 		if !contracts.plugin_agent_page(plugin != '', plugin == name, counts[path]) {
-			if counts[path] >= 20 { dropped++ }
+			if counts[path] >= 20 { dropped = contracts.page_incident_sum(dropped, 1) }
 			continue
 		}
 		if item !is map[string]json2.Any || (path == '' && source_value(item, 'plugin') !is json2.Null)
@@ -126,9 +126,11 @@ fn control_pages(data json2.Any, names map[string]string, plugin string) !Contro
 		}
 		row['plugin'] = if name == '' { json2.Any(json2.null) } else { json2.Any(name) }
 		shown << json2.Any(row)
+		by := source_value(item, 'by')
+		actor := if by is map[string]json2.Any { source_kind(by) } else { source_text(item, 'by') }
 		rows << PageErrorRow{name, source_kind(item), source_text(item, 'message'), source_text(item,
 			'where'), source_text(item, 'component'), control_lines(item, 'stack'), source_value(item,
-			'count').int(), source_value(item, 'pages').int(), source_value(item, 'last').i64(), source_text(item, 'by'), source_text(item, 'name'), source_flag(item, 'owner')}
+			'count').i64(), source_value(item, 'pages').int(), source_value(item, 'last').i64(), actor, source_text(item, 'name'), source_flag(item, 'owner')}
 	}
 	return control_result(json2.Any({
 		'errors':  json2.Any(shown)
