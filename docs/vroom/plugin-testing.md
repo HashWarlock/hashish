@@ -1668,6 +1668,29 @@ for jobs.step(ctx)! {}
 
 See [results and replay instructions](quality.md#removed-people-and-plugin-cleanup).
 
+## Bind secrets to product items
+
+Declare both `pi.things` and `pi.secrets` in an isolated test server. Use a disposable OS keychain for this opt-in integration. Grant `recover` to the trusted fixture on startup. A new server instance needs its own host and cleanup registration. Old callers lose authority when the instance closes.
+
+```v
+jobs := server.thing_jobs()!
+store := jobs.records()!
+vault := server.thing_secrets(policy)!
+vault.initialize()!
+cleanup := testing.secret_cleanup(vault)
+jobs.reload('pi.secrets', 0, fn [cleanup] () ![]testing.ThingHook {
+    return [cleanup]
+})!
+store.set_phase('deployment', .making)!
+token := vault.put('deployment', [u8(7)])!
+store.set_phase('deployment', .live)!
+vault.remove('deployment', token)!
+```
+
+The record store reserves an opaque token for the exact item and owner. The promotion checks the original make, store generation and revision. A workspace or an archived target cannot reserve a new value. The durable retirement job invokes the kind's deletion callback first, discovers record owners and waits for their cleanup hooks. To simulate a failed creation, move the item to `.absent` and run its retirement job. Reopen the server and rebind hooks to check recovery.
+
+`thing_secrets` reconciles unfinished records before returning. It drops abandoned rows, keeps confirmed commits and withholds access while the record service cannot resolve a lost reply. Only synthetic service identity and record metadata live in the test store. The [integration fixture](../../test/integration/vault_host/things.v) uses native custody and removes its test key. See [scope and evidence](quality.md#secrets-and-vault-rotation).
+
 ## Recover a Things retirement
 
 When a test removes a Thing, its kind can have a deletion hook and other plugins can own records that need cleanup. On a test server with `pi.things`, the [retirement queue](../../hashish/testing/thing_jobs.v) stores those jobs in the private SQLite directory. Supply the kind and the record owners as compiled plugins on that server. The queue discovers owners with [saved records](#bind-records-to-a-thing). Test code can also name additional owners explicitly.

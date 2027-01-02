@@ -63,6 +63,8 @@ fn run() !string {
 		return error('Test only')
 	}
 	if os.args[2] == 'invite' { return invite_round_trip()! }
+	if os.args[2] == 'things' { return linked_fixture()! }
+	if os.args[2] in ['switch', 'resume'] { return rotate_fixture(os.args[2] == 'switch')! }
 	if os.args[2] == 'kit' {
 		report := testing.vault_backend_cases('System vault', setup)!
 		if report.skipped.len != 0 || report.failed.len != 0 { return error('Incomplete kit') }

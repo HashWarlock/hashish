@@ -1646,6 +1646,38 @@ The [pinned runner](../../scripts/vroom-thing-calls-conformance.mjs) executes 17
 
 V and Z3 proved 47 conditions for [four decisions](../../hashish/internal/contracts/thing_calls.v) and 13 for [four sequences](../../test/verification/thing_call_steps.v). The proofs cover counts, the last writer, an intervening call, stale observations and cancellation. Thread scheduling and the shared wakeup channel are exercised in native tests.
 
+## Secrets and vault rotation
+
+The [server API](plugins.md#rotate-product-credentials) scopes each vault to a canonical root, product and authenticated principal. Key material and wrapped credentials stay in the OS keystore. A private SQLite file under `.hashstack` holds registration fingerprints, item IDs, handles, pending cleanup and the migration cursor. An owner can inspect the saved item list without reading value bytes. A separate live grant controls each operation.
+
+| Evidence | What passed |
+| --- | --- |
+| [Pinned comparison](../../scripts/vroom-secrets-conformance.mjs) | Ten original Pi callbacks using Node crypto and framework stand-ins. Six deterministic test vectors match V in both directions, including empty and binary values. Pi also supplies 32 selection transitions, 12 vault roles, 16 owner actions, a 70-binding inventory, a 19-row migration and ten put and recovery scenarios. |
+| [V replay](../../hashish/internal/roomsecrets/selection_test.v) and [lifecycle tests](../../hashish/internal/roomsecrets/vault_test.v) | Five selection and interoperability tests and twelve lifecycle tests passed on Linux x64. The two owner requests for one snapshot produced one rotation and one stale refusal. The sweep authenticated 17 committed values, moved nine, and reclaimed the abandoned source slot. A missing registration with existing items refuses initialization. |
+| [Public API](../../hashish/secrets_test.v) | A denied policy leaves the host directory empty. The existing public provider sign-in regression passed separately. |
+| [Native test](../../test/integration/vault-host.test.mjs) | One process stored 64 KiB and switched vaults. A new process read the source, finished the move, compared the entire result, replaced and removed the value. Observed times for the two processes together ranged from 8.76 s to 32.97 s across Linux x64 TCC development runs against an isolated Secret Service. The slowest run included competing builds. Six custody cases and competing provisioners also passed. |
+| [Linked records](../../hashish/testing/thing_secrets_test.v) and [native fixture](../../test/integration/vault_host/things.v) | Two adapter tests and four existing record tests passed. The native test retained a value created during setup, removed a detached row across a Chord restart, and waited for a cleanup hook after plugin reload. In the synthetic fault suite, only the successful write, retried collision and lost reply after commit retained values. Missing, stale, uncommitted and removed bindings could not publish a usable credential. |
+| [Local benchmark](../../hashish/internal/roomsecrets/vault_test.v) | With simulated native accounts, a temporary SQLite database in memory-backed storage and 70 one-byte puts, the nearest-rank p50 was 4.326 ms and p95 was 9.120 ms. This is a development measurement. Production keyring latency, slow storage and release binaries need separate measurements. |
+| [Selection](../../hashish/internal/contracts/vault_selection.v), [records](../../hashish/internal/contracts/vault_records.v), [bindings](../../hashish/internal/contracts/vault_bindings.v) and [sequences](../../test/verification/vault_rotation_steps.v) | V and Z3 proved 143 obligations across 20 functions in the combined run. Individual runs covered 87 selection, 28 record and 19 binding obligations. These overlap with the combined result. No skips, counterexamples, unknowns or cached results. The proof covers decisions given the supplied facts. Runtime tests exercise storage, crypto, callback behavior and process recovery. |
+
+Before writing the first native part the host durably records a cleanup intent. The transaction publishing an item also clears that intent and queues any previous handle. Recovery verifies the slot is unreferenced before deleting it. An interrupted cleanup can report failure after publication. Reopen and reconcile the committed binding before issuing a new put. A lost rotation reply is recoverable from the current position.
+
+The host serializes writers with the cutover and releases the guard between pages of up to 16 values. Source and destination values are both authenticated. Replacements use the new primary, and a stale slot cannot overwrite them. Cancellation is available only before cutover. Old wrapping keys remain in native custody for previously sealed values. Copying SQLite alone cannot recover credentials on a new machine.
+
+Both V suites and the native fixture passed Windows and macOS target checks. Native execution on those systems remains open. This comparison does not include Pi's file key export, cross-machine recovery, external vault providers, automated cleanup for every custom creation hook or the interactive settings screen. The [linked adapter](plugin-testing.md#bind-secrets-to-product-items) exercises the isolated test server. Production catalog and identity wiring remain separate. The system-keystore requirement excludes plaintext key files and automatic file fallback.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-secrets-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomsecrets/selection_test.v
+.tools/v/v -cc gcc hashish/internal/roomsecrets/vault_test.v
+.tools/v/v -cc gcc hashish/secrets_test.v
+.tools/v/v -cc gcc hashish/testing/thing_secrets_test.v
+.tools/v/v -cc gcc hashish/testing/thing_records_test.v
+bash scripts/verify.sh --sequences
+```
+
+Run the native keyring test using the isolated fixture in the [native workflow](../../.github/workflows/native.yml). Use a dedicated test account on Windows and a disposable test keychain on macOS.
+
 ## Signed page diagnostics
 
 The [collector comparison](../../scripts/vroom-page-error-collector-conformance.mjs) and [server comparison](../../scripts/vroom-page-errors-conformance.mjs) run 17 original Pi callbacks at `24110871cb139a4a4cfb77fcec32cc6ceb147708`. The reference uses synthetic time, transport, identity records and script positions. The [V tests](../../hashish/testing/page_diagnostics_test.v) use the fixture directory, signed loopback Chord WebSocket and a synthetic browser driver. See [reporting from a page](plugin-testing.md#report-an-error-from-a-page).

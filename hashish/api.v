@@ -33,6 +33,7 @@ import hashish.internal.roomrelay
 import hashish.internal.roomreviews
 import hashish.internal.roomboard
 import hashish.internal.roomsearch
+import hashish.internal.roomsecrets
 import hashish.internal.roomssh
 import hashish.internal.roomtelemetry
 import hashish.internal.roomterminal
@@ -3529,4 +3530,22 @@ pub fn vroom_provider_page(host VroomSignIns, config VroomProviderForm, handler 
 	return VroomProviderPage(host.provider_page(auth.ProviderForm(config), fn [handler] (action auth.ProviderAction) !auth.ProviderStep {
 		return auth.ProviderStep(handler(VroomProviderAction(action))!)
 	})!)
+}
+// Server-only credentials for an authenticated principal in one product.
+// Grant checks are synchronous. Return zero to deny and a fresh positive
+// generation on each regrant. Keep inventory and rotation owner-only.
+pub type VroomSecrets = roomsecrets.Host
+pub type VroomSealed = roomsecrets.Sealed
+pub type VroomVaultPosition = roomsecrets.Position
+
+pub fn vroom_secrets(root string, product string, principal string, policy fn (string, string) i64) !VroomSecrets {
+	return VroomSecrets(roomsecrets.host(root, product, principal, policy)!)
+}
+
+pub fn vroom_value_unavailable(err IError) bool {
+	return roomsecrets.value_unavailable(err)
+}
+
+pub fn vroom_value_damaged(err IError) bool {
+	return roomsecrets.value_damaged(err)
 }

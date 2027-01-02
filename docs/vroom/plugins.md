@@ -928,6 +928,31 @@ Call `hashish.open_vroom_source_control(root, product, principal, started, owner
 
 The controller stores the automatic setting and completed checks in `.hashstack/source-checks.sqlite`, scoped by product and principal. A competing write or a damaged store fails the operation. Reopen against a fresh authorized inventory before continuing. Previews, copied packages and in-flight operations remain outside the store. See [how to replay the checks](plugin-testing.md#replay-plugin-source-changes).
 
+## Rotate product credentials
+
+Create a server-only `vroom_secrets(root, product, principal, policy)!` host for a trusted, absolute product root and the authenticated principal digest. The platform keychain must be available. The host accepts a synchronous policy lookup of the operation and item ID. Return zero to deny and a fresh positive generation for each new grant. The lookup can run under a storage lock. It must never call back into the vault.
+
+| Access | Operations | Scope |
+| --- | --- | --- |
+| Provisioning | `initialize` | Explicit setup, including recovery of a first provisioning attempt |
+| Authorized service | `put`, `get`, `replace`, `remove`, `keepOnly` | Exact product item, token and signed-in principal |
+| Owner settings | `position`, `inventory`, `change` | Product and principal. An inventory grant gives no permission to read a value. |
+| Trusted recovery | `seal`, `unseal` | A sealed value for the same host scope |
+| Internal rotation controls | `prepare`, `switch`, `cancel`, `finish` | Privileged host maintenance only |
+
+Pass the token returned by `put` to `with_secret(thing, token, use)!`. The callback borrows the bytes and the host clears them on return or error. Clear caller-owned input buffers after use. Never put credentials in product data, model prompts or tracing. Keep this host out of pages and worker interfaces. `keep_only(thing, tokens)!` removes superseded values. An empty list removes all values of that item.
+
+For owner changes, present the current position for confirmation. Pass that exact position back with the confirmed action. The example assumes the owner has already confirmed rotation of the displayed primary.
+
+```v
+confirmed := vault.position()!
+if confirmed.kind == 'idle' {
+    vault.change(confirmed, 'start')!
+}
+```
+
+An interrupted action leaves the position at `preparing` or `transferring`. Read it again after reconnecting. Offer `resume` at either stage and `cancel` only during preparation. On `pi.secrets.vault-changed`, refresh the view and obtain a new decision. Prevent duplicate submissions while waiting. Use `saved_things()!` to show one identifier per item without fetching secrets. See [verification and scope](quality.md#secrets-and-vault-rotation).
+
 ## Track bundled behavior
 
 [Commands](quality.md#command-preferences-and-recovery) supports personal keys, shared file layers, owner diagnostics and argument-aware dispatch. See the [registry API](plugin-registries.md#store-and-dispatch-keys) and [dashboard editor](dashboard.md#personal-dashboard-shortcuts). The [replay inventory](bundled-replay.md) tracks individual source files separately from full plugin acceptance.

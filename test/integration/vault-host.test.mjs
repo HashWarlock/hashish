@@ -20,7 +20,8 @@ test('Vroom OS vault passes the pinned kit and survives competing provisions and
   const {root,home,env}=await vaultFixture(t);
   async function invoke(action,...args){
     const childEnv=action==='offline'?{...env,DBUS_SESSION_BUS_ADDRESS:'unix:path='+join(home,'absent')}:env;
-    const result=await run(program,[root,action,...args],{env:childEnv,timeout:25000,windowsHide:true})
+    const timeout=['switch','resume'].includes(action)?60000:25000;
+    const result=await run(program,[root,action,...args],{env:childEnv,timeout,windowsHide:true})
       .catch(()=>assert.fail('OS vault fixture failed during '+action));
     assert.ok(!result.stderr);
     return result.stdout.trim();
@@ -56,6 +57,15 @@ test('Vroom OS vault passes the pinned kit and survives competing provisions and
   }
   await check('absent',a,actual);
   assert.deepEqual(readdirSync(root),[]);
+  await check('things');
+  t.diagnostic('Linked a native credential, recovered a detached item and completed retirement after plugin reload');
+  const rotation=performance.now();
+  const id=randomBytes(32).toString('hex');
+  const receipt=await invoke('switch',id);
+  assert.ok(/^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(receipt));
+  await check('resume',id,...receipt.split('.'));
+  assert.deepEqual(readdirSync(root),['.hashstack']);
+  t.diagnostic('Rotated 64 KiB across a process restart, replaced and removed in '+(performance.now()-rotation).toFixed(2)+' ms');
   // Compile the private-module test in the same isolated OS account.
   // Its direct record injection cannot be invoked from the host CLI.
   const compiler=process.env.HASHISH_VAULT_TEST_CC;
