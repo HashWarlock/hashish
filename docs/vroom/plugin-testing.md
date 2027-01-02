@@ -304,7 +304,17 @@ See the [runnable suite](../../hashish/testing/hot_swap_test.v) for a rejected c
 
 A linked `Plugin.server` returns a command handler and cleanup hook. Read `host.server_revision(name)!` and submit that revision with `host.apply_server(name, revision, factory)!`. Only the test host can submit a factory. Existing command keys and access checks stay in force. New callers switch immediately. A call still using the old version must finish before its cleanup runs, and the caller receives no stale result.
 
-A conflicting revision, changed compiler input or failed setup leaves the current handler in place. A cleanup failure after publication is reported and blocks restart. Otherwise restart reopens the latest accepted version with a new sign-in. See [server implementation](../../hashish/testing/server_edits.v) and [measurements](quality.md#live-plugin-replacement).
+For a compiled server, review the changed source and create a new `FacetLoader` with `testing.compiled_facets`. Use that loader to replace the executable. In this example `reviewed` is the new loader, `ext.billing` is the registered plugin name and `billing` is its folder.
+
+```v
+revision := host.server_revision('ext.billing')!
+next := reviewed.apply_server(host, revision, 'billing')!
+assert next == revision + 1
+```
+
+The new build must come from the same checkout, layout, repository and plugin folder. It must have a different input digest and exactly the same ordered command names. The host starts the new child privately, checks approval again and rescans the inputs before switching. A linked factory cannot replace a compiled server. Server and worker revisions advance independently.
+
+A conflicting revision, changed compiler input, expired grant or failed setup leaves the current handler in place. A cleanup failure after publication is reported and blocks restart. Otherwise restart reopens the latest accepted version with a new sign-in. See the [server implementation](../../hashish/testing/server_edits.v), [Billing example test](../../hashish/testing/facet_compiler_test.v) and [measurements](quality.md#live-plugin-replacement).
 
 ## Replace a running worker plugin
 

@@ -1,5 +1,19 @@
 module contracts
 
+// A direct factory can only replace a linked server. An approved binary
+// stays in the same checkout and retains its original command table.
+pub fn fixture_server_edit(compiled bool, binary bool, same_root bool, same_plugin bool,
+	same_methods bool, changed bool) bool
+	ensures
+		!result || compiled == binary
+		result == ((!compiled && !binary) || (compiled && binary && same_root && same_plugin && same_methods && changed))
+		!result || !compiled || (same_methods && same_plugin && same_root && changed)
+{
+	if compiled != binary { return false }
+	if !compiled { return true }
+	return same_root && same_plugin && same_methods && changed
+}
+
 // Exactly one host shape. A worker may reserve its final method for the
 // prompt. A command facet cannot also acquire a tool or a prompt.
 pub fn fixture_compile_methods(worker bool, server bool, tools int, commands int, sections bool) bool

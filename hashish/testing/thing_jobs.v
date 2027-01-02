@@ -94,7 +94,10 @@ fn (s &Instance) allows_hooks(owner string) bool {
 	if !s.live() || s.plan.tier != 3 { return false }
 	for plugin in s.plan.plugins {
 		if plugin.name != owner && plugin.name != 'pi.things' { continue }
-		if check := plugin.approved {
+		if plugin.compiled_server != none {
+			slot := s.command_slot(plugin.name) or { return false }
+			if !slot.permits_hooks() || !s.live() { return false }
+		} else if check := plugin.approved {
 			if !check() { return false }
 		}
 		if plugin.name == owner { found = true }

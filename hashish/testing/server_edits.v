@@ -3,6 +3,7 @@ module testing
 import hashish.internal.contracts
 import json2
 import sync
+import time
 
 // Only linked test code installs a factory. The original command table
 // remains authoritative. Reload never accepts names or code over Chord.
@@ -30,14 +31,22 @@ struct CommandSlot {
 	gate &sync.Mutex = sync.new_mutex()
 mut:
 	factory ServerFactory @[required]
+	binary  ?CompiledServer
 	current &CommandEdition
 	failed  bool
 }
 
-fn start_commands(factory ServerFactory, runtime Runtime) !&CommandSlot {
+fn start_commands(factory ServerFactory, runtime Runtime, binary ?CompiledServer) !&CommandSlot {
 	facet := factory(runtime) or { return error(unavailable) }
+	if image := binary {
+		if !image.permitted() {
+			facet.close() or { return error(failed_stop) }
+			return error(unavailable)
+		}
+	}
 	return &CommandSlot{
 		factory: factory
+		binary: binary
 		current: &CommandEdition{facet: facet, version: 1}
 	}
 }
@@ -48,6 +57,20 @@ fn (mut slot CommandSlot) acquire() !&CommandEdition {
 	if slot.current.retired || slot.current.calls >= 65536 { return error(unavailable) }
 	slot.current.calls++
 	return slot.current
+}
+
+// Permission callbacks run outside the lock. A grant for an edition
+// replaced during the callback cannot authorize its successor.
+fn (slot &CommandSlot) permits_hooks() bool {
+	slot.gate.lock()
+	version := slot.current.version
+	binary := slot.binary
+	slot.gate.unlock()
+	current := binary or { return false }
+	if !current.permitted() { return false }
+	slot.gate.lock()
+	defer { slot.gate.unlock() }
+	return !slot.current.retired && slot.current.version == version
 }
 
 fn (mut slot CommandSlot) dispose(facet ServerFacet) ! {
@@ -109,17 +132,67 @@ pub fn (h Host) server_revision(plugin string) !int {
 	return slot.current.version
 }
 
-fn (mut s Instance) install_command(mut slot CommandSlot, expected int, factory ServerFactory,
+struct CommandBuild {
+	factory ServerFactory @[required]
+	binary ?CompiledServer
+	state ?&BuildState
+	began i64
+	lease i64
+}
+
+// Compare immutable build facts under the slot gate. No trust callback,
+// checkout scan or process start can run with this lock held.
+fn (slot &CommandSlot) accepts(next CommandBuild) bool {
+	previous := slot.binary or {
+		return contracts.fixture_server_edit(false, next.binary != none, false, false, false, false)
+	}
+	candidate := next.binary or { return false }
+	a := previous.image.build.input
+	b := candidate.image.build.input
+	return contracts.fixture_server_edit(true, true, previous.origin == candidate.origin,
+		a.folder == b.folder && a.repository == b.repository && a.name == b.name
+		&& a.kind == 'server' && b.kind == 'server' && b.enabled,
+		previous.image.spec.members == candidate.image.spec.members, a.digest != b.digest)
+}
+
+fn (slot &CommandSlot) ready(next CommandBuild, expected int) bool {
+	slot.gate.lock()
+	defer { slot.gate.unlock() }
+	return !slot.current.retired && slot.current.version == expected && slot.accepts(next)
+}
+
+fn (mut s Instance) install_command(mut slot CommandSlot, expected int, next CommandBuild,
 	facet ServerFacet) !&CommandEdition {
 	s.gate.lock()
 	defer { s.gate.unlock() }
 	review := s.inspect_bases()!
+	if binary := next.binary {
+		state := next.state or { return error(unavailable) }
+		s.gate.unlock()
+		current := binary.approval_deadline()
+		inputs := state.inspect() or { []FacetInput{} }
+		s.gate.lock()
+		// Never wait on a loader while holding the server gate.
+		if binary.image.build.input !in inputs || !state.gate.try_lock() { return error(unavailable) }
+		defer { state.gate.unlock() }
+		if !contracts.plugin_publish(next.began, time.now().unix(), next.lease, current, state.closed) {
+			return error(unavailable)
+		}
+		return s.publish_command(mut slot, expected, next, facet, review.changed.len)!
+	}
+	return s.publish_command(mut slot, expected, next, facet, review.changed.len)!
+}
+
+// Caller holds the host gate and, for a compiled update, the loader gate.
+fn (s &Instance) publish_command(mut slot CommandSlot, expected int, next CommandBuild,
+	facet ServerFacet, changed int) !&CommandEdition {
 	slot.gate.lock()
 	defer { slot.gate.unlock() }
 	old := slot.current
-	if !contracts.swap_publish(s.active && !old.retired, old.version, expected,
-		s.tree.intact(), review.changed.len) { return error(unavailable) }
-	slot.factory = factory
+	if !slot.accepts(next) || !contracts.swap_publish(s.active && !old.retired, old.version, expected,
+		s.tree.intact(), changed) { return error(unavailable) }
+	slot.factory = next.factory
+	slot.binary = next.binary
 	slot.current = &CommandEdition{facet: facet, version: expected + 1}
 	return old
 }
@@ -128,15 +201,50 @@ fn (mut s Instance) install_command(mut slot CommandSlot, expected int, factory 
 // conditional on the original revision and private tree still being live.
 // An error reported during retirement never rolls back a published edit.
 pub fn (h Host) apply_server(plugin string, expected int, factory ServerFactory) !int {
+	return h.replace_commands(plugin, expected, CommandBuild{factory: factory})!
+}
+
+// A reviewed executable must be replaced by another approved executable
+// from the same checkout. Client requests can never supply the loader.
+pub fn (l FacetLoader) apply_server(host Host, expected int, folder string) !int {
+	s := l.state
+	mut name := ''
+	for plugin in host.instance.plan.plugins {
+		original := plugin.compiled_server or { continue }
+		if original.image.build.input.folder != folder { continue }
+		origin := BuildOrigin{s.root, s.id, s.path, s.layout}
+		if original.origin != origin
+			|| host.server_revision(plugin.name)! != expected { return error(unavailable) }
+		name = plugin.name
+		break
+	}
+	if name == '' { return error(unavailable) }
+	plug := l.plugin_facet(folder, 'server')!
+	binary := plug.compiled_server or { return error(unavailable) }
+	if binary.image.build.input.folder != folder || plug.name != name
+		|| binary.image.spec.name != name { return error(unavailable) }
+	began := time.now().unix()
+	lease := binary.approval_deadline()
+	if lease <= began { return error(unavailable) }
+	return host.replace_commands(plug.name, expected, CommandBuild{
+		factory: binary.start
+		binary: binary
+		state: s
+		began: began
+		lease: lease
+	})!
+}
+
+fn (h Host) replace_commands(plugin string, expected int, next CommandBuild) !int {
 	mut s := h.instance
 	s.enter()!
 	defer { s.work.done() }
 	mut slot := s.command_slot(plugin)!
-	if !contracts.swap_publish(s.live(), h.server_revision(plugin)!, expected, s.tree.intact(),
+	if !slot.ready(next, expected) || !contracts.swap_publish(s.live(), h.server_revision(plugin)!, expected, s.tree.intact(),
 		h.record_bases()!.changed.len) { return error(unavailable) }
 	runtime := Runtime{'server', s.plan.session, s.plan.idle_ms, s.tree.dirs, none}
-	facet := factory(runtime) or { return error(unavailable) }
-	mut previous := s.install_command(mut slot, expected, factory, facet) or {
+	facet := next.factory(runtime) or { return error(unavailable) }
+	mut previous := s.install_command(mut slot, expected, next, facet) or {
 		slot.dispose(facet)!
 		return error(unavailable)
 	}

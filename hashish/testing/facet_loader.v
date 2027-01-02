@@ -134,7 +134,7 @@ fn checked_copy(input FacetInput, plug Plugin) !Plugin {
 	if plug.name != input.name || plug.provider || (plug.repository != '' && plug.repository != input.repository) {
 		return error(unavailable)
 	}
-	if input.kind == 'worker' && (plug.start != none || plug.command != none || plug.server != none || plug.mount != none || plug.declarations.len != 0) {
+	if input.kind == 'worker' && (plug.start != none || plug.command != none || plug.server != none || plug.compiled_server != none || plug.declarations.len != 0) {
 		return error(unavailable)
 	}
 	if input.kind != 'worker' && (plug.worker != none || plug.tools.len != 0) {

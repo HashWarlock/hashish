@@ -192,7 +192,7 @@ pub fn hot_swap_linked(suite HotSwapSuite, sequence HotSwapSequence, ctx context
 		plugin := item.plugin
 		name := plugin.name
 		if name in names || plugin.provider || plugin.server != none || plugin.worker != none
-			|| plugin.web != none || plugin.mount != none || plugin.start != none
+			|| plugin.web != none || plugin.compiled_server != none || plugin.start != none
 			|| plugin.command != none || plugin.approved != none || plugin.things != none
 			|| plugin.people != none || plugin.compiled_worker != none
 			|| (item.server == none && item.worker == none && item.web == none)

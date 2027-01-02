@@ -1932,13 +1932,17 @@ The same runner tested the [44 bundled manifest layouts](../../hashish/internal/
 
 In the last mode each visit checks the complete page and worker sections. A new model turn is needed only at startup and after worker updates. Server commands run at startup and on each change to that command. Together these use 59 model turns and 208 signed requests including principal lookups, within the fixture limits of 64 and 256.
 
-The [six V decisions](../../hashish/internal/contracts/hot_swap.v) proved 43 conditions with no skipped functions or unknown results. The [native adapter](../../hashish/internal/nativeprocess/lifetime.c.v) owns weak handle creation. Collection, thread scheduling and external callbacks are runtime checks. The measurements cover Linux with a native V page root. They do not include browser heap paths, third-party deployments or physical phone observations.
+The [Billing test](../../hashish/testing/facet_compiler_test.v) compiles and runs separate V server and worker processes. The server continued to return `Hold for review` after the worker changed and after the host revoked approval during server startup. A reviewed replacement returned `Cleared for release`. Restart preserved revision 2 and the new result. The old token failed and a fresh sign-in succeeded.
+
+V and Z3 proved 43 conditions across [six replacement functions](../../hashish/internal/contracts/hot_swap.v) and 44 across [four compiler functions](../../hashish/internal/contracts/facet_compiler.v), with no skipped functions or unknown results. The [native adapter](../../hashish/internal/nativeprocess/lifetime.c.v) owns weak handle creation. Collection, thread scheduling and external callbacks are runtime checks. The measurements cover Linux with a native V page root. They do not include browser heap paths, third-party deployments or physical phone observations.
 
 ~~~sh
 node --disable-warning=ExperimentalWarning scripts/vroom-plugin-conformance.mjs ../pi --check
 node --disable-warning=ExperimentalWarning scripts/vroom-hot-swap-conformance.mjs ../pi --check
 .tools/v/v -cc gcc hashish/testing/hot_swap_test.v
+.tools/v/v -cc gcc hashish/testing/facet_compiler_test.v
 .tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/hot_swap.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/facet_compiler.v
 ~~~
 
 ## Live page sources

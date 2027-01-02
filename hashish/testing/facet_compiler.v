@@ -116,6 +116,7 @@ fn (r BuildRequest) compile(root string, path string, layout FacetLayout,
 	began := time.now().unix()
 	approved := r.deadline('compile', '', '', '', Actor{})
 	if approved <= began { return error(unavailable) }
+	id := nativefs.environment_directory(root) or { return error(unavailable) }
 	files := scan.build_inputs(root, roomplugins.NativeFacet(r.input))!
 	tree := make_tree()!
 	mut removed := false
@@ -128,7 +129,10 @@ fn (r BuildRequest) compile(root string, path string, layout FacetLayout,
 	if !contracts.fixture_compile_result(code, bytes.len, granted, files.len > 0, removed) {
 		return error(unavailable)
 	}
-	return r.bind_image(bytes)!
+	if (nativefs.environment_directory(root) or { return error(unavailable) }) != id {
+		return error(unavailable)
+	}
+	return r.bind_image(bytes, BuildOrigin{root, id, path, layout})!
 }
 
 fn put_source(file string, data string) ! {

@@ -215,7 +215,11 @@ pub fn (h Host) restart() !Host {
 	mut plugins := s.plan.plugins.clone()
 	for i, plugin in plugins {
 		if slot := s.commands[plugin.name] {
-			plugins[i] = Plugin{ ...plugin, server: slot.factory }
+			if binary := slot.binary {
+				plugins[i] = Plugin{ ...plugin, compiled_server: binary, approved: binary.permitted }
+			} else {
+				plugins[i] = Plugin{ ...plugin, server: slot.factory }
+			}
 		}
 	}
 	next := start(Plan{ ...s.plan, plugins: plugins }, s.tree)!
