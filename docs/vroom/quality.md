@@ -2356,6 +2356,14 @@ The native test used a local scripted model, temporary storage and TCC. Each sam
 
 The [supported schema subset](subagents.md#request-a-structured-answer) is narrower than Pi's full validator. Cross-platform runs and the rest of the bundled plugin workflows remain tracked in [acceptance](acceptance.md).
 
+## Child script messages
+
+The [pinned comparison](../../scripts/vroom-subagent-scripts-conformance.mjs) executes Pi's original messenger loop with its send, message draft and report functions. A local conversation adapter records the two submissions. The [V interpreter](../../hashish/internal/durable/subagent_scripts.v) reads the same loop with a bounded parser. The [V tests](../../hashish/internal/durable/subagent_session_test.v) check recovery from the first committed send, equal text in the last update and final answer, separate acknowledgments, 13 rejected programs, revocation between calls, result projection and the original single-call key format.
+
+V and Z3 proved 268 conditions in 42 subagent functions including [script bounds](../../hashish/internal/contracts/subagent_scripts.v) and [distinct ordered retry slots](../../test/verification/subagent_steps.v), with zero unknown, skipped, cached or disproved conditions. The proofs cover slot selection and admission. The external callbacks and durable writes require runtime checks.
+
+The Linux x64 run passed 61 V tests, including 24 subagent tests and eight code mode tests. The [process-loss suite](../../test/integration/turn-restart.mjs) passed 42 cases. Six stop the messenger during planning, inside a replay-safe tool between sends, during final generation and after each of the three acknowledgments. The tool checks the operation ID on retry and applies its effect once. Two fresh processes check delivery order and an empty outbox after acknowledgment.
+
 ## Subagent settings and model recovery
 
 The [comparison](../../scripts/vroom-subagent-switches-conformance.mjs) ran 34 original callbacks from seven Pi suites. The [test host](../../test/integration/subagents/main.v) uses the Vroom API, SQLite, Chord and generated HTML. The directory, people, policy file notifications, main transcript and model answers are synthetic. Pi supplies the reference declaration, diagnostic wording, reference watches and test assertions. Browser event dispatch is a test adapter.

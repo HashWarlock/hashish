@@ -1,0 +1,11 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "code": "for (const message of ['Part one.', 'Part two.']) await tools.pi__subagents__tools__send({ to: 'main', message }); return 'sent both';",
+  "name": "messenger",
+  "response": "sent both",
+  "updates": [
+    "Part one.",
+    "Part two."
+  ],
+  "answer": "Part two."
+}

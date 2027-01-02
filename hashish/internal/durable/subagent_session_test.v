@@ -977,6 +977,135 @@ fn test_structured_reply_cost_samples() ! {
 	println('Reply timings (ns) ' + json2.encode(samples))
 }
 
+struct SubScriptFixture {
+	revision string
+	code     string
+	name     string
+	response string
+	updates  []string
+	answer   string
+}
+
+fn sub_script_fixture() !SubScriptFixture {
+	f := json2.decode[SubScriptFixture]($embed_file('testdata/pi-subagent-scripts.json').to_string(), strict:true)!
+	assert f.revision == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
+	return f
+}
+
+fn test_script_replays_pinned_pi_messages_and_one_final_report() ! {
+	f := sub_script_fixture()!
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	p.next = [sub_script(f.code), sub_text(f.answer)]
+	s := p.open(root, 'create')!
+	defer { s.close() }
+	s.spawn_child('send', SubagentOptions{name:f.name, task:'Send two parts'})!
+	s.step(1)!
+	// Emulate process loss after committing only the first send.
+	ch := s.owner.state.get(1)!
+	mut work := &SubWork{session:s, address:ch.scope.address, run:ch.turn.run, assistant:ch.turn.assistant}
+	call := ch.turn.calls[0]
+	program := ch.scope.program(call.name, call.args)!
+	assert program.calls.len == 2 && program.accepted(work, ch.scope)
+	seed := s.owner.binding.manifest
+	operation := sub_operation(seed, 1, ch.turn.assistant, call.id, 2, 0)!
+	assert work.control(program.calls[0], operation)! == '{"sent":true}'
+	one := s.pending()!
+	assert one.len == 1 && one[0].text == f.updates[0]
+	s.close()
+	reopened := p.open(root, 'write')!
+	defer { reopened.close() }
+	reopened.step(1)!
+	both := reopened.pending()!
+	assert both.map(it.text) == f.updates && both[0].key == one[0].key
+	assert both[0].key != both[1].key && both.all(it.state == 'message' && it.from.name == f.name)
+	reopened.acknowledge(both[0].key)!
+	assert reopened.run('send', 1)!.text == f.answer
+	assert p.seen.len == 2 && model.encode(p.seen.last()).contains(f.response)
+	reopened.close()
+	last := p.open(root, 'write')!
+	defer { last.close() }
+	pending := last.pending()!
+	assert pending.map(it.state) == ['message', 'answered']
+	assert pending.map(it.text) == [f.updates[1], f.answer]
+	assert pending[0].key == both[1].key && pending[1].key != pending[0].key
+	for report in pending { last.acknowledge(report.key)! }
+	assert last.pending()!.len == 0
+}
+
+fn test_script_preflight_blocks_every_send_on_a_late_invalid_call() ! {
+	f := sub_script_fixture()!
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	s := p.open(root, 'create')!
+	defer { s.close() }
+	first := 'const first = await tools.pi__subagents__tools__send({to:"main",message:"early"}); '
+	for index, code in [
+		first + 'return await tools.pi__subagents__tools__spawn({});',
+		first + 'return await tools.pi__subagents__tools__send({to:"main",message:"no",wait:true});',
+		first + 'return await tools.pi__subagents__tools__send({to:"absent",message:"no"});',
+		first + 'return await tools.pi__subagents__tools__send({to:"main",message:42});',
+		first + 'return await tools.catalog_update({});',
+		first + 'return await tools.catalog_check({bad:true});',
+		first + 'return await tools.catalog_check(first);',
+		first + 'return await tools.read({});',
+		f.code.replace("'Part two.'", "' '"),
+		f.code.replace("message });", "message: other });"),
+		f.code.replace("['Part one.', 'Part two.']", "[]"),
+		f.code + ' return "extra";',
+		f.code.replace("['Part one.', 'Part two.']", '["ok",' + '"ok",'.repeat(15) + '"no"]'),
+	] {
+		key := 'script-' + index.str()
+		p.next = [sub_script(code)]
+		s.spawn_child(key, SubagentOptions{name:key, task:'Review', once:true})!
+		assert s.run(key, 1)!.state == 'failed', key
+		assert s.pending()!.len == 0 && p.ran.len == 0
+	}
+}
+
+fn test_script_outputs_are_scoped_and_rechecked_between_members() ! {
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	s := p.open(root, 'create')!
+	defer { s.close() }
+	code := 'const x = await tools.catalog_check({}); const y = await tools.pi__subagents__tools__send({to:"main",message:"ok"}); return {x,delivered:y.sent};'
+	p.next = [sub_script(code), sub_text('Done')]
+	s.spawn_child('one', SubagentOptions{name:'audit', task:'Review', wait:true})!
+	s.step(1)!
+	p.revoking = true
+	if _ := s.step(1) { assert false }
+	p.approved = true
+	p.revoking = false
+	assert s.pending()!.len == 0
+	assert p.ran.len == 1
+	assert s.run('one', 2)!.text == 'Done'
+	assert s.pending()!.map(it.text) == ['ok']
+	assert p.ran.len == 2
+	messages := model.field(p.seen.last().as_map(), 'messages').as_array()
+	result := model.field(messages.last().as_map(), 'content').as_array()[0]
+	actual := model.parse_json(model.str_field(result.as_map(), 'text'))!
+	assert model.str_field(actual.as_map(), 'x') == 'private review'
+	assert model.field(actual.as_map(), 'delivered') == json2.Any(true)
+}
+
+fn test_script_operations_are_stable_distinct_and_compatible() ! {
+	assert sub_operation('scope', 1, 7, 'token', 1, 0)! == model.sha('scope/1/7/token')
+	mut seen := map[string]bool{}
+	for i in 0 .. 16 {
+		key := sub_operation('scope', 1, 7, 'token', 16, i)!
+		assert key !in seen && model.valid_digest(key)
+		seen[key] = true
+		assert sub_operation('scope', 1, 7, 'token', 16, i)! == key
+		assert sub_operation('scope', 1, 8, 'token', 16, i)! != key
+	}
+	if _ := sub_operation('scope', 1, 7, 'token/1', 1, 0) { assert false }
+	if _ := sub_operation('scope', 1, 7, 'token', 17, 0) { assert false }
+	if _ := sub_operation('scope', 1, 7, 'token', 2, 2) { assert false }
+}
+
 fn test_subagent_cost_samples() ! {
 	mut p := &SubTest{}
 	mut samples := [][]i64{}

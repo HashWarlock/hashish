@@ -54,7 +54,7 @@ Use `subagent_config`, `subagent_switch` and `subagent_override` on the offer fo
 
 Use `spawn_child(request, options)` with a unique request ID, name and task. This commits the child and its first input together. Choose a model from the host's list. An unknown model fails. `main` is reserved. An archived name can be reused. The numeric conversation ID continues to identify the original child.
 
-Omitting `tools` inherits eligible registered tools. An explicit empty list keeps code mode with `send`, `answer` and `list`, subject to the live grant. Direct tools are selected by exact name. Select script tools by whole namespace. Unknown selectors and parent-only tools give no access. Each model request lists direct `tools` and permitted script members under `callable`. One child code mode call accepts a single return expression such as the following.
+Omitting `tools` inherits eligible registered tools. An explicit empty list keeps code mode with `send`, `answer` and `list`, subject to the live grant. Direct tools are selected by exact name. Select script tools by whole namespace. Unknown selectors and parent-only tools give no access. Each model request lists direct `tools` and permitted script members under `callable`. A child can submit a single call or [send several updates](#send-several-updates) in one script.
 
 ```js
 return await tools.pi__subagents__tools__send({to:"main", message:"Ready for review"});
@@ -78,6 +78,25 @@ For shared context, `spawn_fork(request, options, parent)` takes visible message
 With `wait` the caller collects the result directly through `run` or `result`. With `once` the child also archives when settled. Other successful runs send one report per sender. Multiple messages answered by the same turn share its outcome. A failed run reports each failed input with a bounded reason. Provider exception text stays out of the saved report. A sibling cannot restore another child.
 
 Call `close()` to drain callbacks and release the worker lock. Use `request_close()` inside callbacks. Reopen the same store in `write` mode with identical bindings. Recovery validates the sequence and receipts and rebuilds child turns without executing callbacks. A retry with changed input under the original request ID fails. After a crash between parent admission and acknowledgment, redelivery reuses the same receiver key.
+
+## Send several updates
+
+The V interpreter accepts a fixed list of up to 16 messages. Each update has its own delivery key. The final answer stays separate, even when it repeats the last update.
+
+```js
+for (const message of ['Schema checked.', 'Release blocked.']) await tools.pi__subagents__tools__send({ to: 'main', message });
+return 'Review sent';
+```
+
+For a sequence of different calls, use the bounded code mode syntax. Arguments must be known before dispatch. Return values can combine completed outputs.
+
+```js
+const review = await tools.catalog_check({});
+const note = await tools.pi__subagents__tools__send({to:"main", message:"Review complete."});
+return {review, delivered:note.sent};
+```
+
+Use only granted namespace members. Vroom checks the complete script before dispatch and rechecks permissions at each call. An interruption can leave an earlier update committed. Reopening the session reuses the same operation IDs. Each external tool must deduplicate its own effects with those IDs. The script reader rejects dynamic loops, nested calls in arguments, timeout directives, image display and exception handlers. The 2,048-byte task limit applies to the request and each result. See [recovery evidence](quality.md#child-script-messages).
 
 ## Request a structured answer
 
@@ -132,13 +151,14 @@ Use the saved link's `report(text, area, index)!` for a report or `card(index)!`
 
 The host drives steps and delivery. It supports 64 child records including archives, 4,096 total revisions per store, 31 registered tools, 32 models and 32 configuration changes per child. A fork accepts at most 64 visible messages and 24 KiB of encoded history. [Turn limits](turns.md) apply. Delivery to another turn requires the encoded input to fit its 1,024-byte prompt budget. Use an authorized custom receiver for larger main reports.
 
-The settings panel and conversation pane are available to an embedding host. Signed-in navigation in the main app, the per-child machine picker, automatic scheduling, multi-call child scripts and the wider Pi schema vocabulary remain open. This host supplies no remote shell or network endpoint.
+The settings panel and conversation pane are available to an embedding host. Signed-in navigation in the main app, the per-child machine picker, automatic scheduling, dynamic child call arguments and the wider Pi schema vocabulary remain open. This host supplies no remote shell or network endpoint.
 
 Run the [fixture generator](../../scripts/vroom-subagents-conformance.mjs) with Node 24 and the [pinned checkout](upstream.json). The comparison evaluates the original selection, reference, ordering and outcome functions. The V tests exercise the local host separately. See [measurements](quality.md#delegated-conversations) and [recovery models](../../test/verification/subagent_steps.v).
 
 ```sh
 node --disable-warning=ExperimentalWarning scripts/vroom-subagents-conformance.mjs ../pi --check
 node --disable-warning=ExperimentalWarning scripts/vroom-subagent-replies-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-subagent-scripts-conformance.mjs ../pi --check
 node --disable-warning=ExperimentalWarning scripts/vroom-subagent-switches-conformance.mjs ../pi --check
 node --disable-warning=ExperimentalWarning scripts/vroom-subagent-list-conformance.mjs ../pi --check
 .tools/v/v -cc gcc hashish/internal/roomplugins/subagent_list_test.v

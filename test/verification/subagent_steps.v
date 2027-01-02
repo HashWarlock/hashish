@@ -1,5 +1,21 @@
 module contracts
 
+fn sub_script_replay_step(count int, earlier int, later int) bool
+	requires
+		count >= 2
+		count <= 16
+		earlier >= 0
+		earlier < later
+		later < count
+	ensures
+		result
+{
+	first := sub_script_slot(count, earlier)
+	second := sub_script_slot(count, later)
+	retry := sub_script_slot(count, earlier)
+	return first > 0 && second > first && first == retry && second <= count
+}
+
 // A waiting one-shot can ask for a missing reply once. A second
 // answer always settles, archives and leaves no pending report.
 fn sub_reply_retry_step(first bool, second bool, once bool) int
