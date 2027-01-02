@@ -57,7 +57,7 @@ svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width:
 #identity::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 6px }
 #identity:empty { display: none }
 .personal-settings h3 { margin: 4px 0 6px; font-size: 13px; color: var(--soft) }
-.personal-session { display: flex; align-items: baseline; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line) }
+.personal-session { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line) }
 .pairing-buttons { display: flex; gap: 12px; flex-wrap: wrap }
 .pairing-controls input { width: 100%; min-width: 0; font: 13px monospace }
 .pairing-controls [hidden], .pairing-controls [role=status]:empty { display: none }
@@ -563,6 +563,24 @@ main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(
 .room-preview, .room-group, .room-task, .room-pin, .vroom-workspace { overflow-wrap: anywhere }
 .room-preview { background: var(--wash); padding: 12px; border-radius: 12px; display: grid; gap: 8px }
 .room-preview .row { margin: 0 }
+.product-pages { display: grid; gap: 6px; min-width: 0 }
+.product-page { background: var(--paper); border-inline-start: 3px solid var(--path); padding: 8px 10px }
+.product-page .page-launch { font-size: 13px; margin-inline-end: 8px; padding: 5px 0 }
+.product-page .page-open + .page-launch { margin-inline-start: 14px }
+.product-pages :is(.page-default,.page-tile) { min-height: 38px; white-space: normal; overflow-wrap: anywhere }
+.page-options { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit,minmax(min(132px,100%),1fr)) }
+.product-pages .page-focus { overflow-wrap: anywhere }
+.room-preview .page-unavailable { padding: 10px; border-inline-start: 3px solid var(--path); background: var(--paper) }
+@media (max-width: 980px), (pointer: coarse) {
+  .room-preview .product-pages :is(.page-launch,.page-default,.page-tile,.page-open) { min-height: 48px }
+}
+.product-page h4, .product-page p { font-size: 13px; line-height: 1.45; margin: 0 }
+.product-page p { color: var(--soft); white-space: pre-wrap }
+.page-summary { font-size: 13px; line-height: 1.45; margin-top: 6px; white-space: pre-wrap }
+.product-page .page-open { font-size: 13px; padding: 5px 0; margin-top: 3px }
+.page-editor .page-check { display: flex; align-items: center; gap: 8px; cursor: pointer }
+.page-editor .page-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent) }
+.page-editor .row { flex-wrap: wrap; gap: 8px }
 .room-preview .link { justify-self: start }
 .room-preview h3 { font-size: 14px }
 .room-preview .new-vroom { padding: 6px 9px; font-size: 12px }
@@ -657,6 +675,7 @@ dialog:has(.handoff) { width: min(690px,94vw) }
 .room-usage dt { color: var(--soft); font-size: 12px }
 .room-usage dd { margin: 0; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums }
 .vroom-log { grid-area: 2 / 1; overflow-y: auto; min-height: 0; padding: 22px var(--margin); scrollbar-gutter: stable }
+.vroom-log[data-restoring], aside[data-restoring], aside [data-restoring] { overflow-anchor: none }
 .room-end { grid-area: 2 / 1; place-self: end center; z-index: 1; margin-bottom: 10px; padding: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--paper); color: var(--accent); box-shadow: 0 1px 8px #19120729 }
 .room-event, .room-post .byline { display: flex; align-items: center; flex-wrap: wrap; gap: 7px }
 .room-event { font-size: 12px; color: var(--soft); margin-block: 10px }
@@ -667,6 +686,10 @@ dialog:has(.handoff) { width: min(690px,94vw) }
 .room-post { display: grid; gap: 6px; padding-block: 15px }
 .room-post + .room-post { border-top: 1px solid var(--line) }
 .room-post .byline { font-size: 12px }
+.room-post [data-transcript-quoted] {
+  margin: 2px 0; padding: 6px 12px; border-inline-start: 3px solid var(--accent);
+  color: var(--soft); overflow-wrap: anywhere; min-width: 0;
+}
 .room-post .byline strong { color: var(--accent) }
 .room-post .body, .room-partial .body { font-size: 15px; line-height: 1.55 }
 .room-completion { color: var(--accent); font-size: 13px; font-weight: 600; line-height: 1.5; margin: 4px 0 }
@@ -863,7 +886,14 @@ dialog:has(.message-browser) { width: min(690px,94vw) }
 .lifecycle-list button:focus-visible { outline-offset: -2px }
 .lifecycle-panel { padding: clamp(16px,2vw,28px) }
 .lifecycle-panel > .row { margin-bottom: 6px; min-height: 36px }
-.lifecycle-panel h3 { font-size: 17px; letter-spacing: -.02em }
+.lifecycle-panel h3 { font-size: 17px; letter-spacing: -.02em; margin-right: auto }
+.lifecycle-panel > .row { flex-wrap: wrap; gap: 8px }
+.lifecycle .file-hover { outline: 2px dashed var(--accent); outline-offset: -3px; background: var(--wash) }
+.file-transfers:not(:empty) { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 10px; margin-top: 16px }
+.file-transfer { min-width: 0; display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--wash); overflow-wrap: anywhere }
+.file-transfer label { display: flex; align-items: center; gap: 4px; font: 13px/1.5 ui-monospace,monospace }
+.file-transfer input { min-width: 0; width: 100%; font: inherit }
+.file-transfer .actions { flex-wrap: wrap; justify-content: flex-end }
 .lifecycle-panel > .muted:last-child { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px }
 .file-empty { padding: clamp(48px,11vh,120px) 14px; align-items: center; justify-items: center; display: grid; gap: 10px; background: var(--wash); border-radius: 11px; margin-top: 22px }
 .file-empty svg { width: 38px; height: 38px; stroke-width: 1.35; color: var(--accent) }

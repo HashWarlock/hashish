@@ -271,7 +271,7 @@ window.VroomDashboard = class VroomDashboard {
     panel.dataset.kind=tile.kind;
     this.drawWindow(panel,tile);
     const restore=this.root.activeElement?.matches('.tile');
-    this.grid.replaceChildren(panel);
+    this.mountPanel(panel);
     if (restore) this.focus();
     const tiles=this.state.tiles;
     const number=tiles.findIndex(t=>t.id===this.selected)+1;
@@ -280,6 +280,7 @@ window.VroomDashboard = class VroomDashboard {
     count.setAttribute('aria-label',tile.title+', panel '+number+' of '+tiles.length);
     this.$('.panel-guide').textContent=tiles.length>1?'Swipe or type “next”':'Type “add tile” for more';
   }
+  mountPanel(panel) {this.grid.replaceChildren(panel)}
   turnPanel(delta) {
     const rows=this.state.tiles;
     const index=paneEngine.panel_index(rows.length,rows.findIndex(t=>t.id===this.selected),delta);
@@ -618,7 +619,7 @@ window.VroomDashboard = class VroomDashboard {
     return list;
   }
   get tiled() { return this.state?.tiles[0]?.pane!==undefined; }
-  get activeCard() { return this.grid.querySelector(this.mobile?'.tile':'.tile[aria-pressed=true]'); }
+  get activeCard() { return this.grid.querySelector(this.mobile?'.tile:not([hidden])':'.tile[aria-pressed=true]'); }
   padHint() {
     const resizing=this.$('.pad-resize').getAttribute('aria-pressed')==='true';
     const moving=this.$('.pad-mode').getAttribute('aria-pressed')==='true';
@@ -783,7 +784,7 @@ window.VroomDashboard = class VroomDashboard {
     this.grid.classList.toggle('tiled',!this.mobile && this.tiled && !this.zoomed);
     this.grid.classList.toggle('zoomed',!this.mobile && this.zoomed);
     // One row, zoomed windows and old Grid layouts use a full-width bar.
-    const centered=!this.zoomed && tiles[0]?.pane?.startsWith('y');
+    const centered=this.grouped ? this.centeredGroups : !this.zoomed && tiles[0]?.pane?.startsWith('y');
     if (this.mobile) {
       const status=$('.panel-status');
       if (this.dock.previousElementSibling!==status) status.after(this.dock);
@@ -792,6 +793,8 @@ window.VroomDashboard = class VroomDashboard {
     if (!tiles.some(t=>t.id===this.selected)) this.selected=tiles[0].id;
     if (this.mobile) {
       this.drawPanel();
+    } else if (this.grouped) {
+      this.drawGroups();
     } else if (this.zoomed) {
       this.grid.replaceChildren(this.drawTile(this.tile,'large'));
     } else if (this.tiled) {
@@ -818,7 +821,7 @@ window.VroomDashboard = class VroomDashboard {
       this.drawPanel();
       return;
     }
-    if (this.zoomed && id!==this.selected) { this.selected=id;this.render();return }
+    if (!this.grouped && this.zoomed && id!==this.selected) { this.selected=id;this.render();return }
     this.selected=id;
     for (const card of this.grid.querySelectorAll('.tile')) {
       const active=card.dataset.id===id;

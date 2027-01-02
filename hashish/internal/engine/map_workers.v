@@ -5,6 +5,7 @@ import hashish.internal.chord
 import hashish.internal.contracts
 import hashish.internal.model { field, str_field }
 import hashish.internal.roomfs
+import hashish.internal.roomplugins
 import hashish.internal.roomservice
 import json2
 import time
@@ -237,11 +238,11 @@ fn (app WorkerMap) handle(request map[string]json2.Any) !json2.Any {
 	return snapshot
 }
 
-fn serve_worker_map(session MapSession, control ?canvas.Lifecycle, inbox chan ViewMessage) ! {
+fn serve_worker_map(session MapSession, control ?canvas.Lifecycle, inbox chan ViewMessage, pages []roomplugins.ProductPage) ! {
 	owner := spawn serve_views(session.sources, inbox)
 	defer {
 		inbox <- ViewMessage{}
 		owner.wait()
 	}
-	serve_map_endpoints(session, WorkerMap{session, inbox}, control)!
+	serve_product_pages(session, WorkerMap{session, inbox}, pages, control)!
 }

@@ -52,6 +52,12 @@ fn (p Policy) accessible(name string, stored map[string]bool, granted bool) bool
 		p.selected('pi.search', stored).on)
 }
 
+// The grouped layout is a workspace surface. A file or device policy
+// can withdraw it independently of access to the basic dashboard.
+pub fn (p Policy) grouped_panes(granted bool) bool {
+	return p.accessible('pi.layout', map[string]bool{}, granted)
+}
+
 fn (p Policy) writable(names []string, change PreferenceChange) bool {
 	locked := names.any(it in p.locks) || change.also.any(it in p.locks)
 	compatible := !names.any(it in ['pi.search', 'pi.context']) ||

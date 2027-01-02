@@ -109,16 +109,28 @@ fn (ch &Channel) request(wire string, token string) !http.Request {
 	}
 }
 
+fn (ch &Channel) bearer(before bool) !(string, string) {
+	if login := ch.login { return login.bearer(before)! }
+	if ch.credential != '' { return keystore.load_mcp(ch.credential)! }
+	return keystore.load_mcp(ch.claim.binding[7..])!
+}
+
 // A replacement credential requires an explicit reconnect. Never
 // replay a request on authentication failure or session expiry.
 fn (mut ch Channel) post(wire string, tool string, first bool, id string) !string {
-	scope := ch.claim.binding[7..]
-	token, generation := keystore.load_mcp(scope)!
+	token, generation := ch.bearer(true)!
 	request := ch.request(wire, token)!
 	if !ch.admitted(tool, token != '', ch.generation == generation, first) { return error(refused) }
 	response := request.do() or { return error(refused) }
-	current, stamp := keystore.load_mcp(scope)!
+	current, stamp := ch.bearer(false)!
 	if !ch.admitted(tool, current == token, stamp == generation, false) { return error(refused) }
+	if response.status_code == 401 {
+		if login := ch.login {
+			login.challenged(response.header.values(.www_authenticate), token)
+			login.unauthorized(stamp) or {}
+		}
+		return error(refused)
+	}
 	sessions := response.header.custom_values('Mcp-Session-Id')
 	value := if sessions.len == 1 { sessions[0] } else { '' }
 	valid := contracts.mcp_session_header(sessions.len, first, http_session(value), value == ch.session)

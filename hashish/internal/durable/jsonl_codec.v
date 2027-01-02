@@ -19,7 +19,11 @@ const jsonl_invalid = 'Invalid Durable JSONL record'
 // Check depth and bound the number of tokens before allocating the tree.
 // Count every unquoted colon, including members overwritten during decode.
 fn jsonl_members(line string, multiline bool) !int {
-	if line.len == 0 || line.len > jsonl_max_line_bytes || !utf8.validate_str(line) {
+	return json_members_bounded(line, multiline, jsonl_max_line_bytes)
+}
+
+fn json_members_bounded(line string, multiline bool, limit int) !int {
+	if line.len == 0 || line.len > limit || !utf8.validate_str(line) {
 		return error(jsonl_invalid)
 	}
 	mut depth := 0

@@ -103,6 +103,18 @@ fn clipped(text string, limit int) string {
 	return utf16.decode(units[..count])
 }
 
+// A display record is never a Git selector. Validate source identity
+// separately before allowing a revision into the executable timeline.
+fn revision_row(fields []string, clean fn (string) bool) !Revision {
+	if fields.len != 5 { return error(unavailable) }
+	author, title := fields[2], fields[4]
+	seconds := fields[3].i64()
+	if seconds < 0 || seconds > 9223372036854775 || seconds.str() != fields[3]
+		|| !clean(author) || !clean(title) { return error(unavailable) }
+	return Revision{fields[0], 'commit', clipped(fields[1], 40), clipped(title, 500),
+		clipped(author, 200), seconds * 1000}
+}
+
 // NUL terminates the subject as well as separating fields, so a control
 // character in a commit message cannot synthesize another record.
 fn revisions(text string, clean fn (string) bool) ![]Revision {
@@ -113,13 +125,10 @@ fn revisions(text string, clean fn (string) bool) ![]Revision {
 	mut rows := []Revision{}
 	for i := 0; i < fields.len; i += 5 {
 		id, short := fields[i], fields[i + 1]
-		author, title := fields[i + 2], fields[i + 4]
-		seconds := fields[i + 3].i64()
-		if !commit_id(id) || short == '' || !id.starts_with(short)
-			|| seconds < 0 || seconds > 9223372036854775 || seconds.str() != fields[i + 3]
-			|| !clean(author) || !clean(title) { return error(unavailable) }
-		rows << Revision{id, 'commit', clipped(short, 40), clipped(title, 500), clipped(author, 200),
-			seconds * 1000}
+		if !contracts.git_revision_source(commit_id(id), short != '', id.starts_with(short)) {
+			return error(unavailable)
+		}
+		rows << revision_row(fields[i..i + 5], clean)!
 	}
 	return rows
 }
@@ -216,4 +225,22 @@ fn (repo Repo) ends(selected Range) !Ends {
 fn (repo Repo) release(review string) ! {
 	if repo.view()!.stack.review != review { return error(unavailable) }
 	repo.current()!
+}
+
+pub struct Repository {
+pub:
+	kind  string
+	stack ?Stack
+}
+
+// Absence has a distinct result. An unsafe .git directory, unreadable
+// metadata or revoked grant is still an error.
+pub fn (host Host) repository() !Repository {
+	root := host.placed_root()!
+	os.lstat(os.join_path(root, '.git')) or {
+		if !os.is_not_exist(err) { return error(unavailable) }
+		host.check()!
+		return Repository{kind: 'none'}
+	}
+	return Repository{kind: 'repository', stack: host.stack()!}
 }

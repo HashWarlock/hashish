@@ -47,7 +47,29 @@ fn (b Board) show_panes(revision i64, result PaneOutcome) json2.Any {
 		'focus':      pane_string(focus)
 		'replaced':   pane_string(replaced)
 		'neighbours': neighbours
+		'dividers': view.dividers()
 	}
+}
+
+// Depth-first boundaries of the authorized projection. Report the actual
+// range in the split's units, even where a divider cannot move at all.
+fn (n PaneNode) dividers() []json2.Any {
+	mut bounds := []json2.Any{}
+	for i, child in n.children {
+		if i > 0 {
+			a, b := n.sizes[i - 1], n.sizes[i]
+			low, high := divider_bounds(a, b)
+			bounds << json2.Any({
+				'first': json2.Any(n.children[i - 1].groups()[0].group)
+				'second': child.groups()[0].group
+				'min': low
+				'max': high
+				'fixed': high <= low
+			})
+		}
+		bounds << child.dividers()
+	}
+	return bounds
 }
 
 pub fn read_panes(root string, user string, cards []json2.Any) !json2.Any {
@@ -78,7 +100,11 @@ fn (b Board) admits_edit(tree PaneNode, e PaneEdit) bool {
 	for id in [e.group, e.first, e.second] {
 		if id != '' && (shown.named(id) == none || tree.named(id) == none) { target = false }
 	}
-	known := e.op in ['open', 'pending', 'zoom', 'close', 'resize', 'activate', 'keep', 'mark',
+	if e.op == 'tab' {
+		return contracts.pane_append_allowed(tree.order().len, tree.containing(e.pane) != none,
+			visible, target)
+	}
+	known := e.op in ['focus', 'open', 'pending', 'zoom', 'close', 'resize', 'activate', 'keep', 'mark',
 		'move', 'split', 'replace']
 	return contracts.pane_edit_allowed(known, visible, target, e.closed.len)
 }
@@ -119,10 +145,27 @@ pub fn save_panes(root string, user string, cards []json2.Any, args map[string]j
 	current, tree := restore_panes(db.query_limited(pane_snapshot, [b.key], 1, 65568)!)!
 	next := contracts.dashboard_revision(expected, current)
 	if next == -1 { return error(conflict) }
-	if !b.admits_edit(tree, edit) { return error(invalid_panes) }
+	if edit.op == 'seed' {
+		seen := tab_set(edit.tabs)
+		if !contracts.pane_seed_allowed(current, edit.tabs.len, seen.len == edit.tabs.len,
+			edit.tabs.all(it in b.visible)) {
+			return error(invalid_panes)
+		}
+	} else if !b.admits_edit(tree, edit) {
+		return error(invalid_panes)
+	}
 	fresh := 'g-' + cryptorand.bytes(8)!.hex()
 	if tree.named(fresh) != none { return error(invalid_panes) }
-	result := tree.edit(edit, fresh)
+	mut result := tree.edit(edit, fresh)
+	// The host follows a moved tab just like a keyboard focus change.
+	// Persist the end of zoom in the same revision as the move or split.
+	if edit.op in ['move', 'split'] {
+		if from := tree.containing(edit.pane) {
+			if from.zoomed {
+				result = PaneOutcome{ ...result, tree: result.tree.focus_tab(edit.pane) }
+			}
+		}
+	}
 	state := encode(result.tree.json_tree())
 	if !b.can_commit_panes(tree, result.tree, next, state.len) {
 		return error(invalid_panes)

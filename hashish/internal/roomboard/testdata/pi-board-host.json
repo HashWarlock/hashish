@@ -1,0 +1,1087 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "file": "server",
+      "group": "the kind",
+      "title": "is registered by the canvas plugin, made from Editor by people and agents"
+    },
+    {
+      "file": "server",
+      "group": "the kind",
+      "title": "starts a board empty"
+    },
+    {
+      "file": "server",
+      "group": "the kind",
+      "title": "drops a board's items when it goes, and only its; its `deleted` may run again"
+    },
+    {
+      "file": "server",
+      "group": "who gets what on a board",
+      "title": "leaves Leo, a Viewer of the board, looking: the items, who is here, what moves, his cursor; no drawing member"
+    },
+    {
+      "file": "server",
+      "group": "who gets what on a board",
+      "title": "gives a Participant of the board Draw and Read with it"
+    },
+    {
+      "file": "server",
+      "group": "who gets what on a board",
+      "title": "gives an Editor of Pi Draw, and clearing only to an Admin"
+    },
+    {
+      "file": "server",
+      "group": "who gets what on a board",
+      "title": "gives the session's agents Read and Draw on a board in their session, and never Wipe"
+    },
+    {
+      "file": "server",
+      "group": "who gets what on a board",
+      "title": "lets in no one without a role where the board is: an outsider is refused"
+    },
+    {
+      "file": "server",
+      "group": "who gets what on a board",
+      "title": "denies Leo once his None row on the board lands: live on the same hold"
+    },
+    {
+      "file": "server",
+      "group": "a board's items",
+      "title": "are the whole board for every holder, live: another's add, move and erase arrive"
+    },
+    {
+      "file": "server",
+      "group": "a board's items",
+      "title": "are cleared whole by an Admin"
+    },
+    {
+      "file": "server",
+      "group": "a board read now",
+      "title": "sends only what is asked: past a stacking position, in a region, the first few, and how many more follow"
+    },
+    {
+      "file": "server",
+      "group": "a board's items across a reload of the plugin",
+      "title": "keep their stacking order for a holder"
+    },
+    {
+      "file": "server",
+      "group": "a text item's words, shared",
+      "title": "opens with the row's words, takes a change through the shared text, and copies it into the row"
+    },
+    {
+      "file": "server",
+      "group": "a text item's words, shared",
+      "title": "goes with its item: an erase retires the text, a restore opens it from the row again"
+    },
+    {
+      "file": "server",
+      "group": "what moves on a board",
+      "title": "reaches every holder: a cursor and a sketch, each stamped with who sent it"
+    },
+    {
+      "file": "server",
+      "group": "what moves on a board",
+      "title": "sends at most 60 of one caller's motions a second: a flood is cut"
+    },
+    {
+      "file": "server",
+      "group": "what moves on a board",
+      "title": "keeps one caller's budget across holding the board anew: a flood by re-holding is cut too"
+    },
+    {
+      "file": "server",
+      "group": "what moves on a board",
+      "title": "always passes an end or a cancel, past the budget: a draft never stays on the others' boards"
+    },
+    {
+      "file": "server",
+      "group": "what moves on a board",
+      "title": "takes no `who` from the call: a sketch naming one is refused"
+    },
+    {
+      "file": "server",
+      "group": "the cost of a change",
+      "title": "runs no query: every holder's list follows the commit by the rows it wrote"
+    },
+    {
+      "file": "server",
+      "group": "a released board",
+      "title": "is collected"
+    },
+    {
+      "file": "server",
+      "group": "a send",
+      "title": "is refused for a board living in no session, with words for people"
+    },
+    {
+      "file": "server",
+      "group": "a send",
+      "title": "is refused for anyone but a person"
+    },
+    {
+      "file": "here",
+      "group": "who has a board open",
+      "title": "lists a view from its first look, with what it said; a look keeps its `since`; a leave takes it out"
+    },
+    {
+      "file": "here",
+      "group": "who has a board open",
+      "title": "takes out a view whose hold ended"
+    },
+    {
+      "file": "here",
+      "group": "who has a board open",
+      "title": "puts a person's last cursor on the board back for their next view that hasn't pointed, and only theirs"
+    },
+    {
+      "file": "here",
+      "group": "who has a board open",
+      "title": "lists two people's views of one tab id as two rows"
+    },
+    {
+      "file": "here",
+      "group": "who has a board open",
+      "title": "lists a session's agents' view of a board in their session, nameless"
+    },
+    {
+      "file": "here",
+      "group": "who has a board open",
+      "title": "shows each workspace's holders only the views held there"
+    },
+    {
+      "file": "here",
+      "group": "who has a board open",
+      "title": "keeps a board's rows the same array while a view moves on another board"
+    },
+    {
+      "file": "here",
+      "group": "who has a board open",
+      "title": "lets no one hold a view who may not look at the board, nor the server, nor for a thing of another kind"
+    },
+    {
+      "file": "here",
+      "group": "who has a board open across a reload of the plugin",
+      "title": "lists a view again after a reload of the plugin, once it looks again: what views said lives in memory"
+    },
+    {
+      "file": "messages",
+      "group": "the canvas plugin's messages",
+      "title": "have a text for every key, and a second catalog renders in their place"
+    }
+  ],
+  "kind": "pi.canvas.board",
+  "grants": [
+    {
+      "caller": "person",
+      "role": "none",
+      "members": []
+    },
+    {
+      "caller": "person",
+      "role": "viewer",
+      "members": [
+        "here",
+        "items",
+        "motion",
+        "point",
+        "read",
+        "readItems",
+        "send"
+      ]
+    },
+    {
+      "caller": "person",
+      "role": "participant",
+      "members": [
+        "add",
+        "change",
+        "draw",
+        "erase",
+        "here",
+        "items",
+        "motion",
+        "point",
+        "read",
+        "readItems",
+        "restore",
+        "send",
+        "sketch"
+      ]
+    },
+    {
+      "caller": "person",
+      "role": "editor",
+      "members": [
+        "add",
+        "change",
+        "draw",
+        "erase",
+        "here",
+        "items",
+        "motion",
+        "point",
+        "read",
+        "readItems",
+        "restore",
+        "send",
+        "sketch"
+      ]
+    },
+    {
+      "caller": "person",
+      "role": "admin",
+      "members": [
+        "add",
+        "change",
+        "clear",
+        "draw",
+        "erase",
+        "here",
+        "items",
+        "motion",
+        "point",
+        "read",
+        "readItems",
+        "restore",
+        "send",
+        "sketch",
+        "wipe"
+      ]
+    },
+    {
+      "caller": "agent",
+      "role": "none",
+      "members": []
+    },
+    {
+      "caller": "agent",
+      "role": "viewer",
+      "members": [
+        "here",
+        "items",
+        "motion",
+        "point",
+        "read",
+        "readItems",
+        "send"
+      ]
+    },
+    {
+      "caller": "agent",
+      "role": "participant",
+      "members": [
+        "add",
+        "change",
+        "draw",
+        "erase",
+        "here",
+        "items",
+        "motion",
+        "point",
+        "read",
+        "readItems",
+        "restore",
+        "send",
+        "sketch"
+      ]
+    },
+    {
+      "caller": "agent",
+      "role": "editor",
+      "members": [
+        "add",
+        "change",
+        "draw",
+        "erase",
+        "here",
+        "items",
+        "motion",
+        "point",
+        "read",
+        "readItems",
+        "restore",
+        "send",
+        "sketch"
+      ]
+    },
+    {
+      "caller": "agent",
+      "role": "admin",
+      "members": [
+        "add",
+        "change",
+        "draw",
+        "erase",
+        "here",
+        "items",
+        "motion",
+        "point",
+        "read",
+        "readItems",
+        "restore",
+        "send",
+        "sketch"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "args": {},
+      "rows": [
+        [
+          "a",
+          0,
+          0,
+          0,
+          "Ann"
+        ],
+        [
+          "b",
+          100,
+          0,
+          1,
+          "Ann"
+        ],
+        [
+          "c",
+          200,
+          0,
+          2,
+          "Ann"
+        ],
+        [
+          "d",
+          300,
+          0,
+          3,
+          "Ann"
+        ]
+      ],
+      "more": 0
+    },
+    {
+      "args": {
+        "first": 2
+      },
+      "rows": [
+        [
+          "a",
+          0,
+          0,
+          0,
+          "Ann"
+        ],
+        [
+          "b",
+          100,
+          0,
+          1,
+          "Ann"
+        ]
+      ],
+      "more": 2
+    },
+    {
+      "args": {
+        "after": 1
+      },
+      "rows": [
+        [
+          "c",
+          200,
+          0,
+          2,
+          "Ann"
+        ],
+        [
+          "d",
+          300,
+          0,
+          3,
+          "Ann"
+        ]
+      ],
+      "more": 0
+    },
+    {
+      "args": {
+        "region": {
+          "x": 90,
+          "y": -5,
+          "w": 130,
+          "h": 20
+        }
+      },
+      "rows": [
+        [
+          "b",
+          100,
+          0,
+          1,
+          "Ann"
+        ],
+        [
+          "c",
+          200,
+          0,
+          2,
+          "Ann"
+        ]
+      ],
+      "more": 0
+    }
+  ],
+  "changes": [
+    [
+      [
+        "a",
+        0,
+        0,
+        0,
+        "Ann"
+      ],
+      [
+        "b",
+        9,
+        9,
+        1,
+        "Ann"
+      ],
+      [
+        "c",
+        200,
+        0,
+        2,
+        "Ann"
+      ],
+      [
+        "d",
+        300,
+        0,
+        3,
+        "Ann"
+      ]
+    ],
+    [
+      [
+        "a",
+        0,
+        0,
+        0,
+        "Ann"
+      ],
+      [
+        "b",
+        9,
+        9,
+        1,
+        "Ann"
+      ],
+      [
+        "c",
+        200,
+        0,
+        2,
+        "Ann"
+      ],
+      [
+        "d",
+        300,
+        0,
+        3,
+        "Ann"
+      ]
+    ]
+  ],
+  "queries": 0,
+  "words": [
+    "Kickoff",
+    "New Kickoff",
+    "Launch"
+  ],
+  "views": [
+    [],
+    [
+      [
+        "same",
+        "Ann",
+        "Ann",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 800,
+          "h": 600
+        },
+        {
+          "x": 1,
+          "y": 2
+        }
+      ]
+    ],
+    [
+      [
+        "same",
+        "Ann",
+        "Ann",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 800,
+          "h": 600
+        },
+        {
+          "x": 1,
+          "y": 2
+        }
+      ],
+      [
+        "same",
+        "Ben",
+        "Ben",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 800,
+          "h": 600
+        },
+        null
+      ]
+    ],
+    [
+      [
+        "same",
+        "Ann",
+        "Ann",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 800,
+          "h": 600
+        },
+        {
+          "x": 9,
+          "y": 7
+        }
+      ],
+      [
+        "same",
+        "Ben",
+        "Ben",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 800,
+          "h": 600
+        },
+        null
+      ]
+    ],
+    [
+      [
+        "same",
+        "Ben",
+        "Ben",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 800,
+          "h": 600
+        },
+        null
+      ]
+    ],
+    [],
+    [
+      [
+        "again",
+        "Ann",
+        "Ann",
+        {
+          "x": 0,
+          "y": 0,
+          "w": 800,
+          "h": 600
+        },
+        {
+          "x": 9,
+          "y": 7
+        }
+      ]
+    ]
+  ],
+  "samples": [
+    {
+      "key": "kindTitle",
+      "one": "Board",
+      "more": "Board",
+      "translated": "xx kindTitle"
+    },
+    {
+      "key": "tickRead",
+      "one": "Look",
+      "more": "Look",
+      "translated": "xx tickRead"
+    },
+    {
+      "key": "tickDraw",
+      "one": "Draw",
+      "more": "Draw",
+      "translated": "xx tickDraw"
+    },
+    {
+      "key": "tickWipe",
+      "one": "Clear the board",
+      "more": "Clear the board",
+      "translated": "xx tickWipe"
+    },
+    {
+      "key": "fullItems",
+      "one": "This board is full: it holds 1 items at most. Erase some items to add more.",
+      "more": "This board is full: it holds 12,345 items at most. Erase some items to add more.",
+      "translated": "xx fullItems"
+    },
+    {
+      "key": "fullPoints",
+      "one": "This board holds no more pencil strokes: its strokes have 1 points at most together. Erase some strokes to draw more.",
+      "more": "This board holds no more pencil strokes: its strokes have 12,345 points at most together. Erase some strokes to draw more.",
+      "translated": "xx fullPoints"
+    },
+    {
+      "key": "fullText",
+      "one": "This board holds no more text: its texts have 1 characters at most together. Shorten or erase some texts first.",
+      "more": "This board holds no more text: its texts have 12,345 characters at most together. Shorten or erase some texts first.",
+      "translated": "xx fullText"
+    },
+    {
+      "key": "textTooLong",
+      "one": "A text holds 1 characters at most.",
+      "more": "A text holds 12,345 characters at most.",
+      "translated": "xx textTooLong"
+    },
+    {
+      "key": "notText",
+      "one": "Only a text's words can be changed.",
+      "more": "Only a text's words can be changed.",
+      "translated": "xx notText"
+    },
+    {
+      "key": "view",
+      "one": "Board",
+      "more": "Board",
+      "translated": "xx view"
+    },
+    {
+      "key": "board",
+      "one": "Board",
+      "more": "Board",
+      "translated": "xx board"
+    },
+    {
+      "key": "tools",
+      "one": "Tools",
+      "more": "Tools",
+      "translated": "xx tools"
+    },
+    {
+      "key": "toolPen",
+      "one": "Pen",
+      "more": "Pen",
+      "translated": "xx toolPen"
+    },
+    {
+      "key": "toolText",
+      "one": "Text",
+      "more": "Text",
+      "translated": "xx toolText"
+    },
+    {
+      "key": "toolEraser",
+      "one": "Eraser",
+      "more": "Eraser",
+      "translated": "xx toolEraser"
+    },
+    {
+      "key": "colour",
+      "one": "Color",
+      "more": "Color",
+      "translated": "xx colour"
+    },
+    {
+      "key": "ink",
+      "one": "Ink",
+      "more": "Ink",
+      "translated": "xx ink"
+    },
+    {
+      "key": "gray",
+      "one": "Gray",
+      "more": "Gray",
+      "translated": "xx gray"
+    },
+    {
+      "key": "red",
+      "one": "Red",
+      "more": "Red",
+      "translated": "xx red"
+    },
+    {
+      "key": "orange",
+      "one": "Orange",
+      "more": "Orange",
+      "translated": "xx orange"
+    },
+    {
+      "key": "yellow",
+      "one": "Yellow",
+      "more": "Yellow",
+      "translated": "xx yellow"
+    },
+    {
+      "key": "green",
+      "one": "Green",
+      "more": "Green",
+      "translated": "xx green"
+    },
+    {
+      "key": "blue",
+      "one": "Blue",
+      "more": "Blue",
+      "translated": "xx blue"
+    },
+    {
+      "key": "violet",
+      "one": "Violet",
+      "more": "Violet",
+      "translated": "xx violet"
+    },
+    {
+      "key": "stroke",
+      "one": "Width",
+      "more": "Width",
+      "translated": "xx stroke"
+    },
+    {
+      "key": "thin",
+      "one": "Thin",
+      "more": "Thin",
+      "translated": "xx thin"
+    },
+    {
+      "key": "medium",
+      "one": "Medium",
+      "more": "Medium",
+      "translated": "xx medium"
+    },
+    {
+      "key": "thick",
+      "one": "Thick",
+      "more": "Thick",
+      "translated": "xx thick"
+    },
+    {
+      "key": "undo",
+      "one": "Undo",
+      "more": "Undo",
+      "translated": "xx undo"
+    },
+    {
+      "key": "redo",
+      "one": "Redo",
+      "more": "Redo",
+      "translated": "xx redo"
+    },
+    {
+      "key": "fit",
+      "one": "Fit",
+      "more": "Fit",
+      "translated": "xx fit"
+    },
+    {
+      "key": "zoomIn",
+      "one": "Zoom in",
+      "more": "Zoom in",
+      "translated": "xx zoomIn"
+    },
+    {
+      "key": "zoomOut",
+      "one": "Zoom out",
+      "more": "Zoom out",
+      "translated": "xx zoomOut"
+    },
+    {
+      "key": "zoomReset",
+      "one": "Zoom to 100%",
+      "more": "Zoom to 100%",
+      "translated": "xx zoomReset"
+    },
+    {
+      "key": "here",
+      "one": "Here now",
+      "more": "Here now",
+      "translated": "xx here"
+    },
+    {
+      "key": "you",
+      "one": "1 (you)",
+      "more": "Anna (you)",
+      "translated": "xx you"
+    },
+    {
+      "key": "agent",
+      "one": "Agent",
+      "more": "Agent",
+      "translated": "xx agent"
+    },
+    {
+      "key": "sendToAgent",
+      "one": "Send to agent",
+      "more": "Send to agent",
+      "translated": "xx sendToAgent"
+    },
+    {
+      "key": "noteLabel",
+      "one": "Note for the agent",
+      "more": "Note for the agent",
+      "translated": "xx noteLabel"
+    },
+    {
+      "key": "noteHint",
+      "one": "What should the agent look at? (optional)",
+      "more": "What should the agent look at? (optional)",
+      "translated": "xx noteHint"
+    },
+    {
+      "key": "send",
+      "one": "Send",
+      "more": "Send",
+      "translated": "xx send"
+    },
+    {
+      "key": "sentRegion",
+      "one": "What the view showed",
+      "more": "What the view showed",
+      "translated": "xx sentRegion"
+    },
+    {
+      "key": "sentItems",
+      "one": "1 item",
+      "more": "12,345 items",
+      "translated": "xx sentItems"
+    },
+    {
+      "key": "follow",
+      "one": "Follow 1's view",
+      "more": "Follow Anna's view",
+      "translated": "xx follow"
+    },
+    {
+      "key": "stopFollowing",
+      "one": "Stop following 1",
+      "more": "Stop following Anna",
+      "translated": "xx stopFollowing"
+    },
+    {
+      "key": "following",
+      "one": "Following 1",
+      "more": "Following Anna",
+      "translated": "xx following"
+    },
+    {
+      "key": "cardMade",
+      "one": "Made a board",
+      "more": "Made a board",
+      "translated": "xx cardMade"
+    },
+    {
+      "key": "cardMaking",
+      "one": "Making a board",
+      "more": "Making a board",
+      "translated": "xx cardMaking"
+    },
+    {
+      "key": "cardViewed",
+      "one": "Looked at the board",
+      "more": "Looked at the board",
+      "translated": "xx cardViewed"
+    },
+    {
+      "key": "cardViewing",
+      "one": "Looking at the board",
+      "more": "Looking at the board",
+      "translated": "xx cardViewing"
+    },
+    {
+      "key": "cardRead",
+      "one": "Read the board",
+      "more": "Read the board",
+      "translated": "xx cardRead"
+    },
+    {
+      "key": "cardReading",
+      "one": "Reading the board",
+      "more": "Reading the board",
+      "translated": "xx cardReading"
+    },
+    {
+      "key": "cardDrew",
+      "one": "Drew on the board",
+      "more": "Drew on the board",
+      "translated": "xx cardDrew"
+    },
+    {
+      "key": "cardDrawing",
+      "one": "Drawing on the board",
+      "more": "Drawing on the board",
+      "translated": "xx cardDrawing"
+    },
+    {
+      "key": "cardChanged",
+      "one": "Changed the board",
+      "more": "Changed the board",
+      "translated": "xx cardChanged"
+    },
+    {
+      "key": "cardChanging",
+      "one": "Changing the board",
+      "more": "Changing the board",
+      "translated": "xx cardChanging"
+    },
+    {
+      "key": "cardErased",
+      "one": "Erased from the board",
+      "more": "Erased from the board",
+      "translated": "xx cardErased"
+    },
+    {
+      "key": "cardErasing",
+      "one": "Erasing from the board",
+      "more": "Erasing from the board",
+      "translated": "xx cardErasing"
+    },
+    {
+      "key": "cardItems",
+      "one": "1 item",
+      "more": "12,345 items",
+      "translated": "xx cardItems"
+    },
+    {
+      "key": "cardBoardSteps",
+      "one": "1 board step",
+      "more": "12,345 board steps",
+      "translated": "xx cardBoardSteps"
+    },
+    {
+      "key": "itemMade",
+      "one": "Made",
+      "more": "Made",
+      "translated": "xx itemMade"
+    },
+    {
+      "key": "cardMadeSomething",
+      "one": "Made something",
+      "more": "Made something",
+      "translated": "xx cardMadeSomething"
+    },
+    {
+      "key": "clearTitle",
+      "one": "Clear this board?",
+      "more": "Clear this board?",
+      "translated": "xx clearTitle"
+    },
+    {
+      "key": "clearText",
+      "one": "Every item on it goes, for everyone.",
+      "more": "Every item on it goes, for everyone.",
+      "translated": "xx clearText"
+    },
+    {
+      "key": "clearAct",
+      "one": "Clear",
+      "more": "Clear",
+      "translated": "xx clearAct"
+    },
+    {
+      "key": "empty",
+      "one": "Draw with the pen, or write a text.",
+      "more": "Draw with the pen, or write a text.",
+      "translated": "xx empty"
+    },
+    {
+      "key": "viewOnly",
+      "one": "You can look at this board, not draw on it.",
+      "more": "You can look at this board, not draw on it.",
+      "translated": "xx viewOnly"
+    },
+    {
+      "key": "noSession",
+      "one": "A board's selection goes to the agent of the session the board is in: this one is in none.",
+      "more": "A board's selection goes to the agent of the session the board is in: this one is in none.",
+      "translated": "xx noSession"
+    },
+    {
+      "key": "mayNotSend",
+      "one": "You may not send messages to this session's agent.",
+      "more": "You may not send messages to this session's agent.",
+      "translated": "xx mayNotSend"
+    }
+  ],
+  "sends": [
+    {
+      "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000001\" name=\"Flow &quot;v2&quot;\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n<note>Tidy &lt;this&gt; &amp; that</note>\n</canvas-send>",
+      "author": {
+        "kind": "person",
+        "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "Ann"
+      },
+      "entry": {
+        "kind": "pi.canvas.send",
+        "data": {
+          "board": "00000000-0000-4000-8000-000000000001",
+          "name": "Flow \"v2\"",
+          "selection": {
+            "kind": "region",
+            "region": {
+              "x": 1,
+              "y": 2,
+              "w": 30,
+              "h": 40
+            }
+          },
+          "note": "Tidy <this> & that"
+        }
+      },
+      "requestId": "00000000-0000-4000-8000-000000000001:s1",
+      "whenBusy": "followUp"
+    },
+    {
+      "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000001\" name=\"Flow &quot;v2&quot;\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n</canvas-send>",
+      "author": {
+        "kind": "person",
+        "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "Ann"
+      },
+      "entry": {
+        "kind": "pi.canvas.send",
+        "data": {
+          "board": "00000000-0000-4000-8000-000000000001",
+          "name": "Flow \"v2\"",
+          "selection": {
+            "kind": "region",
+            "region": {
+              "x": 1,
+              "y": 2,
+              "w": 30,
+              "h": 40
+            }
+          },
+          "note": null
+        }
+      },
+      "requestId": "00000000-0000-4000-8000-000000000001:s2",
+      "whenBusy": "followUp"
+    }
+  ]
+}

@@ -89,7 +89,18 @@ fn (r &SubRunner) access(state SubState, id int, action string, target string) b
 fn (r &SubRunner) approve(s SubState, id int, event SubEvent) bool {
 	if event.op == 'open' { return r.active() }
 	action := if event.op in ['model', 'tools', 'failure'] { 'step' } else { event.op }
-	if !r.access(s, id, action, event.name) { return false }
+	if event.op == 'stop' {
+		if !r.active() || !s.check(r.binding, id) { return false }
+		child := s.get(id) or { return false }
+		grant := r.binding.host.grant(child.scope.address, 'stop', event.name)
+		by_user := event.person && r.access(s, id, 'person', 'stop')
+		if !contracts.sub_stop_allowed(event.person, r.binding.fresh(grant, false), by_user,
+			grant.use && grant.enabled) {
+			return false
+		}
+	} else if event.person || !r.access(s, id, action, event.name) {
+		return false
+	}
 	if event.sender != 0 && !r.access(s, event.sender, 'send', event.id.str()) { return false }
 	if event.op == 'send' && event.id > 0 {
 		old := r.state.get(event.id) or { return false }
@@ -102,7 +113,6 @@ fn (r &SubRunner) approve(s SubState, id int, event SubEvent) bool {
 		if idx < 0 || !r.ready(s.reports[idx]) { return false }
 	}
 	if event.archive && !r.access(s, id, 'archive', 'archive') { return false }
-	if event.person && !r.access(s, id, 'person', 'stop') { return false }
 	if event.op == 'update' && !r.access(r.state, id, 'update', '') { return false }
 	if event.op == 'tools' && event.observed.len > 0 {
 		for source in event.observed {
@@ -120,7 +130,7 @@ fn (mut r SubRunner) publish(e SubEvent) !int {
 	if payload.len > 65536 { return error(sub_unavailable) }
 	if e.request != '' {
 		old := r.state.receipts[e.request] or { SubReceipt{} }
-		decision := contracts.sub_admit(e.request in r.state.receipts, old.fingerprint == model.sha(payload),
+		decision := contracts.sub_admit(e.request in r.state.receipts, old.fingerprint == e.request_digest(),
 			r.state.rev < 4096, r.active())
 		if decision == 0 { return error(sub_unavailable) }
 		if decision == 1 {

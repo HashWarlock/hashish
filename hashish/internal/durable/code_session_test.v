@@ -437,3 +437,35 @@ fn test_code_refuse_a_forged_marker_in_a_valid_store() ! {
 	}
 	assert calls.len == 0
 }
+
+fn test_code_result_projection_and_nested_call_limits() ! {
+	plan := code_parse('return { rows: (await tools.list({})).map((r) => [r.a, r.b ?? null]), detail: await tools.describe({}) };')!
+	assert plan.calls.map(it.name) == ['list', 'describe']
+	rows := parse_json('[{"a":"ok","secret":"hidden"},{"a":1,"b":false}]')!
+	result := plan.result.evaluate([rows, json2.Any('shown')])!
+	store_same(result, parse_json('{"rows":[["ok",null],[1,false]],"detail":"shown"}')!)!
+	for source in [
+		'return { rows: (await tools.list({})).map((r) => [r.__proto__]) };',
+		'return (await tools.list({})).map((r) => [r.constructor]);',
+		'return (await tools.list({})).map((r) => [r.a ?? await tools.delete({})]);',
+		'return (await tools.list({})).map((r) => [other.a]);',
+		'return (await tools.list({})).map((r) => [r["a"]]);',
+		'return (await tools.list({})).map((r) => [r.a, r.b, r.c, r.d, r.e, r.f, r.g, r.h, r.i]);',
+		'return await tools.list({x: await tools.write({})});',
+		'return {result: await api("mcp__A", "other")};',
+		'return {result: await api("mcp__A\\n// hidden")};',
+		'const api = await tools.x({}); return await api("mcp__A");',
+		'const a = await tools.list({}); return {a,a};',
+		'return [' + 'await tools.list({}),'.repeat(17) + '];',
+	] {
+		if _ := code_parse(source) { assert false, source }
+	}
+	// Neither a similar ordinary tool nor a direct model call can take
+	// the place of the script-only global.
+	calls := chan string{cap: 1}
+	r := code_registry(script_host(), [script_tool('pi_codemode_api', calls)], 'api', 'test')!
+	if _ := r.compile('test', 'codemode', script_text('return await api("mcp__A");')) {
+		assert false
+	}
+	assert calls.len == 0
+}

@@ -154,27 +154,39 @@ fn (mut s Search) match_at(start int) int {
 }
 
 fn words_in(src []u16, words []u16, occurrence int) (int, int) {
-	if src.len > 20000 || words.len == 0 || words.len > src.len { return -1, -1 }
+	start, end, _ := find_words(src, words, occurrence, -1)
+	return start, end
+}
+
+// Search by ordinal for a selection, or by source position when
+// projecting a known anchor back into the reader's text.
+fn find_words(src []u16, words []u16, occurrence int, at int) (int, int, int) {
+	if src.len > 20000 || words.len == 0 || words.len > src.len { return -1, -1, -1 }
 	hidden := hidden_positions(src)
 	mut search := Search{ src: src, words: words }
 	mut seen := 0
 	for i, c in src {
+		if at >= 0 && i > at { break }
 		search.steps++
 		if hidden[i] || c != words[0] { continue }
 		end := search.match_at(i)
 		if search.steps > 2000000 { break }
 		if end >= 0 {
-			if seen == occurrence { return i, end }
+			if (at == -1 && seen == occurrence) || i == at { return i, end, seen }
 			seen++
 		}
 	}
-	return -1, -1
+	return -1, -1, -1
 }
 
 // Count overlapping occurrences in the rendered prefix with a prefix
 // table, so a repeated letter cannot force an unbounded rescan.
 fn count_before(text []u16, words []u16, before int) int {
-	if words.len == 0 || text.len == 0 { return 0 }
+	return rendered_match(text, words, before, -1)
+}
+
+fn rendered_match(text []u16, words []u16, before int, occurrence int) int {
+	if words.len == 0 || text.len == 0 { return if occurrence < 0 { 0 } else { -1 } }
 	mut table := []int{len: words.len}
 	mut k := 0
 	for i in 1 .. words.len {
@@ -189,32 +201,50 @@ fn count_before(text []u16, words []u16, before int) int {
 		if words[k] == c { k++ }
 		if k == words.len {
 			if i + 1 - k >= before { break }
+			if count == occurrence { return i + 1 - k }
 			count++
 			k = table[k - 1]
 		}
 	}
-	return count
+	return if occurrence < 0 { count } else { -1 }
+}
+
+fn cut_words(words []u16, maximum int) string {
+	mut stop := int_min(words.len, maximum)
+	if !boundary(words, stop) { stop-- }
+	return utf16.decode(words[..stop])
 }
 
 pub fn (w Editor) selection(revision int, start int, end int, selected string, before string, through string) !Selection {
+	return w.select_words(revision, start, end, selected, before, through, false)
+}
+
+// The renderer indexes the LF-normalized text. A stored comment always
+// uses the original live coordinates, including both halves of CRLF.
+pub fn (w Editor) rendered_selection(revision int, start int, end int, selected string,
+	before string, through string) !Selection {
+	return w.select_words(revision, start, end, selected, before, through, true)
+}
+
+fn (w Editor) select_words(revision int, start int, end int, selected string, before string,
+	through string, rendered bool) !Selection {
 	for s in [selected, before, through] {
 		if s.len > 6291456 || !utf8.validate_str(s) || s.contains_u8(0) { return error(refused) }
 	}
 	mut db, t := w.begin('select')!
 	defer { db.close() }
 	p := page(db)!
-	src := utf16.encode(p.body)
+	projected := if rendered { line_map(p.body) } else { LineMap{markdown: p.body} }
+	src := utf16.encode(projected.markdown)
 	if revision != p.rev || end <= start || !boundary(src, start) || !boundary(src, end) {
 		return error(conflict)
 	}
 	words := spaced(selected, true)
 	if words.len == 0 { return error(refused) }
-	mut stop := int_min(words.len, 2000)
-	if !boundary(words, stop) { stop-- }
-	label := utf16.decode(words[..stop])
+	label := cut_words(words, 2000)
 	occurrence := count_before(spaced(through, false), words, spaced(before, false).len)
 	left, right := words_in(src[start..end], words, occurrence)
 	w.finish(db, t)!
-	if left < 0 { return Selection{start, end, label, false} }
-	return Selection{start + left, start + right, label, true}
+	if left < 0 { return Selection{projected.live(start), projected.live(end), label, false} }
+	return Selection{projected.live(start + left), projected.live(start + right), label, true}
 }

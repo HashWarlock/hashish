@@ -144,3 +144,23 @@ pub fn browser_element(found bool, visible bool, focused bool, disabled bool, by
 {
 	return bytes >= 0 && bytes <= 16384 && (found || (!visible && !focused && !disabled && bytes == 0))
 }
+
+pub fn browser_step(index int, count int, forward bool) bool
+	ensures
+		result == (index >= 0 && index < count && count <= 128 && ((forward && index < count - 1) || (!forward && index > 0)))
+		!result || !forward || (index + 1 < count && index + 1 > 0)
+		!result || forward || index - 1 >= 0
+{
+	if !browser_history(index, count, true) { return false }
+	if forward { return index < count - 1 }
+	return index > 0
+}
+
+pub fn browser_wheel(width int, height int, x int, y int, dx int, dy int) bool
+	ensures
+		result == (width >= 240 && width <= 4096 && height >= 240 && height <= 4096 && x >= 0 && x < width && y >= 0 && y < height && dx >= -4096 && dx <= 4096 && dy >= -4096 && dy <= 4096 && (dx != 0 || dy != 0))
+{
+	return width >= 240 && width <= 4096 && height >= 240 && height <= 4096
+		&& x >= 0 && x < width && y >= 0 && y < height
+		&& dx >= -4096 && dx <= 4096 && dy >= -4096 && dy <= 4096 && (dx != 0 || dy != 0)
+}

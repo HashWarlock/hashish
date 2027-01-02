@@ -1,7 +1,11 @@
 name: Native harness
 
 on:
+  # Run the Vroom port against the PR merge commit. Each update previously
+  # scheduled the whole matrix a second time on the unmerged branch.
   push:
+    branches-ignore: ['codex/vroom-*']
+    tags: ['**']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -16,12 +20,19 @@ on:
 permissions:
   contents: read
 
+# Finish the running PR build. GitHub retains the newest pending revision.
+# Preserve independent push, tag and manual runs, including both Apple targets.
+concurrency:
+  group: native-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   native:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    # Include the native example builds, benchmarks and Linux browser tests.
-    timeout-minutes: ${{ matrix.os == 'windows-2025' && 100 || 60 }}
+    # Include the native builds, integration tests, examples and benchmarks.
+    # The individual test processes retain their own execution deadlines.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -219,6 +230,20 @@ jobs:
             trap 'security lock-keychain "$keychain"' EXIT
           fi
           HASHISH_TEST_KEYSTORE=1 node --test --test-reporter=spec test/integration/service-host.test.mjs
+      - name: Check sign-in storage across host reopen
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            .tools/v/v -cc ${{ matrix.cc }} -o bin/sign-ins hashish/internal/auth/sign_ins_test.v
+            node --test --test-reporter=spec test/integration/sign-in-keyring.mjs
+          else
+            if [[ "$RUNNER_OS" == macOS ]]; then
+              keychain="$RUNNER_TEMP/hashish-test.keychain-db"
+              security unlock-keychain -p "" "$keychain"
+              trap 'security lock-keychain "$keychain"' EXIT
+            fi
+            HASHISH_TEST_KEYSTORE=1 .tools/v/v -cc ${{ matrix.cc }} hashish/internal/auth/sign_ins_test.v
+          fi
       - name: Resume deferred summaries in fresh processes
         shell: bash
         run: |
@@ -990,6 +1015,7 @@ jobs:
           CHROMIUM_PATH="$chrome" node test/integration/browser-sessions.mjs bin/browser-sessions --world
           .tools/v/v -cc gcc -o bin/room-reader test/integration/room_reader
           CHROMIUM_PATH="$chrome" node test/integration/room-reader.mjs
+          CHROMIUM_PATH="$chrome" node test/integration/transcript-reader.mjs
           CHROMIUM_PATH="$chrome" npm test --prefix test/integration
           echo "CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
           echo "HASHISH_VROOM_BROWSER=1" >> "$GITHUB_ENV"
@@ -1047,7 +1073,11 @@ jobs:
   windows_tests:
     name: Windows V tests
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # A 32-file fixture batch can exhaust V's five-minute execution limit.
+    # Smaller batches avoid recompiling every file separately on timeout.
+    timeout-minutes: 90
+    env:
+      VTEST_MODULE_BATCH_SIZE: '8'
     strategy:
       matrix:
         include:
@@ -1075,7 +1105,9 @@ jobs:
   reference:
     name: Pinned Pi comparisons
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    # Two 25-minute runs expired at different points in the 300+ checks.
+    # Allow time for native builds, browser fixtures and both final exchanges.
+    timeout-minutes: 45
     strategy:
       matrix:
         include:
@@ -1129,8 +1161,14 @@ jobs:
           export HASHISH_WORKERD="$HASHISH_WORKER_DIR/workerd"
           export HASHISH_ENVIRONMENT="$RUNNER_TEMP/environment"
           export HASHISH_STORE_CLI="$RUNNER_TEMP/hashish"
+          export VROOM_REVIEWER="$RUNNER_TEMP/git-review"
+          .tools/v/v -cc gcc -o "$VROOM_REVIEWER" test/integration/git_review
           HASHISH_MODEL_PANEL_FRAMES=1 .tools/v/v -cc gcc hashish/internal/roomplugins/model_panel_test.v > "$RUNNER_TEMP/model-panel.json"
           node test/integration/model-panel.mjs "$RUNNER_TEMP/model-panel.json"
+          .tools/v/v -cc gcc -o "$RUNNER_TEMP/tool-page" hashish/internal/roomplugins/tool_page_test.v
+          node test/integration/tool-page.mjs "$RUNNER_TEMP/tool-page"
+          .tools/v/v -cc gcc -o "$RUNNER_TEMP/agent-tool-pages" hashish/agent_tool_pages_test.v
+          node test/integration/agent-tool-pages.mjs "$RUNNER_TEMP/agent-tool-pages"
           for comparison in scripts/vroom-*-conformance.mjs; do
             echo "Checking $comparison"
             node --disable-warning=ExperimentalWarning "$comparison" .reference/pi --check

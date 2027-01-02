@@ -72,3 +72,15 @@ if (mode==='--write') writeFileSync(path,content);
 else assert.equal(readFileSync(path,'utf8'),content,'Compact command fixture changed');
 const matched=cases.filter(row=>row.focus!==null).length;
 console.log('Roam compact command:',cases.length,'inputs,',matched,'commands,',cases.length-matched,'ordinary messages',mode);
+
+// Replay Pi's original assertions against Vroom's shipped session module.
+// The stand-in mention only exposes its label to the command parser.
+const {evaluate}=await import('./lib-pinned-roam.mjs');
+await import('../hashish/internal/canvas/session.js');
+const callbacks=[];
+evaluate(source('transcript/test/compact-command.test.tsx'),{
+  assert,ids:{person:id=>id},PartyMention:{name:'party'},describe:(_,run)=>run(),
+  it:(name,run)=>{run();callbacks.push(name);},compactAsked:globalThis.VroomSession.compactAsked,
+});
+assert.equal(callbacks.length,3);
+console.log(JSON.stringify({callbacks}));

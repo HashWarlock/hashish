@@ -1,0 +1,596 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "title": "shows Agents pick their own tools after the tool switches, and flips it alone",
+      "phone": false,
+      "steps": [
+        {
+          "action": "mount",
+          "selected": "10 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "before",
+          "selected": "10 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "flip",
+          "value": "manage",
+          "selected": "10 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "read",
+            "manage"
+          ]
+        },
+        {
+          "action": "settled",
+          "selected": "10 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "read",
+            "manage"
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "method": "switchTool",
+          "args": {
+            "tool": "manage",
+            "on": false
+          }
+        }
+      ]
+    },
+    {
+      "title": "keeps the saved limit through a pending and refused pick, then retries just the limit",
+      "phone": false,
+      "steps": [
+        {
+          "action": "mount",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "before",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "open",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": true,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "before",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": true,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "pick",
+          "value": "20",
+          "selected": "7 results",
+          "editable": true,
+          "pending": true,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "before",
+          "selected": "7 results",
+          "editable": true,
+          "pending": true,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "flip",
+          "value": "search",
+          "selected": "7 results",
+          "editable": true,
+          "pending": true,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "search",
+            "read"
+          ]
+        },
+        {
+          "action": "before",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": true,
+          "disabled": [
+            "search",
+            "read"
+          ]
+        },
+        {
+          "action": "open",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": true,
+          "error": true,
+          "disabled": [
+            "search",
+            "read"
+          ]
+        },
+        {
+          "action": "before",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": true,
+          "error": true,
+          "disabled": [
+            "search",
+            "read"
+          ]
+        },
+        {
+          "action": "pick",
+          "value": "20",
+          "selected": "7 results",
+          "editable": true,
+          "pending": true,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "search",
+            "read"
+          ]
+        },
+        {
+          "action": "settled",
+          "selected": "20 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "search",
+            "read"
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "method": "configure",
+          "args": {
+            "searchLimit": 20
+          }
+        },
+        {
+          "method": "switchTool",
+          "args": {
+            "tool": "search",
+            "on": false
+          }
+        },
+        {
+          "method": "configure",
+          "args": {
+            "searchLimit": 20
+          }
+        }
+      ]
+    },
+    {
+      "title": "returns focus to the trigger when another writer replaces the open custom count",
+      "phone": false,
+      "steps": [
+        {
+          "action": "mount",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "open",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": true,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "settled",
+          "selected": "10 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        }
+      ],
+      "calls": []
+    },
+    {
+      "title": "never writes the initial preset when another writer replaces an open custom limit",
+      "phone": false,
+      "steps": [
+        {
+          "action": "mount",
+          "selected": "10 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "open",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": true,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "settled",
+          "selected": "8 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        }
+      ],
+      "calls": []
+    },
+    {
+      "title": "losing Edit closes the list and leaves a read-only count",
+      "phone": false,
+      "steps": [
+        {
+          "action": "mount",
+          "selected": "1 result",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "before",
+          "selected": "1 result",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "open",
+          "selected": "1 result",
+          "editable": true,
+          "pending": false,
+          "expanded": true,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "grant",
+          "selected": "1 result",
+          "editable": false,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "grant",
+          "selected": "1 result",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "settled",
+          "selected": "1 result",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        }
+      ],
+      "calls": []
+    },
+    {
+      "title": "Override here starts from the inherited count and stages both changes until Make",
+      "phone": false,
+      "steps": [
+        {
+          "action": "mount",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "before",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "open",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": true,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "before",
+          "selected": "7 results",
+          "editable": true,
+          "pending": false,
+          "expanded": true,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "pick",
+          "value": "5",
+          "selected": "5 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "before",
+          "selected": "5 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "read"
+          ]
+        },
+        {
+          "action": "flip",
+          "value": "search",
+          "selected": "5 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "search",
+            "read"
+          ]
+        },
+        {
+          "action": "before",
+          "selected": "5 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "search",
+            "read"
+          ]
+        },
+        {
+          "action": "make",
+          "selected": "5 results",
+          "editable": true,
+          "pending": true,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "search",
+            "read"
+          ]
+        },
+        {
+          "action": "settled",
+          "selected": "5 results",
+          "editable": true,
+          "pending": true,
+          "expanded": false,
+          "error": false,
+          "disabled": [
+            "search",
+            "read"
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "method": "makeThing",
+          "args": {
+            "input": {
+              "disabled": [
+                "read",
+                "search"
+              ],
+              "searchLimit": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "picks the default search limit without opening a sheet and keeps it on reload (phone)",
+      "phone": true,
+      "steps": [
+        {
+          "action": "mount",
+          "selected": "10 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "before",
+          "selected": "10 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "open",
+          "selected": "10 results",
+          "editable": true,
+          "pending": false,
+          "expanded": true,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "before",
+          "selected": "10 results",
+          "editable": true,
+          "pending": false,
+          "expanded": true,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "pick",
+          "value": "20",
+          "selected": "10 results",
+          "editable": true,
+          "pending": true,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "saved",
+          "selected": "20 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "mount",
+          "selected": "20 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "reload",
+          "selected": "20 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        },
+        {
+          "action": "settled",
+          "selected": "20 results",
+          "editable": true,
+          "pending": false,
+          "expanded": false,
+          "error": false,
+          "disabled": []
+        }
+      ],
+      "calls": [
+        {
+          "method": "configure",
+          "args": {
+            "searchLimit": 20
+          }
+        }
+      ]
+    }
+  ]
+}

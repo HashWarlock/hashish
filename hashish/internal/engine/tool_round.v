@@ -1,6 +1,6 @@
 module engine
 
-import hashish.internal.context
+import hashish.internal.context as productcontext
 import hashish.internal.contracts
 import hashish.internal.durable
 import hashish.internal.model { ModelFailure, ModelToolCall, digest, encode, field, node_value, read_alias, read_arguments, str_field }
@@ -161,7 +161,7 @@ fn (h Harness) catalog_step(actor string, input map[string]json2.Any,
 		expanded, text := call.expand_discovery(packet)!
 		next['context'] = vroom.with_tool_result(expanded, intent, text)!
 	} else {
-		value := context.context_tool(h.graph, call.step, call.args)!
+		value := productcontext.context_tool(h.graph, call.step, call.args)!
 		h.check_read_sources(call.step, value)!
 		next['context'] = vroom.with_tool_result(packet, intent, encode(value))!
 	}

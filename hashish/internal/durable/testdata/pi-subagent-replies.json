@@ -1,0 +1,244 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "ask": "Call the reply tool with your result; your answer must be its arguments.",
+  "admissions": [
+    {
+      "wait": false,
+      "once": false,
+      "rule": "",
+      "ok": true
+    },
+    {
+      "wait": false,
+      "once": false,
+      "rule": "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}},\"required\":[\"n\"]}",
+      "ok": false
+    },
+    {
+      "wait": false,
+      "once": false,
+      "rule": "{\"type\":\"array\"}",
+      "ok": false
+    },
+    {
+      "wait": true,
+      "once": false,
+      "rule": "",
+      "ok": true
+    },
+    {
+      "wait": true,
+      "once": false,
+      "rule": "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}},\"required\":[\"n\"]}",
+      "ok": true
+    },
+    {
+      "wait": true,
+      "once": false,
+      "rule": "{\"type\":\"array\"}",
+      "ok": false
+    },
+    {
+      "wait": false,
+      "once": true,
+      "rule": "",
+      "ok": true
+    },
+    {
+      "wait": false,
+      "once": true,
+      "rule": "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}},\"required\":[\"n\"]}",
+      "ok": true
+    },
+    {
+      "wait": false,
+      "once": true,
+      "rule": "{\"type\":\"array\"}",
+      "ok": false
+    },
+    {
+      "wait": true,
+      "once": true,
+      "rule": "",
+      "ok": true
+    },
+    {
+      "wait": true,
+      "once": true,
+      "rule": "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}},\"required\":[\"n\"]}",
+      "ok": true
+    },
+    {
+      "wait": true,
+      "once": true,
+      "rule": "{\"type\":\"array\"}",
+      "ok": false
+    }
+  ],
+  "cases": [
+    {
+      "label": "plain",
+      "rule": "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}},\"required\":[\"n\"]}",
+      "once": true,
+      "generated": [
+        "{\"answer\":\"Counted\"}",
+        "{\"answer\":\"No number\"}"
+      ],
+      "invalid": [],
+      "reminders": 1,
+      "waited": "{\"error\":\"It answered without calling reply.\"}",
+      "latest": "{\"state\":\"idle\",\"text\":\"No number\"}",
+      "archived": true
+    },
+    {
+      "label": "ask",
+      "rule": "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}},\"required\":[\"n\"]}",
+      "once": true,
+      "generated": [
+        "{\"answer\":\"About three, I think.\"}",
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{\"n\":3}}]}"
+      ],
+      "invalid": [],
+      "reminders": 1,
+      "waited": "{\"result\":{\"n\":3}}",
+      "latest": "{\"state\":\"idle\",\"text\":\"It left no closing message.\",\"result\":{\"n\":3}}",
+      "archived": true
+    },
+    {
+      "label": "mixed",
+      "rule": "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}},\"required\":[\"n\"]}",
+      "once": true,
+      "generated": [
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{\"n\":9}},{\"id\":\"id1\",\"name\":\"codemode\",\"arguments\":{\"code\":\"return await tools.pi__subagents__tools__list({});\"}}]}"
+      ],
+      "invalid": [],
+      "reminders": 0,
+      "waited": "{\"result\":{\"n\":9}}",
+      "latest": "{\"state\":\"idle\",\"text\":\"It left no closing message.\",\"result\":{\"n\":9}}",
+      "archived": true
+    },
+    {
+      "label": "other-first",
+      "rule": "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}},\"required\":[\"n\"]}",
+      "once": false,
+      "generated": [
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"read\",\"arguments\":{}},{\"id\":\"id1\",\"name\":\"reply\",\"arguments\":{\"n\":4.25}}]}"
+      ],
+      "invalid": [],
+      "reminders": 0,
+      "waited": "{\"result\":{\"n\":4.25}}",
+      "latest": "{\"state\":\"idle\",\"text\":\"It left no closing message.\",\"result\":{\"n\":4.25}}",
+      "archived": false
+    },
+    {
+      "label": "first-valid",
+      "rule": "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}},\"required\":[\"n\"]}",
+      "once": false,
+      "generated": [
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{\"n\":\"x\"}},{\"id\":\"id1\",\"name\":\"reply\",\"arguments\":{\"n\":2}},{\"id\":\"id2\",\"name\":\"reply\",\"arguments\":{\"n\":7}}]}"
+      ],
+      "invalid": [
+        0
+      ],
+      "reminders": 0,
+      "waited": "{\"result\":{\"n\":2}}",
+      "latest": "{\"state\":\"idle\",\"text\":\"It left no closing message.\",\"result\":{\"n\":2}}",
+      "archived": false
+    },
+    {
+      "label": "retry-invalid",
+      "rule": "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}},\"required\":[\"n\"]}",
+      "once": false,
+      "generated": [
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{\"n\":\"3\"}}]}",
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{\"n\":0}}]}"
+      ],
+      "invalid": [
+        0
+      ],
+      "reminders": 0,
+      "waited": "{\"result\":{\"n\":0}}",
+      "latest": "{\"state\":\"idle\",\"text\":\"It left no closing message.\",\"result\":{\"n\":0}}",
+      "archived": false
+    },
+    {
+      "label": "retry-missing",
+      "rule": "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}},\"required\":[\"n\"]}",
+      "once": true,
+      "generated": [
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{}}]}",
+        "{\"answer\":\"About one.\"}",
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{\"n\":1}}]}"
+      ],
+      "invalid": [
+        0
+      ],
+      "reminders": 1,
+      "waited": "{\"result\":{\"n\":1}}",
+      "latest": "{\"state\":\"idle\",\"text\":\"It left no closing message.\",\"result\":{\"n\":1}}",
+      "archived": true
+    },
+    {
+      "label": "two-misses",
+      "rule": "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}},\"required\":[\"n\"]}",
+      "once": false,
+      "generated": [
+        "{\"answer\":\"Maybe.\"}",
+        "{\"answer\":\"No.\"}"
+      ],
+      "invalid": [],
+      "reminders": 1,
+      "waited": "{\"error\":\"It answered without calling reply.\"}",
+      "latest": "{\"state\":\"idle\",\"text\":\"No.\"}",
+      "archived": false
+    },
+    {
+      "label": "typed",
+      "rule": "{\"type\":\"object\",\"properties\":{\"decision\":{\"type\":\"string\",\"enum\":[\"hold\",\"release\"]},\"issues\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0},\"maxItems\":3}},\"required\":[\"decision\",\"issues\"],\"additionalProperties\":false}",
+      "once": true,
+      "generated": [
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{\"decision\":\"hold\",\"issues\":[-1]}}]}",
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{\"decision\":\"release\",\"issues\":[]}}]}"
+      ],
+      "invalid": [
+        0
+      ],
+      "reminders": 0,
+      "waited": "{\"result\":{\"decision\":\"release\",\"issues\":[]}}",
+      "latest": "{\"state\":\"idle\",\"text\":\"It left no closing message.\",\"result\":{\"decision\":\"release\",\"issues\":[]}}",
+      "archived": true
+    },
+    {
+      "label": "extra",
+      "rule": "{\"type\":\"object\",\"properties\":{\"decision\":{\"type\":\"string\",\"enum\":[\"hold\",\"release\"]},\"issues\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0},\"maxItems\":3}},\"required\":[\"decision\",\"issues\"],\"additionalProperties\":false}",
+      "once": false,
+      "generated": [
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{\"decision\":\"release\",\"issues\":[],\"extra\":true}}]}",
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{\"decision\":\"hold\",\"issues\":[1,2]}}]}"
+      ],
+      "invalid": [
+        0
+      ],
+      "reminders": 0,
+      "waited": "{\"result\":{\"decision\":\"hold\",\"issues\":[1,2]}}",
+      "latest": "{\"state\":\"idle\",\"text\":\"It left no closing message.\",\"result\":{\"decision\":\"hold\",\"issues\":[1,2]}}",
+      "archived": false
+    },
+    {
+      "label": "enum",
+      "rule": "{\"type\":\"object\",\"properties\":{\"decision\":{\"type\":\"string\",\"enum\":[\"hold\",\"release\"]},\"issues\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0},\"maxItems\":3}},\"required\":[\"decision\",\"issues\"],\"additionalProperties\":false}",
+      "once": true,
+      "generated": [
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{\"decision\":\"maybe\",\"issues\":[1]}}]}",
+        "{\"calls\":[{\"id\":\"id0\",\"name\":\"reply\",\"arguments\":{\"decision\":\"release\",\"issues\":[0]}}]}"
+      ],
+      "invalid": [
+        0
+      ],
+      "reminders": 0,
+      "waited": "{\"result\":{\"decision\":\"release\",\"issues\":[0]}}",
+      "latest": "{\"state\":\"idle\",\"text\":\"It left no closing message.\",\"result\":{\"decision\":\"release\",\"issues\":[0]}}",
+      "archived": true
+    }
+  ]
+}

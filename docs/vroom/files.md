@@ -13,6 +13,14 @@ Every Vroom has a versioned filesystem in the product's `.hashstack/vroom.sqlite
 | `respond` | `incident.txt` | Containment and recovery |
 | `retire` | `retention.md` | Retention and sanitization decisions |
 
+## Upload from the map
+
+Open **Lifecycle files** in an authorized Vroom and select a stage. Choose **Upload files** or drop files on the panel or a stage in the tree. Each card shows the destination. Edit the lowercase filename before publishing. A file must contain 1 to 4,096 bytes of UTF-8 Markdown, text or JSON. The list accepts up to 16 files and the room holds up to 64.
+
+Select **Upload** on each card to share the content with product readers. **Replace** publishes a new version of an existing file. Finish or cancel an earlier selection for the same path first. Save or discard any draft or review for that path before replacing it. **Cancel** is available until the writer submits the change. Closing the panel discards selections that have not been submitted.
+
+If the connection drops, the editor compares your request, actor, revision, path, byte count and digest with the refreshed history and manifest. Retry an unconfirmed write on the unchanged revision with its original request ID. If the room advanced, review the current file before acting again. The composer continues to use its separate create-only attachment flow.
+
 ## Read or update a file
 
 Run these commands in the product directory after [sign-in](README.md#launch-from-a-product). Replace the example ID and revision with the values returned by your product.
@@ -59,6 +67,7 @@ Billing  |  Clear the billing check
 Billing  |  release.md  +2  -1
 Billing  |  +Ready for review
 Billing  |  +Ship on Friday
+Billing  |  Draft restored on line 2
 ```
 
 ### Authorize a repository
@@ -78,15 +87,205 @@ The host rechecks the grant before each command and before returning results. Re
 
 Workspace path rules apply to both sides of detected renames. Credential checks can reject a patch or commit title, but cannot identify every secret or infer provenance when Git reports unrelated additions and deletions. This API reads changes locally. It does not send patches to a model or implement the browser review pane. See [quality checks](quality.md#git-review) for the verification scope.
 
+### Review files in a Changes pane
+
+Pass the conversation segment to `hashish.vroom_changes_route`. Empty segments select the open conversation. An explicit key must contain one to 20 decimal digits and start above zero. Use `route.inner` for the remaining segments and `route.segments()!` for the return link. Opening a link still requires access to the workspace.
+
+Build the file list from the approved `git_files` response. The [example](../../examples/vroom/git-review/main.v) uses one queue per pane.
+
+```v
+tree := changes.tree('')!
+if tree.len == 0 || tree[0].kind != 'file' { return error('Choose a file') }
+slots := hashish.vroom_patch_slots(2)!
+request := slots.request()
+patch := client.queued_git_patch(request, 'build', '/project', span, tree[0].path, false)!
+marks := patch.review()!.word_changes()
+```
+
+Choose a file row before asking for a patch. Folder rows precede files. A chain with only one folder at each level uses one name and retains its full repository path. A `new` folder shows its file count. Expand it by passing its path to both `git_files` and `tree`. Vroom rejects a result outside that folder.
+
+Use one request per patch. Submit loads from the host’s background tasks. Up to 64 slots and 3,000 waiting requests are supported. Call `request.cancel('Pane closed')` from the owner when the file is dismissed. A canceled waiter never starts. A running Git operation retains its slot until it finishes and its response is discarded. The grant is checked on submission, at dispatch and before delivery.
+
+`word_changes` maps patch row indexes to half-open UTF-16 ranges. The pane pairs adjacent removed and added runs. Pairs over 400 tokens per line or sharing less than a third of the longer line stay unmarked. A retained word separates two highlights. Whitespace alone joins them.
+
+`hashish.vroom_review_prompt` formats the selected review comments, including side, line range, optional quotes and reply status. It escapes markup in both attributes and text. It does not grant access, persist comments or deliver a message. Keep those actions with the signed-in session host. See [Changes pane checks](quality.md#changes-pane).
+
+
+### Discuss a Git change
+
+The signed-in host supplies `git_author` (`person` or `agent`) and `git_name` on the `git_comments` grant. Use an empty name for an agent. Bind the agent's authenticated principal to its home session. Each call checks membership, read and review privileges, expiry, the folder, tool set and generation. A separate `git_send` grant must also allow work, context and model use. An agent cannot send a person's drafts. Reopen the handle after a grant change.
+
+```v
+discussion := client.git_comments('build', '/project')!
+id := discussion.comment(hashish.VroomGitAnchor{
+    path: 'a.txt'
+    side: 'new'
+    line: 2
+    end_line: 3
+}, 'Does the new limit apply to retries?')!
+discussion.edit(id, 'Does the retry limit include the first attempt?')!
+notes := discussion.list()!
+```
+
+Use `git_repository` to distinguish an approved folder without Git metadata from a refused read. To target a specific comparison, supply `review`, `from` and `to` from the current stack. Omitting all three selects the full stack. Supply the displayed lines in `quote` for a historical selection. Without a quote, Vroom reads the working file under the mount, up to 2 MiB. It keeps up to 50 lines of 4,000 UTF-16 units each. Pass `comment.marker()` to the thread mapper only after filtering by path and range.
+
+Comments are shared within the authorized product, session, machine and repository. A person's draft is visible in that review, including to agents. Only its author can edit or send it. Replies share the start's anchor. `resolve(id, true)` affects all non-drafts in the thread. `remove(id)` removes a reply or, for a start, the entire thread. A pending delivery protects the rows it needs.
+
+Keep the session root private. On Unix it must grant no access to other users. The store under `.hashstack` accepts up to 3,000 comments within a 7 MiB budget, with 8,000 UTF-16 units per body. For delivery call `discussion.send(request_id, turns)!` with the matching durable turn session. At most 500 of the caller's drafts can fit in one batch and the encoded turn input must fit in 1,024 bytes. Shorten an oversized batch before trying again. Reuse the same request ID on recovery. The returned count covers only the acknowledged batch. See [session Git checks](quality.md#session-git-comments).
+
+### Run the interactive Changes pane
+
+Create one `hashish.vroom_git_pane()` per authorized repository view. [The Billing example](../../examples/vroom/git-review/main.v) takes a draft from the displayed working patch through a fresh read from SQLite. [The controller](../../hashish/internal/roomgitpane/pane.v) and [renderer](../../hashish/internal/roomgitpane/render.v) run in V. An embedding application supplies browser events, reconciles the returned HTML and executes commands on its signed-in workspace. The test fixture uses a disposable host.
+
+```v
+mut pane := hashish.vroom_git_pane()
+frame := pane.update(hashish.VroomGitPaneEvent{ op: 'refresh' })!
+for call in frame.calls {
+    response := client.answer_git_pane('build', '/project', call)!
+    next := pane.update(response)!
+    // Paint next.markup and dispatch next.calls in the same way.
+}
+```
+
+Keep the controller and the list of outstanding calls in the trusted host. Never dispatch a client-supplied call or accept a browser event of type `result`. Only accept a user action for a control in the current view. Recheck the live grant before releasing each response. On sign-out, a change of repository or loss of access, discard the handle and clear the view immediately. Use `close` to invalidate replies and remove titles and notes. A failed read can return `result` with the request ID and a safe error message in `failed`. Avoid exposing a native error or a physical path.
+
+| Input | Host behavior |
+| --- | --- |
+| `frame.markup` | Apply `hashish.vroom_git_pane_styles()` once. Match retained elements by `data-vkey`. Preserve focus, text selection and uncommitted typing. Use `frame.focus` only when a new editor requests focus. Scroll to `frame.jump` when present. |
+| `frame.calls` | Execute each pending request once with `client.answer_git_pane`. Return results to the originating controller in a serialized event loop. Up to four visible patch reads are scheduled together. Refresh after a successful edit or reply to show the latest stored comments. |
+| Buttons and inputs | Use `data-action`, `data-key` and `data-path` for `op`, `key` and `path`. Supply the shift state for spans. Forward each text change with `op: 'type'` and the current value. |
+| File in view | Submit `visible` with its repository-relative path when the file first enters the viewport. Expand a new folder with `folder`. An existing selection is kept only while the path remains in the same revision range. |
+
+When the range exceeds 100 files, pick one to see its diff. Files above 2,000 changed lines start collapsed. A patch over 256 Ki UTF-16 units waits for explicit display. Partial diffs allow inspection, but cannot supply a new saved line comment. If a refresh changes the selected text, the editor keeps the typed note and shows the earlier quote separately. Cancel that draft and select the new text before saving. See [interactive checks](quality.md#interactive-changes).
+
 ## Native workspace files
 
 Run `v -cc gcc run examples/vroom/workspace` to try a [native V host](../../examples/vroom/workspace/main.v) with two disposable machine roots, one review folder and a local model receiver. It prints the following lines.
 
 ```text
 Billing  |  2 review files
+Billing  |  Partial download verified, replay blocked
+Billing  |  Found release.md
+Billing  |  Saved @Release once
+Billing  |  review.markdown / review.text
 Billing  |  Release approved
 Billing  |  Private folder blocked
+Billing  |  Attachment saved, reader notified
 ```
+
+### Serve a mounted file
+
+Pass a workspace scoped to one authenticated principal, product and room to `hashish.open_vroom_file_server(client, session, relay)`. Use one long-lived server handle per scope. Its session callback resolves a host-side sign-in digest to a `VroomFileSession`. The callback must check current membership, principal, expiry and generation. Invalidate generations on revocation. Use an empty relay or one trusted HTTPS origin.
+
+```v
+link := files.download(sign_in, 'docs', '/review/release.md', 'once')!
+reply := files.serve('GET', link, '', 'bytes=8-')
+defer { reply.close() }
+assert reply.status == 206
+assert reply.pull()!.bytestr() == 'approved'
+assert files.serve('GET', link, '', '').status == 401
+```
+
+The [workspace example](../../examples/vroom/workspace/main.v) supplies a synthetic sign-in. For a direct request, resolve the bearer or SSO session in the trusted host and pass its digest separately. Never take a digest or relay origin from client parameters. For a link, pass the entire original request target and an empty digest. Keep query strings out of telemetry, history, persisted files and logs. The server signs the resolved path of an existing regular file and rejects a later redirect through a replacement link. It retains only hashes of URL secrets and has room for 1,024 active links. Restarting it invalidates outstanding links.
+
+- `download` accepts `once` (60 seconds), `hour` or `day`. `page` issues a reusable one-hour link for HTML only. Forward the status and every response header. Do not add a second framing policy.
+- Use `serve` for reads. A direct `HEAD` returns metadata. Read at most 256 KiB per `pull()` and stop on an empty chunk. Call `close()` when the client disconnects. Abort the transport on a pull error, including a grant change after headers were sent.
+- `hold(sign_in, machine)` allows a person to check `role()`, inspect a path with `show`, and read, search or complete within the current grant. `listing(path, folders, hidden)` returns a snapshot. Call `view()` for the visible rows, `more()` for another 200 on the same snapshot, and `refresh()` to reread. Retain the returned snapshot. A failed view carries an error key and zero rows.
+- With Use, `nearest_folder` previews missing names and `make_folder` creates them. `home()` uses the logical home and the sibling of the granted uploads folder named `scratch`. Configure these directories on the host. The server never infers a system home.
+- With Use, call `upload` for a one-use address. For Read, grant an `attachments` directory inside a readable folder. `attach` fixes the destination and returns a separate secret for the slot. Names are bounded to 255 UTF-8 bytes including a unique prefix. Ordinary extensions survive truncation.
+- A committed upload invalidates the listing for its folder. Call `hold.watch(path)` for an exact file or folder. On `poll()` returning true, read again. Events coalesce. Always call `close()` when leaving the pane. A revoked reader receives an error. This feed is scoped to one server and does not observe unrelated OS writes.
+
+Mount only storage the actor may download. Keep credential stores and the harness data root outside every mount. Reserved names remain blocked, and a file’s raw bytes can contain sensitive content even when it has an ordinary name. Unix resolves link names one at a time within a single mount. Windows refuses reparse points. The [Files server results](quality.md#files-server) describe the tested behavior and transport boundaries.
+
+### Stream a file
+
+Pass the original request target, verified sign-in digest, declared byte count and a body reader to `put_stream`. Use an empty digest for signed links and `-1` for a chunked body. The reader returns up to the requested limit, at most 256 KiB. An empty array signals EOF. Report a broken connection as an error and use the host's cancellation mechanism to interrupt a blocked read. `progress` receives the staged byte count. `put` remains available for bodies the host already bounded and buffered.
+
+A server admits eight active bodies and one writer per machine and logical path. Streamed content is limited to 2 GiB. On a short read, cancellation or access change, the server attempts to remove its own unpublished stage. It rechecks the original reach, grant and sign-in before publication. The successful rename commits the upload. Report `warning` separately. A `directorySync` warning means the file landed but durability is uncertain. A `cleanup` warning means the operation failed and a temporary file may remain. Keep staging names private and exclude them from backups and indexes.
+
+New files use exclusive publication. To replace an existing regular file the host must explicitly set `replace_files` as well as Use for the upload request. Only grant it for a replacement approved by the owner or policy. The signed address binds the target's device, file ID and length. Direct PUT and attachment slots never replace a file. Keep mounts under a single trusted writer. Identity and length cannot detect same-length edits in place, and the OS comparison and replacement are separate operations.
+
+### Drive an upload panel
+
+1. Create a panel from `hold.upload_panel()`. Pass each picked or dropped file to `pick(folder, name, size)`. For a cancellable name check use `enqueue` then `check(id)`. Keep the selected file in the host. The panel stores up to 64 progress cards and holds no file bytes.
+2. Render `cards()` in pick order. Show Replace and Cancel for `asking`. Call `replace(id)` only after explicit confirmation. A duplicate waits in `checking` for the current transfer. Other folders can proceed independently.
+3. For each ready `sending` card call `send(id, receive)` once. Use `cancel(id)` to dismiss a prompt or interrupt a transfer. A `failed` card accepts `retry(id)`, which checks the name again. Finish with `close()` to invalidate the panel and cancel unfinished bodies.
+4. Use `pane_link` and `parse_pane_link` for a workspace-bound Files pane. `vroom_machine_path` and `vroom_tool_path` interpret drive roots, network shares and POSIX paths for display on any host. A parsed link conveys no grant. Authorize a fresh hold and pass only portable paths relative to an approved mount to the local server.
+
+The [transfer checks](quality.md#file-transfers) distinguish the V host model from Pi's browser controls. A host must supply the event loop, body readers, authenticated transport and UI.
+
+### Drag a file to a trusted host
+
+For a machine path, use `hashish.vroom_machine_path(path)!.drag_name(label)` to get the filename under that machine's path rules. A folder label ending in `/` gives an empty name and carries text only.
+
+For an authorized mount, `hold.drag('/review/release.md', 'release.md')!` creates an in-memory handle. Give the receiving application only the display name. When it asks to download the file, call `drag.download()!` and resolve the returned single-use request target against the issuing host's configured origin. Keep the handle and credentials private. A new session, a changed grant, a directory or a path outside the allowed folders cannot supply a file. The map's lifecycle editor has no machine mount or ticket endpoint.
+
+### Search a workspace
+
+Use the handle that opened the authorized mount. `search` ranks paths relative to the folder. `complete` ranks a single path segment and puts directories first on equal scores.
+
+```v
+matches := client.search('docs', '/review', 'release')!
+folders := client.search('docs', '/review', 'notes', folders_only: true)!
+step := client.complete('docs', '/review', 'rel')!
+```
+
+Show up to 20 `entries` with `path`, `kind` and `score`. Show a partial-results indicator when `partial` is true. Search skips `node_modules` and checks up to 20,000 entries. Completion checks up to 5,000 names and probes for one more to distinguish an exact fit. Both use one two-second listing budget. Pass `cancelled: callback` to stop an obsolete request. Cancellation and grant changes withhold the results.
+
+A signed-in host can supply a trusted index with `hashish.vroom_index_workspace`. Its callback runs on a worker thread and receives the folder, caller, operation, limits and exclusions. Return relative paths in `entries`, with one name per entry for completion. Mark incomplete results `truncated`. Only `unsupported` requests a native walk. An index failure withholds results.
+
+Local mounts skip links. A trusted host can include `links` in a completion response. Supply a name, target kind (`file` or `directory`) and a resolved `placed` path on the same logical machine. Leave the kind empty for a missing target. Vroom checks up to 40 link candidates against the user’s folder grants and checks each selected target again before release. Never expose a host filesystem path. Opening any result requires a fresh grant.
+
+### Open a file mention
+
+Reconstruct a `hashish.VroomFileSpot` from the stored machine and full path. Call `spot.open_mention(label, workspace)!` with the current workspace. A file opens a pending tab. A trailing `/` in the label opens the folder pane and, when the workspace is valid, supplies a search scope. Use the returned `key` to distinguish identical paths on different machines. A refused subject stays plain text.
+
+```v
+spot := hashish.VroomFileSpot{ machine: 'docs', path: '/work/release.md' }
+at := spot.open_mention('release.md', 'billing')!
+assert at.pending && at.scope == none
+assert at.segments == ['docs', 'work', 'release.md']
+```
+
+The destination supplies display information only. For a read, use a current grant on the named machine. Never use the display label to open a local path. The [example](../../examples/vroom/workspace/main.v) checks a real uploaded filename.
+
+For completion, pass the text after `@` to `hashish.vroom_file_path_query`. A path query goes to `hashish.vroom_file_path_step(query, home, start)!`. Complete `step.prefix` in `step.folder`. Join a selected entry with `hashish.vroom_file_path(step.folder, entry.path)!`, then use `hashish.vroom_machine_path(path)!.step_label(step.typed, start, home)`. For ordinary search results use `label(start, home)`. These helpers interpret the named machine's path syntax, including Windows drive letters and network shares. [Comparison results](quality.md#file-navigation) cover both path families.
+
+### Send a file mention
+
+See the [workspace example](../../examples/vroom/workspace/main.v) for a runnable host. Build the scope from the authenticated session and the selected product, room and conversation. Use a private storage directory outside every mounted folder. Register the workspace with `vroom_file_mentions` and return a current `VroomMentionGrant` for every authorization request. Only a person with membership and Send can check or submit references. The workspace still checks machine, folder, context, work and model permissions.
+
+```v
+worker := hashish.open_vroom_mentions(root, scope, host)!
+defer { worker.close() }
+subject := json2.Any({
+    'machine': json2.Any('docs')
+    'path':    '/review/release.md'
+})
+answers := worker.check([json2.Any({'type': json2.Any('pi.files.file'), 'subject': subject})])!
+parts := [json2.Any('Review '), json2.Any({
+    'kind':    json2.Any('mention')
+    'type':    'pi.files.file'
+    'subject': subject
+    'label':   'Release'
+})]
+delivery := worker.submit(request_id, parts)!
+```
+
+Use `answers` to mark the composer. Submitting checks access again. A readable file contributes its bounded content. A refused file contributes its public identifiers and an explanation. The first successful send returns a committed entry with model blocks. Only forward a new entry when `duplicate` is false. Reuse the same request ID for retries. Duplicate receipts carry no previous content. A separate application must handle acknowledgement from an external model.
+
+Each stream is private to its principal, product, room, session and conversation. Keep the signing and policy callbacks in the host. A host can rotate the worker with `reload(next_host, grace_ms)`. The original call can finish during the grace interval. If cancelled, resubmit the unsent draft after reload. See [limits and test scope](quality.md#mention-delivery).
+
+### Choose file viewers
+
+Call `hashish.vroom_file_view(entry.name, viewers, text_viewer)` on a file from an authorized listing. Skip folders. Supply only approved `VroomFileViewer` entries in plugin order. Each entry declares a `viewer` ID, lowercase `extensions` without leading periods and `holds` set to `text` or `bytes`.
+
+- `listed` contains the matching IDs. `viewers` adds the text viewer last unless a matching viewer holds bytes. If nothing matches, the text viewer stands alone.
+- The first declaration of an ID wins. Report later entries from `duplicates` to the host. A missing ID, missing text viewer or unknown `holds` value fails the call.
+- `extension` uses the last period. `has_extension` distinguishes a missing extension from an empty suffix. `mime` and `kind` are empty for unknown types. Use `view.type_in(types)` to look up a host MIME table independently.
+- `hashish.vroom_file_types()` lists the 41 built-in declarations in order. Use `hashish.vroom_file_extensions(kind)` for the image, audio, video or page list. SVG has a MIME type and the `named` kind. HTML uses the `page` kind.
+
+Viewer selection inspects only a name. It opens no file and grants no access. Recheck the scoped workspace on every read. Honor a `download` result and keep active content out of inline previews. In particular, a suffix cannot establish that the bytes are safe. The workspace keeps restricted names such as `.env`, `.env.local` and `.npmrc` out of listings even when the display rule would show them.
 
 ### Bind the workspace
 
@@ -304,11 +503,50 @@ Call `hashish.open_vroom_editor(scope, access)` in a trusted V process. Bind the
 
 ### Edit and review
 
+The [review page](../../examples/vroom/reviews/editor.html) opens in reading mode. **Edit** appears when the host grants both read and typing access. Typing saves to the live document. **Done** becomes available when the owner has acknowledged the change. Your editing preference follows you when you reopen that document. A different person or document starts with its own preference.
+
 1. Use `create(name, markdown)` once. Read `view()` for the current revision, oldest retained revision, Markdown, agent caret and personal draft. Server writes allow 2,097,152 UTF-8 bytes. Interactive typing allows 2,097,152 UTF-16 units. Positions are zero-based with an exclusive end. Split surrogate pairs are invalid.
 2. Send a single change with `type_at(revision, start, end, text)`. Concurrent edits in separate passages merge. Refresh before retrying an overlapping change. A full `write` requires the current revision. `replace_passages` applies unique exact replacements in order as one transaction. An agent can publish `move_caret(revision, position)` for up to 30 seconds.
-3. Use `selection` with the current revision, source block bounds, visible selection and rendered prefixes before and through the selection. A failed exact match, including blocks over 20,000 units, returns the block with `exact=false`. Confirm that broader scope before saving. The sample renders inline bold and code. Treat document content as untrusted text.
+3. Use `selection` with the current revision, source block bounds, visible selection and rendered prefixes before and through the selection. A failed exact match, including blocks over 20,000 units, returns the block with `exact=false`. Confirm that broader scope before saving. Use `rendered_selection` for displayed blocks. Its input uses normalized line breaks. The returned source offsets refer to the original document.
 4. Call `note(request, revision, start, end, text)` with the previous draft ID or an empty string. Keep the returned ID. Only added notes persist. Changes move the quote with the surviving text. A fully deleted passage loses its quote permanently. `fold()` drops past movements and retains current anchors. The store also folds every 128 revisions. Refresh clients older than the fold.
-5. Use `send(request, turns)` with a turn queue in the same root, product and session. The host freezes escaped comments and a document-specific sender alias, then queues a follow-up keyed by the document and request. The existing turn limit is 1,024 encoded bytes including markup. Shorten oversized reviews before sending. A changed draft gets a new request ID. To start over before delivery, use `discard(request)`.
+5. Use `send(request, turns)` with a turn queue in the same root, product and session. The host freezes the live quotes and a document-specific contributor alias. It derives the escaped model text and the displayed comments from that snapshot. A changed draft gets a new request ID. To start over before delivery, use `discard(request)`.
 6. After an interruption retry a pending send with its original ID. A committed receipt prevents another submission. A frozen draft cannot be edited or discarded until acknowledged. The worker must still advance the queue, recheck model access and handle external side effects safely. Queue deduplication does not guarantee exactly one remote model invocation.
 
+For clients with their own drafts, call `send_comments(request, revision, comments, turns)` and keep the returned receipt ID. Use a unique request of 1 to 160 characters per person and document. Each `VroomPassageComment` supplies text and a half-open UTF-16 range in the named revision. For an already deleted selection, set `deleted` and leave both offsets zero. The editor follows intervening changes and refuses an expired revision. Retrying the same request reuses the original content. These sends leave private notes untouched.
+
+Each review carries up to 50 comments of 4,000 characters each. Live quotes are cut at 2,000 UTF-16 units and marked with an ellipsis when truncated. The escaped document element is limited to one million Unicode scalars. Ordinary chat retains its 1,024 encoded byte limit. Large local records share the existing recovery budget. Raw commit and replica import limits still apply.
+
+After placement, `sent_entry(id, turns)` returns the recorded review only to the sender with current send permission. The reader example displays the latest receipt for the open pane and clears it on lost access. Grant `retire` only to a trusted removal hook. It clears the document, drafts, pending sends and receipts, leaving a tombstone that prevents recreation under the old ID. Previously delivered conversation entries follow the session's retention policy.
+
+For a reading pane, call `read_document(0, hashish.VroomReadingPlace{})` first. On refresh, pass the previous revision, the key of the top visible block and its nearest heading. When `redraw` is true, use `blocks` to replace the content. Keep the old vertical offset at `target` for an exact match (`restore == 1`) or for the heading (`restore == 2`). Otherwise keep the current scroll position. Skip DOM replacement on unchanged revisions and still apply permissions, mode and notes.
+
+Call `set_editing(revision, true)` for Edit and `set_editing(revision, false)` for Done. Refresh on a conflict. The host checks the live grants for each change. Use `reader_marks(revision, request)` for private highlight ranges in the rendered text. The [reader checks](quality.md#document-reader) cover the supported Markdown subset and storage upgrade.
+
 See [measured behavior](quality.md#live-markdown-reviews) for the source comparison, browser checks and timing commands.
+
+### Give a worker document access
+
+Use [the V example](../../examples/vroom/document-tools/main.v) to try this offline. In the trusted host, call `hashish.open_vroom_document_worker(scope, check)`. Set the private storage root, product ID, authenticated principal digest and session UUID in `VroomDocumentScope`. The workspace defaults to the session. To work in a different place, bind that workspace at open and supply its UUID explicitly when creating a document. A model cannot choose a different root, principal or product.
+
+Register only approved names from `worker.tools()` with the broker. Pass the exact name and one strict JSON object to `worker.execute(name, arguments)`. Each name has the prefix `pi__markdown_documents__document__`. The table gives the suffix, required role or higher, fields and result. Extra and duplicate keys are refused.
+
+| Tool | Minimum role | Input | Result |
+| --- | --- | --- | --- |
+| `make` | Editor | `name`, optional `markdown` and `workspace` | New `document` UUID |
+| `read` | Viewer | `document` | Current `markdown` |
+| `edit` | Participant | `document`, `edits` with 1–100 pairs of `old` and `new` | `{}` |
+| `write` | Participant | `document`, `markdown` | `{}` |
+
+Return a fresh `VroomDocumentGrant` for the exact `VroomDocumentCheck` each time. Require membership, Work access, tool approval, a positive grant epoch and a future expiry in Unix milliseconds. Check the document UUID inside the bound workspace. Creation grants no further rights. Change the epoch on revocation or reassignment. The worker rechecks scope, permission, epoch and deadline before releasing data or committing edits.
+
+Use `edit` to preserve changes elsewhere. Every old string must match exactly once when its turn comes. A failed replacement rolls back the entire batch. A full `write` replaces the current text, including intervening edits. Only `read` is safe for automatic replay. Keep human editors on revision-checked writes.
+
+To include live text in a prompt, call `worker.mention(document, bytes, lines)`. Approve `pi.markdown-documents.document` and set `context` for this request. A normal read grant alone cannot share text. The result includes a heading, complete lines and a separate `cut` notice when content remains. Budget 10–51,200 UTF-8 bytes and 2–2,000 lines for the text, including the heading. Reserve space separately for any notice. Private notes and caret positions stay out of worker replies.
+
+### Restore a selected passage
+
+For a renderer that normalizes CRLF, use `rendered_selection` with normalized UTF-16 block bounds. Pass the returned live selection to `save_selection` and retain the returned draft ID. For a short preview, `saved_highlights(revision, request, visible)` returns visible offsets for the author’s current draft. Larger views can call `highlight_words` for blocks up to 20,000 UTF-16 units. When the original occurrence no longer fills the anchor, the highlight disappears. Recreating deleted words does not restore a deleted passage.
+
+Use `remove_note(request, position)` with a zero-based index and keep the returned draft ID. An empty ID means there are no notes left. Stale IDs and frozen drafts reject removal. The first authorized write upgrades a version 1 review database inside its transaction. Existing notes retain their text and anchors. They have no saved selection label until a new selection is made.
+
+See [checks and timings](quality.md#document-worker-and-highlights) for the comparison scope and replay instructions.

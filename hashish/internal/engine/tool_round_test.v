@@ -1,7 +1,7 @@
 module engine
 
 import hashish.internal.broker { Broker, Skill }
-import hashish.internal.context
+import hashish.internal.context as productcontext
 import hashish.internal.model { Graph, Node, digest, encode, field, sha, str_field }
 import hashish.internal.vroom
 import json2
@@ -67,7 +67,7 @@ fn test_model_catalog_continuation_revalidates_offer_grant_arguments_and_digest(
 			'requestId': 'second'
 		}
 		plan := h.catalog_call('reader', packet, call)!
-		value := context.context_tool(h.graph, plan.step, plan.args)!
+		value := productcontext.context_tool(h.graph, plan.step, plan.args)!
 		continuation := vroom.with_tool_result(packet, call, encode(value))!
 		assert encode(continuation).len == field(continuation.as_map(), 'bytes').int()
 		assert 'toolResult' !in packet

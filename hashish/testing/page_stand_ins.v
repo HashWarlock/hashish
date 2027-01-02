@@ -73,8 +73,10 @@ pub:
 }
 
 pub struct RecordedWindow {
+	dom WindowDOM = WindowDOM{state: &WindowState{}}
 mut:
 	slots    []HistorySlot
+	layers   []&SheetLease
 	position int
 	ids      i64
 	keys     i64
@@ -87,7 +89,7 @@ mut:
 }
 
 fn check_location(entry PageLocation) ! {
-	if !safe_path(entry.path) { return error('Invalid test page address') }
+	if !recorded_page(entry.path) { return error('Invalid test page address') }
 	model.parse_json(entry.state)!
 }
 
@@ -126,6 +128,7 @@ fn (mut w RecordedWindow) emit(kind string, nav string, idx int, entry HistorySl
 }
 
 fn (mut w RecordedWindow) land(nav string, from int, left HistorySlot, pop_only bool) {
+	w.release_layers()
 	current := w.slots[w.position]
 	w.emit('land', nav, w.position, current, '')
 	if !pop_only { w.emit('change', nav, from, left, '') }
@@ -224,5 +227,7 @@ pub fn (mut w RecordedWindow) update_navigation_state() ! {
 
 pub fn (mut w RecordedWindow) end() {
 	w.closed = true
+	w.dom.close()
 	w.abort()
+	w.release_layers()
 }

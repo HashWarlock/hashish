@@ -1,0 +1,1066 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "suites": [
+    {
+      "suite": "hidden-names",
+      "names": [
+        "hides dotted names: tool state, caches, a repository's own folder",
+        "hides a desktop's junk though not dotted, in any case",
+        "shows a project's own dotfiles, by name and by a tool's prefix",
+        "shows every other name"
+      ]
+    },
+    {
+      "suite": "file-type",
+      "names": [
+        "types pictures by their extension, in any case",
+        "types sounds and videos by their extension",
+        "leaves out SVG, other files and names without an extension",
+        "lists each kind's extensions",
+        "reads a hidden file named like an extension as having none",
+        "is the name's last extension, lower case, none without one",
+        "is HTML by its extension, in any case",
+        "name every known extension once, media and pages among them, from the one table"
+      ]
+    },
+    {
+      "suite": "viewer-pick",
+      "names": [
+        "are the ones listing its extension, then the text viewer for a file that holds text",
+        "leave the text viewer out when one holds bytes",
+        "are the text viewer alone for a file none lists, one without an extension, or before the registry"
+      ]
+    }
+  ],
+  "hidden": [
+    {
+      "name": ".git",
+      "value": true
+    },
+    {
+      "name": ".cache",
+      "value": true
+    },
+    {
+      "name": ".DS_Store",
+      "value": true
+    },
+    {
+      "name": ".zsh_history",
+      "value": true
+    },
+    {
+      "name": ".venv",
+      "value": true
+    },
+    {
+      "name": ".",
+      "value": true
+    },
+    {
+      "name": "..",
+      "value": true
+    },
+    {
+      "name": "Thumbs.db",
+      "value": true
+    },
+    {
+      "name": "thumbs.db",
+      "value": true
+    },
+    {
+      "name": "desktop.ini",
+      "value": true
+    },
+    {
+      "name": "Desktop.ini",
+      "value": true
+    },
+    {
+      "name": ".gitignore",
+      "value": false
+    },
+    {
+      "name": ".github",
+      "value": false
+    },
+    {
+      "name": ".env",
+      "value": false
+    },
+    {
+      "name": ".env.local",
+      "value": false
+    },
+    {
+      "name": ".editorconfig",
+      "value": false
+    },
+    {
+      "name": ".prettierrc.json",
+      "value": false
+    },
+    {
+      "name": ".pi",
+      "value": false
+    },
+    {
+      "name": "src",
+      "value": false
+    },
+    {
+      "name": "README.md",
+      "value": false
+    },
+    {
+      "name": "a.b",
+      "value": false
+    },
+    {
+      "name": "env",
+      "value": false
+    },
+    {
+      "name": "x.gitignore",
+      "value": false
+    }
+  ],
+  "types": [
+    {
+      "name": "shot.png",
+      "has_extension": true,
+      "extension": "png",
+      "mime": "image/png",
+      "kind": "image"
+    },
+    {
+      "name": "Photo.JPG",
+      "has_extension": true,
+      "extension": "jpg",
+      "mime": "image/jpeg",
+      "kind": "image"
+    },
+    {
+      "name": "a.b.jpeg",
+      "has_extension": true,
+      "extension": "jpeg",
+      "mime": "image/jpeg",
+      "kind": "image"
+    },
+    {
+      "name": "hero.avif",
+      "has_extension": true,
+      "extension": "avif",
+      "mime": "image/avif",
+      "kind": "image"
+    },
+    {
+      "name": "take.mp3",
+      "has_extension": true,
+      "extension": "mp3",
+      "mime": "audio/mpeg",
+      "kind": "audio"
+    },
+    {
+      "name": "beep.WAV",
+      "has_extension": true,
+      "extension": "wav",
+      "mime": "audio/wav",
+      "kind": "audio"
+    },
+    {
+      "name": "call.opus",
+      "has_extension": true,
+      "extension": "opus",
+      "mime": "audio/ogg",
+      "kind": "audio"
+    },
+    {
+      "name": "demo.mp4",
+      "has_extension": true,
+      "extension": "mp4",
+      "mime": "video/mp4",
+      "kind": "video"
+    },
+    {
+      "name": "screen.mov",
+      "has_extension": true,
+      "extension": "mov",
+      "mime": "video/quicktime",
+      "kind": "video"
+    },
+    {
+      "name": "clip.webm",
+      "has_extension": true,
+      "extension": "webm",
+      "mime": "video/webm",
+      "kind": "video"
+    },
+    {
+      "name": "logo.svg",
+      "has_extension": true,
+      "extension": "svg",
+      "mime": "image/svg+xml",
+      "kind": "named"
+    },
+    {
+      "name": "notes.txt",
+      "has_extension": true,
+      "extension": "txt",
+      "mime": "text/plain",
+      "kind": "named"
+    },
+    {
+      "name": "Makefile",
+      "has_extension": false,
+      "extension": "",
+      "mime": "",
+      "kind": ""
+    },
+    {
+      "name": "png",
+      "has_extension": false,
+      "extension": "",
+      "mime": "",
+      "kind": ""
+    },
+    {
+      "name": "shot.png.txt",
+      "has_extension": true,
+      "extension": "txt",
+      "mime": "text/plain",
+      "kind": "named"
+    },
+    {
+      "name": ".png",
+      "has_extension": false,
+      "extension": "",
+      "mime": "",
+      "kind": ""
+    },
+    {
+      "name": ".hidden.png",
+      "has_extension": true,
+      "extension": "png",
+      "mime": "image/png",
+      "kind": "image"
+    },
+    {
+      "name": "Report.PDF",
+      "has_extension": true,
+      "extension": "pdf",
+      "mime": "application/pdf",
+      "kind": "named"
+    },
+    {
+      "name": "a.b.tar.gz",
+      "has_extension": true,
+      "extension": "gz",
+      "mime": "application/gzip",
+      "kind": "named"
+    },
+    {
+      "name": ".env",
+      "has_extension": false,
+      "extension": "",
+      "mime": "",
+      "kind": ""
+    },
+    {
+      "name": ".hidden.md",
+      "has_extension": true,
+      "extension": "md",
+      "mime": "text/markdown",
+      "kind": "named"
+    },
+    {
+      "name": "index.html",
+      "has_extension": true,
+      "extension": "html",
+      "mime": "text/html",
+      "kind": "page"
+    },
+    {
+      "name": "OLD.HTM",
+      "has_extension": true,
+      "extension": "htm",
+      "mime": "text/html",
+      "kind": "page"
+    },
+    {
+      "name": "page.xhtml",
+      "has_extension": true,
+      "extension": "xhtml",
+      "mime": "",
+      "kind": ""
+    },
+    {
+      "name": "html",
+      "has_extension": false,
+      "extension": "",
+      "mime": "",
+      "kind": ""
+    },
+    {
+      "name": "a.png",
+      "has_extension": true,
+      "extension": "png",
+      "mime": "image/png",
+      "kind": "image"
+    },
+    {
+      "name": "sample.PNG",
+      "has_extension": true,
+      "extension": "png",
+      "mime": "image/png",
+      "kind": "image"
+    },
+    {
+      "name": "sample.JPG",
+      "has_extension": true,
+      "extension": "jpg",
+      "mime": "image/jpeg",
+      "kind": "image"
+    },
+    {
+      "name": "sample.JPEG",
+      "has_extension": true,
+      "extension": "jpeg",
+      "mime": "image/jpeg",
+      "kind": "image"
+    },
+    {
+      "name": "sample.GIF",
+      "has_extension": true,
+      "extension": "gif",
+      "mime": "image/gif",
+      "kind": "image"
+    },
+    {
+      "name": "sample.WEBP",
+      "has_extension": true,
+      "extension": "webp",
+      "mime": "image/webp",
+      "kind": "image"
+    },
+    {
+      "name": "sample.AVIF",
+      "has_extension": true,
+      "extension": "avif",
+      "mime": "image/avif",
+      "kind": "image"
+    },
+    {
+      "name": "sample.BMP",
+      "has_extension": true,
+      "extension": "bmp",
+      "mime": "image/bmp",
+      "kind": "image"
+    },
+    {
+      "name": "sample.ICO",
+      "has_extension": true,
+      "extension": "ico",
+      "mime": "image/x-icon",
+      "kind": "image"
+    },
+    {
+      "name": "sample.MP3",
+      "has_extension": true,
+      "extension": "mp3",
+      "mime": "audio/mpeg",
+      "kind": "audio"
+    },
+    {
+      "name": "sample.M4A",
+      "has_extension": true,
+      "extension": "m4a",
+      "mime": "audio/mp4",
+      "kind": "audio"
+    },
+    {
+      "name": "sample.AAC",
+      "has_extension": true,
+      "extension": "aac",
+      "mime": "audio/aac",
+      "kind": "audio"
+    },
+    {
+      "name": "sample.WAV",
+      "has_extension": true,
+      "extension": "wav",
+      "mime": "audio/wav",
+      "kind": "audio"
+    },
+    {
+      "name": "sample.FLAC",
+      "has_extension": true,
+      "extension": "flac",
+      "mime": "audio/flac",
+      "kind": "audio"
+    },
+    {
+      "name": "sample.OGG",
+      "has_extension": true,
+      "extension": "ogg",
+      "mime": "audio/ogg",
+      "kind": "audio"
+    },
+    {
+      "name": "sample.OGA",
+      "has_extension": true,
+      "extension": "oga",
+      "mime": "audio/ogg",
+      "kind": "audio"
+    },
+    {
+      "name": "sample.OPUS",
+      "has_extension": true,
+      "extension": "opus",
+      "mime": "audio/ogg",
+      "kind": "audio"
+    },
+    {
+      "name": "sample.MP4",
+      "has_extension": true,
+      "extension": "mp4",
+      "mime": "video/mp4",
+      "kind": "video"
+    },
+    {
+      "name": "sample.M4V",
+      "has_extension": true,
+      "extension": "m4v",
+      "mime": "video/mp4",
+      "kind": "video"
+    },
+    {
+      "name": "sample.MOV",
+      "has_extension": true,
+      "extension": "mov",
+      "mime": "video/quicktime",
+      "kind": "video"
+    },
+    {
+      "name": "sample.WEBM",
+      "has_extension": true,
+      "extension": "webm",
+      "mime": "video/webm",
+      "kind": "video"
+    },
+    {
+      "name": "sample.OGV",
+      "has_extension": true,
+      "extension": "ogv",
+      "mime": "video/ogg",
+      "kind": "video"
+    },
+    {
+      "name": "sample.HTML",
+      "has_extension": true,
+      "extension": "html",
+      "mime": "text/html",
+      "kind": "page"
+    },
+    {
+      "name": "sample.HTM",
+      "has_extension": true,
+      "extension": "htm",
+      "mime": "text/html",
+      "kind": "page"
+    },
+    {
+      "name": "sample.SVG",
+      "has_extension": true,
+      "extension": "svg",
+      "mime": "image/svg+xml",
+      "kind": "named"
+    },
+    {
+      "name": "sample.PDF",
+      "has_extension": true,
+      "extension": "pdf",
+      "mime": "application/pdf",
+      "kind": "named"
+    },
+    {
+      "name": "sample.CSS",
+      "has_extension": true,
+      "extension": "css",
+      "mime": "text/css",
+      "kind": "named"
+    },
+    {
+      "name": "sample.JS",
+      "has_extension": true,
+      "extension": "js",
+      "mime": "text/javascript",
+      "kind": "named"
+    },
+    {
+      "name": "sample.MJS",
+      "has_extension": true,
+      "extension": "mjs",
+      "mime": "text/javascript",
+      "kind": "named"
+    },
+    {
+      "name": "sample.JSON",
+      "has_extension": true,
+      "extension": "json",
+      "mime": "application/json",
+      "kind": "named"
+    },
+    {
+      "name": "sample.MD",
+      "has_extension": true,
+      "extension": "md",
+      "mime": "text/markdown",
+      "kind": "named"
+    },
+    {
+      "name": "sample.MARKDOWN",
+      "has_extension": true,
+      "extension": "markdown",
+      "mime": "text/markdown",
+      "kind": "named"
+    },
+    {
+      "name": "sample.TXT",
+      "has_extension": true,
+      "extension": "txt",
+      "mime": "text/plain",
+      "kind": "named"
+    },
+    {
+      "name": "sample.CSV",
+      "has_extension": true,
+      "extension": "csv",
+      "mime": "text/csv",
+      "kind": "named"
+    },
+    {
+      "name": "sample.XML",
+      "has_extension": true,
+      "extension": "xml",
+      "mime": "application/xml",
+      "kind": "named"
+    },
+    {
+      "name": "sample.YAML",
+      "has_extension": true,
+      "extension": "yaml",
+      "mime": "application/yaml",
+      "kind": "named"
+    },
+    {
+      "name": "sample.YML",
+      "has_extension": true,
+      "extension": "yml",
+      "mime": "application/yaml",
+      "kind": "named"
+    },
+    {
+      "name": "sample.TOML",
+      "has_extension": true,
+      "extension": "toml",
+      "mime": "application/toml",
+      "kind": "named"
+    },
+    {
+      "name": "sample.ZIP",
+      "has_extension": true,
+      "extension": "zip",
+      "mime": "application/zip",
+      "kind": "named"
+    },
+    {
+      "name": "sample.GZ",
+      "has_extension": true,
+      "extension": "gz",
+      "mime": "application/gzip",
+      "kind": "named"
+    },
+    {
+      "name": "sample.TAR",
+      "has_extension": true,
+      "extension": "tar",
+      "mime": "application/x-tar",
+      "kind": "named"
+    },
+    {
+      "name": "sample.WASM",
+      "has_extension": true,
+      "extension": "wasm",
+      "mime": "application/wasm",
+      "kind": "named"
+    },
+    {
+      "name": ".env.local",
+      "has_extension": true,
+      "extension": "local",
+      "mime": "",
+      "kind": ""
+    },
+    {
+      "name": "README.",
+      "has_extension": true,
+      "extension": "",
+      "mime": "",
+      "kind": ""
+    },
+    {
+      "name": "a.tar.ZIP",
+      "has_extension": true,
+      "extension": "zip",
+      "mime": "application/zip",
+      "kind": "named"
+    },
+    {
+      "name": "notes.custom",
+      "has_extension": true,
+      "extension": "custom",
+      "mime": "",
+      "kind": ""
+    },
+    {
+      "name": "clip.svg.txt",
+      "has_extension": true,
+      "extension": "txt",
+      "mime": "text/plain",
+      "kind": "named"
+    },
+    {
+      "name": "雪.aViF",
+      "has_extension": true,
+      "extension": "avif",
+      "mime": "image/avif",
+      "kind": "image"
+    }
+  ],
+  "groups": [
+    {
+      "kind": "image",
+      "extensions": [
+        "png",
+        "jpg",
+        "jpeg",
+        "gif",
+        "webp",
+        "avif",
+        "bmp",
+        "ico"
+      ]
+    },
+    {
+      "kind": "audio",
+      "extensions": [
+        "mp3",
+        "m4a",
+        "aac",
+        "wav",
+        "flac",
+        "ogg",
+        "oga",
+        "opus"
+      ]
+    },
+    {
+      "kind": "video",
+      "extensions": [
+        "mp4",
+        "m4v",
+        "mov",
+        "webm",
+        "ogv"
+      ]
+    },
+    {
+      "kind": "page",
+      "extensions": [
+        "html",
+        "htm"
+      ]
+    }
+  ],
+  "tabs": [
+    {
+      "name": "index.HTML",
+      "registry": [
+        {
+          "viewer": "pi.files.picture",
+          "extensions": [
+            "png",
+            "svg"
+          ],
+          "holds": "bytes"
+        },
+        {
+          "viewer": "pi.files.page",
+          "extensions": [
+            "html"
+          ],
+          "holds": "text"
+        },
+        {
+          "viewer": "pi.md.preview",
+          "extensions": [
+            "md"
+          ],
+          "holds": "text"
+        }
+      ],
+      "text": "pi.files.text",
+      "listed": [
+        "pi.files.page"
+      ],
+      "viewers": [
+        "pi.files.page",
+        "pi.files.text"
+      ]
+    },
+    {
+      "name": "notes.md",
+      "registry": [
+        {
+          "viewer": "pi.files.picture",
+          "extensions": [
+            "png",
+            "svg"
+          ],
+          "holds": "bytes"
+        },
+        {
+          "viewer": "pi.files.page",
+          "extensions": [
+            "html"
+          ],
+          "holds": "text"
+        },
+        {
+          "viewer": "pi.md.preview",
+          "extensions": [
+            "md"
+          ],
+          "holds": "text"
+        }
+      ],
+      "text": "pi.files.text",
+      "listed": [
+        "pi.md.preview"
+      ],
+      "viewers": [
+        "pi.md.preview",
+        "pi.files.text"
+      ]
+    },
+    {
+      "name": "shot.png",
+      "registry": [
+        {
+          "viewer": "pi.files.picture",
+          "extensions": [
+            "png",
+            "svg"
+          ],
+          "holds": "bytes"
+        },
+        {
+          "viewer": "pi.files.page",
+          "extensions": [
+            "html"
+          ],
+          "holds": "text"
+        }
+      ],
+      "text": "pi.files.text",
+      "listed": [
+        "pi.files.picture"
+      ],
+      "viewers": [
+        "pi.files.picture"
+      ]
+    },
+    {
+      "name": "logo.svg",
+      "registry": [
+        {
+          "viewer": "pi.draw.svg",
+          "extensions": [
+            "svg"
+          ],
+          "holds": "text"
+        },
+        {
+          "viewer": "pi.files.picture",
+          "extensions": [
+            "png",
+            "svg"
+          ],
+          "holds": "bytes"
+        }
+      ],
+      "text": "pi.files.text",
+      "listed": [
+        "pi.draw.svg",
+        "pi.files.picture"
+      ],
+      "viewers": [
+        "pi.draw.svg",
+        "pi.files.picture"
+      ]
+    },
+    {
+      "name": "a.txt",
+      "registry": [
+        {
+          "viewer": "pi.files.picture",
+          "extensions": [
+            "png",
+            "svg"
+          ],
+          "holds": "bytes"
+        }
+      ],
+      "text": "pi.files.text",
+      "listed": [],
+      "viewers": [
+        "pi.files.text"
+      ]
+    },
+    {
+      "name": "Makefile",
+      "registry": [
+        {
+          "viewer": "pi.files.picture",
+          "extensions": [
+            "png",
+            "svg"
+          ],
+          "holds": "bytes"
+        }
+      ],
+      "text": "pi.files.text",
+      "listed": [],
+      "viewers": [
+        "pi.files.text"
+      ]
+    },
+    {
+      "name": "shot.png",
+      "registry": [],
+      "text": "pi.files.text",
+      "listed": [],
+      "viewers": [
+        "pi.files.text"
+      ]
+    },
+    {
+      "name": "a.txt",
+      "registry": [
+        {
+          "viewer": "pi.files.picture",
+          "extensions": [
+            "png",
+            "svg"
+          ],
+          "holds": "bytes"
+        }
+      ],
+      "text": "pi.files.text",
+      "listed": [],
+      "viewers": [
+        "pi.files.text"
+      ]
+    }
+  ],
+  "overrides": [
+    {
+      "name": "review.MD",
+      "result": "text/x-review",
+      "missing": ""
+    },
+    {
+      "name": "doc.json",
+      "result": "",
+      "missing": ""
+    },
+    {
+      "name": ".md",
+      "result": "",
+      "missing": ""
+    },
+    {
+      "name": "notes.",
+      "result": "",
+      "missing": ""
+    }
+  ],
+  "known": [
+    {
+      "extension": "png",
+      "type": "image/png"
+    },
+    {
+      "extension": "jpg",
+      "type": "image/jpeg"
+    },
+    {
+      "extension": "jpeg",
+      "type": "image/jpeg"
+    },
+    {
+      "extension": "gif",
+      "type": "image/gif"
+    },
+    {
+      "extension": "webp",
+      "type": "image/webp"
+    },
+    {
+      "extension": "avif",
+      "type": "image/avif"
+    },
+    {
+      "extension": "bmp",
+      "type": "image/bmp"
+    },
+    {
+      "extension": "ico",
+      "type": "image/x-icon"
+    },
+    {
+      "extension": "mp3",
+      "type": "audio/mpeg"
+    },
+    {
+      "extension": "m4a",
+      "type": "audio/mp4"
+    },
+    {
+      "extension": "aac",
+      "type": "audio/aac"
+    },
+    {
+      "extension": "wav",
+      "type": "audio/wav"
+    },
+    {
+      "extension": "flac",
+      "type": "audio/flac"
+    },
+    {
+      "extension": "ogg",
+      "type": "audio/ogg"
+    },
+    {
+      "extension": "oga",
+      "type": "audio/ogg"
+    },
+    {
+      "extension": "opus",
+      "type": "audio/ogg"
+    },
+    {
+      "extension": "mp4",
+      "type": "video/mp4"
+    },
+    {
+      "extension": "m4v",
+      "type": "video/mp4"
+    },
+    {
+      "extension": "mov",
+      "type": "video/quicktime"
+    },
+    {
+      "extension": "webm",
+      "type": "video/webm"
+    },
+    {
+      "extension": "ogv",
+      "type": "video/ogg"
+    },
+    {
+      "extension": "html",
+      "type": "text/html"
+    },
+    {
+      "extension": "htm",
+      "type": "text/html"
+    },
+    {
+      "extension": "svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "extension": "pdf",
+      "type": "application/pdf"
+    },
+    {
+      "extension": "css",
+      "type": "text/css"
+    },
+    {
+      "extension": "js",
+      "type": "text/javascript"
+    },
+    {
+      "extension": "mjs",
+      "type": "text/javascript"
+    },
+    {
+      "extension": "json",
+      "type": "application/json"
+    },
+    {
+      "extension": "md",
+      "type": "text/markdown"
+    },
+    {
+      "extension": "markdown",
+      "type": "text/markdown"
+    },
+    {
+      "extension": "txt",
+      "type": "text/plain"
+    },
+    {
+      "extension": "csv",
+      "type": "text/csv"
+    },
+    {
+      "extension": "xml",
+      "type": "application/xml"
+    },
+    {
+      "extension": "yaml",
+      "type": "application/yaml"
+    },
+    {
+      "extension": "yml",
+      "type": "application/yaml"
+    },
+    {
+      "extension": "toml",
+      "type": "application/toml"
+    },
+    {
+      "extension": "zip",
+      "type": "application/zip"
+    },
+    {
+      "extension": "gz",
+      "type": "application/gzip"
+    },
+    {
+      "extension": "tar",
+      "type": "application/x-tar"
+    },
+    {
+      "extension": "wasm",
+      "type": "application/wasm"
+    }
+  ]
+}

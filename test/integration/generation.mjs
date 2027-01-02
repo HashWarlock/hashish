@@ -151,11 +151,18 @@ export async function modelFixture(home, policy, first, streaming = false) {
       res.writeHead(200, {'content-type':'text/event-stream'});
       if (probe) {
         // A valid role and a private reasoning delta precede public text.
-        // Hold EOF long enough for the 100 ms preview timer to fire.
+        // A timer alone cannot tell whether the worker has committed a
+        // preview. The independent signed reader acknowledges it before EOF.
         res.write(part({role:'assistant',...privateChannel}));
         await delay(180);
         for (const fragment of probe.deltas) res.write(part({content:fragment}));
-        await delay(550);
+        try {
+          await Promise.all([delay(550), hold(probe.deltas.join(''))]);
+        } catch (error) {
+          fixtureError = error;
+          res.end();
+          return;
+        }
         res.end(probe.end === 'done' ? part({},reason) + event({choices:[],usage}) + 'data: [DONE]\n\n' : '');
         return;
       }
@@ -2210,8 +2217,25 @@ async function exerciseStreams(command,first,mapper,curator,fixture) {
       const {id} = await command(first,'vroom','create','Delivery stream check');
       const {taskId} = await mapper.post('vroom.generate',{id,revision:1,requestId:randomUUID(),provider,...options});
       fixture.next(()=>({stream}));
+      if (stream.deltas.length) fixture.afterPrefix(async text => {
+        // Reading through another CLI process also proves that this sample
+        // belongs to a durable preview, before completion or interruption.
+        for (let i = 0; i < 20; i++) {
+          const live = await command(first, 'vroom', 'show', id);
+          const task = live.tasks.find(item => item.id === taskId);
+          assert.equal(task.status, 'running');
+          if (task.preview) {
+            assert.equal(live.entries.at(-1).action, 'preview');
+            assert.ok(task.preview.text.length && text.startsWith(task.preview.text));
+            return;
+          }
+          await delay(50);
+        }
+        assert.fail('No durable stream preview for ' + provider + ' ' + stream.outcome);
+      });
       const accepted = stream.end==='done';
       await mapper.post('vroom.run',{id,taskId},accepted ? 200 : 403);
+      fixture.check();
       const room = await mapper.post('vroom.read',{id});
       if (accepted) {
         assert.equal(room.tasks[0].status,'completed');
@@ -2231,7 +2255,8 @@ async function exerciseStreams(command,first,mapper,curator,fixture) {
       assert.equal(diff('withText'),Number(deltas>0));
       const sample = {provider,outcome:stream.outcome,deltas};
       for (const key of ['firstText','firstDelta','firstPreview']) {
-        assert.equal((row[key]?.count ?? 0)-(previous?.[key]?.count ?? 0),Number(deltas>0));
+        assert.equal((row[key]?.count ?? 0)-(previous?.[key]?.count ?? 0),Number(deltas>0),
+          provider + ' ' + stream.outcome + ' ' + key);
         if (deltas) sample[key]=row[key].totalMs-(previous?.[key]?.totalMs ?? 0);
       }
       if (deltas) {

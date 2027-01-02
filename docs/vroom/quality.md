@@ -2,6 +2,1598 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Pinned comparison job
+
+The [Linux comparison job](../../.github/workflows/native.yml) has a 45-minute limit. Two previous runs exhausted 25 minutes at different stages. [Job 164932924154](https://github.com/HashWarlock/hashish/actions/runs/53258830532/job/164932924154) stopped in the 274th comparison. [Job 164898428046](https://github.com/HashWarlock/hashish/actions/runs/53247986904/job/164898428046) finished 299 comparisons before the telemetry exchange was cancelled. A separate [300-comparison run](https://github.com/HashWarlock/hashish/actions/runs/53254741124/job/164919903468) completed in about 16 minutes. The change affects the job deadline alone. All comparisons, individual test limits, permissions, exchanges and failure conditions remain in place.
+
+## Native build scheduling
+
+Each PR has one running native workflow and up to one pending revision. A newer push replaces an older pending build while the active build finishes. This preserves platform results on slower runners. Always match the workflow to the revision under review.
+
+The [25-minute comparison job](https://github.com/HashWarlock/hashish/actions/runs/53282031377/job/165006794765) on `41cc20b` reported all 19 steps successful but ended with a cancelled job after about 25 minutes. Its [Linux ARM job](https://github.com/HashWarlock/hashish/actions/runs/53282031377/job/165006795142) passed. The cancellation still counts as an incomplete check.
+
+## Entry navigation
+
+When someone opens a product page, Back and Forward return to the place they left after a fresh authorized map read. The product inspector stores only an opaque handle in history. The position record stays in memory for the current product and account. A different product, a different user or loss of room access discards the owner. A missing component shows the existing fallback.
+
+The [V rules](../../cmd/vroom_entries/choices.v) decide when to capture a position, transfer an arrival, wait for layout, yield to a control or retire an observer. [Nine sequences](../../test/verification/entry_navigation_steps.v) check consecutive decisions. The [browser adapter](../../cmd/vroom_entries/loader.js) reads geometry, compares decoded URLs, listens for history and focus events, and owns observer cleanup. Reuse it from the generated `viewport.js` asset.
+
+For app-owned handles, create one `VroomEntries.EntryView(element,{allowed,focus:false})` per authorized surface. Have `allowed()` return a boolean for the live account, product and grant. Call `draw({id})` once for the initial page. Call `leave()` before replacing content, `draw({id,shows:'loading'})` while the next page is pending, then `draw({id})` after the authorized response renders. Give whole-page content `shows:'page'`. Call `close()` on scope changes and before detaching the surface.
+
+For native Navigation API history, `listen(render)` observes the entry change and `popstate`. Draw the current entry with its opaque `id`, `url` and stable `screen` identity. Distinct visits use different screens. A modal-only change keeps the screen. Supply tab storage and a namespace only when the pane paths and anchor keys are safe to keep across reloads. Product inspectors omit storage.
+
+| Check | Local result |
+| --- | --- |
+| [Pi browser replay](../../scripts/vroom-entry-navigation-conformance.mjs) | 68 callbacks in 12 suites. Includes delayed content, replacement, modal routes, focus, garbage collection and frame changes. |
+| [Product inspector](../../test/integration/canvas-ui.mjs) | Five checks per browser in Chromium, Firefox and WebKit. Back and Forward restore independent offsets of 835 and 357 pixels after authorized reads. |
+| [Other viewport cases](../../scripts/vroom-viewport-conformance.mjs) | 35 original callbacks plus eight local Node tests across both modules. |
+| V verification | 190 obligations across 11 decisions and nine sequences. Zero unknown, skipped, disproved or cached. Browser events and DOM bindings are outside the proofs. |
+| Module size | 4,742 bytes of Wasm under a 5,120 byte limit. |
+| In-memory round trip | 38,458 ns median and 74,051 ns p95. Three warmup batches and 31 measured batches of 10,000 round trips each. |
+
+The [offline host](../../test/integration/entry-navigation-fixture.mjs) uses Chromium layout, document-start scripts, input, storage and history. It supplies synthetic views, a transport gate and two specific fixture edits for remounting the frame and changing the pane generation. It does not build arbitrary Pi plugins or use real accounts. In the product suite two startup attempts timed out under load, one on initial navigation in Firefox and one on the first click in WebKit. Both passed on repeat with the five-second limit unchanged.
+
+Measurements used Node 24 on a shared Linux x64 runner while other checks were active. Each timed round trip saves two entries and restores their positions through the Wasm-backed adapter, excluding network, layout and disk. Windows x64, macOS x64 and ARM64, and Linux ARM64 passed type checks. Device and native platform evidence remains open.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts
+export CHROMIUM_PATH="$(command -v chromium)"
+node --disable-warning=ExperimentalWarning scripts/vroom-entry-navigation-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-viewport-conformance.mjs ../pi --check
+HASHISH_ENTRY_BENCH=1 node test/integration/pane-entries.test.mjs
+node test/integration/pane-viewport.test.mjs
+node --test --test-name-pattern='product page history' test/integration/canvas-ui.mjs
+```
+
+Use `HASHISH_PAGE_FIREFOX=1` or `HASHISH_ROOM_WEBKIT=1` with the last command for each additional installed engine.
+
+## Model picks and compact commands
+
+A composer can show a new model immediately while its write is in flight. The [V reader](../../cmd/vroom_reader/model_choice.v) distinguishes a loading choice, an inherited default and an explicit provider, model and thinking level. It checks the host grants before a pick. When the saved value changes outside the pending choices the reader shows that saved value immediately. A late refusal can report its own error without undoing the newer choice.
+
+Create `new VroomReader.ModelChoice(read, notify)` for one conversation. Load `VroomSession` first for the shared thinking vocabulary. Have `read()` return the current `scope` object, boolean `read` and `configure` grants, `saved`, `set(choice)` and `refusal(choice, levelOnly)`. Keep the same scope object for the authorized reader's lifetime and replace it when identity, conversation or grant life changes. Read `state` on each grant and settings update and on notifications. Call `state.choose(choice)` to submit and `close()` on detach. A stale handle cannot issue a write after losing access.
+
+The server must still authorize the operation. Return a promise from `set` that resolves on acceptance, rejects or resolves to `false` on refusal. Supply an approved, localized refusal label from the latest catalog and render `state.notice.text` as text. Raw exception text never enters the notice. An old notice's close callback cannot dismiss its replacement. Model settings and message sends remain separate operations.
+
+For `/compact`, `VroomSession.compactAsked(parts)` returns `undefined` for an ordinary message, an empty object for a bare command and otherwise the trimmed instructions. A mention contributes its public label only. Run `compactFocus` on the proposed instructions before sending to enforce the existing one-line, 256-byte limit.
+
+| Check | Result |
+| --- | --- |
+| Pi comparison | Three command callbacks, three model choice callbacks and one overlapping-pick callback in each of Chromium, Firefox and WebKit. The [model replay](../../scripts/vroom-transcript-picks-conformance.mjs) also compared 27,000 combinations of saved and pending choices and 812 level comparisons. |
+| Grant and error behavior | [Seven tests](../../test/integration/pane-model-choice.test.mjs) covered revoked access, two outstanding writes, edits from another viewer, repeated choices, exception redaction, invalid choices and label-only instructions. The hook used local test providers. |
+| Reader regressions | [Reader tests](../../test/integration/pane-reader.test.mjs) checked 230,528 read cursor, dispatch, receipt and route cases. The build reproduced the 8,143-byte reader under its 8,192-byte limit. The native queue and row reuse decisions stay outside the browser. |
+| V verification | All 375 obligations passed in 28 functions. These include 114 for five new picker decisions and five [sequences](../../test/verification/model_pick_steps.v), 118 for the existing read controls and 143 for the native transcript and frame rules. The changed read controls replace their previous 52 obligations. |
+
+```sh
+.tools/v/v -cc gcc run scripts/build-vroom-canvas.v --check
+node --disable-warning=ExperimentalWarning scripts/vroom-compact-command-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-transcript-picks-conformance.mjs ../pi --check
+node --test test/integration/pane-model-choice.test.mjs test/integration/pane-reader.test.mjs test/integration/pane-compact-command.test.mjs
+```
+
+## Transcript figures
+
+The [native reader](../../hashish/internal/durable/transcript_figures.v) computes context size, last request usage and total spend for a single authorized transcript. It returns numbers only. The [controls](../../hashish/internal/roomtranscript/figures.v) use the transcript language catalog. The [page replay](../../test/integration/transcript-figures-fixture.mjs) uses a synthetic provider and a local V process. A live account, product deployment and physical phones are outside this test.
+
+| Check | Recorded result |
+| --- | --- |
+| Context and request history | All 18 Pi calculation callbacks passed. The reader uses the newest contributing measurement and estimates later messages. A page break before a measurement or head leaves size unknown. Retained entries use estimates. The last reported prompt can predate compaction. |
+| Usage and privacy | The native replay checked the cache ratio, zero prompt, and combined model and tool costs. The result excludes message text, model identifiers and ledger keys. Only the feed reader uses the held size of an emptied mention. The four existing Durable compaction tests passed. |
+| Controls | Four original Pi callbacks passed in each of Chromium, Firefox and WebKit on Linux. At 390 pixels, the context meter remains visible and its detail includes cache usage. At 1,280 pixels, all three controls appear. Each opens by name and closes on Escape. |
+| Streaming and access | The six streams each contained 200 pieces. Pi's React hook measured one update per stream, at commit. Every page removed the figures on revocation and ignored a later commit. A failed render clears the previous text and allows retry. |
+| Formal verification | 153 obligations passed across eight [decision functions](../../hashish/internal/contracts/transcript_figures.v) and six [sequences](../../test/verification/figure_steps.v) with zero skipped, cached, unknown or disproved. These proofs cover numeric limits, contribution, retention, pressure thresholds, revision order and revocation. Parsing and DOM behavior have runtime tests. |
+| Timing | On Linux x64 with V 0.5.3 `396bde5` and GCC, 101 timed passes over 64 committed entries had a median of 97.661 µs and p95 of 1.977 ms after one warmup. Other builds shared the host. This measures the V scan in memory and excludes decoding, transport and rendering. |
+
+### Bind the controls
+
+1. Use one `hashish.VroomFigureWatch{}` per authorized conversation view. Call `update(granted, ready, revision, render)` on the reader's event loop. Increase the revision for a committed entry, a loaded page, a ledger, window or locale change. Use the same revision for streamed previews. A lost grant permanently retires the watch.
+2. In `render`, use `hashish.vroom_transcript_figures(items, ledger)!` for that authorized snapshot. Pass `json2.null` for a missing ledger. Obtain `pi.transcript` from `hashish.vroom_message_catalogs()!`, select the language and call `hashish.vroom_figure_bar` with the aggregate and `hashish.VroomFigureOptions`. A missing capacity means no selected window. Use `window_pending` while the window loads and `loading` for an empty skeleton.
+3. Load `hashish.vroom_figure_styles()` in the host stylesheet. Mount the trusted V output in a stable `[data-composer-figures]` element within an inline size container. Call `VroomReader.bindFigures(element)` once. Apply every changed patch, including empty patches on loading, failure and revocation. Call the returned cleanup function on unmount. Never pass a plugin's own markup as a figure patch.
+
+Reproduce the checks with the same browser setup as the [sender tests](#transcript-senders-and-chat). Set `HASHISH_READER_ENGINE` to `chromium`, `firefox` or `webkit`.
+
+```sh
+.tools/v/v -cc gcc hashish/internal/durable/transcript_figures_test.v
+.tools/v/v -cc gcc hashish/internal/durable/compaction_test.v
+.tools/v/v -cc gcc hashish/internal/roomtranscript/figures_test.v
+.tools/v/v -cc gcc hashish/transcript_text_test.v
+node --disable-warning=ExperimentalWarning scripts/vroom-transcript-figures-conformance.mjs ../pi --check
+```
+
+## Session composer
+
+The [session replay](../../scripts/vroom-transcript-composer-conformance.mjs) compares the V browser module with Pi's field and panel handlers and its declared command bindings. The [page fixture](../../test/integration/transcript-composer-fixture.mjs) runs eight original callbacks on synthetic session pages in each of Chromium, Firefox and WebKit. These tests exercise the session host API. The product board keeps its deliberate Ctrl or Command with Enter shortcut.
+
+| Check | Result |
+| --- | --- |
+| Keyboard | 16,384 combinations matched the pinned handlers. Personal Send and Queue matches take precedence over Send other. An input method, a key code of 229 and an open suggestion list retain control of the event. Touch Enter passes to the editor. |
+| Send | 512 combinations checked the destination, queue choice, current grant, pending access, failed files and empty content. Unknown modes and alternate sends without a shared session were rejected. All eight callbacks passed in each engine, including Stop while a send is outstanding. |
+| Notices | The header stayed before the notice. Identical words skipped the redraw while keeping the newest dismiss action. Detaching released the callbacks. |
+| V proofs | 527 obligations passed across 20 functions. 175 belong to six new functions, 228 to the five optimized prompt functions and 124 to existing chat decisions. The 228 replace 109 earlier obligations for the same functions in the index. No skips, cached results, unknowns or counterexamples remained. |
+| Size | The compiler produced 7,938 bytes of Wasm under the 8,192-byte limit. The same module still checks UTF-16 boundaries, duplicate chips, prompt length and upload readiness. The repository build reproduced the embedded bytes. |
+
+Bind the [browser API](../../cmd/vroom_prompt/loader.js) with `VroomPrompt.session(read)`. Each press reads current session state. Supply `mode` as `solo`, `direct` or `chat`, a fresh boolean `grant`, explicit `pending`, and the content and upload flags. Register the latest Send, Stop and notice callbacks using `update`. Use the return value to decide whether to redraw the notice. Use `sessionKey` with the event, approved key matches and the editor state. Only consume a key if the result differs from `pass`. Dispatch `send`, `queue` or `other` through the session handle. Keep the draft when the handle returns null. Each accepted submission returns its own promise. Recheck permissions on the server and `detach` the handle when the view closes.
+
+Reproduce with the same pinned checkout and browser setup as the sender tests.
+
+```sh
+.tools/v/v -cc gcc run scripts/build-vroom-canvas.v --check
+node test/integration/pane-prompt.test.mjs
+node --disable-warning=ExperimentalWarning scripts/vroom-transcript-composer-conformance.mjs ../pi --check
+```
+
+The fixture uses browser keyboard events, synthetic permission snapshots and deferred send functions. It exercises the host callbacks independently of real identity providers and network delivery. Native phone keyboard and screen-reader behavior still requires device tests.
+
+## Transcript senders and chat
+
+The [sender replay](../../scripts/vroom-transcript-senders-conformance.mjs) runs **15 original callbacks across six pinned Pi files**. Four sender cases produced [11 display decisions and 13 comparisons](../../hashish/internal/roomtranscript/testdata/pi-senders.json), including three extra plugin identity pairs and one plugin display case. Chromium, Firefox and WebKit each ran the other 11 callbacks through a [page fixture](../../test/integration/transcript-senders-fixture.mjs) and the compiled [V host](../../test/integration/transcript_senders/main.v).
+
+| Check | Observed behavior |
+| --- | --- |
+| Identity | A directory rename updated the displayed name. The stored name remained the fallback. A missing reader, matching display name or absent grant never enabled withdrawal. Only an authorized conversation received an open button. The failed reviewer's outcome remained in its accessible name. |
+| Queue | Removing row 19 updated row 18's note and removed 19. The other 18 DOM nodes stayed mounted. System replies and writes stayed out of the visible list. Cancel and Edit restored words and mention handles ahead of the current draft once. A drawn input could only be cancelled. Its private prompt never entered the cache or the restored draft. |
+| Chat mode | The initial choice waited for the reader to appear in presence. Joins and departures preserved it. While a saved chat awaited access the field stayed editable, three Enter combinations sent nothing and a replacement composer could not force an early send. A fresh Enter routed to people or the agent after resolution. |
+| Roles | The native role resolver applied inherited grants, item overrides, group membership and direct denials. The member lookup returned only Send and group size. Five, zero and two members required eight live questions. Shrinking the first group to one released four questions. |
+| Proof scope | V proved 157 obligations across 17 functions with no skipped, cached, unknown or disproved obligations. These include 19 existing live decisions and 138 new obligations for selection, routing, disclosure and composed sequences. Runtime tests cover the V host, HTML, event order and the role resolver. |
+
+In 101 Linux x64 samples, computing the changes for the 20-row withdrawal took **27.8 µs median and 844.6 µs p95**. These are local measurements under concurrent compilation. They exclude transport and browser layout. The [native suite](../../hashish/internal/roomtranscript/senders_test.v) checks the two affected identities on every sample. The V host and suite also passed type checks for Linux ARM64, Windows x64, macOS x64 and macOS ARM64.
+
+### Host integration
+
+Use the [public V API](../../hashish/api.v) once per authorized reader, session and conversation. Give `VroomQueuedRows.project` only approved words, mention handles and safe body text. Apply the returned order, removals and replacements. Run `take_back` before the feed operation. Revalidate the signed sender and live grant at the feed, return the ticket to `finish` and replace the current draft only when `focus` is true. Drop this state when changing conversations.
+
+Keep `VroomChatScope` and its role snapshot on the server. Resolve each question from the caller's current share row and each person's effective Send permission. Refresh the answer set after grant or membership changes. Release retired holds. Keep `VroomChatSlot` in the reader's local page storage and pass the current authorization to `submit` on every attempt. A display name, saved preference or stale hold grants no permission.
+
+Reproduce with the checkout recorded in [upstream.json](upstream.json), the repository compiler, Node 24, the test dependencies and a local Chrome binary in `CHROMIUM_PATH`.
+
+```sh
+.tools/v/v -cc gcc hashish/internal/roomtranscript/senders_test.v
+.tools/v/v -cc gcc hashish/transcript_text_test.v
+node --disable-warning=ExperimentalWarning scripts/vroom-transcript-senders-conformance.mjs ../pi --check
+```
+
+Set `HASHISH_READER_ENGINE` to `firefox` or `webkit` for the other Playwright engines. The test adapter mounts synthetic pages and uses a local role snapshot. These runs do not exercise a deployed identity provider, production plugin composition, mobile assistive technology or remote transport. [06.12, 06.13 and 16.02](acceptance.md) remain open.
+
+## Transcript reading
+
+[Reading replay](../../scripts/vroom-transcript-reading-conformance.mjs) and [shared views](../../scripts/vroom-transcript-views-conformance.mjs) use the pinned Pi revision. Together with the [lifetime replay](../../scripts/vroom-transcript-lifetime-conformance.mjs) and the [paging regression](../../test/integration/canvas-ui.mjs) they cover nine Transcript test files. They exercise read and presentation state. Full Transcript component and plugin parity remains open under [06.13](acceptance.md).
+
+| Check | Evidence and limits |
+| --- | --- |
+| Private read position | Two original mark callbacks use a single authorized session adapter. Each write or query reopens the [V SQLite store](../../test/integration/read_marks/main.v) in a separate process. A lower mark preserves the newer one. A different reader sees no mark. A missing room is forbidden. The page keeps an observed answer across a disconnect within the same scope. |
+| Browser | Chromium, Firefox and WebKit each ran five upstream page cases with a test host. The original listener and two row callbacks also ran against Vroom. The two React hold outcomes were compared with the Vroom observer, its native write and a generic local warning. This avoids disclosing server diagnostics. These are desktop browser engines. Physical VoiceOver and TalkBack still need their own checks. |
+| Earlier pages | The Chromium case adapts the upstream 128-answer scenario to Vroom's bounded local pages. It delays a room refresh, withdraws Read, then delivers the old page. The content stays gone. A renewed grant can reopen a fresh transcript for the same viewer and reach the first answer without Retry. A viewer switch or navigation cancels the route. |
+| Row identity | Six original reveal callbacks and two original shared-row callbacks produce the [reference trace](../../hashish/internal/roomtranscript/testdata/pi-views.json). The V tests replay the opening texts, handle identity, listener transitions and 11 build requests. The upstream hot-swap case checks garbage collection of the original card set. V retains numeric generations and input IDs. Its cache holds no plugin closure. |
+| Component lifetime | Chromium runs two original callbacks with a test mount and the shipped scroll controller. Synthetic scroll and trusted browser scroll both left zero frames queued by the list. The mounted tool card stayed reachable. All four generation tokens disappeared after unmount across three repetitions. This checks retention in a local page with an in-memory plugin host. |
+| Proof scope | [Visibility and dispatch](../../cmd/vroom_reader/transcript_progress.v), [row reuse](../../hashish/internal/contracts/transcript_views.v), [receipt merging](../../cmd/vroom_canvas/reading.v), [storage](../../hashish/internal/contracts/readmarks.v) and the [read](../../test/verification/transcript_progress_steps.v) and [view](../../test/verification/transcript_view_steps.v) sequences together with the existing gesture and live frame functions passed 305 obligations in 31 functions. This includes 134 new obligations and 171 rechecks. No skips, unknowns or cached results. The verifier covers the decision functions. Browser layout, networking, native SQLite and rendering use runtime tests. |
+| Size and cost | The embedded reader was 6,915 of 8,192 bytes. The pane engine stayed at 65,437 of 65,536 bytes. On Linux x64 with other builds running, 51 timed batches of 1,000 one-row cache hits had median 61.9 µs and p95 2.56 ms per batch. This measures the native cache with test assertions and excludes rendering. |
+
+Run from the repository root with Node 24, the pinned V compiler and the browser dependencies installed under `test/integration`. Select a browser with `HASHISH_READER_ENGINE=chromium`, `firefox` or `webkit`.
+
+```sh
+node scripts/vroom-transcript-reading-conformance.mjs /path/to/pi --check
+node scripts/vroom-transcript-views-conformance.mjs /path/to/pi --check
+node scripts/vroom-transcript-lifetime-conformance.mjs /path/to/pi --check
+.tools/v/v -cc gcc -stats hashish/internal/roomtranscript/views_test.v
+node --experimental-sqlite --test --test-name-pattern='read cursor|reader progress|session marks' test/integration/canvas-ui.mjs
+bash scripts/verify.sh --sequences
+```
+
+### Use the native transcript views
+
+Create a `VroomSharedRows` per authorized conversation. Call `build` with an immutable item generation, card generation, session, detail level and optional revealed entry. Supply row keys and dependency IDs through the builder. Use a new generation whenever the input changes, including card removal. Drop the view or call `clear` on access loss.
+
+Create `vroom_reveals` with the opening rows and optional streaming timestamp. Feed committed snapshots in order. Use `handle` for streaming text and `kept` for a committed answer. Display a missing handle in full. The host renders text, sends `writing` transitions and dispatches the returned listener IDs. Drop this state on unmount or revocation. See the [V API test](../../hashish/transcript_text_test.v).
+
+## Native settings notifications
+
+The [V monitor](plugins.md#follow-live-settings) follows approved file sources and drives the existing follower and recovery decisions. The host supplies an authorized settings reader. The [Dispatch example](../../examples/vroom/settings/main.v) uses a temporary display preference.
+
+| Check | Evidence |
+| --- | --- |
+| [Pinned comparison](../../scripts/vroom-settings-native-conformance.mjs) | Ten additional watcher callbacks and one Fish snippet test from Pi. Linux directory changes use private temporary files. Darwin events, watcher failures and the Fish shell use test doubles. Combined with [the earlier comparisons](#live-settings), the replay covers all 40 callbacks in Pi's environment watcher test file. |
+| [Linux monitor](../../hashish/internal/roomenv/settings_native_test.v) | Twelve native tests passed with V 0.5.3 and GCC, included in 24 passing settings tests. Two edits triggered one fresh read after 501 ms in the measured run. An idle wait and an unrelated sibling write made no host reads. Replacement, missing parents, final links, edits to Fish snippets, read failures, changes in subscription scope and lost permissions were checked separately. |
+| [Platform adapters](../../hashish/internal/nativefs/notify.v) | Linux inotify handles passed live checks, including closure and refusal of intermediate links. V source checks passed for the monitor, event replay and adapter tests with Windows and macOS targets on Linux. Native kqueue, Windows folder notifications and registry signals still need execution on their target systems. |
+| [Authorization and time](../../hashish/internal/contracts/settings_native.v) | V and Z3 proved 261 obligations across 28 functions in the combined run, including 114 obligations in six native notification decisions. Zero disproved, unknown, skipped or cached. The proofs cover wait bounds, ownership, event classification, paired registry grants and their [composition](../../test/verification/source_views_steps.v). They exclude kernel behavior, host callbacks and elapsed wall time. |
+
+The [Intel](https://github.com/HashWarlock/hashish/actions/runs/53222770758/job/164817161961) and [Apple Silicon](https://github.com/HashWarlock/hashish/actions/runs/53225481535/job/164825973237) jobs reported three reads where four were expected. Both logs stopped at the shared wait assertion. The old monitor could retain an open file in a renamed folder even when the replacement folder had its own watch. [File watch reuse](../../hashish/internal/roomenv/settings_sources.v) now requires live watch and read grants and a matching device and inode. The identity probe reads zero bytes and rejects links. The regression retains the old directory, checks the new target and edits the replacement in place. Tests also cover a different file of equal size, changes in length on the same file and revoked grants. Both macOS targets still need a native run of the fix.
+
+The file monitor uses no ambient profile. Its Linux adapter requires access to `/proc/self/fd`. The Windows registry adapter uses thread-independent notifications on Windows 8 or later. No live registry values, shell credentials or real user profiles were needed. Plugin reload in a deployed host and full platform execution remain open.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-settings-native-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/nativefs/notify_test.v
+.tools/v/v -cc gcc hashish/internal/roomenv/settings_native_test.v
+.tools/v/v -cc gcc hashish/internal/roomenv/settings_platform_test.v
+.tools/v/v -cc gcc run examples/vroom/settings
+```
+
+## Live settings
+
+The [host API](plugins.md#follow-live-settings) scopes subscriptions to one machine, principal, product and room. A queued notice carries identifiers. The recipient must still hold a live grant when resolving it. Both replay scripts read Pi at the revision in [upstream.json](upstream.json).
+
+| Check | Result |
+| --- | --- |
+| [Server and watcher](../../scripts/vroom-settings-watch-conformance.mjs) | Ran 46 original Pi callbacks with stand-in dependencies. Nine server cases supplied 30 actions. Twenty-six watcher cases supplied 24 histories with 332 actions, five stamp comparisons and a source check for periodic timers. Seven registry cases included six helper histories and source checks of the Windows command. Four more callbacks supplied six snapshot expectations. The source checks run only against Pi. |
+| [Subscriptions](../../hashish/internal/roomenv/settings_followers_test.v) | Replacement, removal, cross-owner delivery, edits, revoked Work access and a new grant generation invalidate queued work. A failed read withdraws known values. Recovery restores the latest snapshot before reporting coverage. A second setup failure stops the helper until an explicit reload. |
+| [File and registry events](../../hashish/internal/roomenv/settings_events_test.v) | V replayed name filtering, link targets, nearest parents, repeated self-writes, file replacement, late notifications, revocation during a scan, 500 ms of quiet, split registry lines and a 60 s readiness deadline. |
+| [Linux filesystem](../../hashish/internal/roomenv/settings_snapshot_test.v) | Compared all six observations, including a FIFO, replacement with a FIFO after inspection, a folder with changed descendants and a 3,145,733-byte file. The V reader takes one bounded snapshot up to 16 MiB and feeds SHA-256 in blocks up to 64 KiB. Separate tests cover lost read access during hashing, denied listing, UTF-16 ordering, same-size edits, and a synthetic change event through delivery. |
+| [Program supervision](../../hashish/internal/roomenv/settings_program_test.v) | [Seven original tests](../../scripts/vroom-settings-program-conformance.mjs) ran with simulated processes. Fixed POSIX programs in a private directory matched 11 decisions, exit codes and caller texts. The tests also checked closed input, binary data, independent output budgets, cancellation before and after launch, revoked access, and an out-of-group writer observing pipe closure. No program output was returned on failure. |
+| [Decision proofs](../../hashish/internal/contracts/settings_watch.v) | V and Z3 proved 144 obligations across 19 functions in the focused run, including 60 obligations in the six new production contracts. Zero disproved, unknown, skipped or cached. [Composed checks](../../test/verification/source_views_steps.v) cover authorization at delivery, bounded retries and both output streams. Native I/O, plugin callbacks, the clock and process termination are tested separately. |
+
+**Platform checks.** The four new V suites passed on Linux x64 with GCC. The same suites passed V source checks with `-os windows -check` and `-os macos -check` on Linux. These checks do not build or execute the platform binaries.
+
+**Measurements on Linux x64.** With V 0.5.3 and GCC during concurrent builds, 1,000 in-memory dispatches after 100 warmups took 4.03 µs at the median, 6.56 µs at p95 and 959 µs at p99. Each measured operation requested a read, applied one new value, resolved two subscribers and signalled a change. This excludes filesystem work and the production broker. In a separate GCC run, the 200 ms and 1,000 ms deadlines returned after 201 ms and 1,005 ms. Cancellation after a child wrote a readiness marker returned 6 ms after launch. These single-run observations are not service guarantees.
+
+**Scope.** The host supplies the OS event stream, paths and approved read results. No shell profile, credential or real registry was read. The [native monitor](#native-settings-notifications) adds event subscriptions. Live plugin reload, native Windows and macOS execution and the rest of the bundled plugin replay remain open. The POSIX-specific program replay skips Windows as in Pi.
+
+```sh
+node scripts/vroom-settings-watch-conformance.mjs ../pi --check
+node scripts/vroom-settings-program-conformance.mjs ../pi --check
+for suite in followers events snapshot program; do
+  .tools/v/v -cc gcc "hashish/internal/roomenv/settings_${suite}_test.v"
+done
+.tools/v/v -cc gcc hashish/internal/nativefs/bounded_test.v
+.tools/v/v hashish/source_views_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/source_views.v \
+  hashish/internal/contracts/settings_watch.v hashish/internal/contracts/settings_native.v \
+  test/verification/source_views_steps.v
+```
+
+## Startup recovery
+
+[Login settings](plugins.md#recover-a-settings-read) support two attempts on POSIX systems and separate user and system observations on Windows. The [generator](../../scripts/vroom-login-read-conformance.mjs) runs 14 original callbacks from four Pi suites with stand-in programs and in-memory files. The test adapter checks Pi's record layout without executing the commands. The checked-in data uses display settings in place of the original synthetic variable names.
+
+| Check | Evidence |
+| --- | --- |
+| Native playback | [Four V tests](../../hashish/internal/roomenv/login_read_test.v) passed under GCC and TinyCC on Linux x64. All eight startup reads, four registry reads and eight direct projections matched. These cover zsh, bash, fish, Nushell, case-insensitive registry lookup, empty values and one-level expansion. |
+| Recovery | A missing marker discards the whole first attempt. Only the successful read contributes file paths and values. The tests preserve internal newlines, exclude unrequested records, reject malformed names and reject either unreadable registry source. The original 36 settings examples also passed. |
+| Proofs | [Decision contracts](../../hashish/internal/contracts/source_views.v) proved 73 obligations across seven functions, including 20 for attempt selection and 16 for registry status. Zero skipped, unknown or disproved. The parser, host observations and file paths have execution tests. |
+| Timing | GCC on Linux x64, one run during concurrent builds. After 100 warmups, 1,000 in-memory zsh retry projections took 9.78 µs at the median, 48.14 µs at p95 and 1.78 ms at p99. This excludes I/O and process startup. |
+
+A trusted host supplies the observations. No startup file or registry was opened. For process supervision and event replays see [live settings](#live-settings). Platform events and live plugin reload remain open.
+
+```sh
+node scripts/vroom-login-read-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomenv/login_read_test.v
+.tools/v/v -cc gcc hashish/internal/roomenv/shell_settings_test.v
+.tools/v/v -cc gcc hashish/source_views_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/source_views.v
+```
+
+## Localized plugin messages
+
+The [Pi comparison](../../scripts/vroom-localized-messages-conformance.mjs) replays 16 tests from the pinned Translations catalog suite. The [native V reader](translations.md) resolves English, German, Spanish, French, Japanese, Korean, Simplified Chinese and Traditional Chinese. The generator reads the reviewed Pi sources at build time. Rendering uses V and the selected local data files.
+
+| Check | Evidence |
+| --- | --- |
+| Coverage | [V playback](../../hashish/internal/roomlocale/localized_test.v) compared 3,420 keys in 41 namespaces per language. It checked 21,568 literal entries and 5,792 functions using 328 namespace digests, plus all 352 plugin title and description pairs using eight metadata digests. |
+| Rendering | Four argument sets per function gave 23,168 calls. Another 523 examples include the 35 rendered assertions from Pi and boundary cases for quantities, costs, dates, durations and lists. |
+| Input checks | Tests cover independent reader state, rejected types and counts, oversized lists and invalid names. [V contracts](../../hashish/internal/contracts/catalog_messages.v) and [composition checks](../../test/verification/catalog_message_steps.v) added 38 obligations for argument bounds and duration units. The focused run proved all 224 obligations across 20 functions with zero skipped, unknown or disproved. JSON decoding, generated prose and locale formatting have execution tests. |
+| Timing | Linux x64, GCC, one run. English loaded in 33 ms. Loading a second language with the English fallback took 74–190 ms. After 100 warmups, 1,000 price renders took 2.78 µs at the median, 17.11 µs at p95 and 26.97 µs at p99. The render timings exclude loading and browser work. |
+
+These comparisons cover the pinned forms and the specified argument sets. Timestamps use UTC. The browser shell has a separate 880-label comparison. Interactive behavior and other device locales require separate checks.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+node scripts/vroom-localized-messages-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomlocale/localized_test.v
+.tools/v/v -cc gcc hashish/transcript_text_test.v
+```
+
+## Bundled plugin messages
+
+The [comparison](../../scripts/vroom-bundled-messages-conformance.mjs) runs **23 original tests in 18 files** at the pinned Pi revision. It checks the generated English literals and the compiled [V message functions](../../hashish/internal/roomlocale/phrases.v) for drift. Acorn parses the reviewed expressions during generation. The V process loads no JavaScript.
+
+| Check | Evidence |
+| --- | --- |
+| Message text | [Native playback](../../hashish/internal/roomlocale/bundled_test.v) compared 1,358 typed examples across all 330 functions. The 1,281 literal entries were checked against the generated catalog. |
+| Reader figures | All 22 original cost and file-count calls matched. Cases include prices below one cent, rounding at $99.995, the 999,500-line change from K to M, a missing context window and English and German numbers. A zero-share case caught a decimal shift that produced three zeroes. |
+| Access and input bounds | Lists are local only, with at most 128 plain strings and 4,096 bytes per list. The transport rejects lists. Tests include nested lists, wrong arities, unsupported keys, nonfinite numbers, bad timestamps and cross-plugin figure requests. |
+| Proofs | [List, scale, price and rounding decisions](../../hashish/internal/contracts/catalog_messages.v) and [composition](../../test/verification/catalog_message_steps.v) added 92 obligations. The focused run proved 186 including 94 shared checks, with zero skipped, unknown or disproved. Decimal conversion, the parser, callbacks and text layout have execution tests. |
+| Timing | Linux x64, GCC, one local run after 100 warmups. For 1,000 context labels the median was 2.67 µs, p95 was 7.16 µs and p99 was 28.57 µs. This measures a prepared language view, excluding catalog loading and browser work. |
+
+Scope is the English source, lookup through a [replacement catalog](plugin-testing.md#check-a-message-catalog), UTC timestamps and the reader figures exercised by the original tests. See [localized plugin messages](#localized-plugin-messages) for the language packs. Interactive plugin behavior requires separate checks.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+node scripts/vroom-bundled-messages-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomlocale/bundled_test.v
+.tools/v/v -cc gcc hashish/testing/catalog_test.v
+```
+
+
+## Public address settings
+
+The [pinned replay](../../scripts/vroom-address-settings-conformance.mjs) exercises **26 callbacks across all six Public Address test files** and three shared host-name tests. The [fixture](../../hashish/internal/roomplugins/testdata/pi-address-settings.json) records the normalized results, catalog keys, HTTP statuses and agent operations. All 17 parser examples and 28 message keys were checked.
+
+| Surface | Result |
+| --- | --- |
+| Server and agent | Seven server cases and three worker scripts passed. A loopback HTTP listener consulted V for each Host and returned 403, 200 and 403 before addition, after addition and after removal. The eight agent operations included two refusals. Pi supplied the reference worker and in-memory store. V used SQLite and returned a generic refusal. |
+| Page | Two offer cases, eleven editor cases and two end-to-end settings journeys passed in Chromium. The desktop and phone viewports were 1280 × 900 and 390 × 844. The host supplied a test identity, session, dispatch, navigation and synthetic device-link callback. V supplied the controls, decisions and writes. |
+| Storage and authorization | The [native tests](../../hashish/internal/roomplugins/address_settings_test.v) exercise stale replies, read-only inheritance, grant loss, retry, escaped text, competing writers and a replacement at the 32-name limit. The existing tests separately reopened 37 snapshots and matched 23 refusals. |
+| Verification | The [editor contracts](../../hashish/internal/contracts/address_settings.v), [store contracts](../../hashish/internal/contracts/public_address.v) and two sets of sequence checks proved 115 obligations in 14 functions. This includes 78 new obligations. Proofs cover decisions given their inputs. Parser, browser, device service, SQLite and OS behavior require execution tests. |
+
+On Linux x64 with V 0.5.3 at `396bde5` and GCC, a local driver made 100 measurements per operation after ten warmups, with 32 active names. A view including rendered markup took 2.93 ms median and 8.30 ms at p95. A complete confirmed replacement took 16.81 ms median and 32.06 ms at p95. Each replacement used four serialized requests for opening, editing, submitting and confirming. These timings include JSON and local pipe round trips with SQLite on a memory-backed filesystem. Disk, remote identity, DNS and proxy latency are outside this measurement.
+
+The editor test also passed compiler checks for Windows x64, Linux Arm64 and macOS x64 and Arm64. Native execution and browser interaction here were on Linux x64. Physical VoiceOver and TalkBack testing remains open.
+
+## Provider, transcript and Coding replays
+
+The three [comparison rows](comparisons.md#durable-context-queues-and-generation) run 71 original tests from the pinned Pi commit. Node supplies the test adapters. The shipped decisions and event handling are V.
+
+| Area | Reference and V result | Boundary |
+| --- | --- | --- |
+| [Provider worker](../../hashish/internal/roomwarming/worker_test.v) | 56 tests, 117 clock advances, 81 dispatch checks and 262 matching observations of activity, preparations, sends, cancellations and usage. | Mock time, a synthetic provider and Pi’s held-provider gate. No paid traffic. The [embedding host](dashboard.md#schedule-a-cache-refresh) owns timers, grants, I/O and the durable usage write. |
+| [Transcript notifications](../../hashish/internal/roomtranscript/arrivals_test.v) | Seven tests plus a suffix replay. Ten observers received 47 events and delivered 11 calls. Empty batches matched too. | The host supplies ordered entries, resolved slots and a list of approved tool cards. A reload suppresses finished calls. A script can supply the result of a call that finished between frames. Malformed listed arguments fall back to an empty object. |
+| [Coding destinations](../../hashish/internal/roomcoding/routes_test.v) | Eight tests plus address boundaries. 61 parses, 12 reveal checks and three asynchronous dialog updates matched. Accepted routes round-trip through the app prefix and hosted piece. | The generator uses the pinned string constraints and identity brands. The V integration also resolves local page links. A parsed address grants no access. |
+
+V additionally refuses changed bindings, missing approval, context edits, non-replayable reasoning and backwards clocks. A copied attempt cannot dispatch or record spend twice. Model rates use fixed-point arithmetic. Out-of-range prices or token counts fail closed. A valid calculation needs expected savings of at least $0.05. The worker checks a maximum of 100 million prompt tokens and $1,000 per million tokens for each rate.
+
+The [provider](../../test/verification/cache_warming_steps.v), [arrival](../../test/verification/arrival_steps.v) and [routing](../../test/verification/coding_route_steps.v) groups proved 165, 25 and 12 obligations respectively across 23 functions with V 0.5.3 and Z3. No unknown, disproved, skipped or cached results. These proofs cover the pure decisions and selected transitions. Session scheduling, the event adapters and native code require the runtime tests.
+
+The full ARM run on `d17bdc1` exhausted the solver budget on one price-selection postcondition. The revised contract checks the input-price fallback separately from a paid write and passes only a bounded premium to the token calculation. It preserves the original postconditions. The focused group passed at both the CI budget of 2,000,000 resource units per query and 1,000,000 units. The runtime test compares 15,552 price, count and phase combinations with a separate calculation using full hit and miss costs.
+
+### Local timing results
+
+Linux x64, GCC and V 0.5.3 `396bde5`. Values are elapsed nanoseconds, with nearest-rank percentiles across 1,000 samples per operation after 100 warm-up cycles. These measurements use synthetic messages and a shared build host. They exclude external I/O, provider time and browser painting. Keep the high outliers in view when comparing runs.
+
+| Local operation | p50 | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Create worker and arm timer | 1,290 | 4,144 | 24,711 | 6,998,731 |
+| Prepare and authorize | 1,778 | 4,441 | 31,250 | 4,823,985 |
+| Settle and schedule next timer | 169 | 210 | 531 | 502,088 |
+| Observe call and deliver committed result | 3,874 | 6,709 | 138,111 | 7,688,188 |
+| Resolve local page and check message | 4,446 | 9,006 | 42,117 | 6,108,576 |
+
+### Reproduce the three comparisons
+
+Use a local Pi checkout containing the [pinned commit](upstream.json), Node 24 and the project V compiler. Each optional timing switch prints one line per sample in nanoseconds. The warm-up excludes the first 100 cycles.
+
+```sh
+for suite in cache-warming transcript-arrivals coding-route; do
+  node --disable-warning=ExperimentalWarning "scripts/vroom-$suite-conformance.mjs" ../pi --check
+done
+HASHISH_WARMING_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomwarming/worker_test.v
+HASHISH_ARRIVALS_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomtranscript/arrivals_test.v
+HASHISH_CODING_ROUTES_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomcoding/routes_test.v
+```
+
+## Product page checks
+
+The [map test](plugin-testing.md#test-a-product-page) uses a temporary catalog and a local user. The viewer created a Vroom and added a message. The product card showed one active Vroom, one message and zero pins. Disabling context removed only the count. A release that failed setup left the prior version visible. The owner received the error. A repaired release appeared on the next read. Revoking its grant removed the card while a new-room draft stayed open.
+
+| Check | Evidence |
+| --- | --- |
+| [Product permissions](../../hashish/internal/engine/product_pages_test.v) | A signed-in viewer saw the correct product’s component. A map-only role lost the component while another readable product remained available. Duplicate and foreign mounts were refused. |
+| [Lifecycle](../../hashish/internal/roomplugins/product_page_test.v) | An intervening paint, deployment, grant change or shutdown invalidated prior output. A close from a callback released the component once. An update in progress withheld output until the publication settled. |
+| [Projection](../../hashish/internal/roomplugins/page_parts_test.v) | Tests check disabled and unavailable settings, archived rooms, malformed counts, invalid text and total output limits. The map carries text, without HTML execution, message bodies or owner diagnostics. |
+| [Browser](../../test/integration/product-pages.mjs) | Four end-to-end scenarios passed on Linux x64 Chromium, plus 12 existing canvas cases covering settings, access, keyboard focus and drafts. The test uses local identity and release callbacks. |
+| [Pinned Pi replay](../../scripts/vroom-page-plugins-conformance.mjs) | The separate fixture matched seven tests, 31 host states and four mounts or reloads against the pinned Pi source. These repeat existing comparisons. |
+| [Rules](../../hashish/internal/contracts/product_page.v) and [scenarios](../../test/verification/product_page_steps.v) | All 82 proof conditions passed for eight decision functions and 42 scenarios, with zero skips. The proof applies to the pure decisions. Runtime tests cover the browser and database. |
+
+### Interactive product pages
+
+The [release editor](plugins.md#collect-a-private-review) extends the product map with a private decision, note and confirmation. The V component supplies the controls and the proposed next state. The deployment host checks write permission, action grants, publication and stored revision before committing. An editor can save a personal answer. The example grants no permission to deploy a release.
+
+| Check | Local result on Linux x64 |
+| --- | --- |
+| [Form and recovery tests](../../hashish/internal/roomplugins/page_forms_test.v) | 24 tests across seven suites passed. A saved answer survived restart. Repeated and conflicting writes, stale grants, invalid fields, a close inside the reducer and a late denial left the accepted revision intact. Upgrades from journal versions 1, 2 and 3 retained checkpoints. A damaged answer failed closed. |
+| [Broker and browser](../../test/integration/product-pages.mjs) | A read-only role could see the title and could neither view the private answer nor reuse the writer’s handle. Chromium passed 12 checks covering the editor, component lifecycle and dashboard. A quiet poll preserved focus and text. Another save closed the stale editor. An unrelated Vroom draft survived revocation. |
+| [Signed-in fixtures](../../hashish/testing/page_actions_test.v) | Eight tests across three suites passed with synthetic clients. The host denied an issued token in both input and projection. An identical replacement during the reducer invalidated the event. |
+| [Pinned driver callbacks](../../scripts/vroom-browser-probes-conformance.mjs) | Six of six callbacks in the browser driver group passed in three consecutive runs on Chromium 156.0.8078.79. Both viewport sizes scrolled at all four corners. History, input, error capture and screenshot assertions passed. Each run released seven contexts and issued zero external requests. |
+| [Form decisions](../../hashish/internal/contracts/page_forms.v) and [browser decisions](../../hashish/internal/contracts/browser_controls.v) | V verified 262 conditions over 102 functions in the combined page, form, browser and scenario files. Zero unknown, disproved or skipped. The solver covers pure decisions. The runtime tests exercise callback ordering, SQLite transactions, the local broker and Chromium. |
+
+The [browser control suite](../../hashish/testing/browser_controls_test.v) passed all 12 tests, including a lost wheel acknowledgement and out-of-range history. The [form suite](../../hashish/internal/roomplugins/page_forms_test.v) also passed V type checks for Windows x64, Linux ARM64, macOS x64 and macOS ARM64. Native execution for those targets is tracked separately.
+
+These measurements use synthetic identities and an isolated loopback service. The browser comparison runs Pi’s driver assertions with a local probe fixture. It excludes the separate process-supervision group. Emulating a phone viewport leaves physical VoiceOver and TalkBack testing open.
+
+### Local page timings
+
+Each row uses 100 measured calls after five warmups with V 0.5.3 `396bde5` on Linux x64 and GCC. [Raw samples](product-page-measurements.json) include scheduling delays during parallel verification. Use `HASHISH_PRODUCT_PAGE_BENCH=1` with each of the two roomplugins test files linked above to repeat the measurements. Neither timing includes the rest of the map request, the network or browser paint.
+
+| Operation | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Summarize 100 active Vrooms | 0.057 ms | 0.325 ms | 1.982 ms | 12.263 ms |
+| Render one mounted component and recheck it for delivery, including three SQLite journal checks | 1.841 ms | 6.891 ms | 10.860 ms | 15.026 ms |
+
+Four suites passed 16 cross-target type checks for Windows x64, Linux ARM64 and both macOS architectures. Native execution of this change on those targets remains separate. The [acceptance matrix](acceptance.md) keeps interactive page parity, full plugin replay and physical mobile accessibility open.
+
+## Provider sign-in
+
+[The V sign-in host](plugins.md#adopt-a-provider-sign-in) covers six core test files, [four for forms and messages](#provider-forms-and-messages) and [two for component interactions](#sign-in-card-and-form-interactions). The [callback receiver](../../scripts/vroom-oauth-returns-conformance.mjs) matches 59 operations from ten tests. The [sign-in replay](../../scripts/vroom-sign-in-conformance.mjs) runs another 26 cases over 86 V actions. All 36 tests passed on Linux x64 with V 0.5.3 (396bde5) and GCC.
+
+| Pinned Pi suite | Cases | What ran |
+| --- | ---: | --- |
+| OAuth returns | 10 | Match state, origin and path once. Reject malformed returns, duplicates and cancelled attempts. |
+| Attempt needs | 7 | Compare the original prompt decisions with V, including unreachable return hosts and fallback methods. |
+| Redirect catcher | 7 | Compare the provider's accepted redirects, issuer and code encoding, denial, flow abort and attempt cancellation. |
+| Callback route | 8 | Run the original assertions with a V loopback HTTP listener. Check HEAD, replay, the static receipt and the hash of its stylesheet. |
+| Credential adoption | 3 | Run the original assertions against one-time V adoption and a disposable in-memory store. Test wrong person, flow, item and binding, exact UTF-8 bytes, metadata, oversize refusal and replay. |
+| Radius browser redirect | 1 | Use Pi's local HTTP stand-in for discovery, redirect and token issuance. Verify the access token against the issuer's own set. Independently compare the V verifier with the S256 challenge. |
+
+The [V replay driver](../../hashish/internal/auth/sign_in_replay_test.v) keeps synthetic test values on a private pipe. The adapter supplies the page and server context, normalizes the product name in the two receipt sentences and forwards V's provider requests only to the temporary Pi gateway. The HTTPS page in the redirect selection tests is a configured origin. No live issuer or remote TLS session was used. Three more runs with the prebuilt driver produced identical case logs in 1,502, 1,856 and 1,855 ms on shared Linux x64. Each measurement includes Node startup, reading the pin, local HTTP and shutdown.
+
+Separate [request tests](../../hashish/internal/auth/oauth_redirect_test.v) reject normalized or duplicate input, a different issuer and invalid provider responses. [Host tests](../../hashish/internal/auth/sign_ins_test.v) exercise cancellation, replacement, deadlines, duplicate adoption during preparation, failed native writes and a grant revoked during a write or read. The [isolated Linux Secret Service test](../../test/integration/sign-in-keyring.mjs) stored an 8 KiB synthetic value, reopened the host, rejected other principals, products, flows, items and targets, then erased it. All seven internal authentication suites passed compiler checks for Windows x64, Linux ARM64 and macOS x64 and ARM64. Native credential tests run in the platform jobs.
+
+The [sign-in decisions](../../hashish/internal/contracts/sign_in.v), OAuth return contracts and their [sequence checks](../../test/verification/sign_in_steps.v) passed 145 proof conditions across 34 functions. There were no counterexamples, unknowns, skips or cached results. This proof scope excludes HTTP, credential storage, random generation, PKCE primitives and provider behavior.
+
+Run both comparisons with Node 24 and a local Pi checkout at the [pinned revision](comparisons.md).
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-oauth-returns-conformance.mjs "$PI" --check
+node --disable-warning=ExperimentalWarning scripts/vroom-sign-in-conformance.mjs "$PI" --check
+```
+
+## Provider forms and messages
+
+The [sign-in page](plugins.md#serve-a-provider-form) adds **11 Pi browser cases** and **257 Pi text cases** to the 36 sign-in cases above. Together these compare 304 cases across ten of the twelve pinned Pi Auth test files. The [two stand-in suites](#sign-in-card-and-form-interactions) cover the remaining cases. Production issuer integration, refresh and fallback listeners also need separate evidence. The [bundled plugin check](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open.
+
+| Check | Result on Linux x64 |
+| --- | --- |
+| [Provider tabs](../../scripts/vroom-sign-in-pages-conformance.mjs) | Four original cases passed. A browser click opened the approved address. A device code closed the empty tab, a non-browser method opened none and a blocked popup left a working link. |
+| Help and recovery | Four cases passed. A pasted return finished at 390 and 1,280 pixels. The device alternative worked. Opening help on the phone viewport kept the same history entry. |
+| Offered methods | Three cases passed. The page used its own callback origin at both widths and replaced an attempt from an unavailable method. |
+| Vroom regressions | A paused status poll could swallow a press. The browser now prioritizes the press and ignores the late response. A separate phone-width case checked method focus, password visibility and Escape. |
+| [Provider text](../../scripts/vroom-provider-text-conformance.mjs) | V matched all 394 operations in 257 cases. Seven more Pi checks inspect sources only. The suite checks 135 sites and uses in-memory replies for the Copilot example. |
+| [Private data](../../hashish/internal/auth/provider_words_test.v) | The page uses a reviewed label for a provider failure. Tests include a token, an internal URL, a JSON response, invalid identifiers and oversized input. Trusted prompt and notice strings are a separate public channel. |
+| [Controller](../../hashish/internal/auth/sign_in_page_test.v) | Tests cover a replaced grant, late answers, duplicate submits, foreign form keys, unapproved URLs, matched retry behavior and the Radius exchange with a test transport. An unrelated full callback URL is refused. |
+| [Proofs](../../hashish/internal/contracts/sign_in_page.v) | The combined sign-in, return and [page sequences](../../test/verification/sign_in_page_steps.v) proved 219 conditions across 49 functions from scratch. Zero counterexamples, unknowns and skipped checks. The 145 conditions above are included. The proofs cover decisions and state transitions. Browser behavior, text parsing, provider traffic and storage are tested separately. |
+
+Three runs of the 11 original cases and two Vroom regressions produced identical logs in 32.848, 60.763 and 41.679 seconds on the shared Linux host with Chromium 156.0.8078.79. The times include Node startup, pinned source reads, browser launch, local V servers and shutdown with a prebuilt V driver. They measure the complete test suite. The browser used a synthetic account with intercepted provider requests. No remote issuer, physical phone or screen reader was involved.
+
+All ten V authentication suites passed together on Linux x64. The isolated Linux Secret Service test passed again. Windows x64, Linux ARM64 and both macOS architectures passed compiler checks. They still need native CI results for this revision.
+
+Run with the pinned checkout, Node 24, Chromium and the locked integration dependencies.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+CHROMIUM_PATH="$(command -v chromium)" node --disable-warning=ExperimentalWarning scripts/vroom-sign-in-pages-conformance.mjs "$PI" --check
+node --disable-warning=ExperimentalWarning scripts/vroom-provider-text-conformance.mjs "$PI" --check
+.tools/v/v -cc gcc hashish/internal/auth/provider_words_test.v
+.tools/v/v -cc gcc hashish/internal/auth/sign_in_page_test.v
+```
+
+## Sign-in card and form interactions
+
+**All 12 pinned Pi Auth test files now have direct comparisons.** The 36 host and callback cases, 11 browser cases, 257 provider text cases and 33 stand-in cases total 337 comparisons. Seven upstream checks that inspect source files and two Vroom browser regressions are tracked separately. This closes the citation gap for Auth. Live identity providers, refresh, platform integrations and the wider [bundled-plugin requirement](acceptance.md#06-plugin-lifecycle-and-toolkit) remain open.
+
+The [comparison](../../scripts/vroom-sign-in-standins-conformance.mjs) executes all the original TSX test callbacks and their service doubles. It supplies a [small page host](../../test/integration/provider-standins.js) in Chromium with network requests blocked. The host translates component props and provider messages, uses DOM queries and dispatches synthetic user events. A [private test pipe](../../hashish/internal/auth/provider_standins_test.v) sends those events to the V controller and returns its markup to the shipped browser bridge. Pi's React components and a remote provider are outside this test. HTTP and real browser navigation are covered separately above.
+
+| Suite | Passed | Evidence |
+| --- | ---: | --- |
+| Card | 8 of 8 | Cancel returns to rest. A blocked tab leaves an address. The card signals a visible step as soon as a link, code or question appears. The first method takes focus. Escape folds it. |
+| Form | 25 of 25 | Tested four ways to paste a return, answer refusal and correction, input preservation during a notice, double-submit prevention, key visibility, method selection, automatic start, target matching and a failed hold. |
+| Replacement within the form cases | 3 of 3 | A pending replacement supersedes the old consent. A failed replacement leaves no active previous attempt. A cancellation while the replacement starts also withdraws its late result. |
+
+Vroom retires a superseded local attempt immediately. A different matching form can receive a public status signal from a trusted provider. A signal cannot grant consent, populate `completed()` or write a credential. [V tests](../../hashish/internal/auth/sign_in_page_test.v) cover cross-session refusal, a different product item, a changed target or grant, a fresh-consent view, a closed form and a second active sign-in. A failed step can show the public notice and a fixed operation name with an HTTP error status between 400 and 599. Raw provider failures, URLs in diagnostics and response bodies are excluded.
+
+The [sign-in proofs](../../test/verification/sign_in_page_steps.v) now cover **222 conditions across 51 functions**, including the observer policy. The run had zero skips, counterexamples, unknowns and cached results. This total includes the earlier 219 conditions. Eleven V authentication suites ran together on Linux x64. The disposable keyring check passed. Windows x64, Linux ARM64 and macOS x64 and ARM64 passed type checks. Native OS jobs are tracked separately.
+
+On shared Linux x64 with a prebuilt V driver, three complete runs of the 33 stand-in tests produced identical results in 16.733, 15.068 and 22.125 seconds. Times include Node startup, reading the pin, compiling the TSX tests, Chromium, test transport and shutdown.
+
+```sh
+CHROMIUM_PATH="$(command -v chromium)" node --disable-warning=ExperimentalWarning scripts/vroom-sign-in-standins-conformance.mjs "$PI" --check
+```
+
+## Plugin rollout recovery
+
+The [owner panel](plugins.md#apply-plugins-across-running-hosts) kept both rooms running when a reviewed release was missing. After repair, both rooms switched to the new release. Applying it again kept both worker IDs. A new [native host](../../test/integration/rollout_host/deployment.v) read the last rollout from the product directory.
+
+| Check | Result |
+| --- | --- |
+| [Pinned rollout cases](../../hashish/internal/roomplugins/testdata/pi-deployment.json) and [V bridge](../../hashish/internal/roomplugins/deployment_bridge_test.v) | All 21 cases passed. The replay recorded 29 results, 23 worker starts, nine explicit exits, two V server replacements and one panel reconnect. Three cases changed worker membership between stages. |
+| [Control test map](control-replays.md) | All nine linked comparisons passed. The map identifies a distinct fixture entry for each of 134 direct test declarations across 14 pinned files. |
+| [Access](../../hashish/internal/roomplugins/deployment_access_test.v) and [page reports](../../hashish/internal/roomplugins/deployment_page_test.v) | The host rejected unreviewed changes, stale authority and page reports for an earlier publication. A lost reply left an interruption visible. |
+| [Lifecycle](../../hashish/internal/roomplugins/deployment_lifecycle_test.v) and [worker changes](../../hashish/internal/roomplugins/deployment_workers_test.v) | Four hosts published one result. Concurrent edits stayed in the preview. Old notices could not revive a worker. |
+| [Recovery](../../hashish/internal/roomplugins/deployment_recovery_test.v) | One of eight competing claims succeeded. The tests interrupted the rollout at each stage, rejected fractional and oversized server generations and refused further changes from the replaced server. |
+| [Decision contracts](../../hashish/internal/contracts/plugin_deployment.v) and [scenarios](../../test/verification/plugin_deployment_steps.v) | Ten rules and 44 scenarios passed 117 proof conditions. The proof covers the decisions. Tests exercise SQLite and process behavior. |
+
+The [replay](plugin-testing.md#replay-plugin-rollouts) uses local adapters and fixed probes for setup failures. It does not load arbitrary plugin code or start the full Pi application. All eight separate two-room integration tests passed on Linux x64. Seven suites passed 28 type checks across Windows x64, Linux ARM64, macOS Intel and macOS Apple silicon. Native results on those four targets remain unverified.
+
+### Agent control regressions
+
+The [replay adapter](../../scripts/lib-pinned-agent-session.mjs) creates the plugin parent with owner-only permissions. With a default file creation mask of `0022`, the previous adapter left a readable directory and the V publisher refused it. After the change the 14 agent callbacks and two Chromium cases passed under that mask. The [kit tests](../../hashish/internal/roomplugins/agent_kit_test.v) check that the publisher still rejects a readable parent on Unix.
+
+The [receipt store](../../hashish/internal/roomplugins/agent_receipts.v) now calls `storage.write_new` by its full name. When the larger test host included both storage and native filesystem functions, V generated a multiple-value initializer for a call that returns no value. The generated Windows x64 code for the browser controls now uses the correct result type. This check covers code generation only.
+
+### Rollout timings
+
+Each local run measured 100 pairs after five warmups. Apply sends a new digest to a local callback for the server, two workers and web, then saves the result with full SQLite synchronization. Poll measures an unchanged view after the first read. The busier run overlapped sequence verification and compilation of the host and replay bridge. The other run started after those jobs and the comparisons finished.
+
+The two-room integration measured ten replacements with worker startup and 100 repeated requests after ten warmups. Repeating a release checks grants and keeps the workers. The [raw samples](deployment-measurements.json) are from a shared Linux x64 runner. Times are milliseconds using nearest rank. For ten replacements both upper percentiles equal the maximum.
+
+| Workload | Operation | Median | p95 | p99 | Maximum |
+| --- | --- | ---: | ---: | ---: | ---: |
+| After builds | Apply | 12.735 | 30.080 | 49.256 | 52.917 |
+| After builds | Poll | 1.057 | 2.626 | 4.457 | 4.942 |
+| Concurrent builds | Apply | 10.831 | 34.929 | 42.337 | 49.745 |
+| Concurrent builds | Poll | 0.896 | 1.605 | 6.593 | 9.993 |
+| Two rooms | Replace both workers | 164.092 | 297.177 | 297.177 | 297.177 |
+| Two rooms | Reapply active release | 0.195 | 1.426 | 2.531 | 2.555 |
+
+## Agent plugin controls
+
+The [Checkout example](../../examples/vroom/plugin-sources/main.v) gives a session worker read access to two plugins. It lists them, tries to change a switch and is refused. The owner reopens the catalog with both settings unchanged. See [how to bind the session](plugins.md#give-agents-plugin-controls) and [replay the tests](plugin-testing.md#replay-agent-controls).
+
+| Check | Result |
+| --- | --- |
+| [Pinned cases](../../hashish/internal/roomplugins/testdata/pi-agent-control.json) and [V bridge](../../hashish/internal/roomplugins/agent_bridge_test.v) | Fourteen Pi callbacks made 36 tool calls. One worker was stopped after a switch changed. Its replacement reported an interrupted call. Two concurrent workers also tried to apply the same change and the runtime recorded one dispatch. |
+| [Browser activity](../../hashish/internal/roomplugins/agent_activity_test.v) | Two more Pi callbacks exercised apply and restart in Chromium. After the V worker changed, each transcript showed one call. The restart needed a matching receipt from the replacement server. |
+| [Access](../../hashish/internal/roomplugins/agent_access_test.v) and [recovery](../../hashish/internal/roomplugins/agent_recovery_test.v) | The tests checked permissions for all 13 tools, revoked grants, stale leases, mismatched receipts, the two-minute deadline and a damaged, missing or empty database. Restore the initialization marker with the database. Losing both removes the evidence of prior calls. |
+| [Starter](../../hashish/internal/roomplugins/agent_kit_test.v) | The 14 generated files include two V tests. Both passed separately. The compiled worker returned counts of 0, 1, 2 and 2 and rejected a malformed payload. |
+| [Decision contracts](../../hashish/internal/contracts/plugin_agent.v) and [scenarios](../../test/verification/plugin_agent_steps.v) | Nine rules and 42 scenarios passed 196 proof conditions across 51 functions. The proofs cover decision logic. Tests exercise the database, adapters and browser. |
+
+All five suites and both publication regressions passed on Linux x64. The five suites passed 20 type checks targeting Windows x64, Linux ARM64 and macOS on Intel and Apple silicon. Native execution on those targets still needs separate evidence. The browser checks use synthetic sessions, a local supervisor and V activity markup. Production sign-in, process restarts and the full plugin host still need integration tests.
+
+### Agent restart timings
+
+The [raw results](agent-control-measurements.json) include two runs of 100 pairs on the same Linux x64 runner. Each run followed five warmup pairs. The first operation checks a local supervisor, records a new claim and saves the pending state to private SQLite storage with full synchronization. The second polls that state on the same server. Both exclude network traffic, process launch and actual service restart time.
+
+The verifier ran throughout. The busier sample also ran alongside builds and browser tests. These observations show the spread on a shared machine. Values are milliseconds using nearest rank.
+
+| Workload | Operation | Median | p95 | p99 | Maximum |
+| --- | --- | ---: | ---: | ---: | ---: |
+| After builds | Record restart request | 3.831 | 7.802 | 9.580 | 10.415 |
+| After builds | Poll pending request | 0.323 | 0.552 | 0.932 | 1.077 |
+| Concurrent builds | Record restart request | 17.225 | 115.277 | 211.674 | 760.366 |
+| Concurrent builds | Poll pending request | 0.447 | 4.517 | 19.401 | 26.568 |
+
+## Owner plugin controls
+
+The [Checkout example](../../examples/vroom/plugin-sources/main.v) shows how an authenticated owner can disable a plugin and its dependent together. The [catalog](plugins.md#manage-plugins-as-an-owner) saves the selection for the next owner. It leaves runtime confirmation pending. A production supervisor must confirm activation separately.
+
+| Check | Result |
+| --- | --- |
+| [Owner panel and switches](../../hashish/internal/roomplugins/testdata/pi-owner-panel.json) | The [replay](plugin-testing.md#replay-owner-controls) ran ten Pi owner callbacks and nine switch callbacks with a compiled V bridge. They exercise live subscriptions, a shared list window, a 501-topic directory, changes after apply, restart delivery, command availability and registry diagnostics. |
+| [Control tool cards](../../hashish/internal/roomplugins/testdata/pi-control-cards.json) | Two original Pi callbacks yielded 14 observations. A further 65 combinations cover 13 tools and five states. V matched the label, arguments, grouping and summary. |
+| [Lifecycle](../../hashish/internal/roomplugins/owner_lifecycle_test.v) | A second holder could not use a restart ticket. Losing a reply cancelled delivery. Reusing a ticket did not repeat the restart. The tests also exercised grant changes, stale snapshots and uncertain mutations. |
+| [Catalog](../../hashish/internal/roomplugins/owner_catalog_test.v) and [documents](../../hashish/internal/roomplugins/owner_documents_test.v) | The catalog rejected stale edits and protected dependencies. Document checks covered a listed Markdown topic, the 1 MiB boundary and one byte beyond, invalid UTF-8 and a symlink on Linux. |
+| [Decision contracts](../../hashish/internal/contracts/plugin_owner.v) and [scenarios](../../test/verification/plugin_owner_steps.v) | Ten rules and 36 scenarios added 106 proof conditions. The focused run passed 107 conditions across 47 functions, including the shared grant check. The proofs cover the decision rules. The tests exercise the adapters and storage. |
+
+All five new suites and the publication security regression passed on Linux x64. All 20 type checks passed for the five suites targeting Windows x64, Linux ARM64 and macOS on Intel and Apple silicon. The replay uses a local transport, a recording supervisor and fixture declarations. Production process restarts, browser rendering, mobile devices and native execution on the other targets require separate checks.
+
+### Owner panel timings
+
+The [100 recorded pairs](owner-panel-measurements.json) followed five warmup pairs in one Linux x64 process. Each pair measured the first poll after opening and watching a 201-folder catalog, then another poll with identical data. The in-memory adapter excludes network time, storage and initial setup. Values are microseconds, using nearest rank.
+
+| Operation | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| First 200 rows | 10,721.277 | 24,631.739 | 39,080.811 | 95,135.593 |
+| Unchanged snapshot | 3.365 | 6.994 | 87.155 | 126.631 |
+
+## Plugin publication
+
+The [Checkout example](../../examples/vroom/plugin-sources/main.v) rejects a stale preview, installs a reviewed plugin with its dependency and reads both from a second owner's session. The [publication host](plugins.md#publish-reviewed-plugins) records one approved manifest per directory. The [comparison](plugin-testing.md#replay-plugin-publication) adds nine callbacks from two pinned control test files.
+
+| Check | Result |
+| --- | --- |
+| [Sources](../../hashish/internal/roomplugins/testdata/pi-source-publication.json) | Five Pi callbacks ran with local Pi and V adapters. The recorded fields for 17 operations and five final inventories matched. These cover enabling a dependency, refusing a stale offer or duplicate name, removing a relative folder and transferring a name in one update batch. |
+| [Creation](../../hashish/internal/roomplugins/testdata/pi-plugin-creation.json) | Three callbacks yielded five installation outcomes. V matched each request, response, message and failure flag, including a lost reply without retry. A fourth callback exercised three protected paths and a folder kept after installation was refused. |
+| [Generated worker](../../hashish/internal/roomplugins/publication_create_test.v) | A second author could not overwrite the first author's files. The generated V starter compiled separately. Its local worker completed startup, status and shutdown. Invalid identity, method and payload each returned a fatal response. |
+| [Recovery and permissions](../../hashish/internal/roomplugins/publication_security_test.v) | Rejected changed bytes, revoked grants, unknown fields, replacement of required names, broken dependencies, conflicting writes and a damaged store. The Linux run checked private permissions and symlink refusal. |
+| [Decision contracts](../../hashish/internal/contracts/source_publication.v) and [scenarios](../../test/verification/source_publication_steps.v) | Eight rules and 22 scenarios added 56 proof conditions. The focused run passed all 57 conditions including one shared grant check. The combined run counts the shared check once. |
+
+Five suites ran on Linux x64. These suites passed all 20 type checks for Windows x64, Linux ARM64, macOS x64 and macOS ARM64. The adapter used synthetic identities, private SQLite storage, local Git history and prepared copies. The production plugin loader, multi-plugin packages, rollout to running services, remote fetches and native execution on the other targets still need separate evidence.
+
+### Publication timings
+
+The [100 recorded pairs](source-publication-measurements.json) followed five warmup pairs in one Linux x64 process. Each sample read status for 12 approved plugins, toggled one setting and committed it to a private SQLite database. Values are milliseconds, using nearest rank. The run excludes network access and plugin activation.
+
+| Operation | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Read status | 3.954 | 5.418 | 7.350 | 7.957 |
+| Change and save one switch | 7.918 | 12.841 | 15.484 | 15.584 |
+
+## Plugin source control
+
+Vroom restored a saved update check after restart. When another writer changed the base revision, the [Checkout example](../../examples/vroom/source-control/main.v) requested disposal of the staged copy and refused publication. The [controller](plugins.md#manage-plugin-sources) and [answer formatter](../../hashish/internal/roomplugins/control_answers.v) cover 42 callbacks from two more pinned Pi control test files.
+
+| Check | Result |
+| --- | --- |
+| [Source actions](../../hashish/internal/roomplugins/testdata/pi-source-control.json) | The same 30 callbacks ran against Pi and V. Both produced 44 calls, 22 stages, 17 submissions, nine discards, six checks and one switch. The comparison checks the contents of the operations, including the selected versions. |
+| [Operator messages](../../hashish/internal/roomplugins/testdata/pi-control-answers.json) | Twelve callbacks produced 30 observations. V matched the displayed lines and failure flags for host changes, restarts, dependency warnings and source listings. |
+| [Recovery](../../hashish/internal/roomplugins/source_recovery_test.v) | A one-hour preview expired once. Revoking or replacing a grant prevented further work. Late copies were discarded. SQLite preserved owner isolation and rejected conflicting writes and a damaged store. |
+| [Queue](../../hashish/internal/roomplugins/source_control.v) | Four checks could run at once. After 300 other callers cancelled, the original caller still received its result. All 256 queued updates were refused when the revision changed before staging. |
+| [Decision contracts](../../hashish/internal/contracts/source_control.v) and [scenarios](../../test/verification/source_control_steps.v) | All 95 conditions passed across 14 rules and 35 scenarios. The combined sequence run includes these conditions. The proofs cover decisions. Tests exercise dispatch, storage and formatting. |
+
+Five suites ran natively on Linux x64. Those same suites passed 20 type checks for Windows x64, Linux ARM64 and macOS x64 and ARM64. The [replay](plugin-testing.md#replay-plugin-source-changes) uses a scripted package service. The two command cases share Pi's command and status adapters. Production package publication, native runs on the other platforms and the full control plugin remain separate checks. See the [bundled inventory](bundled-replay.md) for the scope of 06.13.
+
+### Source check timings
+
+V 0.5.3 and GCC 14.2 on Linux x64 produced [100 paired samples](source-control-measurements.json) after five warmup pairs. Each status read includes JSON encoding. The second operation issues 24 synthetic checks, receives current results, saves the run to private SQLite storage and returns the listing. The measurements include no network or package downloads. These are local observations from a shared runner.
+
+| Operation | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Read status for 24 packages | 2.513 ms | 6.827 ms | 8.126 ms |
+| Check and save 24 packages | 27.986 ms | 42.361 ms | 58.456 ms |
+
+## Page plugins and failure recovery
+
+The [loopback reader](../../hashish/testing/loopback.v) polls an established connection for 200 ms between complete messages. The deadline applies to readiness. Clearing it before receiving avoids losing bytes if the pinned V socket library checks the clock after a successful read. Initial, partial and fragmented messages keep a two-second read limit. An actual read error closes the session. The [page test](../../hashish/testing/page_plugins_test.v) lets the reader sleep beyond a polling interval with a reply ready and checks the exact bytes. The [polling decision](../../hashish/internal/contracts/fixture_transport.v) and [release check](../../test/verification/fixture_transport_steps.v) cover when to poll and whether the host can still release a reply. The proof excludes OS timing and socket I/O.
+
+The [V page host](plugin-testing.md#mount-a-reviewed-page-plugin) and the two [source comparisons](comparisons.md) cover **32 pinned Pi callbacks** across six files. Two of the six belong to the bundled control plugin. With the [rollout checks](#plugin-rollout-recovery), all fourteen control test files now have [case-level links](control-replays.md). This is partial evidence for acceptance checks 06.12 and 06.13.
+
+| Check | Observed behavior |
+| --- | --- |
+| [Host reports](../../hashish/internal/roomplugins/testdata/pi-plugin-failures.json) | Eighteen callbacks generated 79 host states and four worker decisions. V matched the order and identity of updated hosts, suppressed load failures during a failed build and ignored obsolete worker updates. |
+| [Diagnostics](../../hashish/internal/roomplugins/plugin_failures_test.v) | Seven callbacks covered 14 normalized exceptions, 13 control tool names and five display results. Foreign exception extraction stays at the adapter. |
+| [Page lifecycle](../../hashish/testing/testdata/pi-page-plugins.json) | Four server and three browser cases matched across 31 states and four mounts or reloads. The comparison covers owner admission, deduplication, startup retry, repairs and removal. The driver uses an isolated server, local service adapters and Chromium. |
+| [Authorization](../../hashish/testing/page_plugins_test.v) and [cleanup](../../hashish/testing/page_mount_test.v) | V refused forged identity fields, obsolete owner handles and a client from a different host. A reader could view approved output without reporting. Closing a page in a callback, replacing the catalog during a render, signing out or shutting down the host discarded the stale view and released the component once. |
+| [Decision proofs](../../hashish/internal/contracts/plugin_failures.v) and [scenarios](../../test/verification/plugin_failure_steps.v) | 147 conditions proved across nine decisions and 29 scenarios. No unknown, disproved, skipped or cached results. Contracts cover owner admission, script selection, retries, report retention, generations and bounds. They exclude JavaScript, native bindings, lock scheduling and transport. |
+
+The Linux x64 run includes six V suites and the [checkout example](../../examples/vroom/page-plugins/main.v). Five suites covering the host, mounting, publication, failure handling and plugin status also passed 20 V type checks targeting Windows x64, Linux ARM64 and both macOS architectures. Native execution on those targets remains separate.
+
+### Page component timings
+
+The [benchmark](../../hashish/internal/roomplugins/page_surface_test.v) mounts 24 approved components and refreshes them once before collecting [100 sample pairs](page-plugin-measurements.json). Each pair refreshes the current view, then publishes one replacement and refreshes the whole view again. Both intervals include V text encoding. The timer excludes digest preparation, transport, the browser and compilation. Measurements used a shared Linux x64 runner with V 0.5.3 and GCC 14.2. Percentiles use nearest rank.
+
+| Operation | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Retain and refresh 24 | 0.050 ms | 0.225 ms | 0.448 ms |
+| Publish one replacement and refresh 24 | 0.124 ms | 0.434 ms | 0.558 ms |
+
+## Board page
+
+All **100 callbacks in 16 pinned Pi canvas test files** ran locally. The [page comparison](plugin-testing.md#replay-the-board-page) adds ten control callbacks and three Chromium cases to the previous 87. This covers the bundled tests with local Pi services and a [V board controller](board.md#mount-a-board-page). Production map routing, live remote sessions, durable camera slots and physical screen reader checks remain open.
+
+| Check | Result |
+| --- | --- |
+| [Page controls](../../hashish/internal/roomboard/testdata/pi-board-page.json) | All ten callbacks passed on both implementations. The stored action order matched for drawing, erasing, restoring, typing and clearing. Other assertions check participant tracking, editor placement and viewer restrictions. |
+| Desktop Chromium, 1280 × 900 | Light and dark passed. The camera stayed fixed during drawing, no participant chip disappeared, text kept focus, and Undo returned to the six seeded items. Ctrl and wheel changed board zoom while page scale stayed at 1. |
+| Phone Chromium, 390 × 844 | The Pi light case checks six items, layout and presence. Additional V tests in dark mode checked eight distinct swatches, pinch, touch drawing, shortcut keys, literal markup, view-only pan and clearing the display after revocation on refresh. |
+| [Native V](../../hashish/internal/roomboard/screen_test.v) | Stale and foreign tickets, unexpected fields, permission changes and stale confirmation cannot write. Disjoint text edits merge. Erasing and restoring a label invalidates the old editor. A 2,001-point stroke is one undo. |
+| [Decision contracts](../../hashish/internal/contracts/board_page.v) and [scenarios](../../test/verification/board_page_steps.v) | 103 conditions proved across nine decisions and 22 scenarios. No skipped, unknown, disproved or cached results. The checks cover permissions, command order, Clear, gesture choices, segmentation, fitting, following and editor validity. They exclude SQLite, DOM behavior and transport. |
+
+All nine board suites and the [two-person example](../../examples/vroom/board-view/main.v) passed natively on Linux x64. The nine suites passed 36 V type checks targeting Windows x64, macOS x64 and ARM64, and Linux ARM64. Native runtime results for those targets require separate runs.
+
+### Board page timing
+
+On a shared Linux x64 host, an authorized pan of a 100-rectangle board through JSON serialization took **4.09 ms median, 9.54 ms p95 and 12.31 ms p99**. The final response was 26,234 bytes. The [100 samples](board-page-measurements.json) follow ten warm-ups at 960 × 640 and use nearest-rank percentiles. The timer includes access checks, the board read, presence, SVG and the full projection. It excludes network and browser work. Reproduce with `HASHISH_BOARD_SCREEN_BENCH=1 .tools/v/v -cc gcc -cflags -pipe hashish/internal/roomboard/screen_test.v`.
+
+## Board worker and session
+
+The [worker and session comparison](plugin-testing.md#replay-the-board-worker-and-session) adds **16 original callbacks across two Pi canvas files**. Together with the earlier twelve files they account for 87 of the 100 callbacks. The [page checks](#board-page) cover the other thirteen. Pi runs with local adapters for device links, the model and session services. Native V tests use private SQLite stores and a local model.
+
+| Check | Result |
+| --- | --- |
+| [Worker](../../hashish/internal/roomboard/worker_test.v) | Ten callbacks, six tool descriptions, 34 scripted calls and five added probes. All ordered item IDs matched. The 500-item case paged through 208, 207 and 85 items. Small pages compare full rows. Large pages compare the first and last row in addition to order. |
+| Images, mentions and movement | Four decoded PNG comparisons, three reference expansions and six motion events with a viewer. No motion without a viewer. Additional V tests cover cancellation, failed previews, grant loss, hidden references and malformed input. |
+| [Typed session](../../hashish/internal/durable/turn_drawn_test.v) | Six callbacks. Seven authorized submissions produced six entries. One retry reused its placement. Both refusal reasons matched. The comparison includes the escaped selection, typed entry data and both model blocks. |
+| [Recovery](board.md#preserve-the-typed-entry) | V rejected a changed payload, a forged model block, a foreign target and a grant change under the turn lock. A queued selection with 4,000 Unicode characters survived abort, restart and continuation while ordinary queued text was withdrawn. A second restart check placed two retained selections with fractional coordinates ahead of a fresh submission and returned one shared answer. |
+| [Worker contracts](../../hashish/internal/contracts/board_worker.v) and [scenarios](../../test/verification/board_worker_steps.v) | 202 conditions proved across nine decision functions and nineteen scenarios. No skipped, unknown, disproved or cached results. This covers admission, paging, budgets and cursor decisions. Storage, adapter I/O and rendering have runtime checks. |
+
+The eight board suites, typed session suite and five existing Durable regression suites ran natively on Linux x64. The eight board suites and typed session suite passed 36 type checks across Windows x64, Linux ARM64, macOS x64 and macOS ARM64. These checks do not demonstrate native execution on those targets. Production routing, remote collaboration and mobile screen readers still need separate evidence.
+
+### Board worker timings
+
+The [samples](board-worker-measurements.json) measure two calls on one private 500-rectangle board. Each call obtains a fresh authorized hold. Each series includes 100 observations after ten warm-ups. Values are nearest-rank milliseconds on a shared Linux x64 host running other checks. They describe this run and include no network or provider latency.
+
+| Call | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| First compact page, 50 KiB budget | 143.31 | 283.53 | 385.35 |
+| Reference, 4 KiB and zero images | 99.57 | 230.79 | 286.77 |
+
+## Board host and presence
+
+The [local host](board.md#host-a-shared-board) adds **34 original Pi callbacks in three canvas files**. The [earlier board checks](#product-boards) ran again. This brings the total to **71 callbacks in twelve files**. The [kind adapter](plugin-testing.md#replay-the-board-host) runs Pi Things and Chord with local setup. V comparisons use selected observations from a fresh Pi instance. Executing a Pi callback alone does not establish V equivalence.
+
+| Check | Result |
+| --- | --- |
+| [Role and item replay](../../hashish/internal/roomboard/host_test.v) | Ten role projections and four pages matched. Both holders saw the changed position. Pi recorded zero additional list queries. V read the revision and updated the validated cache without another item scan. A caller changing a returned row or author left the other view intact. |
+| Presence and messages | Seven viewer lists matched, including two users with the same tab name and a reconnect. V checked 99 and 100 milliseconds, workspace isolation, grant changes and reload. All 69 keys matched across two default values and a replacement catalog. |
+| [Shared text](../../hashish/internal/roomboard/text_test.v) | Three text snapshots matched. V additionally checked Unicode offsets, independent changes, overlapping edits, duplicate sequences, undo, redo, restart and invalidation of a handle on erase and restore. |
+| Session handoff | Two typed inputs captured at Pi SessionControl matched with and without a note. The [V example](../../examples/vroom/board-host/main.v) submitted one review, reopened the private turn queue and retried. The model callback received one copy. Lost permissions and oversized submissions were refused. |
+| [Contracts](../../hashish/internal/contracts/board_host.v) and [sequences](../../test/verification/board_host_steps.v) | 238 conditions proved across eight decisions and fourteen scenarios. No skipped, unknown, disproved or cached results. These conditions are included in the combined run. SQLite, the cache, renderer and live session host use runtime tests. |
+
+Seven V suites and the example ran on Linux x64. The same seven suites passed 28 type checks across Windows x64, Linux ARM64, macOS x64 and macOS ARM64. Native execution on those four targets requires separate evidence. These tests use the text-only queue. The [worker and session replay](#board-worker-and-session) adds tool calls and typed transcript persistence. The Pi shared text protocol, remote viewer delivery and page controls remain open.
+
+### Board host timings
+
+The [raw samples](board-host-measurements.json) cover 100 rectangles and two holds. Each iteration edits one position, reads both full views and separately lists a viewer. All 110 edits, including ten warm-ups, used one initial item scan. The cache invalidates just the changed projections on contiguous commits. V copies the validated maps and arrays before handing them to each reader.
+
+| Operation, 100 samples | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Edit and read both views | 25.836 ms | 66.861 ms | 99.017 ms |
+| List one viewer | 0.473 ms | 5.688 ms | 6.678 ms |
+
+The earlier run decoded unchanged rows on every read and took 83.982 ms at the median for the edit and both reads. Both samples came from the same shared Linux x64 host during compilation and proof runs. Load varied. The samples establish local observations only.
+
+## Product boards
+
+The [native board API](board.md) includes editable SQLite boards, per-handle undo, an in-process motion relay and a V renderer for agent views. The [replay](plugin-testing.md#test-product-boards) executes **37 Pi callbacks in nine canvas files**. The adapters provide identities, clocks and board setup. The board editor page, remote delivery and complete worker integration remain open.
+
+| Check | Observed result |
+| --- | --- |
+| [Storage](../../hashish/internal/roomboard/store_test.v) | 16 Pi callbacks, 94 operations including six refusals and two indexed read plans. Reopens check stored state. |
+| [Drawing](../../hashish/internal/roomboard/drawing_test.v) and [motion](../../hashish/internal/roomboard/motion_test.v) | 13 callbacks plus boundary inputs. Compared 12 drawn items and compact views, 98 glyphs, seven tool hints, five live changes, ten edge checks and 66 motion attempts. |
+| [Images](../../hashish/internal/roomboard/picture_test.v) | Eight callbacks plus a mixed board. Nine raw RGB digests matched across 5,752,540 pixels. PNG signature, header, chunk checksums and inflated rows passed. |
+| [Collaboration](../../hashish/internal/roomboard/collaboration_test.v) | Independent editors, a read-only viewer, agent restrictions, revision conflicts, grant rotation, interrupted writes, controlled undo and board retirement. |
+| [Decision proofs](../../hashish/internal/contracts/board.v) | 232 conditions in ten functions and [13 sequence checks](../../test/verification/board_steps.v). These cover access, generations, revisions, stacking, limits, apply decisions, eviction and gesture inversion. SQLite, rendering, delivery and callback correctness are outside the proof. |
+
+Five V suites and the [Billing example](../../examples/vroom/board/main.v) ran natively on Linux x64. All 20 type checks for Windows x64, Linux ARM64, macOS x64 and macOS ARM64 passed. Native results for those targets depend on CI.
+
+The [samples](board-measurements.json) cover 500 saved rectangles on a shared Linux x64 host. After ten warm-ups, each of 100 iterations edited one position, read a page of 20 items from a second handle and undid the change. These times include opening SQLite connections. They exclude network and page rendering.
+
+| Operation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Edit one position | 11.406 ms | 26.779 ms | 41.024 ms |
+| Read 20 items after stacking position 467 | 2.156 ms | 9.553 ms | 26.035 ms |
+| Undo the edit | 13.866 ms | 29.189 ms | 47.106 ms |
+
+## Search delivery and commands
+
+The [replay](plugin-testing.md#test-search-recovery-and-commands) executes **32 original Pi search callbacks in nine files**. The native V tests exercise the matching decision points and selected recorded observations. These cover bounded cases on local adapters. Full plugin and device acceptance stays open.
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| [Storage](../../hashish/internal/roomsearch/search_storage_test.v) | 18 pinned callbacks, 131 operations and six query translations | SQLite transactions, overlapping reads, rollback, removal, restart, worker refusal and fresh metadata. The V rebuild requires a known schema and preserves tombstones. |
+| [Worker](../../hashish/internal/roomsearch/delivery_test.v) | Eight pinned callbacks, including 36 oversized messages in two buffered pages and a lost reply during a 201-entry scan | Native V reopens after a lost receipt, rechecks a restored prefix, lets a sibling advance and limits retries. The large-message check starts at the buffered page boundary. |
+| [Command](../../hashish/internal/roomsearch/message_panel_test.v) | Six pinned Chromium callbacks and 49 captured observations | V compares selected labels, snippets, links and decisions. It adds provider replacement, stale copies, revocation and a UTF-16 boundary. |
+| [Decision proofs](../../hashish/internal/contracts/search_delivery.v) | 114 new conditions across eight functions and [13 scenarios](../../test/verification/search_delivery_steps.v) | With the shared history contracts the focused run passed 141 conditions across 29 functions. No disproved, unknown, skipped or cached results. The proofs cover pure decisions. Host scheduling, SQLite and rendering use tests. |
+
+The [raw samples](search-delivery-measurements.json) cover one Billing conversation on a shared Linux x64 machine during other checks. Ten warm-ups preceded 100 timed pairs. Each iteration interrupts a cursor write, removes the fault, fires the pending callback, checks the saved position and runs a command against the growing transcript. Percentiles use nearest rank. Times exclude the one-second wait, 200 ms debounce, fault setup and visual rendering.
+
+| Operation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Retry from the saved bookmark | 10.958 ms | 25.671 ms | 58.789 ms |
+| Query, accept and revalidate up to 36 hits | 14.264 ms | 34.020 ms | 70.042 ms |
+
+These are the final build’s measurements. The earlier run before the copied-page fix is also in the raw data. It measured 4.603 ms and 7.120 ms at the median. Different concurrent workloads prevent isolating the effect of that change.
+
+The three new V suites ran natively on Linux x64. They also passed 12 type checks across Windows x64, Linux ARM64, macOS x64 and macOS ARM64. The command suite passed a second check on each target after the copied-page change. Native execution on those targets requires the corresponding CI runners.
+
+## Conversation context tools
+
+The [context reader](../../hashish/internal/roomcontext/tools.v) combines committed conversation history, a product-scoped index and live tool grants. The [Billing example](../../examples/vroom/context-tools/main.v) verifies recovery and revocation through the public V API. See [replay instructions](plugin-testing.md#test-conversation-context-tools).
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| [Pinned behavior](../../scripts/vroom-context-tools-conformance.mjs) | 20 original callbacks across six files | Pi’s context tools, Durable transactions and local SQLite search run with a synthetic model, host, grants and scripted turns. |
+| [Native replies](../../hashish/internal/roomcontext/context_test.v) | 20 full replies matched after reopen, together with four excerpt pages, eight guidance states, six card states, eight handoff decisions and 13 saved changes | The index lag case injects the empty worker result. Other indexed replies use the native provider. |
+| [Settings page](../../scripts/vroom-context-panel-conformance.mjs) | Seven original callbacks in two files and [47 V control observations](../../hashish/internal/roomcontext/panel_test.v) | Pinned React components in Chromium with a simulated dropdown primitive, grants and phone shell. The V store checks overrides and reload. |
+| [Search wait](../../hashish/internal/roomcontext/search_wait.v) | Five [pinned results](../../hashish/internal/roomcontext/testdata/pi-context-wait.json) for replies at 25 and 4,999 ms, timeout at 5,000 ms, simultaneous caller cancellation and access denial | Controlled clocks and synthetic hosts exercise the pinned function and the V worker. The V tests also cover a final one-millisecond pause, late worker, wrong room, revocation and clock rollback. The [verified timer rule](../../hashish/internal/contracts/service.v) bounds acceptance. Native database work may finish later. |
+| [Native recovery](../../hashish/internal/roomcontext/recovery_test.v) | Passed fork cutoffs, missing provider, wrong worker, invalid selectors and cursors, ancestor and tool revocation, reopen and retired handles | Local host with synthetic data. Handoff notes are bounded and stay out of cards and scripts. |
+| [Decision proofs](../../hashish/internal/contracts/context_tools.v) | 120 conditions across eight decisions and [ten scenarios](../../test/verification/context_tool_steps.v) | No unknown, skipped, disproved or cached results. The proof covers pure V decisions. Native integration checks cover SQLite, JSON, turn callbacks and storage. |
+
+The [60 raw timings](context-tools-measurements.json) were collected on shared Linux x64 during other builds. After five warm-up pairs, 30 authorized reads of three saved entries took **0.614 ms p50** and **9.937 ms p95**. The matching searches returning one hit took **4.598 ms p50** and **10.299 ms p95**. These are nearest-rank measurements of a small reopened conversation. They exclude startup and index attachment.
+
+A [Durable turn](../../hashish/internal/roomcontext/context_test.v) was interrupted before dispatch and after the handoff. Withdrawal of the person’s request and switching off the tool each stopped dispatch without advancing the saved state. With both restored, only the handoff note reached the next model call. A further step after completion produced no additional work.
+
+All three native suites ran on Linux x64 and type-checked for Windows x64, Linux ARM64, macOS x64 and macOS ARM64. Those cross-target checks cover compilation types only.
+
+The [context test map](context-replays.md) links all 27 callbacks from the eight pinned files to the two comparisons. Shared card and guidance checks appear separately from per-callback inputs. The adapters supply parts of the test host, including the model schedule and browser shell. The [pending provider](plugins.md#wait-for-a-search-worker) waits up to five seconds. An explicitly absent provider returns immediately. The native reader requires a canonical unpadded cursor and avoids splitting a surrogate pair when clipping. Live cross-process scheduling, complete bundled action recovery and physical VoiceOver and TalkBack assessment remain open.
+
+## Session Info
+
+The [V reader](../../hashish/internal/roomdebug/session.v) pairs an authorized conversation with an open Durable session. A reader cannot be reused after a restart. See [the example](../../examples/vroom/session-info/main.v) and [host requirements](plugins.md#mount-the-session-info-pane).
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| [Upstream tests](../../scripts/vroom-session-info-conformance.mjs) | 15 Pi callbacks across four files, including two React cases in Chromium | Synthetic entries, reviewed stand-ins and pinned source. The [previous adapter](../../scripts/vroom-widget-debug-conformance.mjs) reran the other six callbacks for routes and raw JSON. |
+| [V projections](../../hashish/internal/roomdebug/session_info_test.v) | 20 step summaries, five traces and three prompt histories matched | Includes nested calls, errors, boundaries, costs, Unicode, omitted images and prompt changes. |
+| Worker reads | Nine calls for steps, entry lookup, conversation details, inspection and overview | The worker fixture compares full pages and entry results, including refusals. Inspection uses a synthetic record. Overview checks selected fields. The V scope is one authorized conversation. |
+| [Resolved context](../../hashish/internal/roomdebug/detail.v) | Six committed entries produced three active messages | The pinned Durable reducer excludes the error and orphaned tool results. The V test compares all projected context fields after normalizing IDs reserved by the local store. |
+| [History and recovery](../../hashish/internal/roomdebug/recovery_test.v) | Four queries over 450 committed entries and five timeline states matched all IDs and page flags | First load, previous pages, refresh and a new entry. A fork stopped at its cutoff. Permission loss, closure and Hide during authorization or lookup blocked delivery. |
+| [V pane](../../test/integration/session-info.mjs) | 18 views per browser size with keyboard at 1200 × 780 and emulated touch at 390 × 844 | Six sections. An expired control and a forged command failed. Only Show fetched the record. Markup stayed text. The host withdrew Configure before the final Show. All requests were intercepted locally. |
+
+### Session Info proofs and timings
+
+The [seven decision functions](../../hashish/internal/contracts/session_info.v) and [eight scenarios](../../test/verification/session_info_steps.v) passed 84 conditions in the focused run with V 0.5.3 `396bde5` and Z3 4.8.12. These cover access, page bounds, continuation, disclosure, refresh, trace boundaries and safe timestamps. The [sequence job](../../scripts/verify.sh) includes the same conditions. The solver covers decisions. Storage, JSON projection, concurrency and browser rendering rely on executable tests.
+
+The [raw samples](session-info-measurements.json) show reader latency on a shared Linux x64 host with other builds running. Each row uses the nearest ranks over 30 observations after five warm-ups. Trace includes the page read. The timings exclude network, rendering and process startup.
+
+| Entries | Read and summarize p50 | Read and summarize p95 | Trace p50 | Trace p95 |
+| ---: | ---: | ---: | ---: | ---: |
+| 20 | 332 µs | 1,413 µs | 501 µs | 2,206 µs |
+| 200 | 2,572 µs | 30,541 µs | 3,979 µs | 23,341 µs |
+
+The two native test files ran on Linux x64. Both also passed V type checks targeting Windows x64, Linux arm64 and macOS on x64 and arm64. The browser test used a V fixture over standard input. Production dashboard registration, automatic task following, worker process and storage details, and real mobile screen readers remain open. Comparisons apply to supported JSON inputs and whole millisecond clocks. They do not cover arbitrary JavaScript objects, invalid surrogate pairs or every possible transcript.
+
+## Workspace item lists and the New menu
+
+The [four-file inventory](item-coverage.md) tracks **99 of 99 cases**. The list suite includes 22 item cases and 46 [sharing and invitation cases](#sharing-and-invitations). The [signed test API](plugin-testing.md#watch-workspace-items-and-find-shared-items) checks state after each commit. This pass covers the test host and presentation decisions. Native page hosts, browser rendering and assistive technology need separate checks.
+
+| Pinned behavior | Cases matched | Evidence |
+|---|---:|---|
+| Workspace lists, management, location, access and invitations | 68 of 68 | [388 item steps](../../hashish/testing/item_lists_test.v) and [625 sharing steps](../../hashish/testing/sharing_test.v), with eight expected refusals in total |
+| Effective defaults, overrides, hidden rows and fallback | 11 of 11 | [V tests](../../hashish/testing/creation_page_test.v) |
+| New menu, recommendations, configuration groups and word search | 16 of 16 | [42 decisions across both menu suites](../../hashish/testing/testdata/creation_page.json) |
+| Origin labels on component stand-ins | 4 of 4 | [V labels](../../hashish/testing/item_lists.v) |
+
+The [list generator](../../scripts/vroom-item-lists-conformance.mjs) executes the original assertions and pinned list, permission, location, ordering and label functions. It supplies local tables, subscriptions, commit routing, component hooks and elements. The [menu generator](../../scripts/vroom-creation-page-conformance.mjs) records the original pure functions. V replays the same inputs with its own signed readers and durable Chord writes. The tests also check these outcomes.
+
+- A person with Move could manage an agents-only tool without gaining Run. A kind with no usable tick was absent for both audiences. Sharing required Admin on the item and Share in the workspace.
+- A grant on one item returned an inert path at its home. Neither its parent nor a child disclosed the item through that grant. The grant survived a restart. Revocation removed the row and path. Expiry during a cached read prevented the result from being returned.
+- A rename reevaluated one of 32 list rows and one of 24 individual locations. An unrelated insert left the list cached. Each retained benchmark list recorded one full build and 35 single-row patches. Counts describe row evaluations. The reader still checks access and orders the returned rows.
+- Hidden and management-only settings never supplied the initial value of a new form. A local override removed the corresponding creation option. The held menu rejected a subsequent read after role withdrawal.
+
+The [list decisions](../../hashish/internal/contracts/item_lists.v) and [transitions](../../test/verification/item_list_steps.v) passed 123 proof conditions across 15 functions. They are included in the [combined sequence run](#workspace-rights-and-navigation). Five [menu decisions](../../hashish/internal/contracts/creation_page.v) separately passed 65 conditions. Both focused runs used V 0.5.3 and Z3 4.8.12 with no skips, unknowns, counterexamples or cached proofs.
+
+The [raw samples](item-list-measurements.json) are Linux x64 microseconds. Each row uses 30 measurements after five warm-ups and nearest-rank percentiles. Opening includes attachment, first read and release. Cached reads recheck access. A patch read follows one rename and excludes the write. Other builds and verification shared the host, so these numbers describe this run only.
+
+| Boards | Open p50 | Open p95 | Cached p50 | Cached p95 | Patch p50 | Patch p95 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 278 | 980 | 45 | 530 | 93 | 269 |
+| 32 | 2,234 | 8,247 | 315 | 2,423 | 388 | 2,986 |
+
+## Sharing and invitations
+
+Run [the inventory regression test](../../test/integration/vroom-item-coverage.mjs) with `node test/integration/vroom-item-coverage.mjs ../pi`. It checks duplicate and missing traces, stale titles, lines and labels, and reports an additional upstream callback as open. It changes only in-memory copies.
+
+The [Pi adapter](../../scripts/vroom-sharing-conformance.mjs) executes the other 46 original list callbacks, including their assertions. The [shared test host](../../scripts/vroom-list-world.mjs) uses pinned role, group, list, preview and ordering functions with local tables and synchronous change delivery. The [invitation fixture](../../scripts/vroom-invite-links-conformance.mjs) substitutes a token provider. Traces store synthetic IDs only.
+
+The [V suite](../../hashish/testing/sharing_test.v) compares 625 steps. In 42 callbacks the V host uses Chord, trusted setup writes and signed reads. Four raw cache probes supply another 31 steps within the total. Those probes reproduce missing person records, owner flag changes, a cut session and a session moved between parents. They run outside the authenticated store. The inventory checks the pinned source line and title for each callback. Coverage measures the behavior under these fixtures, including the tabular snapshots and the name order used by the pinned list tests. [Dialog ordering](../../hashish/testing/thing_order.v) separately accounts for presence, ownership and rank. Browser delivery and operating system integration remain separate.
+
+- A person's direct None removes the row. A visible group can provide a route to a member without adding a second list row. The assigned rank and the effective item rank remain distinct under a cap.
+- A setter rename updates the affected rows. An unseen session's name stays blank. Archiving a session removes its label and returning it restores the label only for a reader present there.
+- The private preview accounts for group access and the administrative pass. The inherited preview removes only the party's row on the selected target.
+- The link sheet includes people who joined only a group. Revocation and its preview agree when another role is archived. Only an owner can enumerate one person's assignments.
+
+The [sharing decisions](../../hashish/internal/contracts/sharing.v), [detail decisions](../../hashish/internal/contracts/share_details.v) and their [sharing](../../test/verification/sharing_steps.v) and [detail](../../test/verification/share_detail_steps.v) scenarios passed 104 conditions across 28 functions in a focused run. The proof scope covers pure decisions about admission, redaction, displayed rank, route selection, retention and refresh. The V replay checks storage, session handling and host behavior separately. Both the sharing and owner suites ran on Linux x64. V also type-checked both suites for Windows x64, Linux ARM64, macOS x64 and macOS ARM64.
+
+The [owner adapter](../../scripts/vroom-owner-scope-conformance.mjs) covers another five callbacks in 62 steps, separate from the list inventory. The [V tests](../../hashish/testing/owner_scope_test.v) exercise live owner access and the roster of people with an assignment in a branch. They check immediate withdrawal on a held handle, membership changes, archived subtrees, restoration and sibling isolation. The V host restricts this roster to a signed owner. A separate crash test recovered identical Share rows and branch membership for an owner who signed in again. Handles from before the crash failed. A former owner remained unable to open either list after signing in again.
+
+[Share measurements](sharing-measurements.json) use a signed owner and 15 or 31 viewers on Linux x64. Each held list recorded one complete build and 35 single-row refreshes. The numbers below are microseconds at nearest-rank p50 and p95 over 30 samples after five warm-ups. Opening includes attach, read and close. A patch follows a single rename and excludes the write. Compilation and other checks shared the machine, so these samples describe this run only.
+
+| People | Open p50 | Open p95 | Cached p50 | Cached p95 | Patch p50 | Patch p95 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 837 | 1,597 | 97 | 320 | 251 | 523 |
+| 32 | 2,308 | 8,494 | 287 | 831 | 524 | 3,361 |
+
+## Signed creation and atomic workspace parts
+
+The [creation inventory](creation-coverage.md) now covers **109 of 109 core callbacks** and eight separate Harness callbacks. The last 22 came from [make.test.ts](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/make.test.ts). The other six tests in that file belong to the [server comparison](../../scripts/vroom-server-make-conformance.mjs).
+
+The [Pi generator](../../scripts/vroom-composite-conformance.mjs) runs those 22 original callbacks and their assertions against pinned creation, permission, tree and role code. It provides local tables, schemas, registry replacement, watches and a job queue. The [native replay](../../hashish/testing/composite_test.v) checks **166 observations** against signed test identities, a Chord store on disk and the delivery worker. V stores the link in the item's workspace field. Each case checks its final row and link counts.
+
+- A Viewer could see the workspace. A request to create a seed failed before writing a journal. After promotion to Editor, the same caller could create it. Demotion during preparation blocked the write and triggered cleanup with the original ID.
+- Reloading a workspace or item registration invalidated its preparation, even with identical code. Replacing another registration left the operation valid. If the registry changed after journaling but before setup, neither the old setup nor the replacement cleanup ran.
+- The private room, its fixed item, their grants and the notification became visible in a single commit. A second Editor saw only the shared room and could neither hold the private room nor use the item. A starter badge could move twice and be removed.
+- A staged cut left a child row on disk with no authority. V refuses earlier than Pi in this case, before starting an item hook. The comparison covers the refusal and retained rows. The replay also requires an unchanged revision, followed by a successful sweep. Retirement observations compare the requested cleanup by kind. V additionally checks the identities of the hooks it invokes.
+
+The [contracts](../../hashish/internal/contracts/composite.v) and [sequence tests](../../test/verification/composite_steps.v) cover seven decisions and nine sequences for registration, authorization, phase selection, publication and cleanup. The focused solver run proved 116 conditions across 16 functions. The native test exercises the storage, thread and callback boundaries. This work covers the [test host](plugin-testing.md#register-a-workspace-with-parts). Production plugin hosts remain in [acceptance item 06.12](acceptance.md#06-plugin-lifecycle-and-toolkit).
+
+The suite ran on Linux x64 and type-checked for Windows x64, Linux ARM64 and both macOS architectures. Each of [two Linux runs](composite-measurements.json) recorded 30 pairs after five warm-ups. Both matched the same 166 observations. A signed Editor created one new room with a fixed item each time. The same store grew to 35 rooms. Delivery includes dispatch, durable acknowledgement and a one-millisecond polling interval. Other jobs shared the host. The table uses nearest ranks.
+
+| Run | Operation | Median µs | P95 µs | Maximum µs |
+| --- | --- | ---: | ---: | ---: |
+| First | Create workspace and item | 44,671 | 178,394 | 701,486 |
+| First | Deliver and acknowledge | 33,160 | 65,094 | 123,475 |
+| Repeat | Create workspace and item | 56,838 | 131,484 | 194,643 |
+| Repeat | Deliver and acknowledge | 30,189 | 145,818 | 683,464 |
+
+The largest delay occurred during creation on the first run and during acknowledgement on the second. These short runs establish a local baseline. They do not establish a latency guarantee.
+
+## Creation permissions and visibility
+
+The [Pi comparison](../../scripts/vroom-making-rules-conformance.mjs) and [V replay](../../hashish/testing/making_rules_test.v) matched **25 permission callbacks in 306 steps**. These include 25 menu checks, 26 item lists and 22 expected refusals. The two tests at line 263 cover fixed and starter items separately.
+
+- The [signed test host](plugin-testing.md#check-creation-permissions) checked creation by people and agents at different roles. A private workspace became visible to its creator in one commit and stayed hidden from another Editor.
+- Fixed items stayed in place. A leaf workspace rejected children and items that apply only to future children. A workspace group could keep a grant only within its subtree. A session with an outside grant stayed private, including after an archive and restore.
+- The replay checked exact refusal codes and unchanged revisions. For composite workspace failures it compared the entire document set instead, since preparing and retiring a journal can advance the revision. No partial workspace, item or notification remained.
+- Five additional probes exercised the [Pi preparation loop](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/things/make.ts#L410) and [V workspace setup](../../hashish/testing/creation_parts.v). When a second part was missing, duplicated, malformed or restricted to workspaces with children, no item hook started. V also checked that the workspace cleanup ran once and left no records behind. A valid pair prepared both items in order. The inventory counts the original callbacks separately from these probes.
+- Separate native tests restarted a host without its plugin bindings, checked three independent override kinds and read 24 guides in root-to-child order. The held menu recomputed when a kind became occupied. The reads left the revision unchanged.
+
+The Pi adapter runs the pinned callbacks and permission, tree, archive and listing logic against local tables with synthetic identities, a limited registry and in-memory reloads. V uses signed test identities and Chord on disk. The listing checks cover the fixture kinds. Production plugin pages and arbitrary plugin code remain outside this comparison.
+
+The [decision contracts](../../hashish/internal/contracts/making_rules.v) and [sequence checks](../../test/verification/making_rules_steps.v) add 116 proof conditions for six decisions and eleven sequences. The focused run, including dependencies, passed 371 conditions across 39 functions. The proofs cover refusal reasons, placement, fixed origins, inheritance, privacy and child eligibility. Runtime tests exercise the host and persistence. The suite ran on Linux x64 and passed V type checks for Windows x64, Linux ARM64, macOS x64 and macOS ARM64.
+
+The [30 measured pairs](making-rules-measurements.json) followed five warm-ups with other jobs sharing the Linux x64 host. Each pair read the held menu and listed eight guides from each of three levels. The table uses nearest ranks.
+
+| Signed owner read | Median µs | P95 µs | Maximum µs |
+| --- | ---: | ---: | ---: |
+| Cached creation menu | 111 | 205 | 522 |
+| List 24 guides | 1,709 | 10,232 | 18,182 |
+
+## Interrupted creation and delivery
+
+The [Pi comparison](../../scripts/vroom-pending-makes-conformance.mjs) and [V replay](../../hashish/testing/pending_makes_test.v) matched **all 28 pending creation callbacks in 163 observations**. These include 11 restarts, 34 deliveries, 13 failed attempts and 13 retry delays.
+
+- The [test host](plugin-testing.md#recover-pending-creation) retires abandoned preparations on restart. A committed row and its pending job survive together. The replay covers a workspace with a fixed item, a move before retry, missing handlers, incompatible input after reload and an interruption during delivery.
+- A successful callback can acknowledge only its own current job. Cancellation, removal, restore and a stale host can invalidate that acknowledgement. Removal cancels affected calls. If deletion races with a callback, cleanup runs again after it settles. Only a fixed public diagnostic can be stored for a failed attempt.
+- Separate V tests exercised nine retries with a 60 second cap, duplicate and manual delivery guards, restore exclusion, fixed placement and rollback when a part is unavailable. Starting the worker twice delivered 35 distinct items, with one notification per item and no pending acknowledgements at the end. After an interruption a hook can run again. It must tolerate repeated delivery.
+- The Pi adapter runs the original callbacks and pinned worker and retry logic with a local registry, controlled time, in-memory snapshots and simulated tree operations. The V replay uses Chord on disk and controls the scheduling of individual turns. The V worker test uses actual scheduling. V consumes preparation records in the commit. These checks compare observable behavior and leave Pi storage internals, external side effects and production plugin hosting outside their scope.
+
+The [V contracts](../../hashish/internal/contracts/pending_make.v) and [sequence tests](../../test/verification/pending_make_steps.v) passed 87 proof conditions across 20 functions. They cover retirement, dispatch, interruption counts, backoff, acknowledgement, record shape and removal decisions. Concurrency, storage and plugin code are exercised by tests. The suite ran on Linux x64 and passed V type checks for Windows x64, Linux ARM64, macOS x64 and macOS ARM64.
+
+The [30 measured pairs](pending-creation-measurements.json) followed five warm-ups with other jobs sharing the Linux x64 host. Both times start at the creation call. Settlement includes polling once per millisecond. The table uses nearest ranks.
+
+| Observed event | Median µs | P95 µs | Maximum µs |
+| --- | ---: | ---: | ---: |
+| Hook notification | 14,390 | 37,584 | 39,404 |
+| Worker idle | 32,295 | 71,745 | 74,736 |
+
+## Stable IDs and device policy
+
+The [Pi comparison](../../scripts/vroom-server-make-conformance.mjs) and [V replay](../../hashish/testing/server_make_test.v) agreed on **21 additional callbacks in 263 steps**, including 12 expected refusals. This covers all 11 keyed creation cases, all four device policy cases and six of 28 general creation cases.
+
+- All 32 UUIDv5 vectors matched, including empty keys and distinct Unicode sequences. A live retry returned the existing ID without another hook or write. The archive case repeated 40 removal cycles. V also checked ordered UUIDv7 allocation after UUIDv5 records.
+- A parent disappeared and a plugin reloaded while work was in progress. Both writes failed, and both preparations were retired. Each race for an exclusive slot committed one item. A losing writer that prepared nothing ran no cleanup.
+- All 1,536 URL comparisons agreed, with 154 matches. Pi and V also agreed on 80 decisions over five policy states. The V test reloaded the prior policy and judged URL after restart and rejected 13 malformed updates. A policy change during preparation stopped the commit.
+- Additional V tests cancelled a middle waiter and made progress on a different key. A failed cleanup blocked reuse through restart. A crash during preparation released a waiting caller. After recovery, the old writer could not modify the recreated row. A live retry completed during notification. Reuse after deletion waited for both notification and retirement.
+- Pi ran the original callbacks and pinned functions over memory tables, an in-memory policy folder and local scheduling. The [V server fixture](plugin-testing.md#create-a-server-item-with-a-stable-id) used Chord on disk. This covers a restricted HTTP and HTTPS matcher. Production plugin hosting, filesystem watches and general URL parsing remain outside this comparison.
+
+The [contracts](../../hashish/internal/contracts/keyed_make.v) and [sequences](../../test/verification/keyed_make_steps.v) passed 101 conditions across 22 functions. The proofs check choices about queue ownership, commit, cleanup, identity, prepared values and policy. Native tests cover the parser, UUID generation, concurrency, hooks and storage. The suite ran on Linux x64 and passed V type checks for Windows x64, Linux ARM64 and both macOS architectures.
+
+The [30 measured pairs](server-creation-measurements.json) followed five warm-up pairs on Linux x64 with other jobs sharing the host. Every new item had a preparation journal and a final write. Each immediate retry returned the same ID without changing the Chord revision. Times include the local server call. They exclude the external snapshot checks. The table uses nearest ranks.
+
+| Local call | Median µs | P95 µs | Maximum µs |
+| --- | ---: | ---: | ---: |
+| Create a new item | 40,502 | 61,339 | 66,081 |
+| Retry a live key | 3,073 | 11,653 | 13,290 |
+
+## Installed policy and lock recovery
+
+The [reference runner](../../scripts/vroom-policy-locks-conformance.mjs) executes nine callbacks from Pi's [lock tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/policy-locks.test.ts). It uses the pinned policy merge, lock state machine, lookup and role table. The boolean schema check, message constructor and clock are test doubles. Run `node scripts/vroom-policy-locks-conformance.mjs /path/to/pi --check` to compare the saved trace.
+
+The [V replay](../../hashish/testing/policy_snapshots_test.v) matched 27 transitions across Pi, administrator and organization layers using a real Chord directory. It checked the gate or lock, field values, accepted reads, affected rows and access changes. The [signed kind test](../../hashish/testing/kind_server_test.v) checks a held reference, a second item, a method denied on the seed, a different registration after reload, and reinstatement on release. The [decision functions](../../hashish/internal/contracts/policy_locks.v) proved 57 conditions over settlement, timeouts and affected rows with V and Z3. Store writes and callbacks were tested separately.
+
+The [registry](plugin-testing.md#observe-a-policy-lock) covers compiled creation, URL restrictions and seeded locks on the private test server. The test adapter supplies the conversion and read result. Automatic device file watching, trusted value pushers, keeper declarations and installation across the full plugin catalog still need integration. Check 06.12 stays open.
+
+## Protection across workspace changes
+
+The [Pi comparison](../../scripts/vroom-policy-keeps-conformance.mjs) runs both original protection tests, compares 40 combinations of lock state and field value and exercises the original store closure over synthetic paths. A new set of protected IDs invalidates the captured paths. Run `node scripts/vroom-policy-keeps-conformance.mjs /path/to/pi --check`.
+
+The [V tests](../../hashish/testing/policy_keeps_test.v) check both refusal keys and the policy layer. The signed workspace editor recomputes the path at commit under the directory lock. The tests use Chord to check a new rule after staging, an archived descendant, a move to a sibling, trusted removal, recreation with the same ID, a crash during a lock and a fresh binding to false. V and Z3 proved 32 [conditions](../../hashish/internal/contracts/policy_keeps.v) on field protection and refusal selection. These checks use a local fixture with synthetic keys.
+
+## Radius switches and recovery
+
+The [reference runner](../../scripts/vroom-radius-sync-conformance.mjs) runs four original field lock tests and six MCP tests. It loads Pi’s lock checks, account lock, effects gate, MCP service, protected item declarations, UUID derivation and `keepOne` from the pinned revision. An isolated host supplies sign-in state, paths, rows, transaction drafts and messages. Run `node scripts/vroom-radius-sync-conformance.mjs /path/to/pi --check`.
+
+The [V replay](../../hashish/testing/radius_sync_test.v) compares 27 steps per switch on Chord. For each step it checks the logical switch, placement, row presence, gate, source availability, MCP URL and error. Related tests cover a false read confirmation, cancellation, owner revocation, restricted creation, a crash between a write and its pass, and automatic retry after an archive or policy change. The [four decisions](../../hashish/internal/contracts/radius_sync.v) proved 66 conditions with V and Z3.
+
+A local Linux x64 run with V 0.5.3 and GCC passed 49 tests from nine suites in one compilation. To repeat the measurement, run `HASHISH_RADIUS_BENCH=1 .tools/v/v -cc gcc hashish/testing/radius_sync_test.v`. The fixture holds background scans, alternates signed disable and enable operations and checks the same ID after each read. The table shows 50 samples per operation after four warmups, in milliseconds. These timings describe this host.
+
+| Operation | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Owner switch and follow | 4.929 | 54.082 | 93.891 |
+| Status read | 1.463 | 6.328 | 16.558 |
+
+This local fixture builds the two plugin-owned rows and atomically records their placement. It uses synthetic access observations. Live gateway authorization, external tool calls and model inference need separate checks. The comparison does not certify all Radius tests or all bundled plugins.
+
+## Creation policies and agent tools
+
+The [creation inventory](creation-coverage.md) tracks 109 core callbacks in eight files and eight callbacks from the Harness plugin. The two offer and agent comparisons matched **21 callbacks in 139 steps**. They include 13 core cases and all eight Harness cases.
+
+- [Offers](../../scripts/vroom-creation-offers-conformance.mjs) matched all ten original callbacks in 47 steps across 15 catalogs. [V](../../hashish/internal/roomroles/creation_test.v) also matched 32 policy combinations and nine catalog changes. Among 51,200 synthetic choices, 1,020 were allowed. All 50,180 refusals matched the first applicable reason. These counts describe the input grid.
+- [Agent creation](../../scripts/vroom-agent-creation-conformance.mjs) matched eight Harness callbacks, one held creation and two Place tool callbacks in 92 steps with 13 expected refusals. The [V tests](../../hashish/testing/agent_creation_test.v) check signed identities, inherited visibility and private workspaces. A person receives a maker grant. Agents use the role at their workspace.
+- The [test host](plugin-testing.md#create-through-a-signed-session) refreshes held menus on policy changes. A restriction added during Make preparation prevented commit and retired the preparation. Removing the restriction allowed a fresh answer. A temporary Admin grant that expired at the Chord write prevented private creation.
+- The Place tool ran through a Durable worker. A separate host interruption after commit returned the original workspace on replay without another revision. Changed arguments and a demoted agent were refused. Pi ran pinned functions over memory tables, test identities, fixture registries, simulated visibility and literal tool arguments. V used synthetic credentials and Chord on disk. This comparison excludes live models, device policy loading and production plugin hosts.
+- Five [decisions](../../hashish/internal/contracts/creation_rules.v) and nine [sequences](../../test/verification/creation_rules_steps.v) passed 140 proof conditions. Native I/O, scheduling and authentication remain outside these proofs.
+
+On Linux x64 the full 51,200-decision batch took **1,878 µs median**, **3,187 µs p95** and **4,759 µs maximum**. [Raw samples](creation-measurements.json) record 30 measured batches after five warm-up runs with nearest-rank percentiles. Each batch decodes inputs and compares the results. Storage, hooks and transport are excluded. Other jobs ran on the host. V 0.5.3 `396bde5` and GCC 14.2 ran natively. V type-checked both the catalog and agent replays for Windows x64, Linux ARM64 and both macOS architectures.
+
+```sh
+node scripts/vroom-inventory.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-creation-offers-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-agent-creation-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/internal/roomroles/creation_test.v
+v -cc gcc -cflags -pipe hashish/testing/agent_creation_test.v
+v -cc gcc -cflags -pipe hashish/testing/request_thing_test.v
+bash scripts/verify.sh --sequences
+```
+
+## Make requests
+
+The [request inventory](request-coverage.md) now covers **119 of 119 callbacks** in all eleven Things request files. The [Pi comparison](../../scripts/vroom-request-thing-conformance.mjs) and [V replay](../../hashish/testing/request_thing_test.v) matched all 14 [Make callbacks](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-thing.test.ts) in 279 steps. These include 20 expected refusals and 11 preparations with their outcomes.
+
+- The [test host](plugin-testing.md#test-make-requests) binds requests to a concrete kind or interface. Only original recipients who can still make the selected kind may create the item. Across [512 registry changes](../../hashish/testing/testdata/make_targets.txt), 76 matched the target and 38 also passed authorization.
+- When two people prepared answers, one item and one response committed. The losing preparation was retired. A failed hook, failed final write, expired deadline, lost permission, changed registration or completed restore prevented a stale answer from committing.
+- V restarted with a hook blocked, refused the old worker and recovered the cleanup by ID. Separate restarts recovered a failed cleanup and a failed notification. The stored answer excludes the submitted creation input. Removing the respondent redacted attribution and kept the created item. A guarded board retained its placement rule when uninstalled.
+- The [reference adapter](../../scripts/vroom-make-adapter.mjs) executes the pinned request, Make and tree writers with a controlled clock, in-memory transactions, synthetic identities and hook jobs. V uses signed test identities and Chord on disk. Production plugin loading, live device policy, background execution and full page hosts need separate checks.
+- The [seven decisions](../../hashish/internal/contracts/request_thing.v) and [twelve sequences](../../test/verification/request_thing_steps.v) passed 56 proof conditions. External hooks, the scheduler, authentication and native storage are outside the proofs. See [acceptance](acceptance.md) for the remaining work.
+
+The [raw samples](make-request-measurements.json) measure a growing store on Linux x64 with V 0.5.3 `396bde5` and GCC 14.2. Each iteration adds one request and one item. The answer includes journal and notification writes with no-op hooks. The exact retry leaves the Chord revision unchanged. Five warm-ups precede 30 samples. Times are microseconds using nearest ranks. Other checks shared the host.
+
+| Operation | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Raise a new request | 54,025 | 98,426 | 204,132 |
+| Create and acknowledge the item | 129,982 | 320,285 | 403,373 |
+| Retry the settled invocation | 36,845 | 69,533 | 73,796 |
+
+Linux x64 ran the replay natively. V type-checked Windows x64, Linux ARM64 and macOS x64 and ARM64. Repeat with the [pinned Pi checkout](comparisons.md).
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-request-thing-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/request_thing_test.v
+node scripts/vroom-inventory.mjs ../pi --check
+bash scripts/verify.sh --sequences
+```
+
+## Elevation requests
+
+The [Pi comparison](../../scripts/vroom-request-elevation-conformance.mjs) and [native V replay](../../hashish/testing/request_elevation_test.v) matched all 33 [elevation callbacks](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-elevation.test.ts). The 407 steps include 18 expected refusals, 13 attempts to deliver end notices and four reopens.
+
+- An authenticated worker asks for Admin at its session or a live ancestor. A new invocation joins the open request at that workspace. A retry of the same invocation returns its original receipt. Each conversation keeps independent delivery acknowledgments.
+- The [test host](plugin-testing.md#test-elevation-requests) freezes recipients, checks Share again on the pre-write tree at commit, and writes the approval, grant and private session state together. Moving the session, losing access or crossing the deadline can prevent approval. A renewal hides the earlier grant location from a reader who loses Share there.
+- V raced two requests and two approvers. The store retained one grant, two conversations and four placement jobs after a restart. A separate test refused a malformed lookup, failed delivery after saving the main conversation, reopened the store and delivered to that conversation without another lookup.
+- The [reference adapter](../../scripts/vroom-elevation-end-adapter.mjs) uses Pi's grant and end writers with in-memory tables, a controlled clock, simulated lifecycle cuts and a synthetic bridge. The comparison feeds the pinned access observer changes to elevation and workspace rows. The V host uses signed test principals and Chord on disk. V removes a branch atomically. These tests do not reproduce Pi's full background removal job or exercise a live transport.
+- The [nine decisions](../../hashish/internal/contracts/request_elevation.v) and [ten sequences](../../test/verification/request_elevation_steps.v) passed 107 proof conditions. The proofs exclude the scheduler, external callbacks, authentication and disk I/O. Plugin and device acceptance are tracked [separately](acceptance.md).
+
+The [raw samples](elevation-request-measurements.json) measure a growing store on Linux x64, V 0.5.3 `396bde5` and GCC 14.2. Each iteration adds an ask and approves it on a held handle. An exact retry must leave the Chord revision unchanged. Five warm-ups precede 30 measured iterations. Times are microseconds using nearest ranks. Other checks shared the host.
+
+| Operation | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Raise a new request | 11,673 | 39,239 | 195,634 |
+| Approve temporary access | 8,994 | 20,906 | 36,852 |
+| Retry the approved invocation | 6,020 | 19,564 | 42,104 |
+
+Linux x64 ran the replay natively. V also type-checked it for Windows x64, Linux ARM64 and both macOS architectures. Repeat with the [pinned Pi checkout](comparisons.md).
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-request-elevation-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/request_elevation_test.v
+bash scripts/verify.sh --sequences
+```
+
+## Worker session requests
+
+The [reference run](../../scripts/vroom-session-requests-conformance.mjs) and [native V replay](../../hashish/testing/session_requests_test.v) matched all 16 [session callbacks](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/request-session.test.ts) across **279 steps**, including 29 expected refusals and 21 bridge attempts. See [Make requests](#make-requests) for current coverage.
+
+The [reference adapter](../../scripts/vroom-session-delivery-adapter.mjs) runs Pi's admission, role checks, request store, user projection and delivery callback with synthetic principals, in-memory tables, controlled time and an explicit scheduler. Each bridge attempt is compared when it returns or fails. A removed request can leave a sleeping job in Pi. The queue comparison counts only references that can still route. The [V test host](plugin-testing.md#test-worker-session-requests) uses signed identities and Chord storage on disk.
+
+- A session can raise a declared worker request only while it holds the required role at its own session and its target. An exact retry returns the original receipt. Reading status or paging history never returns answer text.
+- The request row holds the origin and both delivery states. A reply can commit before the first card. A parked task receives its own wake. Only a still-pending reference can load the saved result. Failure records use constant text.
+- Additional native tests race an answer against withdrawal, keep a card blocked during an automatic retry, reopen a failed delivery after a crash, reject an old worker token and suppress a removed destination, invalidate a callback across restore and cancel a blocked route on shutdown. The bridge limits concurrent jobs to eight and uses the [verified retry delays](../../hashish/internal/contracts/thing_recovery.v) from one to sixty seconds. External destinations must handle retries idempotently.
+- These checks cover the test host. Full plugin integration, repeated process crash limits for this bridge and actual device behavior remain separate. The [eight decisions](../../hashish/internal/contracts/request_delivery.v) and [eight sequences](../../test/verification/request_delivery_steps.v) passed 67 proof conditions. The runtime, concurrent scheduling, callbacks, disk writes and transport lie outside those proofs.
+
+One open Question and one participant on Linux x64, V 0.5.3 `396bde5` and GCC 14.2. [Raw measurements](session-request-measurements.json) use five warm-ups and 30 samples. Times are microseconds using nearest ranks. Other checks shared the host. All retries, reads and scans left the Chord revision unchanged.
+
+| Operation | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Retry the same invocation | 1,028 | 1,775 | 1,878 |
+| Read the worker status | 320 | 827 | 839 |
+| List the pending reference | 271 | 904 | 955 |
+
+The worker suite ran natively on Linux x64. V also type-checked it for Windows x64, Linux ARM64 and both macOS architectures. Use a local Pi checkout at the [comparison pin](comparisons.md) to repeat the checks.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-session-requests-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/session_requests_test.v
+bash scripts/verify.sh --sequences
+```
+
+## Request forms and inbox
+
+The [pinned comparison](../../scripts/vroom-request-inbox-conformance.mjs) and [V replay](../../hashish/testing/request_inbox_test.v) cover all 17 callbacks in three more Things request files. Together with [the earlier five files](#signed-requests-and-recovery) this brings the total to 56 original callbacks across eight of the eleven request files. See [worker session requests](#worker-session-requests) for current coverage.
+
+| Pi suite | Callbacks | Steps | Expected refusals | Incompatible installations |
+|---|---:|---:|---:|---:|
+| Type declarations | 5 | 27 | 9 | 0 |
+| Server registration | 3 | 8 | 0 | 2 |
+| Inbox | 9 | 176 | 3 | 2 |
+| **Total** | **17** | **211** | **12** | **4** |
+
+The [reference adapter](../../scripts/vroom-request-definitions.mjs) runs Pi's schema builders, Chord normal forms and fingerprints, type definitions and registry update loop at the pinned revision. The inbox comparison runs the original request store and transcript projection. It substitutes in-memory tables, fixture identities, primitive value checks, a clock, a transcript permission lookup and revision signals. The V replay uses the signed Things test host with Chord on disk. It translates Pi's single-digit seed keys into ordered UUIDv7s, compares full returned views and checks whether revision tokens change. For the transcript case a protected board item in the session represents the transcript. This exercises per-item access separately from production session delivery.
+
+- First registration writes an accepted form. Reinstalling the same version and schema does not advance the Chord revision. A schema change at that version or a downgrade disables the binding. A rejected migration saw zero values in both the reference and V.
+- A read can translate an input, a majority field and individual votes without rewriting the decision. A closed custom result survives resolver removal. An unresolved request with a missing resolver leaves the actionable list. The native reload test settles an old Yes and a new Approve together.
+- Ordinary voters retain their own reply under a sealed tally. An observer receives only the public outcome. Losing transcript read hides the session name and link. Demotion in the asking workspace separately removes response rights.
+- The page cursor skips unreadable, answered, ineligible and expired rows. A first pass builds an in-memory membership index per Chord revision. The measured count path looks up the caller's open memberships and checks saved replies when an older form needs migration. It does not run the custom resolver.
+
+The [six decisions](../../hashish/internal/contracts/request_privacy.v) and [five sequences](../../test/verification/request_privacy_steps.v) passed **47 proof conditions**. They cover version order, migration admission, frozen rules, tally visibility, deadlines and transcript access. These checks model decisions. Native tests cover callbacks, indexing, serialization, credential checks and storage.
+
+### Inbox count measurements
+
+On Linux x64, two participants received one majority ballot. One person answered. The other checked their actionable count before and after registration of version two. Each version had five warm-ups and 30 measured calls. The [raw results](inbox-measurements.json) use nearest-rank microseconds. Other verification jobs shared the machine. Logical row counts exclude index construction, revision reads and physical I/O.
+
+| Stored reply | Logical rows | p50 µs | p95 µs | Maximum µs |
+|---|---:|---:|---:|---:|
+| Current | 1 | 2,274 | 5,018 | 5,907 |
+| Requires migration | 2 | 2,293 | 6,931 | 7,070 |
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-request-inbox-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/request_inbox_test.v
+bash scripts/verify.sh --sequences
+```
+
+## Signed requests and recovery
+
+The [V test host](plugin-testing.md#test-delegated-requests) matched **39 original callbacks across five Things files**. The [rules comparison](../../scripts/vroom-request-rules-conformance.mjs) includes four callbacks, 11 examples and 56,172 additional decisions. Each voter can be silent, decline or submit one of six typed values. The grid varies the number of voters from zero to four and the removal count from zero to two. V compares the ordered output checksum with Pi. A removed voter still counts toward a majority. A decline counts toward everyone and does not count toward quorum.
+
+The [request comparison](../../scripts/vroom-requests-conformance.mjs) checks the other 35 callbacks. Each refusal leaves the Chord revision unchanged.
+
+| Pi suite | Callbacks | Steps | Expected refusals |
+|---|---:|---:|---:|
+| Workspace raises | 5 | 56 | 6 |
+| Server raises | 12 | 142 | 6 |
+| Replies | 5 | 75 | 5 |
+| Lifecycle | 13 | 216 | 8 |
+| **Total** | **35** | **489** | **25** |
+
+The [reference adapter](../../scripts/vroom-request-adapter.mjs) executes the pinned RequestStore, Question validation, declaration interpreter and role walk. It substitutes test tables, schema primitives, a clock, identities, change signals and serialized host calls. V compares generated IDs by order, reads and writes via Chord, and restarts the test host at the two recorded deadlines. A comparison caught an ancestor name displayed to someone with only a navigation path. Every label in the corrected breadcrumb now requires a role there.
+
+The [native tests](../../hashish/testing/requests_test.v) add concurrent retries and answers, expiry between admission and publication, an outside role change, a corrupted electorate, cursor paging, replacement votes and crash recovery. Only one answer committed. The next host kept the decision and rejected previous sessions. Validation runs again on a changed Chord revision. A cached read reuses validated rows only when the revision and machine identity still match. The request restore gate exercises the write pause in isolation. The [inbox replay](#request-forms-and-inbox) adds private tallies and migration. Production restore, live transport subscriptions, elevation, Make and worker delivery remain separate work.
+
+The [contracts](../../hashish/internal/contracts/request_rules.v) and [sequences](../../test/verification/request_rule_steps.v) passed 225 conditions across eight functions. They cover vote thresholds, audience classification, authority, concurrent settlement guards and commit deadlines. JSON decoding, storage, host functions, timing and scheduling rely on executable tests. The combined run below includes these conditions.
+
+### Request measurements
+
+With two participants on Linux x64, each cycle raised one question, read the signed open page and recorded one answer. The store retained every closed request. The [raw samples](request-measurements.json) include two runs on shared hardware with other checks active. Each run discarded five warm-ups and recorded 30 cycles. Times are nearest-rank microseconds. Write medians increased slightly in the second sample. These observations cannot establish a stable performance gain.
+
+| Operation | Before reuse p50 | Before reuse p95 | Revision checked p50 | Revision checked p95 |
+|---|---:|---:|---:|---:|
+| Raise | 17,542 | 148,851 | 20,148 | 33,622 |
+| Open inbox | 6,438 | 20,197 | 1,019 | 4,305 |
+| Answer | 21,800 | 127,412 | 23,075 | 37,610 |
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-request-rules-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-requests-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/request_rules_test.v
+v -cc gcc -cflags -pipe hashish/testing/requests_test.v
+v -cc gcc run examples/vroom/requests
+bash scripts/verify.sh --sequences
+```
+
+## Workspace archive and creation
+
+The V test host covers **59 of 59** original [workspace object callbacks](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/workspace-object.test.ts). Across five source comparisons the suite matched **906 steps**, including **52 expected refusals**. The six settings cases also appear in the separate 48-case row settings run. The totals here count those six once.
+
+| Source comparison | Original callbacks | Steps | Expected refusals |
+|---|---:|---:|---:|
+| [Access, edits and navigation](#workspace-rights-and-navigation) | 38 | 606 | 34 |
+| [Settings and activity](#workspace-defaults-marks-and-facts) | 6 | 60 | 4 |
+| [Archive, restore and removal](../../scripts/vroom-workspace-archive-conformance.mjs) | 8 | 140 | 14 |
+| [Creation menus](../../scripts/vroom-workspace-creation-conformance.mjs) | 3 | 40 | 0 |
+| [Workspace observers](#workspace-observers) | 4 | 60 | 0 |
+| **Total** | **59** | **906** | **52** |
+
+The [archive adapter](../../scripts/vroom-workspace-archive-adapter.mjs) runs Pi’s original archive and restore transactions, pending creation checks, removal methods and seed hooks against in-memory tables with a fixed clock. It serializes concurrent requests in a repeatable order. [Native V tests](../../hashish/testing/workspace_archive_test.v) compare the results, archive stamps, pending items, surviving rows and retained handles. They also race two native writers for eight separate branches.
+
+- An archive can complete during setup. The late setup cannot commit an item into that archive. Once the item has committed, its unfinished hook protects both the original and current home. Deletion rejects a late acknowledgement.
+- Each archive has a durable timestamp. Repeating the same request leaves the revision unchanged. A new archive on the stopped test clock advances the stamp even after restart. Restoring a nested workspace preserves separate archives.
+- Removal binds both ends of the edge. Moving the child or demoting the caller invalidates the staged removal. A failed completion remains retryable with a redacted error. A restarted host can finish it. External side effects need an idempotent handler.
+
+The [creation comparison](../../hashish/testing/workspace_creation_test.v) checks sorted names and computation counts against Pi’s catalog, memo and registration-change logic. The adapter supplies a single subscribed view, role rows and an open policy. The V fixture refreshes on read. Replacing only a hook leaves the menu unchanged but invalidates the pending write. An agent cannot use the people-only login option. Additional V tests reject a duplicate default, a forged creator, malformed input and a demotion during setup.
+
+The [archive contracts](../../hashish/internal/contracts/workspace_archive.v) and [composed checks](../../test/verification/workspace_archive_steps.v) passed 149 proof conditions across 19 functions including three dependencies. The [creation contracts](../../hashish/internal/contracts/workspace_creation.v) and [composed checks](../../test/verification/workspace_creation_steps.v) passed 21 across six functions. These proofs cover pure decisions. Separate tests exercise storage, hook delivery and concurrency.
+
+Both suites ran natively on Linux x64 and passed V type checks for Linux ARM64, Windows x64 and macOS x64 and ARM64. The [raw samples](workspace-archive-measurements.json) measure one signed owner archiving and restoring a branch and one worker rereading its menu. Each operation used five warm-ups and 30 timed samples on a shared Linux host. The table uses nearest-rank percentiles. It excludes network and UI time.
+
+| Fixture | Operation | p50 µs | p95 µs |
+|---|---|---:|---:|
+| 8 workspaces | Archive | 3761 | 16419 |
+| 8 workspaces | Restore | 3834 | 7125 |
+| 8 boards | Creation menu | 40 | 83 |
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-archive-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-creation-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/workspace_archive_test.v
+v -cc gcc -cflags -pipe hashish/testing/workspace_creation_test.v
+bash scripts/verify.sh --sequences
+```
+
+## Workspace observers
+
+The [pinned observer runner](../../scripts/vroom-workspace-observers-conformance.mjs) executes four original callbacks covering 60 steps. Across all five runners the [inventory check](../../scripts/vroom-workspace-authority-conformance.mjs) requires every workspace callback to appear once at its pinned line. The V replay compares generated IDs, child facts, attachment counts and path builds.
+
+- A workspace handle attaches no child list until watched. A committed fact changed the visible child’s activity to `working` at time 1234. Stopping the watch dropped the view count to zero.
+- The original test released a JavaScript weak reference. In V, a test thread released the subscription and exited. The Boehm collector cleared the weak handle. Other collectors can check deterministic cleanup without a weak-reference measurement.
+- All eight detach functions worked outside the receiver. The V test calls each twice and checks the remaining count after every release.
+- A viewer with a grant three levels down saw an inert child. Adding someone else’s role and renaming the workspace left the path-build count at one. Changing the viewer’s own role advanced it to two.
+
+The native tests also verify that marks stay private to their viewer, multiple writes coalesce, an inert child discloses no activity, and changing a workspace’s parent can revoke or restore a route. Reloading the directory or returning an error from the scoped callback releases its subscriptions. A role withdrawal inside a summary migration blocked the pending result and the next read.
+
+The adapter runs Pi’s path builder, change routing, line attachments, child projection and detach methods. It supplies test tables, empty lists for the attachment test and synchronous subscription scheduling. The [V fixture](../../hashish/testing/workspace_observers.v) uses a bounded registry, one shared path set per viewer and coalesced signals. Coverage here concerns these callbacks. It does not establish browser delivery, all list contents, or the behavior of all bundled plugins.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-observers-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/workspace_observers_test.v
+```
+
+## Workspace rights and navigation
+
+The [signed V editor](plugin-testing.md#test-workspace-permissions-and-navigation) and [navigation API](../../hashish/testing/workspace_navigation.v) now cover 38 more cases from Pi’s [workspace object suite](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/workspace-object.test.ts). The [combined coverage](#workspace-archive-and-creation) also includes settings, archive and creation callbacks.
+
+| New comparison | Original callbacks | Steps | Expected refusals |
+|---|---:|---:|---:|
+| Admission, role requirements and sharing | 20 | 279 | 14 |
+| Moving, removing, hiding and renaming items | 6 | 112 | 12 |
+| Child lists and paths through ancestors | 12 | 215 | 8 |
+| Total | 38 | 606 | 34 |
+
+The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) executes Pi's original callbacks with the [pinned permission checks](../../scripts/vroom-workspace-rules.mjs) and [path builder, child projection and access counters](../../scripts/vroom-workspace-navigation.mjs). It supplies in-memory tables, membership and picker inputs, synchronous delivery, fixture declarations and test invitation fragments. The [native tests](../../hashish/testing/workspace_authority_test.v) replay the [trace](../../hashish/testing/testdata/workspace_authority.json) against the V host with signed credentials and Chord persistence. They compare canonical results after rebinding generated IDs. Each refusal and read must leave the directory revision unchanged. Signed edit refusals check the reason where the editor returns one. Server and invitation errors are deliberately generic.
+
+- A protected board still required Admin after its plugin was removed and the host restarted. Hiding one inherited default hid the others unless individually shown. A second local default failed.
+- A temporary Admin role expired between staging and writing. The attempted permanent Admin grant failed. An existing handle followed an authorized reload and lost all rights after its role was withdrawn.
+- A person, group member or agent could follow a route through an ancestor without seeing unrelated children, management controls or the ancestor's access summary. A child list reflects role, group, archive and catalog changes on the next read.
+- An item-only grant exposed the route to its home while withholding the parent editor and sibling list entries. Removing the grant closed the route. Unloading the extra workspace kind blocked creation and movement into its existing workspaces.
+
+See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
+
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks and the archive, creation, request, inbox, session delivery, elevation, Make, agent authorization, stable creation, pending delivery, creation permission, composite workspace, item list, sharing, invitation, Session Info, context tool, search delivery, product board, board host, board worker, board page, plugin failure, source control, plugin publication, owner panel, agent control, deployment and product page decisions. It passed 16,284 conditions across 2,426 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+
+| Boards | Operation | p50 µs | p95 µs |
+|---:|---|---:|---:|
+| 16 | Read signed permissions | 13 | 38 |
+| 16 | List managed boards | 160 | 504 |
+| 32 | Read signed permissions | 19 | 33 |
+| 32 | List managed boards | 408 | 2846 |
+
+[Raw samples](workspace-authority-measurements.json) measure a signed owner's warm fixture on shared Linux x64. Each size used five warm-ups and 30 timed pairs with nearest-rank percentiles. These samples exclude UI and network latency.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-authority-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/workspace_authority_test.v
+bash scripts/verify.sh --sequences
+```
+
+## Workspace defaults, marks and facts
+
+The [V test server](plugin-testing.md#test-workspace-defaults-and-personal-marks) dispatches all 32 selected `TestThings` methods. The [reference runner](../../scripts/vroom-row-settings-conformance.mjs) executes original Pi callbacks. The [V replay](../../hashish/testing/row_settings_test.v) matched 590 steps from 48 callbacks, including 54 expected refusals. Each refusal left the directory revision unchanged. This run adds the last eight row fact cases and four workspace cases.
+
+| Pi suite | Cases | Steps | Expected refusals |
+|---|---:|---:|---:|
+| Default application, full file | 8 | 81 | 15 |
+| Workspace opening, defaults, archives and activity | 6 of 59 | 60 | 4 |
+| Personal marks, full file | 13 | 165 | 23 |
+| Row facts and summary changes, full file | 21 | 284 | 12 |
+
+The [Pi adapter](../../scripts/vroom-fact-view-adapter.mjs) uses pinned Chord JSON checks, Pi workspace projections, keyed archive reads, line observers, selection resolution and ordering. It supplies test roles, transactions, flat schemas and synchronous scheduling. The trace represents a getter and an oversized integer as rejected property descriptors. The V host checks these without invoking a getter. The adapter runs the pinned area and session creation hooks. The two sides compare visible results. For example, after a cut, Pi can retain lines pending a sweep. V erases the branch at the cut. Both omit descendants from archive results.
+
+The V host supports one numeric sort key, direct children and declarations with scalar or strict JSON fields. Arbitrary schemas and filters, browser delivery, full plugin startup and error text are outside this comparison. The [workspace rights and navigation replay](#workspace-rights-and-navigation) covers another 38 workspace cases.
+
+The Linux x64 tests also confirmed the following behavior.
+
+- Dropping owner rights blocks a write from an existing handle. Only a current editor or administrator can change a workspace's opening target.
+- Eight simultaneous rising mark commits retained the highest value. A second person saw their own fallback. Losing a role blocked their pending write.
+- After a crash, a new sign-in recovered the default app and workspace target. Rebinding the same declarations exposed persisted values without advancing the stored revision. Old handles and pending writes failed.
+- A changed summary registration blocked an outdated write. A registration for another kind left the pending write valid. Failed migrations affected only the relevant rows and left the stored versions intact.
+- A plugin committed its own data before a crash interrupted summary publication. Startup republished the missing value in one Chord revision. Repeating the repair made no change. A rejected upgrade left the previous registration usable.
+- The [native activity tests](../../hashish/testing/fact_views_test.v) revoked a reader’s role inside a migration. The held read returned no value. A previous owner with a new Viewer grant could no longer use a held item selection. Numeric selections kept missing values last in both directions.
+- Creation hooks ran outside the directory lock. A hook could register a declaration. A duplicate request during the hook failed. A matching retry after restart returned the original item ID.
+
+The [fact delivery contracts](../../hashish/internal/contracts/fact_views.v) and [composed checks](../../test/verification/fact_view_steps.v) passed 68 proof conditions across 17 functions. The checks cover the permission cursor, signed delivery, sorting, duplicate seeds and repair decisions. The [original settings decisions](../../hashish/internal/contracts/row_settings.v) remain in the sequence run. The larger run passed 12,864 conditions across 1,709 functions. The counts overlap. Both runs had zero counterexamples, unknowns, skips or cached results. The proofs cover decisions. Native tests exercise callbacks, storage and concurrency. Both suites passed V type checking on Windows x64, Linux ARM64, macOS x64 and macOS ARM64 targets. Native execution here used Linux x64.
+
+### Workspace fact timings
+
+The [samples](row-setting-measurements.json) use a shared Linux host with concurrent builds and proofs. Each operation ran five warm-ups and 30 measured iterations. Times are elapsed milliseconds at the nearest rank. The commit measurement excludes row creation. Each batch read returns the same 30 summaries in order. The two listener measurements use a separate store with one target and 64 unrelated subscribers. The store visited one listener per write across all 35 writes, with no passes over permission observers. Each signed poll still checked access before and after resolving the facts. The two write workloads have different data sets and cannot establish the cost of adding listeners.
+
+| Operation | p50 | p95 | Maximum |
+|---|---:|---:|---:|
+| Commit a single summary | 5.030 | 19.653 | 27.022 |
+| Read 30 cached facts | 0.907 | 1.700 | 2.166 |
+| Publish with 65 activity listeners | 2.745 | 4.844 | 10.794 |
+| Read the changed activity as a signed-in owner | 0.156 | 1.484 | 1.630 |
+
+~~~sh
+node --disable-warning=ExperimentalWarning scripts/vroom-row-settings-conformance.mjs "$PI" --check
+HASHISH_ROW_BENCH=1 v -cc gcc -cflags -pipe hashish/testing/row_settings_test.v
+v -cc gcc -cflags -pipe hashish/testing/fact_views_test.v
+bash scripts/verify.sh --sequences
+~~~
+
+## Session profiles and choices
+
+The [session store comparison](../../scripts/vroom-session-store-conformance.mjs)
+runs all 43 callbacks from Pi’s pinned store suite. It uses Pi’s store
+implementation, a local SQLite table adapter, a synthetic worker registry and
+a controlled clock. The [V replay](../../hashish/internal/roomplugins/session_catalog_test.v)
+uses a fresh private deployment journal for every case. It compares the
+return decision, applicable sequence and projected state after each mutation,
+plus the ordered folder and reference queries. It maps worker labels to the
+host-issued term and incarnation. The 289 steps include 53 worker reports,
+nine expected refusals and eight direct fence checks.
+
+The projection covers defaults, per-conversation choices, observations,
+registered and archived agents, pending work, run kind, counts and clocks.
+Pi’s SQL observer sees real SQLite updates in the reference adapter. V stores
+the owner profile separately from worker observations. The worker update
+can change the roster and digest, and cannot set owner defaults. The
+[integrity tests](../../hashish/internal/roomplugins/session_integrity_test.v)
+exercise the actual V transaction. Revocation after writes, a failed removal
+confirmation, forged fields, malformed data and a replacement index all
+leave the expected state intact. Temporary choices disappear with their
+conversation. Main and registered choices survive a whole report.
+
+V and Z3 proved **136 conditions across 37 functions** in the three session
+modules and their composed checks, with zero counterexamples, unknowns,
+skips or cache hits. This includes the original 70 conditions for worker
+recovery, 59 for owner choices and seven for runner composition. The proof
+covers decisions on validated inputs. Native tests cover SQLite, the
+filesystem, host callbacks and JSON parsing.
+
+### Session store measurements
+
+Six Linux x64 runs with V 0.5.3 (396bde5) and GCC each used a fresh private
+SQLite journal, full synchronization, one profile and one observed
+conversation. Each process timed batches of 100 commits, 100 full reads
+and 100 lookups. Values below are milliseconds per operation averaged within
+each batch. The three columns summarize the six batch means. Compilers and
+verification ran concurrently on the same host.
+
+| Operation | Fastest | Median | Slowest |
+| --- | ---: | ---: | ---: |
+| Commit an observed change | 6.709 | 13.850 | 39.464 |
+| Read the complete profile | 1.533 | 3.004 | 7.908 |
+| Look up one machine reference | 0.713 | 1.263 | 9.439 |
+
+The [measurements](session-store-measurements.json) include the six raw
+batch totals and separate Chord observations. Treat these as local
+measurements under load. They provide no general throughput guarantee.
+The 20 product tests and 23 host tests passed on each of the six runs.
+V compiler checks covered Windows x64, Linux ARM64, macOS x64 and macOS
+ARM64. Only Linux x64 executed the new tests locally.
+
+~~~sh
+node scripts/vroom-session-store-conformance.mjs ../pi --check
+.tools/v/v -cc gcc -cflags -pipe test hashish/internal/roomplugins/session_catalog_test.v
+.tools/v/v -cc gcc -cflags -pipe test hashish/internal/roomplugins/session_integrity_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/session_{recovery,choices,composition}.v test/verification/session_{recovery,choice,composition}_steps.v
+~~~
+
+## Session worker recovery
+
+The [recovery comparison](../../scripts/vroom-session-recovery-conformance.mjs)
+and [session store comparison](../../scripts/vroom-session-store-conformance.mjs)
+together run [58 of 58 callbacks](session-recovery-coverage.md) across four
+pinned Pi suites. Eleven store callbacks run in both. The
+[V host tests](../../hashish/testing/session_recovery_test.v) use signed
+worker handles, local Chord storage, real directories and synthetic hooks.
+The Pi adapter uses its start pass, sweeper, runner composition and retry
+code with local registries and a controlled scheduler. It supplies a worker
+principal for the shared-server case and a local object hold for route
+resolution. Full plugin packaging, production identity services and remote
+stores remain separate checks.
+
+| Pi suite | Callbacks | What V checks |
+| --- | ---: | --- |
+| `store.test.ts` | 43 | The product replay covers all 43. The separate Chord replay checks 34 reports in eight histories, including replacement during commit and duplicate or skipped updates. |
+| `session-removed.test.ts` | 1 | Five removal observations across the store and cleanup suites. A failed stop or cleanup retains the retry record until the next host finishes. |
+| `sweep.test.ts` | 2 | Three sweeps exercise a failed listing, an isolated deletion failure and a retry. |
+| `start-pass.test.ts` | 12 | Five passes check pending work and the four-start limit. Three handoffs exercise an absent, failed or replaced runner. Four more cases check a worker-scoped report, multiple stores, a wrapper change and a start retried during the replacement scan. |
+
+The comparison checks 152 sequence decisions, including eight from the
+original examples and 144 combinations of worker identity, ordering, snapshot
+kind and current status. The V [storage tests](../../hashish/testing/worker_files_test.v)
+also interrupt removal after rename. A retry can finish deleting the same
+directory. A replacement or a conflicting directory blocks removal.
+
+The [product tests](../../hashish/internal/roomplugins/deployment_work_test.v)
+reopen a scoped SQLite journal and run the approved worker mount callback.
+They cover upgrade from version one, duplicate and stale reports, an owner
+losing access, a replacement deployment, a damaged final row and reuse of
+the last slot after an exit is published. A corrupt row prevents the first
+mount. The [product example](../../examples/vroom/session-recovery/main.v)
+uses a synthetic owner to resume a quality review and leave an archived one
+closed. The product host mounts serially. The test server also checks Pi's
+four-start concurrency limit.
+
+The [ten decisions](../../hashish/internal/contracts/session_recovery.v)
+and [six composed checks](../../test/verification/session_recovery_steps.v)
+proved **70 conditions**. The earlier recovery and transport run, before adding profiles and runner composition, proved **16,787 conditions across 2,466 functions**. Both runs had no counterexamples, unknowns, skips or cache hits.
+Native tests exercise the filesystem, Chord, SQLite and callbacks outside
+the proof. The two recovery suites passed V compiler checks for Windows
+x64, Linux ARM64 and both macOS architectures. Local native runs used Linux x64.
+
+### Worker report timings
+
+The [samples](session-recovery-measurements.json) come from six fresh local
+stores. After each restart a signed test worker sent 100 sequential changes
+and immediately repeated each one. Each duration measures the synchronous
+report call, excluding startup. The host was shared with other verification work. The
+table pools the six runs and uses nearest-rank percentiles in milliseconds.
+These measurements describe the local Chord test server.
+
+| Operation | Calls | p50 | p95 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Save change | 600 | 12.267 | 27.463 | 160.939 |
+| Reject duplicate | 600 | 0.870 | 4.289 | 16.036 |
+
+Use a Pi checkout at the [pinned revision](upstream.json).
+
+~~~sh
+node scripts/vroom-session-recovery-conformance.mjs ../pi --check
+.tools/v/v -cc gcc -cflags -pipe hashish/testing/session_recovery_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/testing/worker_files_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomplugins/deployment_work_test.v
+.tools/v/v -cc gcc -cflags -pipe run examples/vroom/session-recovery
+bash scripts/verify.sh --sequences
+~~~
+
+## Session worker routes
+
+Run the [pinned comparison](../../scripts/vroom-session-route-conformance.mjs)
+and the two V suites with a checkout of Pi at the [reference revision](upstream.json).
+
+```sh
+node scripts/vroom-session-route-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/testing/session_route_test.v
+.tools/v/v -cc gcc hashish/testing/session_process_test.v
+bash scripts/verify.sh --sequences
+```
+
+| Check | Evidence |
+| --- | --- |
+| Pi route and access callbacks | All three callbacks in `sessions/test/route.test.ts` and six in `sessions/test/session-access.test.ts` produce 115 actions. They include denial before startup, worker isolation, archive, a group role change, a final creation slot and sharing a session lookup. |
+| Principal and object permissions | 50 combinations compare route decisions, who may ask and ordered tick intersections. Ten more compare people and agents across all five role levels. |
+| Linked page | A synthetic conversation changes from “0 sends” to “1 sends”. An unnamed hold is denied both with and without a different worker registered. Two sign-ins share a caller key and retain independent lifetimes. |
+| Durable directory | Closing the final hold releases the reader. An unrelated edit preserves a grant. Revoking and restoring access between reads retires the old hold. A restart preserves the fixed agent, rejects old credentials and starts a new 100-call timing sample. |
+| Compiled worker | A reviewed V child process receives a scoped caller key and one authorized tick. The test checks its process ID, rejected admission, parameter validation, expiry at reply and closure. |
+| Formal checks | [Eight decisions](../../hashish/internal/contracts/session_route.v) and [five sequences](../../test/verification/session_route_steps.v) cover admission, query scope, method slots, revoked replies and pushes. The focused verification also includes the existing hold and stream dependencies. |
+
+The [fixture generator](../../scripts/vroom-session-route-conformance.mjs)
+executes the pinned callbacks, role rules, tick declarations, creation checks
+and admissions. It supplies in-memory rows, a keyed query adapter, workspace
+actions and a simulated worker launch. The single-slot kind maps to
+`test.defaults`. The [V replay](../../hashish/testing/session_route_test.v)
+uses signed calls, committed Chord data and real loopback sockets. It checks
+reader release by counting active entries. The JavaScript reference uses a
+weak reference. The [native worker test](../../hashish/testing/session_process_test.v)
+uses a synthetic tool and the private test SDK. The page scenarios are V
+behavioral checks, independent of the original React renderer.
+
+The Linux x64 sequence run proved **16,717 conditions across 2,450 functions**
+with no counterexamples, unknowns, skips or cache hits. The session route
+contributed 38 conditions for decisions and seven for sequences. The focused
+run proved 97 conditions including shared dependencies. The counts overlap.
+The [V process fixture](../../test/integration/session_fixture/worker.v)
+and socket tests check execution outside the proofs.
+
+### Local session measurements
+
+Eight fresh Linux x64 runs with V 0.5.3 `396bde5` and GCC each made 100
+sequential, authorized WebSocket calls after a server restart. Each sample
+starts immediately before the call and ends after decoding its reply. It
+excludes startup, reconnection and initial admission. The median of the eight
+per-run medians was **1.119 ms**. The per-run 95th percentiles ranged from
+**4.805 to 30.312 ms**. Compilation and proof checks shared the machine.
+These timings describe the local directory and callback path. They exclude
+the compiled child and network latency between machines.
+
+## Session grants and recovery
+
+The [V test server](plugin-testing.md#test-temporary-session-access) matched 586 steps from all 35 original callbacks in [elevations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/elevations.test.ts) and [session elevations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/session-elevations.test.ts). The ten expected refusals left the Chord revision unchanged.
+
+| Area | Cases | Steps | Expected refusals |
+|---|---:|---:|---:|
+| World role changes and picker | 4 | 32 | 0 |
+| Store writes, moves, recovery and expiry | 16 | 162 | 8 |
+| Session dock | 8 | 283 | 2 |
+| Child list | 1 | 15 | 0 |
+| Share and Locate | 6 | 94 | 0 |
+
+The [pinned runner](../../scripts/vroom-session-grants-conformance.mjs) executes the original tests and selected Pi functions for role resolution, writes, expiry, move losses, list selection and row rendering. It supplies in-memory tables, a synthetic clock, a limited workspace host and synchronous observers. The World probe compares observed roles and enforces the upstream walk budget on V. The dock cost tests use Pi’s list selection with adapter-provided change sets. Locate uses the visible group and path in the tested fixtures. Pi’s offline test changes a SQLite deadline. V advances the test clock across a restart. The V host uses signed-in owners for person and group removal, generated IDs and real Chord commits.
+
+The [native replay](../../hashish/testing/session_grants_test.v) checked four lookups among six listeners on both grant and withdrawal. With 25 docks attached, renewing one grant recomputed one list. An unrelated switch, membership and role change each recomputed zero. A separate wall-clock test observed the durable records directly. The earlier deadline removed its grant, while a renewed grant survived its old deadline. A crash between a cut and a sweep left no effective grant. Reopening removed the redacted reference. A stale holder could read none of the three workspace views.
+
+The [session decisions](../../hashish/internal/contracts/session_grants.v) and [composed transitions](../../test/verification/session_grant_steps.v) passed 121 proof conditions across 21 functions with the shared workspace module. The sequence run at the session grant checkpoint passed 12,714 conditions across 1,674 functions. Both had zero counterexamples, unknowns, skips and cache hits. The counts overlap. The proofs apply to the V decisions. The native tests exercise the timer, transaction and observation code.
+
+### Grant timings
+
+The [raw samples](session-grant-measurements.json) cover 30 renewals and reads after five warm-ups with 25 held sessions on a shared Linux x64 host. Each renewal changed the deadline and recomputed exactly one list. The read rechecks the sign-in and stored directory. Values are milliseconds using nearest-rank percentiles.
+
+| Operation | p50 | p95 | Maximum |
+|---|---:|---:|---:|
+| Renew one grant and refresh its dock | 8.052 | 12.915 | 13.460 |
+| Read the updated dock | 1.376 | 3.450 | 4.298 |
+
+Windows x64, Linux ARM64 and macOS on Intel and Apple silicon passed V type checking. The measurements and local native execution are Linux x64 only. These fixtures cover the two grant suites. Live page subscriptions, other workspace kinds, plugin-specific loss reports and approval requests have separate behavior to verify.
+
+~~~sh
+node scripts/vroom-session-grants-conformance.mjs "$PI" --check
+HASHISH_SESSION_BENCH=1 v -cc gcc -cflags -pipe hashish/testing/session_grants_test.v
+bash scripts/verify.sh --sequences
+~~~
+
+## Workspace invitations and source cleanup
+
+The [invitation comparison](../../scripts/vroom-invite-links-conformance.mjs) runs 43 original Pi callbacks. The [V replay](../../hashish/testing/invite_links_test.v) matched 419 steps, 286 final records and all 13 expected account sign-outs. It checks that refused writes, invalid secrets and name prompts leave the revision unchanged. The Group replay below separately covers withdrawal of a provider and deletion of a group with a live invitation.
+
+| Pinned file | Cases replayed | Steps | Final records |
+| --- | ---: | ---: | ---: |
+| [Invitations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/invites.test.ts) | 34 of 34 | 363 | 243 |
+| [Legacy link](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/invites-no-secret.test.ts) | 1 of 1 | 6 | 6 |
+| [Source cleanup](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/cleanup.test.ts) | 8 of 8 runtime tests | 50 | 37 |
+
+The Pi adapter uses pinned invitation, role and cleanup code with a small workspace tree, in-memory tables, a synthetic signer and synchronous sign-out delivery. It applies the original SQL edits for damaged groups and the legacy link to an in-memory SQLite mirror. V writes private Chord revisions and uses separate IDs and sign-ins. The replay maps IDs between the two hosts. The saved fixture contains no usable credentials. It exercises the pinned share, role, eligibility, archive preconditions, enrollment and cleanup rules. The adapter substitutes tree updates and a reload event. V closes and rebinds its directory and checks that the old raw store fails. The ninth cleanup test uses TypeScript compilation to reject three types of source. V separately rejects the person, agent and manual inputs at runtime without a revision change. It does not reproduce the TypeScript compiler check.
+
+An independent V race produced one successful spend, seven losing completions and one new revision. A separate test advanced the clock from 199 to 200 milliseconds at the writer lock. The link expired at 200 and the role remained unchanged. A restart preserved the pending newcomer's ID. The [Linux keyring integration](../../test/integration/vault_host/invite.v) checked that a new owner sign-in could copy a link after restart, the old sign-in failed and revocation prevented another copy. Tests used an isolated temporary keyring. See [key custody and the example](plugin-testing.md#keep-invitation-secrets-outside-chord).
+
+V and Z3 4.8.12 proved 86 conditions for ten [invitation decisions](../../hashish/internal/contracts/invite_links.v). With the [sequence checks](../../test/verification/invite_link_steps.v), Chord, identity and directory dependencies the focused run proved 353 conditions across 37 functions. Neither run had a skip, unknown, counterexample or cached answer. The totals overlap. The proofs cover decisions and modeled transitions. Native tests exercise SQLite, key custody, concurrent completions and recovery.
+
+## Item roles and recovery
+
+The [reference generator](../../scripts/vroom-thing-rung-conformance.mjs) runs all 24 original Pi cases. The [V resolver](../../hashish/internal/roomroles/item.v) and [replay](../../hashish/internal/roomroles/item_test.v) match the effective role, deciding party, deciding place and ordered plugin roles. Another 3,456 combinations cover three rows, each absent or assigned one of five ranks, two possible parties at the item, two opening paths and four privacy settings.
+
+The [native tests](../../hashish/testing/item_access_test.v) exercise the [board fixture](plugin-testing.md#test-board-access-and-recovery). A child Admin received Participant on an inherited board and could not re-share it. An invitation granted access only to the board and opened the correct home path. Visibility changes, placement changes, an invalid move and a loss of authority were rechecked. A nested restore reopened the path while a separately archived sibling stayed closed. A second restart confirmed that removal persisted.
+
+A regression test caught a V 0.5.3 conversion of a narrowed JSON boolean when assigned to a struct field. [The revoke path](../../hashish/testing/invite_cleanup.v) explicitly decodes the flag once for both authorization and deletion. A session worker can end a link during sign-in but cannot remove its pending person. The denial preserves both the revision and the sign-in. Archiving the worker’s session suspends authority in another workspace. Removing the session clears the outside grant. The owner-only removal test covers two enrollment scopes and retains the other person's rows.
+
+The [item rules](../../hashish/internal/contracts/item_access.v), [party actions](../../hashish/internal/contracts/party_actions.v) and their [item](../../test/verification/item_access_steps.v) and [party](../../test/verification/party_action_steps.v) sequences passed 482 conditions across 53 functions with shared dependencies. V and Z3 reported zero counterexamples, unknowns, skips or cached results. The broader recovery and transport run of `scripts/verify.sh --sequences` proved 12,714 conditions in 1,674 functions with no counterexamples, unknowns, skips or cached results. These totals overlap. The proofs cover the decision functions. Replay and restart tests cover their integration with Chord, JSON and test sessions.
+
+### Invitation timings
+
+The shared Linux x64 runner used V 0.5.3 `396bde5` and GCC 14.2 with concurrent proof and compilation work. Five warm-ups preceded 30 samples per operation. The link pair and the board pair ran separately. Each iteration starts with 51 people. The benchmark uses a synthetic key callback and excludes native keyring latency. Percentiles use nearest rank.
+
+| Operation | Median | p95 |
+| --- | ---: | ---: |
+| Check a valid link for an unnamed newcomer | 5.467 ms | 30.966 ms |
+| Issue, redeem, spend and revoke a one-use link including person cleanup | 59.001 ms | 137.447 ms |
+| Resolve a signed-in item role through a descendant | 8.194 ms | 18.131 ms |
+| Archive and restore a branch containing the board | 36.599 ms | 80.873 ms |
+
+[Raw timings](item-access-measurements.json) include the role read and the two archive writes. These are measurements on this test host.
+
+From the repository root set `PI` to the pinned checkout and run the following checks.
+
+```sh
+node scripts/vroom-thing-rung-conformance.mjs "$PI" --check
+node scripts/vroom-invite-links-conformance.mjs "$PI" --check
+node scripts/vroom-group-views-conformance.mjs "$PI" --check
+v -cc gcc hashish/internal/roomroles/item_test.v
+HASHISH_LINK_BENCH=1 v -cc gcc hashish/testing/item_access_test.v
+HASHISH_LINK_BENCH=1 v -cc gcc hashish/testing/invite_links_test.v
+v -cc gcc run examples/vroom/item-access
+v -cc gcc run examples/vroom/invitations
+bash scripts/verify.sh --sequences
+```
+
+## Group management and roster recovery
+
+The [native V replay](../../hashish/testing/group_actions_test.v) matched 508 steps from all 23 [original Group tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/group-object.test.ts), including 15 expected refusals. Ten English member sheets matched the grouping, labels and action flags before browser rendering. The [reference runner](../../scripts/vroom-group-views-conformance.mjs) executes the original callbacks and Pi’s admission, role and attachment code against substitute tables, identity, list and watch services. V uses authenticated test callers, a seeded workspace tree, synchronous polling and real Chord commits.
+
+The [caller comparison](../../scripts/vroom-thing-callers-conformance.mjs) records all 11 calls in Pi’s two original tests and 48 additional calls, including eight expected refusals across the full set. The [V tests](../../hashish/testing/thing_callers_test.v) also check that stored caller keys cannot authenticate, sign-ins stay out of history and unknown source shapes are rejected.
+
+The [access watch](../../hashish/testing/group_watch.v) followed a removed placement from See to None, then to Change after a new Admin grant. A private boundary blocked inherited access, reopening restored it, and closing it removed access again. A worker acting as its own session added and removed a manual entry without dropping the provider or Thing entry. In the large group, adding member 121 preserved all 120 existing row pointers. Pi’s weak reference test checks collection in the JavaScript adapter. V checks zero remaining subscriptions and refusal of the released handle. V garbage collection timing, browser delivery and the production Pi scheduler remain outside this comparison.
+
+| Role evaluation | Workspaces in fixture | Distinct workspaces consulted in V | Pi test limit |
+| --- | ---: | ---: | ---: |
+| Another person gets access to a leaf | 46 | 0 | 2 |
+| Attach to a group in one team | 46 | 3 | 4 |
+| Caller joins another group | 46 | 3 | 4 |
+| Target group has no placement | 11 | 0 | 0 |
+
+Both test hosts count the distinct workspace IDs visited while resolving roles, including ancestors. V skips reevaluation when a write affects unrelated parties. These bounds exclude grant scans, Chord snapshot validation, storage I/O and list rendering. They do not measure Pi’s production cache. The [watch decisions](../../hashish/internal/contracts/group_watch.v) and [transition checks](../../test/verification/group_watch_steps.v), with group actions and workspace roles, produced 137 proved conditions in 23 functions. Every condition was resolved without a skip or cached answer. These 137 checks overlap the full recovery and transport run. The native watch tests cover independent cursors, expiry, cancellation, failed writes, restart, withdrawal of worker Admin and overflow after 128 unread changes.
+
+The [roster comparison](../../scripts/vroom-roster-sync-conformance.mjs) runs three original tests with a substitute host. V exercises the restart scenario directly and compares four picker states, six grant decisions and three encoded source keys. The restart test preserves local membership and the group grant, suspends external membership, denies old handles and recovers access through a fresh provider snapshot. Other tests cover source replacement, withdrawal, identity reuse across scopes, rejection of stale writes and atomic group deletion. No live directory is contacted.
+
+The [group actions](../../hashish/internal/contracts/group_actions.v) and [roster decisions](../../hashish/internal/contracts/plugin_rosters.v) are checked alongside [group transitions](../../test/verification/group_action_steps.v) and [roster transitions](../../test/verification/plugin_roster_steps.v). With the people, workspace, test identity and Chord dependencies, V and Z3 4.8.12 proved 392 conditions across 57 functions. There were no skips, unknown results, counterexamples or cached answers. These proofs cover decisions and modeled transitions. Native tests cover persistence, identity handling and presentation.
+
+On this shared Linux x64 runner, V 0.5.3 `396bde5` and GCC 14.2 ran five warm-ups and 30 paired samples for an unchanged group of 100 members. Proofs ran concurrently. The [paired timings](group-access-measurements.json) use nearest-rank percentiles. These are shared-runner measurements. The row reuse checks do not establish a latency improvement.
+
+| Operation | Median | p95 |
+| --- | ---: | ---: |
+| Poll the group, including the store read, permission check and row lookup | 9.150 ms | 15.972 ms |
+| Build sorted member rows from that result | 0.767 ms | 3.996 ms |
+
+Run from the repository root with `PI` set to the pinned local Pi checkout. The [roster example](../../examples/vroom/roster/main.v) demonstrates recovery in a separate test server.
+
+```sh
+node scripts/vroom-thing-callers-conformance.mjs "$PI" --check
+v -cc gcc hashish/testing/thing_callers_test.v
+node scripts/vroom-group-views-conformance.mjs "$PI" --check
+node scripts/vroom-roster-sync-conformance.mjs "$PI" --check
+HASHISH_GROUP_BENCH=1 v -cc gcc hashish/testing/group_actions_test.v
+v -cc gcc run examples/vroom/roster
+bash scripts/verify.sh --sequences
+```
+
+## People and workspace access
+
+The [V directory](plugin-testing.md#test-people-and-workspace-access) uses a private Chord store per test server. On Linux x64 the [people replay](../../hashish/testing/people_test.v) matched all 46 steps and 67 ordered reads in [seven pinned scenarios](../../scripts/vroom-people-conformance.mjs). Five come from the Pi people suite. Two exercise setup and ownership. Pi uses an in-memory transaction and substitute IDs. V allocates UUIDv7 identities and writes to SQLite.
+
+The [workspace replay](../../scripts/vroom-workspace-roles-conformance.mjs) runs 41 original pure tests. The [V resolver](../../hashish/internal/roomroles/resolve_test.v) matched 44 answers, including the deciding row and plugin roles. It also matched 11,664 generated walks across two levels, six choices for each of four role slots, three private boundary positions and three elevation choices. A separate comparison matched 96 group access decisions with supplied meeting facts. The V store computes its own shared-workspace visibility. The comparison excludes Pi’s live World suite.
+
+The [Share tests](../../hashish/testing/things_test.v) compare all four tests from the pinned Things role table. Three additional orderings cover accents, compatibility forms, punctuation, supplementary characters, overlapping group and person IDs and names that fold to the same value. Six lists and five role writes matched. Presence changes the order only.
+
+The signed-in store tests check owner promotion and removal, restart with a new sign-in, stale writes, membership withdrawal, protected provider groups, private boundaries and expiry under the writer lock. One scenario starts a rename at millisecond 199 of the test clock. The elevation ends at 200. Publication at 200 fails and both the prior name and the revision remain unchanged. Another stores a real deadline above 32 bits and checks that withdrawal restores the earlier Viewer role.
+
+The [people](../../hashish/internal/contracts/people.v) and [workspace](../../hashish/internal/contracts/workspace_roles.v) decisions proved 78 and 48 conditions respectively. A focused run combining those contracts with Chord, test identities and the [people](../../test/verification/people_steps.v) and [workspace](../../test/verification/workspace_role_steps.v) sequences proved 319 conditions across 36 functions, with zero skips, unknowns, counterexamples or cached results. The totals overlap. The proofs cover decisions and modeled transitions. Native tests exercise the clock, JSON, database and locking code.
+
+On the shared Linux x64 runner with V 0.5.3 `396bde5` and GCC 14.2, five warm-ups preceded 30 samples of each operation. The table uses nearest-rank percentiles. Compilation and other proofs were active during the run. These measurements describe this test host.
+
+| Operation on 102 people | Median | p95 |
+| --- | ---: | ---: |
+| Read the complete directory in two pages | 11.106 ms | 35.700 ms |
+| Rename a person and commit | 12.356 ms | 28.160 ms |
+
+Reproduce the measurements with `HASHISH_PEOPLE_BENCH=1 v -cc gcc hashish/testing/people_test.v`. Run `v -cc gcc hashish/internal/roomroles/resolve_test.v`, `v -cc gcc hashish/testing/things_test.v` and `bash scripts/verify.sh --sequences` for the resolver, Share and composed verification. The fixture changes also passed V type checks for Windows x64, Linux ARM64 and both macOS architectures. Native results on those systems are tracked separately in CI.
+
 ## Live session providers
 
 The [source comparison](../../scripts/vroom-session-providers-conformance.mjs) runs the pinned provider holding, definition check and admission function with local watchables. All four Pi references were released. The [V test](../../hashish/testing/session_providers_test.v) checks 27 catalog snapshots through the trusted test host, a signed-in reader and the session’s worker. It compares completion, ordering, names, model rows and chat offers. It also compares all 32 combinations of caller, agent scope, session visibility and workspace presence at the decision boundary. The authenticated V read endpoint here serves the session’s own agents only.
@@ -93,6 +1685,122 @@ The [pinned runner](../../scripts/vroom-thing-calls-conformance.mjs) executes 17
 
 V and Z3 proved 47 conditions for [four decisions](../../hashish/internal/contracts/thing_calls.v) and 13 for [four sequences](../../test/verification/thing_call_steps.v). The proofs cover counts, the last writer, an intervening call, stale observations and cancellation. Thread scheduling and the shared wakeup channel are exercised in native tests.
 
+## Secrets and vault rotation
+
+The [server API](plugins.md#rotate-product-credentials) scopes each vault to a canonical root, product and authenticated principal. Key material and wrapped credentials stay in the OS keystore. A private SQLite file under `.hashstack` holds registration fingerprints, item IDs, handles, pending cleanup and the migration cursor. An owner can inspect the saved item list without reading value bytes. A separate live grant controls each operation.
+
+| Evidence | What passed |
+| --- | --- |
+| [Pinned comparison](../../scripts/vroom-secrets-conformance.mjs) | Ten original Pi callbacks using Node crypto and framework stand-ins. Six deterministic test vectors match V in both directions, including empty and binary values. Pi also supplies 32 selection transitions, 12 vault roles, 16 owner actions, a 70-binding inventory, a 19-row migration and ten put and recovery scenarios. |
+| [V replay](../../hashish/internal/roomsecrets/selection_test.v) and [lifecycle tests](../../hashish/internal/roomsecrets/vault_test.v) | Five selection and interoperability tests and twelve lifecycle tests passed on Linux x64. The two owner requests for one snapshot produced one rotation and one stale refusal. The sweep authenticated 17 committed values, moved nine, and reclaimed the abandoned source slot. A missing registration with existing items refuses initialization. |
+| [Public API](../../hashish/secrets_test.v) | A denied policy leaves the host directory empty. The existing public provider sign-in regression passed separately. |
+| [Native test](../../test/integration/vault-host.test.mjs) | One process stored 64 KiB and switched vaults. A new process read the source, finished the move, compared the entire result, replaced and removed the value. Observed times for the two processes together ranged from 8.76 s to 32.97 s across Linux x64 TCC development runs against an isolated Secret Service. The slowest run included competing builds. Six custody cases and competing provisioners also passed. |
+| [Linked records](../../hashish/testing/thing_secrets_test.v) and [native fixture](../../test/integration/vault_host/things.v) | Two adapter tests and four existing record tests passed. The native test retained a value created during setup, removed a detached row across a Chord restart, and waited for a cleanup hook after plugin reload. In the synthetic fault suite, only the successful write, retried collision and lost reply after commit retained values. Missing, stale, uncommitted and removed bindings could not publish a usable credential. |
+| [Local benchmark](../../hashish/internal/roomsecrets/vault_test.v) | With simulated native accounts, a temporary SQLite database in memory-backed storage and 70 one-byte puts, the nearest-rank p50 was 4.326 ms and p95 was 9.120 ms. This is a development measurement. Production keyring latency, slow storage and release binaries need separate measurements. |
+| [Selection](../../hashish/internal/contracts/vault_selection.v), [records](../../hashish/internal/contracts/vault_records.v), [bindings](../../hashish/internal/contracts/vault_bindings.v) and [sequences](../../test/verification/vault_rotation_steps.v) | V and Z3 proved 143 obligations across 20 functions in the combined run. Individual runs covered 87 selection, 28 record and 19 binding obligations. These overlap with the combined result. No skips, counterexamples, unknowns or cached results. The proof covers decisions given the supplied facts. Runtime tests exercise storage, crypto, callback behavior and process recovery. |
+
+Before writing the first native part the host durably records a cleanup intent. The transaction publishing an item also clears that intent and queues any previous handle. Recovery verifies the slot is unreferenced before deleting it. An interrupted cleanup can report failure after publication. Reopen and reconcile the committed binding before issuing a new put. A lost rotation reply is recoverable from the current position.
+
+The host serializes writers with the cutover and releases the guard between pages of up to 16 values. Source and destination values are both authenticated. Replacements use the new primary, and a stale slot cannot overwrite them. Cancellation is available only before cutover. Old wrapping keys remain in native custody for previously sealed values. Copying SQLite alone cannot recover credentials on a new machine.
+
+Both V suites and the native fixture passed Windows and macOS target checks. Native execution on those systems remains open. This comparison does not include Pi's file key export, cross-machine recovery, external vault providers, automated cleanup for every custom creation hook or the interactive settings screen. The [linked adapter](plugin-testing.md#bind-secrets-to-product-items) exercises the isolated test server. Production catalog and identity wiring remain separate. The system-keystore requirement excludes plaintext key files and automatic file fallback.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-secrets-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomsecrets/selection_test.v
+.tools/v/v -cc gcc hashish/internal/roomsecrets/vault_test.v
+.tools/v/v -cc gcc hashish/secrets_test.v
+.tools/v/v -cc gcc hashish/testing/thing_secrets_test.v
+.tools/v/v -cc gcc hashish/testing/thing_records_test.v
+bash scripts/verify.sh --sequences
+```
+
+Run the native keyring test using the isolated fixture in the [native workflow](../../.github/workflows/native.yml). Use a dedicated test account on Windows and a disposable test keychain on macOS.
+
+## Signed page diagnostics
+
+The [collector comparison](../../scripts/vroom-page-error-collector-conformance.mjs) and [server comparison](../../scripts/vroom-page-errors-conformance.mjs) run 17 original Pi callbacks at `24110871cb139a4a4cfb77fcec32cc6ceb147708`. The reference uses synthetic time, transport, identity records and script positions. The [V tests](../../hashish/testing/page_diagnostics_test.v) use the fixture directory, signed loopback Chord WebSocket and a synthetic browser driver. See [reporting from a page](plugin-testing.md#report-an-error-from-a-page).
+
+| Check | Linux x86-64 result |
+| --- | --- |
+| Capture and batching | The [V collector](../../hashish/internal/roomplugins/page_collector.v) matched ten timed reports from seven cases. New keys wait one second. A count-only batch waits ten seconds from the previous send. The page admits 20 new keys per minute and remembers 100 sent keys. |
+| Attribution | Across 98 steps, seven [store cases](../../hashish/internal/roomplugins/page_incidents.v) matched on final views, log lines and each revision. Combined scripts and single-plugin scripts grouped by mapped throw site. Raw count aliases found the same row. A plugin retained its newest 20 entries. Each row counted at most 100 distinct pages. |
+| Identity and access | Three upstream facet cases covered two signed people, promotion and worker refusal. V also rechecked demotion, removal, unknown identities and the observer permission. Two connections for one person shared a 60-report window. A second person retained their allowance. The endpoint refused issued fixture tokens, bearer text and private mapping output. |
+| Publication | Failed builds kept the approved digest. Only a changed plugin lost its old entries. A reentrant web change during symbol lookup invalidated the pending report. The host did not retain a raw URL query in the displayed stack. |
+| Browser lifetime | The collector held an early report, grouped repeated validated exceptions, reset keys on script replacement and discarded pending work at browser close. An idle reporter stopped after sign-out without a subsequent error. The retired page refused a new identity. |
+| Decisions | V and Z3 proved 65 [server checks](../../hashish/internal/contracts/page_incidents.v), 13 [sequence checks](../../test/verification/page_incident_steps.v) and 53 [collector checks](../../hashish/internal/contracts/page_collector.v). No skips, unknowns or counterexamples remained. These proofs cover decision functions. The parser, WebSocket, timers and filesystem use executable tests. |
+
+**Local timing.** The signed report benchmark used a warm connection, one mapped frame, three warmups and 50 measured calls. Linux x86-64, V 0.5.3 `396bde5`, TCC, concurrent builds. Median 3.66 ms, 95th percentile 6.19 ms, maximum 7.60 ms. This is a development measurement with synthetic inputs. The new store, collector and signed test host passed Windows and macOS compiler checks. CI tracks native results separately.
+
+**Limits.** The store is process-local, like Pi. Product records and durable work are separate. This fixture uses a trusted symbol lookup with the approved digest. Its browser driver supplies object handles, display text and component frames. It has no production source map loader or complete live React page integration. A case journal truncates lines to 200 UTF-16 units. The trusted snapshot retains the first message and stack. Use synthetic, pre-sanitized text. Only the local host sees the full view.
+
+For bounded memory, the V collector keeps the last 512 object handles, caps unsent new keys at 20 across minute boundaries, and the store retains 100 raw aliases per row. It avoids splitting Unicode scalars and saturates counters at the JSON safe-integer limit. Each page needs a fresh binding after disconnect. The [collector tests](../../hashish/internal/roomplugins/page_collector_test.v) and [server boundary tests](../../hashish/internal/roomplugins/page_incidents_test.v) cover these limits and the control plugin projection.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-error-collector-conformance.mjs /path/to/pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-page-errors-conformance.mjs /path/to/pi --check
+v -stats hashish/internal/roomplugins/page_collector_test.v
+v -stats hashish/internal/roomplugins/page_incidents_test.v
+HASHISH_PAGE_ERRORS_BENCH=1 v -stats hashish/testing/page_diagnostics_test.v
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/page_incidents.v test/verification/page_incident_steps.v "$proof_dir/"
+v verify --resource-limit 2000000 "$proof_dir"/*.v
+v verify --resource-limit 2000000 hashish/internal/contracts/page_collector.v
+```
+
+## Workspace removal and recovery
+
+The [comparison](../../scripts/vroom-workspace-removal-conformance.mjs) runs all six callbacks from Pi's `test/things/removal.test.ts` at revision `24110871cb139a4a4cfb77fcec32cc6ceb147708`. It executes Pi's cut, clear, item removal, child lookup, jobs, retry loop, watch and crash gate against in-memory tables, a synthetic access view and a controlled plugin registry. The [V tests](../../hashish/testing/workspace_removal_test.v) open a private Chord directory, use signed holders and compare the [recorded results](../../hashish/testing/testdata/pi-workspace-removal.json). Independent notification keys may finish in different orders. The comparison checks per-key counts and the sequence within a broadcast.
+
+| Check | Linux x86-64 result |
+| --- | --- |
+| Revocation | A single commit removed access on held workspace and board handles. Pi refused removal. A five-workspace sweep cleared both branches before their parent and the cut root last. |
+| Retry and reload | The worker retried the failed leaf after 1,000 ms, kept prior progress and sent one archive notice. Replaced hooks ran current code. An uninstalled kind received no missed notification on return. An absent maker delayed only its own deletion. |
+| Crash gates | Five host interruptions during a sweep required a fresh process. Five during a notification waited for changed declarations. Rebinding the same values kept the gate closed. A reload inside a callback could not acknowledge the replacement's work. |
+| Overlap | A blocked callback allowed a second workspace to finish. Holding a call across cleanup produced two notification passes and two workspace deletion passes. The moved board survived. The call table ended empty. |
+| Guardrails | Revoked approval and cancellation left the job pending. Six invalid job shapes failed before dispatch, including a cycle and a reference to a live workspace. |
+| Regression tests | 11 removal, 5 archive, 32 pending creation, 24 composite creation and 7 session grant tests passed. V reported zero errors, warnings or notices in these runs. |
+
+V and Z3 proved 323 obligations in 29 functions in the focused run. The [four removal decisions](../../hashish/internal/contracts/workspace_removal.v) contributed 41 and [five sequences](../../test/verification/workspace_removal_steps.v) contributed 35. The remaining 247 cover shared archive, call tracking, interruption and retry decisions. None were skipped, disproved, cached or unknown. These proofs cover pure decisions. The tests exercise storage and plugin execution, including simulated process loss through the test host's crash and restart API.
+
+The local benchmark used V 0.5.3 (`396bde5`), TCC, Chord and a temporary Linux filesystem during a concurrent build. Each run removed a three-level branch and delivered two no-op notification hooks per workspace. Timings exclude creation. After three warmups the 30 samples measured the following wall times.
+
+| Phase | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Cut and revoke | 5.85 ms | 11.53 ms | 12.35 ms |
+| Drain all jobs by stepping | 59.97 ms | 99.48 ms | 102.02 ms |
+
+The fixture supports 128 workspaces and up to 256 edits per Chord commit. It revokes grants and removes item records at the cut, then clears retained workspace lines one per commit. Pi also defers physical removal of items and grants. The fixture stores a bounded set of outstanding parent edges and reconstructs the child index for each step. The [host guide](plugin-testing.md#recover-workspace-removal) covers automatic and held delivery. The local Windows and macOS checks compile the new suite through the V checker only. Native execution remains a CI check. This evidence covers part of 06.12.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-removal-conformance.mjs ../pi --check
+HASHISH_SWEEP_BENCH=1 .tools/v/v -stats hashish/testing/workspace_removal_test.v
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+```
+
+## Removed people and plugin cleanup
+
+The [pinned comparison](../../scripts/vroom-removed-persons-conformance.mjs) runs Pi's four original removed-person tests, its job, retry loop, crash gate and registration logic with synthetic time, membership and storage. The [V tests](../../hashish/testing/removed_persons_test.v) use the private Chord directory. See [how to drive the test host](plugin-testing.md#recover-cleanup-for-removed-people).
+
+| Check | Observed on Linux x86-64 |
+| --- | --- |
+| Contributions | All four cases matched. A late hook drained waiting work, each plugin ran, a replacement took effect between calls and a failed hook retried. |
+| Atomic removal | A single revision removed one to three accounts and added one job. Prior sign-ins failed immediately. A cancelled removal left the account active and scheduled no work. The [invitation replay](../../hashish/testing/invite_links_test.v) matched the exact IDs as well as 419 steps and 286 final records in 43 Pi scenarios. |
+| Recovery | After five simulated host crashes the same code remained paused, including through a store reload. A new contribution or a fresh process resumed the same two IDs. Late returns could not acknowledge a new reservation. Six directory reloads during delivery preserved the original batch without incrementing the crash count. |
+| Failure and denial | The first nine delays matched Pi at 1, 2, 4, 8, 16, 32, 60, 60 and 60 seconds on the manual clock. A second batch completed independently. Revoked hooks and cancelled contexts could not finish a job. Active or duplicate IDs, invalid counters and malformed pause records failed before delivery. |
+| Proofs | V verified 27 obligations in [two new decisions](../../hashish/internal/contracts/removed_persons.v) and 105 across [seven recovery functions](../../hashish/internal/contracts/thing_recovery.v). Formal scope includes dispatch, acknowledgement and backoff. Chord persistence and plugin callbacks are covered by runtime tests. |
+| Delivery time | V 0.5.3 with TCC, three warmups and 50 samples. Reserving, calling two no-op steps and acknowledging one batch took 7.90 ms at p50, 19.83 ms at p95 and 30.95 ms maximum during concurrent builds. Account creation, removal and retries are outside the timer. |
+
+This replay covers test-host callbacks and restart of the local directory. It uses no production identity service. Windows and macOS target checks are separate from native execution.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-removed-persons-conformance.mjs .reference/pi --check
+HASHISH_SIGNOUT_BENCH=1 .tools/v/v -cc gcc hashish/testing/removed_persons_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/removed_persons.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/thing_recovery.v
+```
+
 ## Things retirement recovery
 
 [Pi's lifecycle and crash-test helper](../../scripts/vroom-thing-recovery-conformance.mjs) run against Chord's SQLite job records. The adapter controls the clock, registry changes and crash schedule. The [V replay](../../hashish/testing/thing_jobs_test.v) matched five interrupted reservations, five gate observations, 36 calls in order, nine retry delays and the attempt numbers that the hooks received. It also checks rejected and stale updates, revocation inside a call and unrelated work while one target waits. The [writer test](../../hashish/internal/durable/job_host_test.v) exits five processes during execution and one on each side of the replacement commit. The final process finds one fresh run with the original target and key.
@@ -149,6 +1857,44 @@ The [pinned comparison](../../scripts/vroom-shortcut-conformance.mjs) runs 19 Pi
 
 On Linux x64 with V 0.5.3 at `396bde5` and GCC, 14 table builds and comparisons per batch took a median 1.793 ms, p95 11.789 ms and p99 17.174 ms across [100 batches](shortcut-measurements.json) after ten warm-ups. Concurrent compilation and integration tests contributed to load. These measurements exclude authorization and input dispatch. Run `HASHISH_SHORTCUT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/shortcuts_test.v` to repeat.
 
+## Plugin helper and kind tests
+
+On Linux x86-64, [five helper tests](../../hashish/testing/fixture_helpers_test.v) and [five kind tests](../../hashish/testing/kind_server_test.v) passed with V 0.5.3 (`396bde5`). The [pinned generator](../../scripts/vroom-test-helpers-conformance.mjs) executes selected functions and four ID test callbacks from Pi `24110871cb139a4a4cfb77fcec32cc6ceb147708`. Its stand-ins supply a root, a declared config registry and test values. The native server runs against a private Things directory with real roles, live Chord state and a worker factory.
+
+| Check | Observed result |
+| --- | --- |
+| Identity and navigation | 16 literal helpers, 25 folder paths and 108 page addresses matched. The compiler rejected a group or raw string used as a session and a note used as a meter. |
+| Configuration and calls | Five browser option combinations, nine refusal outcomes, four tool output cases, absent config and duplicate config file ownership matched. |
+| References | Five Pi subscription and release traces matched. Denial of a later caller left no earlier sign-in or held object. Two callers saw the same write. A downgrade prevented a stale write and revocation during a callback withheld its result. |
+| Worker and recovery | Local and inherited depths were 0 and 1. A missing ID or denied item never reached the callback. A retained read tool lost access. A factory failure preserved other workers. The failed reload preserved revision 1, the retry installed revision 2 and old references stopped. |
+| Proof boundary | [Three decision functions](../../hashish/internal/contracts/fixture_helpers.v) produced 19 proved obligations with zero unknown, disproved or skipped. These cover the admission predicates, typed refusal and direct tool execution gates. Callbacks, scheduling, I/O and the browser are covered by tests. |
+
+The [path](../../hashish/internal/roomfiles/paths_test.v), [page](../../hashish/internal/roomregistry/page_routes_test.v), [loader](../../hashish/testing/facet_loader_test.v), [command](../../hashish/testing/command_keys_test.v), [loopback](../../hashish/testing/loopback_test.v) and [fixture](../../hashish/testing/fixture_test.v) suites passed. Windows and macOS target checks covered the helper, kind and folder test sources. Native execution on those systems is tracked separately. The current synthetic [phone fixture](dashboard.md#replay-the-failure-on-a-phone) also passed the creation, five refusals, retry and focus checks in Chromium 156 and WebKit 26.5 on Linux. The physical reader checks remain open.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-test-helpers-conformance.mjs .reference/pi --check
+bash scripts/check-vroom-ids.sh
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/fixture_helpers.v
+.tools/v/v -cc gcc hashish/testing/fixture_helpers_test.v
+.tools/v/v -cc gcc hashish/testing/kind_server_test.v
+```
+
+## Command preferences and recovery
+
+[Commands](../../scripts/vroom-command-keys-conformance.mjs) ran 25 callbacks from four pinned Pi suites against V on Linux x64. Six cover preference edits, five check file entries, nine use signed-in Chord objects and five check the generated key labels in Chromium. Eight additional edit sequences compare the V value with Pi after each operation. Run `node --disable-warning=ExperimentalWarning scripts/vroom-command-keys-conformance.mjs "$PI_REPO" --check` with the integration dependencies and Chromium available.
+
+The [registry tests](../../hashish/internal/roomregistry/key_entries_test.v) exercise malformed settings, unreadable files, deletion, replacement of a trusted directory, revoked access and private arguments. [SQLite checks](../../hashish/internal/roomplugins/dashboard_keys_test.v) preserve argument objects, empty lists and hidden defaults across dashboard edits. The [map suite](../../hashish/internal/engine/map_test.v) checks the authorized projection. The [signed-in browser suite](../../test/integration/dashboard-tabs.mjs) covers focus, persistence, a concurrent save and removal.
+
+V 0.5.3 at `396bde5` and Z3 proved 236 conditions across 17 functions in [shortcut decisions](../../hashish/internal/contracts/shortcut.v), [preference decisions](../../hashish/internal/contracts/shortcut_entries.v) and [registry policy](../../hashish/internal/contracts/plugin_registries.v), plus 415 conditions across five [tab functions](../../cmd/vroom_tabs/tabs.v). Both runs reported zero unknown, disproved, skipped or cached results. File handling, SQLite, the network and browser event delivery have runtime tests. The regenerated tabs module used 7,707 of 8,192 bytes.
+
+| Read of three settings files | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Unchanged | 0.037 ms | 0.254 ms | 1.006 ms |
+| Changed | 0.129 ms | 1.486 ms | 2.312 ms |
+| Malformed, previous keys retained | 0.127 ms | 1.055 ms | 1.918 ms |
+
+Each Linux x64 TCC series used 10 warmups and 100 timed reads on a shared host. Timing includes two authorization checks, file probes and the second snapshot for changes. It excludes the preceding write, assertions and network transport. Changes alternate trailing whitespace so the file bytes change on each sample. Repeat with `HASHISH_KEYS_BENCH=1 .tools/v/v -cc tcc hashish/internal/roomregistry/key_entries_test.v`.
+
 ## Markdown prompts
 
 The [source comparison](../../scripts/vroom-prompt-files-conformance.mjs) runs 54 Pi tests from five prompt modules. The [V replay](../../hashish/internal/roomplugins/prompt_files_test.v) checks 23 documents, four source lists, 56 template renders and ten command names. The [native handoff](../../hashish/prompt_files_test.v) covers a denied invocation and a user-approved turn across restart. The [contracts](../../hashish/internal/contracts/prompt_files.v) and [sequence checks](../../test/verification/prompt_file_steps.v) prove 42 and six conditions for reference boundaries, output size, slice bounds and source priority. These proofs exclude the Markdown parser and storage engine.
@@ -159,7 +1905,17 @@ On Linux x64 with V 0.5.3 at `396bde5` and GCC, a batch of 56 renders and result
 
 The [comparison](../../scripts/vroom-pane-tree-conformance.mjs) exercises Pi’s pinned [layout tree](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/layout/tree.ts). V matched 190 transitions including one permission filter, 2,232 directional neighbour lookups, 15 parse cases and 35 pair resizing cases. The [store tests](../../hashish/internal/dashboard/pane_store_test.v) cover reopening, grant loss and recovery, hidden previews, malformed requests and damaged snapshots. The [map session test](../../hashish/internal/engine/map_test.v) checks two products, stale saves, a restricted viewer and isolation between principals.
 
-The [access decisions](../../hashish/internal/contracts/pane_access.v) and [sequence models](../../test/verification/pane_access_steps.v) add 20 and 4 proved conditions respectively. These cover edit eligibility, tab membership and bounded commits. The database, tree algorithms and browser rendering are outside those proofs. The [API](dashboard.md#grouped-panes-in-the-map-api) is separate from the browser’s existing layout.
+The generator also executes all 43 original tree tests with a repeatable group ID source. It records 548 direct calls, including their inputs, expected trees and focus. The [native V replay](../../hashish/internal/dashboard/pane_cases_test.v) checks each call. A 56-way split and a close of 1,999 out of 2,000 tabs exercise pure algorithms in memory. The storage and transport limit remains 48 tabs.
+
+The [control comparison](../../scripts/lib-pinned-pane-controls.mjs) extracts two test trees and uses Pi’s actual command registrations and callbacks with stand-ins for hooks, icons and the command registry. The [browser module tests](../../test/integration/pane-tabs.test.mjs) check 24 key bindings, 552 callback outcomes in 24 scenarios, 121 pointer locations and 35 divider examples. The interface rounds positions to basis points. The [locale comparison](../../scripts/vroom-application-translations-conformance.mjs) also runs the pinned layout catalog replacement case. The 26 message keys yield 27 text entries per language because the close label has two spacing forms.
+
+The [signed-in browser](../../test/integration/dashboard-tabs.mjs) uses a temporary V product, an authenticated local identity, SQLite and Chromium. It checks keyboard and pointer actions, continuous attachment of product views, disposal of metric headers, chat drafts, a late read after policy withdrawal, a stale close and the loss of a committed reply. It restores the latest revision without retrying an ambiguous save. A separate [native test](../../hashish/internal/engine/product_pages_test.v) withdraws the Layout plugin on just the second product. [Tab storage tests](../../hashish/internal/dashboard/tab_store_test.v) exercise private tabs, zoom transitions, stale revisions and reopening.
+
+The browser checks selected behavior from the TSX suites using the V host. They do not run those suites in full. Nested scopes, replacement components and browser history still need parity checks. The [phone layout](dashboard.md#grouped-tabs) uses chat, shortcuts and swipes in place of the reference chip strip. Chromium viewport checks leave physical screen-reader testing open.
+
+The uncached recovery and transport sequence run proved 16,672 conditions across 2,437 functions, with no failures, unknown results, skips or cache hits. The run includes 366 for [tab controls](../../cmd/vroom_tabs/tabs.v), 29 for [pane access](../../hashish/internal/contracts/pane_access.v) and 13 for [tab sequences](../../test/verification/tab_steps.v). These counts overlap the focused runs. The [6,213-byte tab module](../../hashish/internal/canvas/tabs.js) compiles the same decision bodies. Floating-point divider arithmetic, tree transformations, DOM effects and persistence are tested separately.
+
+On Linux x64, 101 browser module tests and 33 selected map and dashboard browser tests passed. The separate signed-in run checked revocation and recovery with the embedded assets. Five V suites type-checked for Windows x64, Linux Arm64 and macOS on Intel and Apple silicon. These 20 checks cover compilation types only. Native execution on those targets is tracked in CI.
 
 On Linux x64 with V 0.5.3 at `396bde5` and GCC, [189 in-memory edits](pane-tree-measurements.json) took a median 6.064 µs, p95 29.254 µs and maximum 268.991 µs. This was one ordered replay during an uncached proof run. Timings exclude the permission filter, decoding, assertions and persistence.
 
@@ -167,8 +1923,13 @@ On Linux x64 with V 0.5.3 at `396bde5` and GCC, [189 in-memory edits](pane-tree-
 node scripts/vroom-pane-tree-conformance.mjs /path/to/pi --check
 .tools/v/v -cc gcc hashish/internal/dashboard/pane_tree_test.v
 .tools/v/v -cc gcc hashish/internal/dashboard/pane_store_test.v
+.tools/v/v -cc gcc hashish/internal/dashboard/pane_cases_test.v
+.tools/v/v -cc gcc hashish/internal/dashboard/tab_store_test.v
 .tools/v/v -cc gcc hashish/internal/engine/map_test.v
-bash scripts/verify.sh
+.tools/v/v -cc gcc run scripts/build-vroom-canvas.v --check
+node --test test/integration/pane-tabs.test.mjs
+npm --prefix test/integration run test:product-pages
+bash scripts/verify.sh --sequences
 ```
 
 ## Terminal plugin isolation
@@ -206,7 +1967,15 @@ node test/integration/ssh-host.mjs
 
 The [pinned runner](../../scripts/vroom-page-stand-ins-conformance.mjs) executes Pi’s `pageWorld` and `storeWrites` with a synthetic Things adapter. The [native V suite](../../hashish/testing/page_world_test.v) matches [six sign-ins and three rejected guest outcomes](../../hashish/testing/testdata/pi-page-world.json), 38 store calls and 12 paths. It checks the difference between an explicit denial and removal of a role override. Additional checks cover an owner ID returned for a new person, setup errors, a changed workspace result, cancellation, unsafe routes, private frame data and teardown. The [reference browser](../../test/integration/world-reference.mjs) runs the original Pi attribute test and adds a detached subtree and a new document.
 
-The [V browser case](../../test/integration/browser_sessions/world.v) ran in Chromium on Linux x86-64 as a desktop editor and a guest with emulated touch. Across four navigations it checked 18 Chord frames, 14 holds and six attribute snapshots. After revocation each page refused three operations before reaching the driver. Both browser contexts closed with zero external requests. The test uses a signed-in loopback fixture, a mock socket and synthetic store records. Production component hosting and physical accessibility tests remain open.
+The [V browser case](../../test/integration/browser_sessions/world.v) runs a desktop editor, touch editor, desktop guest and touch guest in separate sessions. For each session V verifies the current principal, the browser's pointer type from a trusted event, two workspace routes, nine Chord frames, seven holds and three attribute snapshots. After revocation each client must refuse frame reads, attribute reads and navigation before dispatch to the driver.
+
+| Engine on Linux x64 | Sessions | Navigations | Frames | Holds | Attribute snapshots | Refusals |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chromium 156.0.8078.79 | 4 | 8 | 36 | 28 | 12 | 12 |
+| WebKit 26.5 | 4 | 8 | 36 | 28 | 12 | 12 |
+| Firefox 153.0 | 4 | 8 | 36 | 28 | 12 | 12 |
+
+All twelve contexts closed with no external requests. The [adapter](../../test/integration/browser-sessions.mjs) uses portable Playwright events and WebSocket interception for the workspace tests. Firefox uses a 390 × 844 touch viewport without mobile layout emulation. The other engines use mobile emulation for touch. Identity, sockets and the Things store are local test fixtures. Production identity and physical accessibility tests remain open.
 
 V and Z3 proved 51 [decision conditions](../../hashish/internal/contracts/page_world.v) and six [sequence conditions](../../test/verification/page_world_steps.v), with zero skipped, unknown or cached. These cover sign-in, role selection, navigation limits and attribute bounds. Browser and native tests check the actual interfaces. Thirty batches of 100 UTF-8 probe paths took a median 334.08 µs and nearest-rank p95 of 3342.66 µs per batch on shared Linux x86-64. Times include path assertions and exclude navigation.
 
@@ -215,6 +1984,22 @@ CHROMIUM_PATH=/usr/bin/chromium node --disable-warning=ExperimentalWarning scrip
 .tools/v/v -cc gcc hashish/testing/page_world_test.v
 .tools/v/v -cc gcc -o bin/browser-sessions test/integration/browser_sessions
 CHROMIUM_PATH=/usr/bin/chromium node test/integration/browser-sessions.mjs bin/browser-sessions --world
+node test/integration/browser-sessions.mjs bin/browser-sessions --world webkit
+node test/integration/browser-sessions.mjs bin/browser-sessions --world firefox
+```
+
+## Page window events
+
+The [comparison](../../scripts/vroom-page-window-conformance.mjs) runs all 11 callbacks in Pi's `stand-in-window.test.tsx` against the pinned window, history and collection helpers with jsdom 31.0.1. The isolated host provides a two-event click and a synthetic origin. The original checks include weak reference collection, duplicate signal bridges, window listeners, capture and navigation. The [V replay](../../hashish/testing/page_window_test.v) compares 12 pointer sequences, five signal lifetimes and four element sizes. It tests listener replacement during nested dispatch, shared cancellation, failed callbacks and close during dispatch. The [history suite](../../hashish/testing/page_stand_ins_test.v) covers 50 events across 28 navigation steps.
+
+Linux ran eight window tests and three existing stand-in tests. V and Z3 proved 28 conditions across two [decision functions](../../hashish/internal/contracts/page_window.v). Verification covers admission and capture changes. The [V fixture](plugin-testing.md#test-pointer-capture-and-cancellation) checks explicit reference removal. Only Pi's tests observe garbage collection. The V host receives selector matches, represents an element, document and window path, and propagates callback errors to its caller. Full browser layout, arbitrary ancestor chains and live component loading remain separate under 06.12.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+node --disable-warning=ExperimentalWarning scripts/vroom-page-window-conformance.mjs "$PI_REPO" --check
+v hashish/testing/page_window_test.v
+v hashish/testing/page_stand_ins_test.v
+v verify --resource-limit 2000000 hashish/internal/contracts/page_window.v
 ```
 
 ## Caret editing
@@ -264,6 +2049,53 @@ Measurements include context creation, browser work and concurrent compiler load
 .tools/v/v -cc gcc -o bin/browser-sessions test/integration/browser_sessions
 CHROMIUM_PATH=/usr/bin/chromium node test/integration/browser-sessions.mjs
 ```
+
+## Page isolation and disposal
+
+On Linux x86-64 with Chromium 156.0.8078.79 the [driver replay](../../scripts/vroom-browser-probes-conformance.mjs) ran all six original browser callbacks and three context callbacks from Pi. All nine passed. The run disposed of 12 contexts, saved one screenshot and made no external requests.
+
+- Two simultaneous pages at the same loopback origin kept local storage, session storage and cookies separate.
+- The input kept focus and the page stayed visible with another tab of its context in front.
+- Chromium refused to create a target in a disposed context while a fresh page continued to work.
+
+The [V manager](../../hashish/testing/browser_pages.v) routes independent live pages over a serial driver stream. The [tests](../../hashish/testing/browser_test.v) exercise stale handles, failed starts, error isolation, the 32-page and 4,096-handle limits, cleanup retries and shutdown through a copied handle during a pending read. All 21 tests passed across the browser, controls and pixel suites on Linux. V and Z3 proved 14 conditions across the two [page handle decisions](../../hashish/internal/contracts/browser_pages.v). These tests use the Playwright process launcher. Chromium process death, startup cancellation and profile cleanup are separate from disposing of a page.
+
+## Browser process recovery
+
+The [pinned process tests](../../scripts/lib-pinned-browser-process.mjs) add eight cases to the nine page and driver callbacks above. The [V controller](../../hashish/testing/browser_process.v) decides when to reuse, replace, stop and clean up a browser generation. A [local adapter](../../test/integration/browser-lifetime.mjs) owns the OS child and private temporary directory. Only lifecycle observations and instructions cross its pipe to V. No credentials or browsing history are involved.
+
+All eight original process assertions passed on Linux x86-64 with Chromium 156.0.8078.79, Node 24.22.3 and V 0.5.3 (396bde5). Each row records one development run including the child test process, launch, teardown and intentional grace periods. These times are unsuitable for estimating page load latency.
+
+| Case | Elapsed (ms) |
+| --- | ---: |
+| Reuse a process for three pages, kill it, reject the interrupted call and restart | 18,350 |
+| Wait for a matching profile user and leave both bystanders alive | 12,562 |
+| Close a standalone browser with its last page, twice | 11,971 |
+| Cancel startup at test end and refuse a later start | 2,112 |
+| Notice an early exit before a browser answers | 1,939 |
+| Stop a stalled launch and let the script exit naturally | 1,753 |
+| Confirm the configured executable stops answering after termination | 2,199 |
+| Recover from a frozen browser and remove its profile | 19,079 |
+
+The comparison runs the upstream callbacks and child scripts with V policy and local I/O. An isolated Node process substitutes for the two silent executables. The host keeps the Chromium sandbox enabled and limits process signals to its own children. On Unix, profile discovery only informs the wait. On Windows, the upstream bystander check is skipped. A browser gets five seconds to close gracefully, followed by five seconds after termination before forced shutdown. A canceled start skips the first interval.
+
+The [V tests](../../hashish/testing/browser_process_test.v) also cover stale events following a restart, failed cleanup, profile substitution, clock regression and the signal deadlines. V and Z3 proved 65 conditions across four [lifecycle decisions](../../hashish/internal/contracts/browser_process.v). Runtime tests cover the host, process signals, directory removal and the browser connection. Run the [signed-in browser comparison](plugin-testing.md#drive-signed-in-browser-sessions) to include all three groups.
+
+## Browser pixel comparisons
+
+The [signed-in V test](../../test/integration/browser_sessions/visual.v) inspected four PNGs across three isolated contexts on Linux x86-64 with Chromium 156.0.8078.79. Each context closed and no requests left the loopback service.
+
+| Observation | Region | Changed pixels | Largest channel difference |
+| --- | ---: | ---: | ---: |
+| Desktop tile before and during a drag | 112 × 16 | 1,792 | 226 |
+| Margin beside the tile during the drag | 40 × 16 | 0 | 0 |
+| Dark tile on a phone viewport and after resizing a desktop viewport | 112 × 16 | 0 | 0 |
+
+Four V 0.5.3 (396bde5, TCC) development runs took 2,733.052, 997.668, 961.692 and 1,574.231 ms to read, decode and compare the four images, excluding Chromium capture. The fixture checks solid fills at device scale one. It excludes text rasterization, other engines and physical phone rendering.
+
+The [V tests](../../hashish/testing/browser_pixels_test.v) exercise all 65,536 byte pairs, alpha, region edges, explicit tolerance, changed-pixel limits, malformed images and private file reads. V and Z3 proved all 57 conditions for the three [region, channel and budget decisions](../../hashish/internal/contracts/browser_pixels.v). The decoder, file operations and actual rendered colors use runtime checks.
+
+Run the signed-in browser commands above for the live test. See [compare rendered pixels](plugin-testing.md#compare-rendered-pixels) for the host API.
 
 ## Private port previews
 
@@ -331,6 +2163,65 @@ The [Linux x86-64 samples](chord-stream-measurements.json) measure a local write
 node --disable-warning=ExperimentalWarning scripts/vroom-link-conformance.mjs ../pi --check
 HASHISH_TEST_STREAMS_BENCH=1 .tools/v/v -cc gcc hashish/testing/loopback_streams_test.v
 ```
+
+## Live plugin replacement
+
+The [pinned comparison](../../scripts/vroom-hot-swap-conformance.mjs) runs Pi's probe with synthetic directories, host results, page and collector readings. It matched 19 control cases, 28 completed updates and 10 stops. All nine expected observations of deliberately retained versions were present. The [native V tests](../../hashish/testing/hot_swap_test.v) use Boehm weak references. The probe requires the current instance to be alive and checks that older instances disappear after the handover interval. It detects a missing live version even if the driver reports success.
+
+The [linked runner](../../hashish/testing/hot_swap_linked.v) kept a signed Chord client, a Durable worker and a mounted page open through four updates. The table shows what the command, worker prompt and rendered page returned. Each update offered the same new version on all three hosts.
+
+| Event | Server | Worker | Page |
+| --- | --- | --- | --- |
+| Initial load | 0 | 0 | 0 |
+| Server rejected version 1 | 0 | 1 | 1 |
+| Worker rejected version 2 | 2 | 1 | 2 |
+| Page rejected version 3 | 3 | 3 | 2 |
+| All accepted version 4 | 4 | 4 | 4 |
+
+The same runner tested the [44 bundled manifest layouts](../../hashish/internal/roomplugins/catalog.json) with a linked command for each of 39 server facets, a prompt section for each of 29 worker facets and a rendered component for each of 41 web facets. These controls test replacement, grants and object lifetimes. A separate replay is needed to verify each plugin's business actions. The single-plugin updates share a signed session and exercise every plugin twice. Pi's own standalone cases start a fresh session per plugin.
+
+| Mode | Updates | Visits | Unexpected setup failures | Retained past handover |
+| --- | ---: | ---: | ---: | ---: |
+| Together | 3 | 4 | 0 | 0 |
+| Idle | 3 | 1 | 0 | 0 |
+| One plugin at a time | 88 | 89 | 0 | 0 |
+
+In the last mode each visit checks the complete page and worker sections. A new model turn is needed only at startup and after worker updates. Server commands run at startup and on each change to that command. Together these use 59 model turns and 208 signed requests including principal lookups, within the fixture limits of 64 and 256.
+
+[Linux job 164890437974](https://github.com/HashWarlock/hashish/actions/runs/53245500502/job/164890437974) reported that the first context server survived retirement. [Job 164919903392](https://github.com/HashWarlock/hashish/actions/runs/53254741124/job/164919903392) reported the same for the context and files servers. The [command slot](../../hashish/testing/server_edits.v) now takes the handler under its lock and detaches both callbacks from the retired edition after its last call drains. The final disposer runs cleanup outside the lock. Failed cleanup cannot invoke that callback again. The [regression](../../hashish/testing/hot_swap_test.v) keeps the retired record reachable to check callback removal, including during failed cleanup and across restart.
+
+Three local GCC baseline runs passed. With callback cleanup alone, the harness server's first generation survived retirement in one of five TinyCC runs. The [linked probe](../../hashish/testing/hot_swap_linked.v) now runs each signed command on a [separate stack](../../hashish/testing/loopback_calls.v) and joins it before continuing. This isolates temporary references from long-lived socket threads during conservative garbage collection. The client, actor, server, active instances and five-second retirement rule are unchanged. Other test clients retain ordinary command dispatch.
+
+With command isolation alone, two of ten TinyCC runs retained the initial page group in the idle lane. The [page root](../../hashish/internal/roomplugins/page_surface.v) now preallocates the working set, clears retired slots before reusing storage and drops temporary references once publication finishes. All 12 subsequent TinyCC runs passed in pairs on Linux x64. Each run exercised 109 facets, 94 updates, 19 Pi cases and all nine deliberate retentions. The [page tests](../../hashish/internal/roomplugins/page_surface_test.v) and [form regressions](../../hashish/internal/roomplugins/page_forms_test.v) passed eight tests. In 100 samples of a 24-component page during other builds, the median and p95 were 0.124 ms and 3.531 ms for a stable refresh and 0.290 ms and 5.405 ms when changing one component. These are local development measurements. Native CI confirmation remains open.
+
+[Windows job 164875301001](https://github.com/HashWarlock/hashish/actions/runs/53240781998/job/164875301001) reported one failure in 618 V test files. The compiled replacement used `Mutex.try_lock`, which always returns false on this V compiler's default Windows target. The [server update](../../hashish/testing/server_edits.v) now locks the loader before the server, matching worker updates. It rechecks closure, approval expiry and revision before publication. The regression requires revision two on the restored grant. All three compiler tests and nine replacement tests passed on Linux. Both Windows and macOS target checks passed. The native Windows rerun is tracked separately in CI.
+
+The [Billing test](../../hashish/testing/facet_compiler_test.v) compiles and runs separate V server and worker processes. The server continued to return `Hold for review` after the worker changed and after the host revoked approval during server startup. A reviewed replacement returned `Cleared for release`. Restart preserved revision 2 and the new result. The old token failed and a fresh sign-in succeeded.
+
+V and Z3 proved 43 conditions across [six replacement functions](../../hashish/internal/contracts/hot_swap.v) and 44 across [four compiler functions](../../hashish/internal/contracts/facet_compiler.v), with no skipped functions or unknown results. The [native adapter](../../hashish/internal/nativeprocess/lifetime.c.v) owns weak handle creation. Collection, thread scheduling and external callbacks are runtime checks. The measurements cover Linux with a native V page root. They do not include browser heap paths, third-party deployments or physical phone observations.
+
+~~~sh
+node --disable-warning=ExperimentalWarning scripts/vroom-plugin-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-hot-swap-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/testing/hot_swap_test.v
+.tools/v/v -cc gcc hashish/testing/facet_compiler_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/hot_swap.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/facet_compiler.v
+~~~
+
+## Live page sources
+
+The [Pi comparison](../../scripts/vroom-page-sources-conformance.mjs) and [native tests](../../hashish/testing/page_sources_test.v) matched 15 changes across three observer traces. The checks include an equal value with reordered fields, a listener detaching another during delivery, a new listener after unobserved changes, exact replacement and splice operations, and sorting by hidden state, name and ID.
+
+The same run matched 36 ordered windows across a whole list and page sizes 1, 2 and 4. The V host used a signed loopback connection. It rejected a different person, a worker, extra parameters, invalid rows, a closed source and a stale grant. A fresh subscription saw the current rows. V and Z3 proved 20 conditions across the [grant and page size functions](../../hashish/internal/contracts/page_sources.v) with no skips, unknown results or cache hits.
+
+Pi used synthetic contract registration, observers and full snapshot reads of its ordered window. These checks do not cover arbitrary component mounting, network pagination or production identity federation. [06.12](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open.
+
+~~~sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-sources-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/testing/page_sources_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/page_sources.v
+~~~
 
 ## Page frame recording
 
@@ -708,7 +2599,60 @@ On shared Linux x86-64, the [30 rounds](subagent-measurements.json) used V 0.5.3
 | Reopen and replay the session | 1.643 | 3.118 |
 | Read and acknowledge the report | 3.840 | 14.943 |
 
-Twelve [V decision functions](../../hashish/internal/contracts/subagents.v) have 117 obligations. Nine [sequence models](../../test/verification/subagent_steps.v) add 15. The proofs cover authorization and state decisions. Recovery, registered callback behavior and Chord persistence also need runtime checks. See [host responsibilities and limits](subagents.md).
+## Structured subagent replies
+
+The [Pi comparison](../../scripts/vroom-subagent-replies-conformance.mjs) executes the pinned schema compiler, reply extension, round termination hook, outcome reader and waiting task phases with an in-memory conversation adapter. The [native V tests](../../hashish/internal/durable/subagent_session_test.v) replay 12 admission decisions and 11 conversations with 20 model responses, reopening Chord after every committed step. They check tool errors, a mixed reply and list call, the first valid reply, one reminder, the last answer, silent archival and the value seen by the caller.
+
+| Linux x64 check | Result |
+| --- | --- |
+| V regression tests | 49 passed across the turn, recovery, review, compaction, drawn input, telemetry and subagent suites. These include 20 subagent tests. The separate schema suite passed nine tests. |
+| [Process loss](../../test/integration/turn-restart.mjs) | All 36 cases passed. Six stop a structured request during the first model call, after reminder admission, during the second call, after the tool proposal, inside a sibling tool and after archival. Each case reopens twice, checks the stored result, and checks one applied side effect under a stable operation key. |
+| [Decisions](../../hashish/internal/contracts/subagent_replies.v) and [sequences](../../test/verification/subagent_steps.v) | V 0.5.3 at `396bde5` and Z3 proved 247 conditions across 39 subagent functions, including 32 in the three new reply decisions. The separate [schema contract](../../hashish/internal/contracts/validation.v) proved 91 conditions in nine functions. No unknown, skipped, cached or disproved conditions. The proofs cover pure decisions. The process and host tests cover I/O. |
+
+The native test used a local scripted model, temporary storage and TCC. Each sample started with an empty session. After three warmups, 30 samples gave these nearest-rank times. They exclude network and external provider latency.
+
+| Operation | p50 ms | p95 ms |
+| --- | ---: | ---: |
+| Spawn, admit a reminder, validate the second answer, archive and read the result | 11.526 | 17.570 |
+| Reopen the session and read the structured result | 4.790 | 26.287 |
+
+The [supported schema subset](subagents.md#request-a-structured-answer) is narrower than Pi's full validator. Cross-platform runs and the rest of the bundled plugin workflows remain tracked in [acceptance](acceptance.md).
+
+## Child script messages
+
+The [pinned comparison](../../scripts/vroom-subagent-scripts-conformance.mjs) executes Pi's original messenger loop with its send, message draft and report functions. A local conversation adapter records the two submissions. The [V interpreter](../../hashish/internal/durable/subagent_scripts.v) reads the same loop with a bounded parser. The [V tests](../../hashish/internal/durable/subagent_session_test.v) check recovery from the first committed send, equal text in the last update and final answer, separate acknowledgments, 13 rejected programs, revocation between calls, result projection and the original single-call key format.
+
+V and Z3 proved 268 conditions in 42 subagent functions including [script bounds](../../hashish/internal/contracts/subagent_scripts.v) and [distinct ordered retry slots](../../test/verification/subagent_steps.v), with zero unknown, skipped, cached or disproved conditions. The proofs cover slot selection and admission. The external callbacks and durable writes require runtime checks.
+
+The Linux x64 run passed 61 V tests, including 24 subagent tests and eight code mode tests. The [process-loss suite](../../test/integration/turn-restart.mjs) passed 42 cases. Six stop the messenger during planning, inside a replay-safe tool between sends, during final generation and after each of the three acknowledgments. The tool checks the operation ID on retry and applies its effect once. Two fresh processes check delivery order and an empty outbox after acknowledgment.
+
+## Subagent settings and model recovery
+
+The [comparison](../../scripts/vroom-subagent-switches-conformance.mjs) ran 34 original callbacks from seven Pi suites. The [test host](../../test/integration/subagents/main.v) uses the Vroom API, SQLite, Chord and generated HTML. The directory, people, policy file notifications, main transcript and model answers are synthetic. Pi supplies the reference declaration, diagnostic wording, reference watches and test assertions. Browser event dispatch is a test adapter.
+
+| Check | Result on Linux x86-64 |
+| --- | --- |
+| Declaration and server | Three declaration and six server callbacks passed. The public V declaration, default values, independent switches, explicit writes, edit rights, lock and deletion matched. |
+| Worker | Five management and five call-time callbacks passed. Four model cases covered explicit choice, refusal, and two restarts with explicit or inherited models. |
+| Transcript | One nested-call callback passed. All 34 full and truncated label comparisons matched Pi. |
+| Browser | Eight desktop and two phone-sized Chromium callbacks passed at 1280 × 900 and 390 × 844. They cover pending changes, refusal, retry, read-only visits and inherited drafts. |
+| V tests | Fifteen [durable](../../hashish/internal/durable/subagent_session_test.v), five [delegation](../../hashish/internal/roomplugins/subagent_switches_test.v), four [shared panel](../../hashish/internal/roomplugins/model_panel_test.v), three [tool family](../../hashish/internal/roomplugins/tool_switches_test.v) and two [public API](../../hashish/tool_switches_test.v) tests passed. |
+| Restart | Three worker processes shared one private root. A disabled delegation switch rejected a new send, both accepted inputs completed, and acknowledged reports stayed cleared after reopening. The [process-loss suite](../../test/integration/turn-restart.mjs) passed 30 cases, including six delegated checkpoints. |
+| Proofs | V 0.5.3 at `396bde5` with Z3 and a resource limit of 2,000,000 proved 151 obligations in 17 [decision functions](../../hashish/internal/contracts/subagents.v) and 21 in 12 [sequence models](../../test/verification/subagent_steps.v). None were disproved, unknown, skipped or cached. I/O, the host callbacks and the browser require runtime tests. |
+
+One TCC run on the shared Linux host measured 100 sequential checks of a held list tool after ten warmups. Median latency was 0.335 ms and p95 was 8.105 ms by nearest rank. This includes opening the local SQLite reader in temporary memory-backed storage and rechecking the grant. It excludes model, network and browser time. Use the comparison command in the [host guide](subagents.md#scope-and-verification) to measure again.
+
+The test panel runs in a local browser fixture. Integration with signed-in navigation, live provider and policy services, real mobile assistive technology and native platform results still need separate checks. See [host responsibilities and limits](subagents.md).
+
+## Subagent list and commands
+
+The [pinned replay](../../scripts/vroom-subagent-list-conformance.mjs) ran 29 original callbacks in Chromium. Four list, three row and two command cases cover pending edits, ordering, failed rows, filter visibility, keyboard scope, DOM updates and the running indicator. Eight selected cases cover light and dark layouts, dismissal, scrolling, the 40-row list and a child awaiting its first report. The [adapter](../../test/integration/subagent_list/bridge.mjs) supplies the host, keyed DOM updates, focus and navigation. The [V process](../../test/integration/subagent_list/main.v) owns selection, ordering, rendering and SQLite writes. The page uses synthetic identities and worker observations.
+
+Twelve of those cases run every callback in the two pinned page stand-in files. Six ran at 1,280 × 900 and six at 390 × 844. They cover report senders, tab names, one-step navigation and Back, archived conversations, two children with the same name, a script without a saved ID, closing the last active row, restoring it and moving the main conversation. The [V pane](../../hashish/internal/roomplugins/subagent_pane.v) takes its instructions and answer from a scoped host reader. The comparison supplies the pinned messages in memory. It checks the report text and escaped markup. It does not exercise full Markdown rendering or a live message send.
+
+Ten queries matched both Pi orderings. Two process restarts preserved the committed prefix of a bulk edit and the subsequent restore. A read-only visit could inspect rows and could not archive. Six [native cases](../../hashish/internal/roomplugins/subagent_list_test.v) exercise sign-out, late revocation, duplicate requests, a reused name, an intervening run, escaping and summary timing. Two of those cases also check malformed result IDs, changes during the reader callback and a denied link after sign-out. V 0.5.3 at `396bde5` and Z3 proved 200 obligations in 34 subagent decision and composition functions with no skips or unknowns. The [link and release decisions](../../hashish/internal/contracts/subagent_pane.v) add 13 proved conditions in two functions with no unknowns or skips. The proof excludes SQLite, callbacks and DOM code.
+
+On Linux x86-64 with TCC, 100 sequential reads after ten warmups took 11.18 ms median and 19.15 ms p95 by nearest rank. Each read checked the current deployment, loaded the 40-child profile and rendered the grouped HTML. This excludes IPC and browser layout. These are component results. Signed-in transcript navigation, mobile screen readers and complete plugin replay remain open.
 
 ## Local execution environments
 
@@ -813,6 +2757,74 @@ npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
 CHROMIUM_PATH="$(command -v chromium)" node --test --test-name-pattern='inline prompt|composer upload' test/integration/canvas-ui.mjs
 ```
 
+## Document reader
+
+The [source comparison](../../scripts/vroom-document-reader-conformance.mjs) ran 20 callbacks, all 11 in three Markdown Documents files and nine selected draft cases from a fourth file at the [pinned revision](upstream.json). Two local V processes use a temporary product and document in each case. The browser receives access to one identity. The other process supplies independent owner reads and edits. The comparison remaps the CodeMirror content selector and CSS highlight name. The page and draft cases replace JSX mounts with a new iframe, dispatch input events to the actual textarea and read the owner's saved text before evaluating assertions.
+
+| Check | Local result on Linux x64 |
+| --- | --- |
+| Document view | Four cases passed. Heading, table, full-width editing, autosave and Done worked at 1280 × 900 and 390 × 844. In separate cases the top paragraph and fallback heading remained within one pixel after earlier edits. |
+| Comments | Two cases passed. A selection across bold text produced one visible private highlight. The panel fit both widths. A send outside a session was refused and retained the note. |
+| Page lifecycle | Five cases passed. HTML stayed literal, the empty state appeared, a peer update arrived, a reader had no Edit control, and a writer resumed editing after a remount. |
+| Draft interactions | Nine selected callbacks from `comments.stand-ins.test.tsx` passed. Clearing the selection removed Comment. The cases cover bold text, whole-block confirmation across links, a deleted passage, deletion across two folds, CRLF, overlapping matches, Remove, Clear all and a remount. The adapter observes the V draft immediately before a successful send and maps its UTF-16 offsets to the stand-in’s initial character IDs. The cases have no concurrent writes during the send. Other comment callbacks remain open. |
+| [Native reader](../../hashish/internal/roomreviews/reader_test.v) | Six tests passed with timing enabled. Includes all 32 grant and mode combinations, two authors, two documents, stale revisions, revoked access, mixed grant epochs, a rolled-back schema upgrade, repeated blocks, link policy, long input, CRLF and UTF-16 offsets after an emoji. |
+| [Live review](../../test/integration/review-host.mjs) | Two Chromium clients merged edits and recovered after a listener restart. A refused poll cleared the document, notes, controls and highlights. A successful reload recovered the authorized writer's draft. |
+| [V contracts](../../hashish/internal/contracts/document_reader.v) | 526 obligations proved across 37 functions in the focused review module, including [sequence checks](../../test/verification/review_steps.v). Zero skipped, unknown, disproved or cached. Proofs cover mode, revision gates, fallback priority and layout bounds. SQLite, rendering, permissions supplied by the host and browser behavior are exercised by tests. |
+| Portability | Windows and macOS type checks passed for the V test and listener. Native execution on those systems and physical phone input remain separate checks. |
+
+In the [Linux x64 job](https://github.com/HashWarlock/hashish/actions/runs/53197427683/job/164736554247), all 19 proof invocations at `9dfbca8` reported 46,314 proved obligations in total, including repeated checks of shared dependencies. Each invocation reported zero unknown, disproved, skipped and cached results. The job failed during cleanup because `entry_choices.v` remained. A local regression run exercised the full script with the solver calls replaced by source-presence checks. It reproduced the leftover file, then confirmed both an empty temporary directory on success and preservation of an injected exit status of 37 after the cleanup change.
+
+The [V renderer](../../hashish/internal/roomreviews/render.v) supports headings, paragraphs, quotes, lists, fenced code, simple pipe tables, strong text, strikethrough, inline code and selected links. It emits text and fixed element types. It never inserts document HTML or loads remote images. Inputs above 1 MiB, 16,384 lines or a layout budget of 32,768 elements and runs fall back to literal text. The sample uses a textarea. Full Markdown and CodeMirror equivalence, production plugin reload and cross-device delivery are outside these cases.
+
+The [reader](../../hashish/internal/roomreviews/reader.v) stores only a personal edit flag in each private document database. Versions 1 and 2 remain readable. An authorized write migrates the file to version 3 in the same transaction. A newer document revision, revoked read grant or changed grant epoch can prevent the update. A remembered flag cannot authorize a write.
+
+The timing run used the pinned V compiler with TCC on shared Linux x64 during verification. Ten warmups preceded 100 measured pairs. Each call opened the private database, checked the grants and returned a snapshot of a heading and 500 identical paragraphs. The full read also rebuilt 501 blocks and recovered occurrence 400. The unchanged read returned the source without rebuilding blocks. Times exclude serialization, transport and browser work.
+
+| V operation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Full read and render | 22.42 ms | 48.37 ms | 162.70 ms |
+| Unchanged read | 5.13 ms | 14.63 ms | 18.24 ms |
+
+```sh
+npm ci --prefix test/integration --ignore-scripts
+export CHROMIUM_PATH="$(command -v chromium)"
+export REVIEW_LISTENER="$PWD/bin/review-listener"
+mkdir -p bin
+.tools/v/v -cc gcc -o "$REVIEW_LISTENER" examples/vroom/reviews
+node --disable-warning=ExperimentalWarning scripts/vroom-document-reader-conformance.mjs ../pi --check
+node --test test/integration/review-host.mjs
+HASHISH_DOCUMENT_READER_BENCH=1 .tools/v/v -cc tcc hashish/internal/roomreviews/reader_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/{review_host,documents,workspace,document_worker,document_reader}.v test/verification/review_steps.v
+```
+
+## Document worker and highlights
+
+The [comparison](../../scripts/vroom-document-worker-conformance.mjs) uses Pi revision `24110871cb139a4a4cfb77fcec32cc6ceb147708`. It runs the eight worker callbacks (25 operations) and twelve source range callbacks (26 operations) from Markdown Documents. Pi supplies the worker tool definitions, role handling, mutation planning, mention text and range logic. The generator substitutes a memory store and a small script runner for the Pi host. Four line-ending projections check both directions between rendered and live positions. Nine highlight comparisons run Pi’s range resolver against two text nodes, including an overlapping match, a missing occurrence, partial deletion and a selection cut before a surrogate pair.
+
+The [two-client browser test](../../test/integration/review-host.mjs) uses the plan and second paragraph from Pi’s browser test with Vroom’s own editor. It checks a private note on the second occurrence of a word, an earlier insertion of that same word, a delayed refresh during a click, selection movement, removal, a forced listener restart, a history fold and one submission after retry. The original Pi browser suite and its full editor are outside this comparison.
+
+Linux x64 passed 27 V tests in [worker](../../hashish/internal/roomreviews/worker_test.v), [highlights](../../hashish/internal/roomreviews/highlights_test.v), [review](../../hashish/internal/roomreviews/review_test.v), [workspace](../../hashish/internal/roomfiles/workspace_test.v) and [public API](../../hashish/document_tools_test.v), plus the Chromium test at desktop and phone widths. The [example](../../examples/vroom/document-tools/main.v) produced the same output on three runs. The worker, highlights and public API tests and both examples passed V type checking for Windows and macOS. Native execution on those systems remains open.
+
+V 0.5.3 (`396bde5`) and Z3 4.8.12 proved **479 obligations across 31 functions** in the focused run below, with zero disproved, unknown, skipped or cached. The [four worker decisions](../../hashish/internal/contracts/document_worker.v) contributed 45 postconditions. The [step checks](../../test/verification/review_steps.v) compose role limits, epoch rechecks and edit batch rules. Parsing, SQLite, broker callbacks, text matching and browser behavior are tested outside the proof.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-document-worker-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-document-conformance.mjs ../pi --check
+v verify --resource-limit 2000000 hashish/internal/contracts/{review_host,documents,workspace,document_worker}.v test/verification/review_steps.v
+HASHISH_DOCUMENT_WORKER_BENCH=1 v -cc gcc -stats hashish/internal/roomreviews/worker_test.v
+v -cc gcc -stats hashish/internal/roomreviews/highlights_test.v
+v -cc gcc -stats hashish/internal/roomfiles/workspace_test.v
+v -cc gcc -stats hashish/document_tools_test.v
+```
+
+The [live review instructions](#live-markdown-reviews) cover the remaining V test file and browser run. This Linux sample used GCC, SQLite in a temporary memory-backed filesystem and a 4,101-byte document. After ten warm-ups, each of 100 rounds changed one word, read the whole text and requested a mention capped at 1,024 bytes and 12 lines. Other builds were active. These local observations exclude network and physical disk latency.
+
+| Operation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Edit a passage | 2.539 ms | 7.951 ms | 9.490 ms |
+| Read the current document | 0.948 ms | 4.543 ms | 20.000 ms |
+| Expand a mention | 0.752 ms | 3.297 ms | 5.563 ms |
+
 ## Live Markdown reviews
 
 The [source comparison](../../scripts/vroom-review-host-conformance.mjs) runs the pinned selection, document limits, anchor and session send functions. The [V tests](../../hashish/internal/roomreviews/review_test.v) replay 20 ranges, 15 input sizes under both limit rules, six anchor movements and an escaped comment. They cover draft isolation, grant changes, queue recovery, retry after document changes and atomic rejection. The [browser test](../../test/integration/review-host.mjs) runs the [sample editor](files.md#live-markdown-reviews) in two Chromium processes on Linux. It synchronizes edits from the same revision, checks a visible caret and private quote, kills the listener, restores the draft in a new browser context and tests repeated delivery. The phone check uses a 390 px emulated viewport.
@@ -836,6 +2848,51 @@ One local Linux x64 run used a short release note and one anchored comment. Each
 | Read the updated review | 0.441 ms | 0.899 ms | 2.084 ms |
 
 The [V contracts](../../hashish/internal/contracts/review_host.v) and [transition checks](../../test/verification/review_steps.v) cover authorization, epoch changes, input limits, edit coordinates, permanent deletion, revision floors and delivery choices. Authentication, SQLite, DOM ranges, text conversion and external callbacks remain runtime boundaries.
+
+## Agent network and inbox
+
+The [network comparison](../../scripts/vroom-agent-network-conformance.mjs) runs 69 original Pi test callbacks against V and browser adapters. The [message comparison](../../scripts/vroom-agent-mail-conformance.mjs) runs 18 rules cases and six store cases. Their results are inputs for the [broker tests](../../hashish/internal/roomplugins/agent_mail_test.v) and [network tests](../../hashish/internal/roomplugins/agent_mail_network_test.v). See [host integration](plugins.md#discover-sessions-and-manage-inboxes).
+
+| Area | Evidence on Linux x64 |
+| --- | --- |
+| Network and server | 23 server cases, five network settings cases and two follower cases. Includes parent overrides, disabling, role loss, moving, archive, restore, permanent removal, list failures, handle replacement, retry and release. |
+| Settings and broker | Two server initialization cases, five session inbox cases and eight broker cases. A synthetic delivery can issue a second V command before acknowledging the first. Tests check duplicated requests, a lost outcome, refusal, retirement during delivery and reply order. |
+| Worker | Nine worker cases and three receiver cases. The test adapter translates single literal calls to V methods. A real Durable child is given the broker tools without a main-only flag. The broker names and namespace are still absent from its catalog. |
+| Browser | Two original settings-to-Share cases on Chromium at 1280 × 900 and 390 × 844. The browser posts a choice, reloads the SQLite result, and opens Share. Extra checks cover Enter, Escape and revocation. Ten additional component cases exercise V fragments and transcript wording through a DOM adapter. |
+| Storage | Six Pi store callbacks give 47 operations. V reopens private SQLite between steps, including pending and refused replies, oldest-first spending, repeated removal and an exclusive lower bound on senders. Native EXPLAIN confirms use of `mail_pair` without a temporary sort for the two grant reads. The Pi-specific query-plan callback is not run. |
+| V tests | 12 network, five broker, three shared tool switch, one public mail, two public tool and 12 Durable subagent tests passed. |
+| Proofs | [Mail](../../hashish/internal/contracts/agent_mail.v) plus [sequences](../../test/verification/agent_mail_steps.v) proved 204 obligations in 19 functions. [Subagents](../../hashish/internal/contracts/subagents.v) plus [sequences](../../test/verification/subagent_steps.v) proved 134 in 23 functions. Both isolated runs had zero disproved, unknown, skipped or cached obligations at a resource limit of 2,000,000. Proofs cover the V decisions and compositions. Host I/O, SQLite, time, random generation and browser behavior are tested separately. |
+
+The [V fixture](../../test/integration/agent_mail/main.v) uses the workspace role resolver, switches, private mail store and Durable child selection. It supplies a synthetic directory and delivery transport. Chord holds, model turns, errors, active subscriptions and event timing are adapted. The reload case clears the fixture’s broker cache. It does not exercise a running plugin process restart. The component adapter substitutes V fragments for JSX mounts and reads test controls from the DOM. It does not reproduce Pi’s reference leak detector. The [form page](../../test/integration/agent_mail/panel.html) uses an isolated browser origin. No live account, native phone, production delivery service or shared map is involved.
+
+### Discovery timings
+
+Run `MAIL_BENCH=1 node --disable-warning=ExperimentalWarning scripts/vroom-agent-network-conformance.mjs ../pi --check` with the pinned checkout, compiler and browser dependencies. The benchmark times two complete list requests over local pipes for 51 peers and the caller in a dedicated network. Every iteration checks the IDs in order and the end of pagination. It includes V directory traversal, live permission checks, SQLite reads, cursor protection and response parsing. Setup and validation are outside the timer. The fixture reopens tool settings on each permission check.
+
+V 0.5.3 `396bde5`, TCC and Node 24.22.3 on a shared Linux x64 host with temporary storage in memory gave a median of **221.386 ms** and a nearest-rank p95 of **405.298 ms** across 31 samples after three warmups. The maximum was **416.208 ms**. This is a baseline for this fixture. A deployed directory, remote database or mobile device needs its own measurement.
+
+Raw microseconds in execution order
+
+```json
+[182031,188581,152349,153413,416208,405298,220841,218445,244894,236097,220249,246821,376363,276014,217459,227608,217963,215213,221386,215673,331134,253440,222943,219910,219547,210778,207682,268375,232723,318236,371201]
+```
+
+## Document delivery
+
+The [comparison](../../scripts/vroom-document-delivery-conformance.mjs) runs all 32 callbacks in the pinned Markdown send, server and sent-row suites. Eleven exercise delivery to a simulated local model, 19 exercise the server and two exercise the receipt in Chromium. The [V fixture](../../test/integration/document_session/main.v) checks signed test identities and current item roles, binds creation and deletion hooks and reads real turn submissions, model blocks, answers and author-scoped receipts. It reopens the directory while a document is held and rejects reads through a released handle.
+
+The fixture maps Pi's anchor tuples to a revision and UTF-16 offsets. It maps single changes back to insertion rows. A folded or multi-step change gives native clients a new snapshot. The reference collection check covers JavaScript wrappers and explicit release of the corresponding V handle. The test uses a shared V role declaration for discovery. People create through the registry and agents use the separately authorized document tool. Large seeds use a bounded editor write after empty creation because the test directory limits RPCs to 1 MiB. The sender is a document-specific alias. These runs leave wire interoperability, live providers and native device behavior to separate checks.
+
+The [passage tests](../../hashish/internal/roomreviews/passages_test.v) cover revision changes, deletion, retry after restart, private drafts, retirement, and interrupted legacy XML sends. The [recovery tests](../../hashish/internal/durable/turn_review_test.v) verify that a denied final permission check rolls back the entire publication. A replay rejects missing or reordered fragments, inconsistent digests and foreign senders. The local store retains individual Chord receipts and publishes all pieces in one SQLite transaction. Replica import still has its own size cap.
+
+One Linux x64 sample with V 0.5.3 and TCC used 50 comments of 4,000 emoji each and 2,000 double quotes per selection. The frozen data took 1,001,229 bytes. Publishing the full turn in seven physical records took 4,502 ms. Reopening took 3,251 ms. This single stress sample includes local storage and validation. It excludes network and model latency. The focused V and Z3 run proved 607 obligations across 50 functions with zero skipped, unknown or disproved. The solver covers the [decisions](../../hashish/internal/contracts/review_host.v) and [transition checks](../../test/verification/review_steps.v). SQLite transactions, encoding, callbacks and rendering use runtime tests.
+
+```sh
+v -cc gcc hashish/internal/roomreviews/passages_test.v
+v -cc gcc hashish/internal/durable/turn_review_test.v
+CHROMIUM_PATH="$(command -v chromium)" node --disable-warning=ExperimentalWarning scripts/vroom-document-delivery-conformance.mjs ../pi --check
+bash scripts/verify.sh --recovery
+```
 
 ## Test session defaults
 
@@ -887,20 +2944,28 @@ In one additional trial, the optimized build prepared a 1920×1080 BMP chart at 
 
 ## Git review
 
+The [Git suite runner](../../scripts/vroom-git-suites.mjs) executes the original tests in all four pinned files together with the [folder runner](../../scripts/vroom-git-conformance.mjs). Seven backend tests run twice on real disposable repositories, first with Pi and then with the V review host. On V the adapter supplies the approved root, refreshes the selection handle and checks native refusals before mapping them to the source test’s missing-root or invalid-range result. V does not disclose the underlying Git error. The seven tests made 16 successful stack reads, seven file reads, three patch reads and three refused requests.
+
+The four original parser tests emit [five observations](../../hashish/internal/roomgit/testdata/pi-git-suites.json). The [V replay](../../hashish/internal/roomgit/pi_suites_test.v) checks the parsed log rows, rename paths, text and binary counts and a sorted display with missing counts. Pi’s printed example has placeholder IDs. The native live timeline retains its full-ID and prefix checks, NUL record boundaries and exact pairing of both rename paths. The [catalog test](../../hashish/internal/roomlocale/page_test.v) checks both English keys and substitution with a second catalog. The eight language packs include the two Git messages as plain text templates. Raw command failures remain private.
+
+The [Git contracts](../../hashish/internal/contracts/git_review.v) and [sequence checks](../../test/verification/git_steps.v) cover revision prefixes and paired counts. The focused V and Z3 run included existing Git checks, tool switches, code mode, model tools, session locations and session providers. It proved 458 conditions in 72 functions with zero counterexamples, skips, cached results or unknowns. This total includes the 280 model and session conditions reported above.
+
 The [native review host](files.md#git-review) matched the [pinned Pi backend](../../scripts/vroom-git-conformance.mjs) on 13 revision stacks, 13 change lists and 10 complete patches. Both runners build the same disposable repositories with fixed author and commit dates. The comparison substitutes a logical root and a fixed time for the working row. Vroom's extra selection digest is tested separately.
 
 The [integration tests](../../test/integration/git-review.test.mjs) cover unborn and detached branches, local and remote bases, staged and working edits, selected commits, binary changes, renames, missing final newlines and new folder grouping. They also exercise access withdrawal, status and branch changes, protected paths, credential checks, filter suppression, index preservation, literal names and a multibyte patch above 1 MiB. The [unit tests](../../hashish/internal/roomgit/review_test.v) check malformed records, ordering, truncation and limits.
 
 The [folder replay](../../hashish/internal/roomgit/groups_test.v) compares nine observations from all six original Pi folder tests. They check counts from the selected folder, mixed additions and edits, the first 100 additions, a chain of single children and exact path boundaries. V also checks an empty first level, ordering and the 64-component workspace limit, including the file. The [level contract](../../hashish/internal/contracts/git_review.v) and [selection proofs](../../test/verification/git_steps.v) cover the relative index and refusal to fold an existing folder, a changed folder or one already grouped. They assume correct counts and Git tree answers.
 
-To reproduce on Linux, set `../pi` to a trusted checkout containing the pinned objects. On Windows use the corresponding `.exe` paths. Omit `VROOM_GIT_BENCH=1` to run only the integration suite.
+To reproduce on Linux, set `../pi` to a trusted checkout containing the pinned objects. On Windows use the corresponding `.exe` paths. The comparison uses `VROOM_REVIEWER` when set. Otherwise it builds an isolated reviewer with `VEXE` or the repository’s `.tools/v/v` compiler. Omit `VROOM_GIT_BENCH=1` to run only the integration suite.
 
 ```sh
-node --disable-warning=ExperimentalWarning scripts/vroom-git-conformance.mjs ../pi --check
-v -cc gcc hashish/internal/roomgit/review_test.v
-VROOM_GIT_BENCH=1 v -cc gcc hashish/internal/roomgit/groups_test.v
 mkdir -p bin
 v -cc gcc -o bin/git-review test/integration/git_review
+VROOM_REVIEWER=bin/git-review node --disable-warning=ExperimentalWarning scripts/vroom-git-conformance.mjs ../pi --check
+v -cc gcc hashish/internal/roomgit/pi_suites_test.v
+v -cc gcc hashish/internal/roomlocale/page_test.v
+v -cc gcc hashish/internal/roomgit/review_test.v
+VROOM_GIT_BENCH=1 v -cc gcc hashish/internal/roomgit/groups_test.v
 VROOM_GIT_BENCH=1 node --test --test-concurrency=1 test/integration/git-review.test.mjs
 bash scripts/verify.sh
 ```
@@ -919,12 +2984,147 @@ The same run repeated the small Billing repository benchmark above. Median and p
 
 The verifier discharged 146 obligations across ten [production decisions](../../hashish/internal/contracts/git_review.v) and 24 across eleven [sequence models](../../test/verification/git_steps.v). These cover authorization, range selection, parent choice, process limits, exit codes, protected renames, grouping, untracked counts and result sizes. The proofs assume accurate host observations. The integration suite exercises Git, native process handling, the filesystem and parsers.
 
+### Changes pane
+
+The [pinned runner](../../scripts/vroom-changes-pane-conformance.mjs) executed 14 original tests in five VCS files. It supplied the actual Pi conversation key validator and recorded operation order for each queue. The [V replay](../../hashish/internal/roomgit/changes_pane_test.v) uses those results, including exact markup and UTF-16 character positions.
+
+| Behavior | Scope |
+| --- | --- |
+| Routes and file trees | 14 paths and five trees, including invalid keys, a folded chain, a newly added folder, a restricted subtree and non-ASCII sorting. Extra negative cases reject duplicate leaves, a file with children, out-of-scope paths and count overflow. |
+| Word highlights | 13 line pairs and five patches, including emoji, combining marks, the 400-token limit and the threshold for rewritten lines. Two escaped review prompts matched byte for byte. |
+| Loads | The three original queue traces cover capacity, failed load recovery and an aborted waiter. Native tests also stop at the instant a permit transfers, cancel twice, reject reuse and discard an in-flight response. |
+| Verification | The [eight production decisions](../../hashish/internal/contracts/git_pane.v) and [two sequence checks](../../test/verification/git_pane_steps.v) proved 76 obligations with no unknowns, skips or counterexamples. These are decisions about routes, size bounds, ranges and permits. Checks of thread scheduling, Git execution and text rendering use tests. |
+| Latency | On Linux x64 with GCC and concurrent builds, 1,000 short line comparisons after 100 warmups took 17.45 µs at p50, 82.58 µs at p95 and 2.89 ms at p99. These timings cover word comparison only. |
+
+The [Git integration tests](../../test/integration/git-review.test.mjs) compare direct and queued results, cancel a dismissed request, rotate a grant and remove access between admission and dispatch. The [native example](../../examples/vroom/git-review/main.v) exercises the public API on a disposable local repository. Set `VROOM_GIT_BENCH=1` for 20 timing samples per operation after two warmups. The benchmark compares each queued patch with the direct response.
+
+See also [session Git comments](#session-git-comments) and [interactive Changes](#interactive-changes) for the session service and browser replays.
+
+```sh
+node scripts/vroom-changes-pane-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomgit/changes_pane_test.v
+.tools/v/v -cc gcc -o bin/git-review test/integration/git_review
+node --test --test-concurrency=1 test/integration/git-review.test.mjs
+```
+
+
+### Session Git comments
+
+The [session runner](../../scripts/vroom-git-comments-conformance.mjs) runs all nine original callbacks from the pinned `vcs-object.test.ts`. It uses the upstream repository setup and swaps the test server for a [native V process](../../test/integration/git_review/main.v) per call. The fixture maps physical folders to logical roots, translates refusals, and supplies the current V review token for an explicit range. The host uses synthetic principals. These tests do not contact a production identity provider.
+
+The [native tests](../../hashish/internal/roomgitcomments/comments_test.v) stop after queue admission and before acknowledgement. They reopen both stores, check that the model sees one copy and that later and other users' drafts remain unsent. Additional checks cover revocation at commit, independent product and session scopes, removal of an entire thread, and clipping a quote before a supplementary character. The [integration suite](../../test/integration/git-review.test.mjs) uses a temporary Git repository to exercise real path checks, grant rotation and delivery.
+
+The [decision contracts](../../hashish/internal/contracts/git_comments.v) and [sequence proofs](../../test/verification/git_comments_steps.v) discharged 67 obligations in eight functions with no counterexamples, unknowns, skips or cache hits. They cover author selection, draft preservation, mutation of a frozen batch, delivery after access loss and ordering through clock rollback. The Git process, SQLite driver and durable queue are outside this proof boundary.
+
+With 21 comments in a private SQLite store on Linux x64, 20 samples measured 5.45 ms at p50 and 13.44 ms at p95 to reopen and list. Editing one comment took 3.93 ms at p50 and 8.58 ms at p95. The test used V 0.5.3 `396bde5` with GCC and concurrent compilation and proof jobs. The nearest-rank timings exclude Git discovery and queue delivery.
+
+```sh
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/git-review test/integration/git_review
+VROOM_REVIEWER=bin/git-review node --disable-warning=ExperimentalWarning scripts/vroom-git-comments-conformance.mjs ../pi --check
+VROOM_COMMENT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomgitcomments/comments_test.v
+node --test --test-concurrency=1 test/integration/git-review.test.mjs
+```
+
+### Interactive Changes
+
+The [comparison](../../scripts/vroom-git-pane-conformance.mjs) runs all 29 original Changes pane callbacks from `changes-pane.stand-ins.test.tsx` in an isolated browser. The page fixture replaces the Pi mount, RPC transport, identity, translation environment and test helpers. The [V controller](../../hashish/internal/roomgitpane/pane.v) selects ranges, schedules reads, processes replies, retains draft state and returns escaped HTML. The [test-only browser adapter](../../test/integration/git-pane-fixture.mjs) applies keyed updates, dispatches input and simulates the upstream delayed file, patch and save responses. Assertions run in the browser against its actual DOM. A separate [workspace check](../../test/integration/git_pane/local.v) uses Git and SQLite to select a changed line, reopen a saved draft, attach a reply and refuse access after revocation.
+
+The range suite has six cases. The ten editor cases include stale reads, retained keyboard focus, detached lines and late saves. Three cases cover full context, and ten cover file selection, lazy loading, refresh failures and count display. Long code lines scroll horizontally. This addressed a WebKit timeout on a single unbroken line in the large patch case.
+
+| Linux x64 engine | Original cases passed | V frames | Median | p95 | Large patch case |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chromium | 29 | 280 | 4.00 ms | 14.81 ms | 1.66 s |
+| Firefox | 29 | 280 | 2.98 ms | 15.91 ms | 0.84 s |
+| WebKit | 29 | 280 | 5.73 ms | 26.56 ms | 2.27 s |
+
+The frame measurements use nearest ranks for a local JSON request, V update and response, excluding Git calls and browser paint. The large patch measurement includes browser interactions, fixture delays and rendering. These runs used V 0.5.3 `396bde5` and GCC with concurrent builds. Browser runs use synthetic page services and do not establish production login, native phone accessibility or visual equivalence.
+
+Five [native tests](../../hashish/internal/roomgitpane/pane_test.v) cover shifted ranges, close and revocation, stale or duplicate frames, a four-read bound, partial patches, escaping and save retries. The [five new decisions](../../hashish/internal/contracts/git_reader.v) and [five sequence checks](../../test/verification/git_reader_steps.v) add 60 proof obligations. The uncached joint run covered Git history, pane behavior, comments and workspace access. All 436 obligations across 61 functions passed, including 376 previously checked obligations. The sequence checks include revoking a grant between selection and commit, retaining a draft through refresh and refusing a frozen delivery after a permission change.
+
+All ten VCS test files now have direct [source references](bundled-replay.md). The remaining bundle still requires behavioral replay. Run the following from the repository root with Node 24, the [browser dependencies](../../test/integration/package.json), the chosen Playwright engines and the pinned Pi checkout.
+
+```sh
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/git-pane test/integration/git_pane
+.tools/v/v -cc gcc hashish/internal/roomgitpane/pane_test.v
+for browser in chromium firefox webkit; do
+  VROOM_PANE_BROWSER="$browser" VROOM_GIT_PANE=bin/git-pane node --disable-warning=ExperimentalWarning scripts/vroom-git-pane-conformance.mjs ../pi --check
+done
+```
+
+## Mention delivery
+
+The [comparison](../../scripts/lib-pinned-mention-worker.mjs) runs 28 callbacks from the pinned Mentions worker suite. The upstream code builds the message, applies slash rewrites, expands references, answers composer checks and formats the harness draft. A local registry, synthetic identities and model sink replace the surrounding service. The replay uses the real ten-second deadline. The [V tests](../../hashish/internal/roommentions/worker_test.v) compare all 22 inputs, including the sender, rewritten text, UTF-16 offsets, subject data, block counts, content, images and outcomes. They compare the stored entries again after reopening SQLite.
+
+| Boundary | Observed behavior |
+| --- | --- |
+| Access | Composer checks require a person with Send. Withdrawing access after a check prevents reading the content. An unavailable reference keeps its public identifiers. An unknown type stores a null subject. |
+| Read limits | One shared deadline covers the reads. Up to 20 references expand and the rest retain their IDs. More than 100 refuse the send. Each read gets up to 50 KiB, 2,000 lines and one image. The input allows 200 KiB of mention text, including tags, and four images. |
+| Failure and reload | An expired read retains the timeout reason even if its reader later throws. A stalled read cannot drop a faster neighbor. A reload either finishes one input during the grace period or cancels the send without publishing a record. |
+| Persistence | The [typed input transaction](../../hashish/internal/durable/input_commit.v) writes the entry and scoped receipt together. The first transaction also installs the prompt. The 200 KiB case survives reload. A raw command larger than 64 KiB is refused. Native records keep the four MiB record ceiling. |
+| Retries | An observed request returns an empty duplicate receipt. A second handle winning a concurrent commit also suppresses delivery from the losing worker. Distinct principal, product, room, session and conversation streams are isolated. |
+
+The [public example](../../examples/vroom/workspace/main.v) uses the [workspace file binding](../../hashish/internal/roomfiles/mentions.v). It checks and submits an authorized search result, retries with the same request ID and denies a private path. The worker admits one call at a time per handle. Host policy and location lookups must be local and bounded. Reader and rewrite callbacks must observe cancellation. An unresponsive callback keeps its slot until it returns. The worker caps these slots at 20. The local receipt covers storage. External model acknowledgement, the full browser composer and a production remote machine still need integration coverage. The worker comparison does not close acceptance check 06.13.
+
+### Proof scope
+
+The [decision contracts](../../hashish/internal/contracts/mention.v) and [composition checks](../../test/verification/mention_steps.v) passed 65 proof conditions across 12 functions. A joint run with workspace grants and file lookup passed 211 conditions across 35 functions. Both runs recorded zero disproved, unknown, skipped or cached checks. They cover admission, generation changes, cancellation, byte and image limits, sequencing and transaction bounds. The scheduler, host implementations, encoders and SQLite are exercised separately.
+
+The full uncached verification of [477eed3](https://github.com/HashWarlock/hashish/commit/477eed35d555e9250236769682e260d39876d9a1) completed 16 passes in 4,804 seconds. Counting each source file and function once gives 23,379 conditions across 3,299 functions. The 516 proof source files still match by SHA-256. The joint run checks the four added files and repeats 60 existing conditions. Combined evidence covers **23,530 conditions across 3,322 functions in 520 V files**. These totals combine the baseline and the focused run. A fresh full run on this revision is separate.
+
+```sh
+node scripts/vroom-mention-conformance.mjs "$PI" --check
+HASHISH_MENTIONS_BENCH=1 v -cc gcc hashish/internal/roommentions/worker_test.v
+v -cc gcc run examples/vroom/workspace
+bash scripts/verify.sh
+```
+
+The final native run on Linux x64 passed six V test functions. Compiler checks passed for Windows x64 and ARM64, macOS x64 and ARM64, and Linux ARM64. Native execution on those targets remains a separate check.
+
+[Measured samples](mention-delivery-measurements.json) use V 0.5.3 (`396bde5`), GCC 14.2 and a private SQLite stream on temporary memory-backed storage. After ten warm-ups, the benchmark alternates 100 new inputs and 100 retries on the same handle. Each input contains one synthetic text reference. These timings include authorization and local storage. Other builds ran concurrently. Production disk latency, network calls and model generation are outside the measurement.
+
+| Operation | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Submit and commit | 176.326 ms | 252.347 ms | 264.273 ms |
+| Retry an observed request | 0.260 ms | 5.157 ms | 6.203 ms |
+
+## Workspace search and completion
+
+The [Pi comparison](../../scripts/lib-pinned-lookup.mjs) runs the original eight ranking, eleven search and nine single-directory completion callbacks. Pi’s `NodeDirReader` reads a synthetic POSIX volume. The replay runs the actual deadline, cancellation, ranking, schema and link checks. It uses in-memory directory entries, metadata and targets in place of a live daemon.
+
+The [native tests](../../hashish/internal/roomfiles/lookup_test.v) compare 83 scores, two group orderings, 18 ordered responses and nine boundary reports. The tests compare dotted names before applying the [workspace access rules](files.md#search-a-workspace), then check that protected names stay out of public results. Mounted folders on Linux also exercise directory traversal, FIFO and symlink omission, early termination before name filtering, authorization changes and native fallback.
+
+A trusted index can return partial listings or pre-resolved link targets. Tests inject delayed calls, reclaim all eight worker slots after cancellation and discard results received after the two-second deadline. A 1,003-file mount checks a full 1,000-entry batch followed by a short final batch. The stalled-reader test keeps the completed batch at the deadline and withholds it when the user cancels. These tests do not establish live remote daemon or browser editor parity.
+
+The [lookup rules](../../hashish/internal/contracts/file_lookup.v) and [composed checks](../../test/verification/file_lookup_steps.v) proved 77 and nine conditions respectively. Including the existing workspace grant rules, `v verify` proved 146 conditions across 23 functions with zero skipped, unknown, disproved or cached. The proof covers the decision functions for limits, index validation, target eligibility, score ordering, cancellation and release. Native calls, scheduling and trusted host responses use runtime tests.
+
+```sh
+node scripts/vroom-mention-conformance.mjs "$PI" --check
+v -cc gcc hashish/internal/roomfiles/lookup_test.v
+HASHISH_WORKSPACE_LOOKUP_BENCH=1 v -cc gcc hashish/internal/roomfiles/lookup_test.v
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+```
+
+The [local measurements](workspace-lookup-measurements.json) use a shared Linux x64 builder, V 0.5.3 (`396bde5`), GCC 14.2, ten warm-up iterations and 100 measured calls per operation. Authorization and the worker are included. Concurrent builds and verification were active. These are local observations without a network, browser or model call.
+
+| Operation | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Search 200 files in ten subfolders | 83.97 ms | 266.94 ms | 375.95 ms |
+| Complete one name in a folder of 20 files | 16.22 ms | 56.30 ms | 98.52 ms |
+
 ## Native workspace files
+
+The [viewer replay](../../hashish/internal/roomfiles/viewers_test.v) checks 15 original Pi callbacks from the hidden name, file type and viewer selection suites. The generator runs the pinned assertions with local test functions and records the returned values. V compares 23 visibility decisions, 73 names, all 41 MIME declarations, the ordered image, audio, video and HTML lists, host overrides and eight viewer selections. The [workspace example](../../examples/vroom/workspace/main.v) selects the Markdown and text tabs for a review file through the public API.
+
+The tests also check duplicate IDs, invalid registrations and restricted files when listing with hidden entries enabled. The [selection API](files.md#choose-file-viewers) returns names only. These tests do not mount browser viewers, run plugins, execute HTML or inspect media bytes.
 
 The [source comparison](../../scripts/vroom-workspace-files-conformance.mjs) runs pinned Roam file expansion, folder reads, path checks, Markdown and message placement with synthetic machine and document adapters. The [V replay](../../hashish/internal/roomfiles/workspace_test.v) uses two directory roots and a saved Vroom. It compares 24 listings, 34 reads and 40 complete messages, including two different model IDs at the native callback. Separate tests cover the text-only receiver, links, credential markers, expiry, changed grants, revocation while waiting for a reply and failure without partial delivery. External provider processing, resizing and remote machine login remain separate checks.
 
 ```sh
 node scripts/vroom-workspace-files-conformance.mjs ../pi --check
+v -cc gcc hashish/internal/roomfiles/viewers_test.v
 HASHISH_WORKSPACE_FILES_BENCH=1 v -cc gcc hashish/internal/roomfiles/workspace_test.v
 v -cc gcc run examples/vroom/workspace
 bash scripts/verify.sh --recovery
@@ -1163,6 +3363,8 @@ The [pinned comparison](../../scripts/vroom-registries-conformance.mjs) runs Pi'
 Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/live_registry_test.v`. The timer covers a two-source commit, one owner withdrawal, two observed derived values, detachment and an unobserved write. It excludes setup and the final on-demand read. Native CI checks delivery counts and recomputes nearest-rank p50, p95 and p99 from 100 nanosecond samples after ten warmups. These are in-process costs. See the [handoff example](registries.md).
 
 ## Registered job recovery
+
+[Apple Silicon job 164875301615](https://github.com/HashWarlock/hashish/actions/runs/53240781998/job/164875301615) exited with code 3 before the reservation. The earlier test mapped every open error to that code. The [recovery test](../../hashish/internal/durable/job_host_test.v) now uses the physical temporary directory and distinguishes lock, root, restore, claim, progress and replacement failures. Only the child opening the fixture after its predecessor exits retries an unavailable worker lock, for up to 1.5 seconds. Normal job owners still reject a second owner immediately. All 12 tests passed on Linux, including seven child exits. A native macOS run is needed to identify or clear the original failure.
 
 The [pinned comparison](../../scripts/vroom-jobs-conformance.mjs) records Pi job phases and outcomes using its transaction and SQLite implementations. The [V tests](../../hashish/internal/durable/job_host_test.v) also check two competing claimants, interrupted commits, stale handlers, independent waits and deterministic backoff.
 
@@ -1583,11 +3785,15 @@ bash scripts/verify.sh
 
 ## Browser language and appearance
 
-The [pinned comparison](../../scripts/vroom-application-translations-conformance.mjs) reads Roam's language list, runs its language option formatter and evaluates selected catalog strings and message calls. It uses a stub for the choice validator after checking the eight fixed tags. The [V replay](../../hashish/internal/roomlocale/page_test.v) checks 21 language selections and 600 labels across eight namespaces. Of these, 320 come from Pi and 280 are Vroom terms. For each non-English language the test removes each namespace in turn. All 56 cases check English fallback and continued translation of the other namespaces.
+The [pinned comparison](../../scripts/vroom-application-translations-conformance.mjs) reads Roam's language list, runs its language option formatter and evaluates selected catalog strings and message calls. It uses a stub for the choice validator after checking the eight fixed tags. The [V replay](../../hashish/internal/roomlocale/page_test.v) checks 21 language selections and 880 labels across ten namespaces. Of these, 600 come from Pi and 280 are Vroom terms. For each non-English language the test removes each namespace in turn. All 70 cases check English fallback and continued translation of the other namespaces.
 
 The [signed-in browser test](../../test/integration/application-translations.mjs) uses a phone viewport and a desktop on an English device to check the same person's choices, all eight languages, theme changes, reset, an independent reader and unchanged product data. [Browser fixtures](../../test/integration/canvas-ui.mjs) also simulate conflicting writes, missing responses and unavailable choices. [Six V decisions](../../hashish/internal/contracts/web_language.v) add 55 proof obligations for device input bounds, language priority, saved selection state, theme and access. [Six sequence checks](../../test/verification/web_language_steps.v) use the same decisions. The proofs assume parsed inputs. Catalog text, SQLite, browser rendering and sign-in are tested separately.
 
-One Linux x64 run with V 0.5.3 at `396bde5` and GCC measured 100 localized response objects after ten warmups. The median was 2.197 ms, p95 was 3.492 ms and p99 was 4.927 ms. Encoded sizes ranged from 3,167 to 3,614 bytes. The timer includes the embedded catalog reads, composition, rendering and JSON encoding. It excludes storage, network and browser work.
+The [German page comparison](../../scripts/vroom-translation-pages-conformance.mjs) extracts assertions from two pinned browser tests. The [adapter](../../test/integration/translated-pages.mjs) runs them against the signed-in V service in Chromium at desktop and phone widths. It selects German, opens a fresh English browser context and checks the translated Coding action. The session checks cover canceling sign-out, clearing the current tab and keeping the other account independent. These runs use emulated viewports.
+
+A Linux x64 sample of 100 localized responses with 880 labels had a median of 5.024 ms, p95 of 13.425 ms and p99 of 16.252 ms. Encoded sizes ranged from 4,613 to 5,412 bytes.
+
+One Linux x64 run with V 0.5.3 at `396bde5` and GCC measured 100 localized response objects after ten warmups. With 832 labels the median was 3.967 ms, p95 was 8.804 ms and p99 was 14.770 ms after the other suites finished. Encoded sizes ranged from 4,328 to 5,024 bytes. A separate run during compilation and browser tests had a 17.536 ms median and a 47.764 ms p95. The earlier 616-label sample had a 2.197 ms median. These shared-host samples do not isolate the cost of the additional strings. The timer includes the embedded catalog reads, composition, rendering and JSON encoding. It excludes storage, network and browser work.
 
 Use Node 24, the pinned Pi checkout and the Linux integration environment for the signed-in test.
 
@@ -2381,3 +4587,1752 @@ node scripts/vroom-settings-conformance.mjs /path/to/pi --check
 bash scripts/verify.sh --sequences
 HASHISH_APPLY_TIMINGS=1 node --test --test-reporter=spec test/integration/oauth.test.mjs
 ```
+
+## Reading position and transcripts
+
+[Vroom's transcript controller](../../hashish/internal/canvas/vroom.js) keeps the first visible row at the same offset during redraw. A paused reader can resume after late content arrives. Wheel, touch, pointer, key and external scroll events end restoration. Follow mode still tracks the newest entry. Replacing the transcript releases its observers.
+
+| Comparison | What ran |
+| --- | --- |
+| [Reading position](../../scripts/vroom-viewport-conformance.mjs) | 26 restore, seven entry-position and two scroller-record callbacks ran against the shipped WebAssembly module and DOM adapter. The 500 ms quiet period restarts on growth. The optional tab record holds up to 100 positions per namespace and falls back to frame-local memory when storage refuses a write. |
+| [Browser](../../test/integration/viewport.mjs) | Headless Chromium ran the production scroll controller with synthetic rows. Adding 200 px above a row kept it 15 px below the top. Checks cover user takeover, replacement, follow, fractional pixels and no jump after the quiet period. |
+| [Text and routes](../../scripts/vroom-transcript-text-conformance.mjs) | 20 quote, three content and three steps-route callbacks supplied examples. [V replay](../../hashish/internal/roomtranscript/text_test.v) checks 18 message splits, 150 previews, 11 partial texts, 17 routes and four large inputs, including additional Unicode, malformed markup and seeded cases. |
+| [Live updates](../../scripts/vroom-transcript-live-conformance.mjs) | Five live-store callbacks and one row-cache callback plus an additional delivery sequence produce 59 events in six sessions, seven row-cache operations and 15 inbox cases. [V replay](../../hashish/internal/roomtranscript/live_test.v) compares each visible snapshot and the order of listener notifications. |
+
+The [public V API](../../hashish/transcript_text_test.v) formats caller-supplied text and parses navigation segments. Offsets count UTF-16 code units. Scope each frame reducer and row cache to one authorized conversation. Give each immutable host object a distinct positive ID. Zero means absent. On a positive ticket from `publish`, schedule one `frame(ticket)` and notify the returned subscription IDs in order. `settle()` publishes pending changes immediately and retires the ticket. Discard this state when the conversation or grant changes. Keep authorization at the source. A successful route parse grants no access.
+
+The [reader and plugin checks](#reader-and-plugin-checks) below extend the canvas with quotes and coalesced live updates. The browser test supplies a synthetic transcript. The tab-record API takes caller-supplied storage and the controller opens no persistent store. Full plugin composition, navigation across frames and device testing remain open.
+
+### Transcript verification and timing
+
+The [viewport decisions](../../cmd/vroom_viewport/decisions.v), [text gates](../../hashish/internal/contracts/transcript_text.v), [frame gates](../../hashish/internal/contracts/transcript_live.v) and [two](../../test/verification/viewport_steps.v) [sequence suites](../../test/verification/transcript_steps.v) proved 99 conditions in 24 functions with zero skipped, disproved or unknown. This covers discrete decisions such as losing a frame ticket, dropping a system reply and staying inside a code fence. Geometry, DOM events, storage, text parsing, host object identities and callback delivery have executable tests. The compiled viewport occupies 5,037 bytes of its 6,144-byte limit.
+
+Linux x64, V 0.5.3 `396bde5`, GCC with `-pipe`, Node 24.22.3 and Z3 4.8.12. Measurements use 20 process runs after one warm-up on a shared builder with concurrent compilation. The median averages the middle pair and p95 uses nearest rank. Each preview timer excludes input construction and output validation. Each burst timer includes the final frame delivery. These single-host measurements are a baseline.
+
+| Local operation | Median (ms) | p95 (ms) |
+| --- | ---: | ---: |
+| 10,000 updates, one frame, one listener | 33.162 | 79.077 |
+| Preview 200,001 bytes of alternating code spans | 70.906 | 102.857 |
+| Preview 400,001 bytes of mixed runs | 87.043 | 187.373 |
+| Preview 300,000 bytes of unmatched emphasis | 104.765 | 194.266 |
+| Preview 100,004 bytes of unmatched brackets | 18.811 | 25.546 |
+
+Use a pinned checkout, the repository compiler, installed browser test dependencies and `CHROMIUM_PATH` pointing at Chromium.
+
+```sh
+for name in viewport transcript-text transcript-live; do
+  node --disable-warning=ExperimentalWarning scripts/vroom-"$name"-conformance.mjs ../pi --check
+done
+node test/integration/pane-viewport.test.mjs
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomtranscript/text_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomtranscript/live_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/transcript_text_test.v
+```
+
+## Documentation tools and worker recovery
+
+The [source comparison](../../scripts/vroom-docs-tools-conformance.mjs) evaluates the pinned Docs functions and the shared worker guard with synthetic registry data. The [V tests](../../hashish/internal/roomplugins/docs_tools_test.v) use a private SQLite switch store. The [public API test](../../hashish/docs_tools_test.v) runs a documentation read through a durable code session.
+
+| Scope | Result on Linux x86-64 with V 0.5.3 |
+| --- | --- |
+| Read and outline | All 20 read outcomes matched, including missing sections, invalid combinations, paths with Work and path-free outlines. V returned all 5,001 headings in order across the same 13 pages. Each page stayed within 30,000 UTF-16 units. |
+| Access and recovery | All eight switch combinations and seven live guard outcomes matched. Withdrawing Work during a read suppressed the answer. Reopening the code journal returned the first result with no duplicate read. A disabled tool or changed revision blocked replay. |
+| Identity and lookup | Four Pi identity callbacks passed. V matched eight visibility combinations and eight nearby ID outcomes. The three upstream search queries were checked against the authorized documentation tools alone. |
+| Settings | The V panel preserved the saved value on a pending or rejected change, accepted a separate edit, retried and committed an inherited override as one change. The combined page tests below exercise existing switches in a browser. The override form still needs a browser test. |
+| Proof scope | [Three decision functions](../../hashish/internal/contracts/docs_tools.v) yielded 25 proved obligations with zero unknown, disproved or skipped. They cover read modes, result release and safe page arithmetic. Runtime tests cover the host callbacks and durable storage. |
+
+Use `node --disable-warning=ExperimentalWarning scripts/vroom-docs-tools-conformance.mjs .reference/pi --check` for the pinned fixture. Run both V test files above and `.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/docs_tools.v` for local verification. The comparisons use a trusted source adapter. They leave the full multi-plugin discovery ranking, remote file sources and native OS runs open. See [tool overrides](#tool-settings-and-overrides) for browser results.
+
+## Tool settings and overrides
+
+The [source comparison](../../scripts/vroom-agent-tool-pages-conformance.mjs) executes four pinned page tests and adds Docs and Agent to Agent. It runs Pi's registration, settings, override and worker logic with synthetic storage and grants. The [V implementation tests](../../hashish/internal/roomplugins/switch_groups_test.v) compare the resulting [fixture](../../hashish/internal/roomplugins/testdata/pi-agent-tool-pages.json) with private SQLite state.
+
+| Check | Result and scope |
+| --- | --- |
+| Reference transitions | All 73 matched across Places and Things (39), Review (5), Plugin Controls (14), Terminals (7), Docs (3) and Agent to Agent (5). Management switches count once per group. |
+| Draft and recovery | A delayed read inherited the parent choices. Pending reads, cancellation, corruption and sign-out did not create an override. Permanent denial or a missing row selected the defaults. Changing the parent after opening did not replace a draft. Concurrent edits on three separate rows preserved each change. |
+| Access | The [public host](../../hashish/agent_tool_pages_test.v) rendered six groups in eight catalogs. A plugin operation lost access when Work was withdrawn. Agent management, direct operations with matching suffixes, scope changes and disabled tools were checked separately. |
+| Browser | The [Chromium test](../../test/integration/agent-tool-pages.mjs) ran with page scripts disabled at 390 and 1,280 pixels on Linux. It compared both forms with the reference, submitted 24 POSTs across refusal and retry, reopened saved settings and discarded 12 drafts without a POST. The test uses a local pipe and an intercepted host. Production identity, CSRF protection, physical screen readers and complete plugin deployment remain outside this test. |
+| Verification | V proved 120 obligations across 12 functions in [switch groups](../../hashish/internal/contracts/switch_groups.v), [panels](../../hashish/internal/contracts/model_panel.v), [pages](../../hashish/internal/contracts/tool_page.v) and [tool access](../../hashish/internal/contracts/tool_switches.v). Of those, 17 concern the new group decisions. Callbacks and persistence are exercised at runtime. Both new V test files passed target checks for Windows and macOS. Native execution here used Linux x86-64. |
+| Render cost | V 0.5.3 with TCC, five warmups and 100 samples. Rendering all six groups (19,957 bytes with synthetic labels) from SQLite took 4.61 ms at p50, 8.87 ms at p95 and 9.65 ms at p99. The timings include server-side checks and markup in this workspace. They exclude network and browser work. |
+
+Run with the pinned reference checkout and the integration dependencies installed.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-agent-tool-pages-conformance.mjs .reference/pi --check
+HASHISH_GROUP_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomplugins/switch_groups_test.v
+.tools/v/v -cc gcc -o /tmp/agent-tool-pages hashish/agent_tool_pages_test.v
+/tmp/agent-tool-pages
+CHROMIUM_PATH=/path/to/chromium node test/integration/agent-tool-pages.mjs /tmp/agent-tool-pages
+for part in switch_groups model_panel tool_page tool_switches
+do
+  .tools/v/v verify --resource-limit 2000000 "hashish/internal/contracts/$part.v"
+done
+```
+
+## Combined tool settings
+
+The [V page](../../hashish/internal/roomplugins/tool_page.v) binds the authorized Docs, Models and Subagents settings for one person. The [test host](../../hashish/internal/roomplugins/tool_page_test.v) uses synthetic roles and private SQLite storage. The [browser test](../../test/integration/tool-page.mjs) intercepts form submissions locally with page scripts disabled. It passes each selected button value to V over a pipe and renders the next V response.
+
+- On Linux x86-64, Chromium passed at 390 and 1,280 pixels. Both views contained three named groups and eight switches with no horizontal overflow. Tab, Space, Enter and click produced the expected submission order. Each view sent six edits. The three management switches retained independent values on reopen.
+- Downgrading Docs to a viewer after render refused the stale request, preserved its value and kept Models editable. Restoring access enabled retry. All eight controls were disabled on the read-only visit and a direct write failed.
+- Native tests rejected mixed people, roots, rooms and products, duplicate and unsupported panels, malformed keys, a closed visit and a late write from an older session. V proved six obligations in [two decision functions](../../hashish/internal/contracts/tool_page.v). These proofs cover scope selection and switch admission. The role checks and the SQLite commit run in the tests.
+- The browser test exercises the V fragment inside an isolated form. A production host supplies authentication, CSRF checks and a session generation. This does not cover the full Vroom shell, remote deployments, override forms or physical phone accessibility.
+
+Run `.tools/v/v -cc gcc -o /tmp/tool-page hashish/internal/roomplugins/tool_page_test.v` on Linux, then `CHROMIUM_PATH=/path/to/chromium node test/integration/tool-page.mjs /tmp/tool-page` with the integration dependencies installed. The [native workflow](../../.github/workflows/native.yml) runs this check with its pinned comparisons.
+
+## Reader and plugin checks
+
+The canvas requests a quote view only for a complete room read. After authorization, the server verifies the product and room against the returned snapshot. It inspects up to 256 KiB of candidate text, newest first, with a 4,096-byte limit per message and a budget of 2,048 blocks. The client displays the added text with DOM text nodes. The original entries remain intact for search, references and exports. A partial read, an ordinary API call or a message outside these limits keeps its original representation.
+
+The [reader](../../cmd/vroom_reader/choices.v) uses V compiled to WebAssembly. An upward scroll as small as two pixels pauses automatic following. The browser settles pending updates before measuring that position. The [frame tests](../../test/integration/pane-reader.test.mjs) cover 10,000 updates, callbacks from retired rooms, a room replacement during a draw and all 128 combinations of preview inputs.
+
+The [native plugin registry](../../hashish/internal/roomregistry/parts.v) supports `.session_parts` and `.composer_parts`. Each item carries a key, a reference to a trusted native implementation and a control descriptor. Chord orders the contributions. Duplicate names are reported first. Suggestions with matching characters may coexist if position and space limits agree. A side panel opened only through a command stays out of the menu. An invocation requires the exact winning entry and a current grant before and after the host call. Check effects again at the host commit boundary.
+
+The [public example](../../hashish/transcript_parts_test.v) opens a product-scoped panel, calls the selected implementation and reads a typed route. A malformed route requests replacement with the starting path, including inner segments. An invalid start fails closed. An empty replacement is distinct from keeping the current address.
+
+| Local Linux check | Result |
+| --- | --- |
+| Pinned reader gestures | Six callbacks and 2,023 ordered observations matched. Chrome restore, positions and scrollers also passed 35 callbacks. |
+| Pinned session, composer, coding and host routes | 13 callback bodies ran. One exercises TypeScript types only. The runtime comparison covers eight compositions, five routes and three segment comparisons. The generator strips types. A separate V compile probe rejected both a mismatched formatter and an opener value of the wrong type. |
+| Native V | Registry, controls, public API, server and quote projection suites passed. The existing registry replay matched 245 snapshots and 21 preference snapshots. |
+| Browser and layout | 109 tests across 22 pane suites and 16 focused Chromium canvas scenarios passed. Chromium 156, Firefox 153 and WebKit 26.5 each passed desktop and 390-pixel touch layouts against a synthetic V server, including wrong-room and wrong-product refusals. |
+| Formal verification | 192 conditions proved across 23 functions with zero skipped, unknown or disproved. Includes the 19 existing live frame conditions. The scope is the reader, frame and plugin decisions plus their sequences. Browser events, callbacks and native adapters are exercised separately. |
+| Generated assets | Reader WebAssembly measured 4,118 bytes against an 8,192-byte limit. The clean rebuild matched. |
+
+A Node 24.22.3 scheduler benchmark submitted 10,000 updates and delivered the latest value for each key in one synthetic frame. After ten warmups, 50 samples measured median and p95 of 0.527 and 5.944 ms for one key and 0.811 and 4.338 ms for 100 keys. These timings exclude DOM layout, painting, model inference and transport.
+
+Run from the repository root with the same pinned checkout and browser prerequisites as the preceding section.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-reader-gesture-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-transcript-parts-conformance.mjs ../pi --check
+node test/integration/pane-reader.test.mjs
+node test/integration/viewport.mjs
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomregistry/parts_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/transcript_parts_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/canvas/transcript_test.v
+.tools/v/v -cc gcc -cflags -pipe -o bin/room-reader test/integration/room_reader
+node test/integration/transcript-reader.mjs
+```
+
+The registry supplies native composition and dispatch. Rendering every contributed panel, browser history across composed pages, remote deployment, other host adapters and the full plugin action and recovery matrix remain open. Phone-sized browser checks leave physical iPhone VoiceOver and Android TalkBack runs outstanding.
+
+## Product page selection and recovery
+
+Open a product on the map. Under **Overview**, choose **Open page** next to a published component. The inspector focuses its title and shows the other available pages as tiles. **Search apps** appears above seven or more alternatives. It matches prefixes of title words, ignoring case and accents. Page text and hidden components are excluded.
+
+Use **Back** or **Forward** to return to a page in this product. The browser keeps a bounded set of 96 temporary references per tab and puts an opaque reference in session history. Restoring a reference requests the current authorized map. Changing the account, product or read grant retires the old scope. When the app disappears but the product remains readable, **Open default view** replaces the missing page with the overview. A withdrawn title is never recovered from old page content. The local canvas keeps its root URL. These references expire on reload and cannot be shared as links.
+
+The [public V example](../../hashish/page_order_test.v) registers a native app for an authorized product and resolves its Settings path. Use `page_apps()` for a fresh ordered snapshot and `draw_app()` to invoke its selected entry. The [resolver](../../hashish/internal/roomregistry/app_order.v) honors explicit views, named apps and the nearest inherited app. An inert ancestor can affect the root without being read. Settings uses the registered path. A missing app discards its old segments. Hidden apps can be addressed explicitly when authorized and stay out of the switcher and automatic home selection.
+
+Each registry has a private random identity. A ticket is valid only within its issuing instance, even if another registry has an identical plugin, key, value, position and ticket. The host checks that identity, the winning entry and the active grant before invocation and before releasing a result. Host implementations remain responsible for checking side effects at commit time.
+
+| Check | Local result |
+| --- | --- |
+| Pinned app and view order | 27 original callbacks produced 45 app and 25 view decisions. Native V matched all 70. The browser module also matched 20 app and 22 view selections from the same fixture. |
+| Pinned React components | Eight original stand-in callbacks passed in offline Chromium. Compared 48 fallback and tile states, six menu sizes and 66 Unicode searches. The stand-in supplies synthetic locations, history and component primitives. |
+| Current registry | Twelve equal-ticket replays across accounts, products, rooms and reopened registries were refused for apps, session parts and composer controls. Invalid Settings paths, stale callbacks, withdrawal during a call and promotion of the next registered winner were also tested. |
+| Browser | Chromium 156, Firefox 153 and WebKit 26.5 passed desktop and 390-pixel touch history, revocation, account changes and title filtering. Chromium also passed two map regression scenarios. The phone recovery target measured at least 48 CSS pixels. |
+| V server | The live loopback suite withdrew an app while a draft was open, withheld its old content, rejected its old form, preserved the draft and returned to the default without a new history step. |
+| Focused proof run | 277 conditions in 26 functions, including the existing registry contracts. No failures, unknown results or skipped functions. The proof covers integer and Boolean decisions and sequences. Runtime tests cover DOM behavior, identity generation and host calls. |
+| Build | 4,214 bytes of page WebAssembly under an 8,192-byte limit. Generated assets matched. The 23 pane suites passed 113 tests. |
+| Platform scope | Native Linux x64. The page-order suite passed static V checks for Linux ARM64 and both AMD64 and ARM64 Windows and macOS. Those checks do not exercise native operating system behavior. |
+
+### Registry timing
+
+The [native benchmark](../../hashish/internal/roomregistry/registry_test.v) registers 24 contributors, reads the winning commands, removes the first contributor and reads the promoted winner. Each build ran six times in rotating order on a shared Linux x64 machine. Each run discarded three warm-ups and retained 30 samples. The table reports milliseconds over 180 samples per build using nearest-rank p95.
+
+| Operation | Previous median | Current median | Previous p95 | Current p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Open and register 24 contributors | 0.273 | 0.341 | 3.007 | 3.834 |
+| Read | 0.547 | 0.516 | 4.452 | 4.555 |
+| Remove and promote | 0.492 | 0.501 | 3.951 | 4.574 |
+| Close | 0.0014 | 0.0014 | 0.0027 | 0.0034 |
+
+The baseline is `fac01ff`. The first implementation copied even empty Settings paths during grant checks and measured a 1.045 ms median read. Detaching only populated paths reduced that to 0.516 ms. The current registration median increased by 0.068 ms against the baseline. High-percentile timings also increased in this run. Shared machine load can affect these measurements.
+
+Run the checks from the repository root with V, GCC, the pinned Pi checkout and browser dependencies available.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-order-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-app-fallback-conformance.mjs ../pi --check
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomregistry/page_order_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/page_order_test.v
+node test/integration/pane-product-pages.test.mjs
+node --experimental-sqlite --test --test-name-pattern='product page history' test/integration/canvas-ui.mjs
+npm run test:product-pages --prefix test/integration
+```
+
+For the four browser scenarios, set `HASHISH_PAGE_FIREFOX=1` or `HASHISH_ROOM_WEBKIT=1` individually. The history adapter operates on the local product inspector. Full cross-frame navigation, durable external addresses for all page types, remote deployments, broader plugin replay and physical mobile screen-reader checks remain open.
+
+## Page moves and embedded views
+
+A user can keep the selected app and tab when a workspace moves. The [native V host](../../hashish/internal/roomregistry/page_host.v) replaces the address in the same history entry. Back follows an earlier path only if this document previously showed the same target there. A fresh document refuses the old path. On removal, the host can return the nearest readable parent without the former target's tab or name. When an app disappears during a move, its private path segments are dropped.
+
+The host belongs to one reader, product, room and document. It remembers at most 256 distinct target paths in memory. Older paths may require a fresh link. A changed reader grant clears the record. A tab can show only a view offered for that target. An explicit missing view cannot fall back to a different component. Switching items resets the embedded component's navigation. An unreadable row yields no embedded controls.
+
+The V API accepts resolved local paths up to 65,536 bytes with at most 512 segments per path or modal value. It rejects external locations, raw fragments, unresolved dot segments and invalid encodings. The parser handles escaped separators in synced groups and modal panels. Paths select a page and carry no authority. The private canvas inspector continues to use the opaque references described above. The new host is available to native callers and test fixtures. Publishing external deep links and wiring every browser frame to this host remain open.
+
+| Local comparison | Result |
+| --- | --- |
+| [Addresses](../../scripts/vroom-page-routes-conformance.mjs) | All 21 route callbacks. V matched 112 addresses, 19 name checks and 12 formatting refusals. |
+| [Decisions](../../scripts/vroom-page-host-conformance.mjs) | Six original drawn-page callbacks, 17 retention cases, 332 decisions and 75 address changes. Synthetic hooks supply registry, location, hold and grant facts to the pinned functions. |
+| [Moves](../../hashish/testing/page_history_test.v) | All five original page-follow callbacks ran with in-memory placement, browser probes and history. V matched 14 observations across open, move, arrival, Back and reload. Separate V tests included Forward and pending traversal. |
+| [Hosted views](../../scripts/vroom-hosted-view-conformance.mjs) | Seven hosted-view callbacks and one embedded-part callback ran with pinned React components in isolated Chromium. Native V matched 48 tab choices, 24 part decisions, redraw counts and correction counts. The stand-ins supply the component registry, command scope storage and synthetic placements. |
+| [Access](../../hashish/internal/roomregistry/page_host_test.v) | Refused stale, revoked, cross-document and superseded frames. A change of invocation grant or app owner during rendering withholds the result. Restored access requires a fresh frame. |
+| [Formal checks](../../test/verification/page_host_steps.v) | 106 conditions proved across nine decision functions and nine sequence checks. Zero unknown, disproved or skipped. These proofs cover the predicates over supplied facts. Parsing, lookup, React, native callbacks and operating systems have separate tests. |
+| Platform scope | Linux x64 runtime with V 0.5.3. Static checks passed on Linux ARM64 and both AMD64 and ARM64 Windows and macOS. The 23 canvas pane suites passed 113 tests locally. |
+
+### Page host timing
+
+The [benchmark](../../hashish/internal/roomregistry/page_host_test.v) registers 24 synthetic apps. The page includes a thing, two inner segments and a modal. The initial implementation read five registry snapshots per app draw. The revised host uses the winning entries from the two permission checks, one before calling the host and one before releasing its result.
+
+Four runs per build alternated order on the shared Linux x64 machine. Each run discarded 30 warm-ups and recorded 300 observations per operation. The table reports milliseconds at the median and 95th percentile across 1,200 observations. Both versions were measured during development. CPU contention also affected the unchanged operations. The callback joined two strings and performed no I/O. This is a local microbenchmark.
+
+| Operation | Initial median | Revised median | Initial p95 | Revised p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Parse and format | 0.0149 | 0.0126 | 0.0485 | 0.0287 |
+| Resolve a page | 0.8661 | 0.6420 | 5.7057 | 4.2486 |
+| Authorize and draw | 3.6650 | 0.6317 | 9.6055 | 4.3584 |
+| Keep a page during loading | 0.7648 | 0.5325 | 5.6934 | 4.0249 |
+
+Run from the repository root with V, GCC, Z3, Chromium and the integration dependencies installed. Substitute the path of the pinned Pi checkout for `../pi`.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-routes-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-page-host-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-hosted-view-conformance.mjs ../pi --check
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomregistry/page_routes_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roomregistry/page_decisions_test.v
+HASHISH_PAGE_BENCH=1 .tools/v/v -cc gcc -cflags -pipe hashish/internal/roomregistry/page_host_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/testing/page_history_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/page_host_test.v
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/page_host.v test/verification/page_host_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir/"*.v
+```
+
+## Framed links and visit recovery
+
+A product list can link to another workspace without reading its contents. The [V page host](plugin-testing.md#open-links-from-a-hosted-view) resolves an address directly when the workspace is on the visible path and the named apps are present. Otherwise it sends an arrival address for the receiving page to resolve. Access loss retires the previous handler. Back can return to the original product after a refused visit.
+
+These comparisons run against the [pinned source](upstream.json). The three groups cover **93 distinct upstream test callbacks**. Repeating a callback in another browser adds evidence for the same behavior.
+
+| Check | Local evidence |
+| --- | --- |
+| [Destinations and moves](../../scripts/lib-pinned-page-links.mjs) | 42 URL and five destination cases, plus ten view-host callbacks. V matched 42 address results, 12 arrivals, 45 generated links, 27 screen pairs and 18 moves. The hooks use synthetic registry, history and placement data. |
+| [Clicks and providers](../../scripts/vroom-frame-links-conformance.mjs) | All 23 original link callbacks and the pane-provider callback passed for both the Pi listener and the V WebAssembly adapter in Chromium, Firefox and WebKit on Linux x64. A second set of probes covered shadow DOM, reactivation, path boundaries, a base change, access withdrawal and cleanup. |
+| [Visit recovery](../../scripts/vroom-page-visits-conformance.mjs) | Pi's 12 handshake callbacks used its fake page and frame scheduler. V matched 106 events, 28 replies and 45 ordered hook deliveries in 13 sessions, including a restarted bridge, stale hello, hidden visit and final stop. |
+| [Access checks](../../hashish/internal/roomregistry/page_links_test.v) | Refused a different principal, product, room, origin or frame. Tested withdrawn approval, expired connection, changed prefix, reconnect, sign-out, stale target generation and invalid addresses. The [history tests](../../hashish/testing/page_history_test.v) reject writes from an older slot. |
+| [Formal checks](../../test/verification/page_link_steps.v) | 193 proof obligations across 34 functions covering the link decisions, host bridge policies and their sequences. Zero unknown, disproved or skipped. The proof scope excludes browser behavior, the native authorization callbacks and transport implementations. |
+
+The browser suite uses two synthetic origins and real embedded documents. It runs the pinned React probes and router, a small menu substitute, isolated page data and a test history adapter. On browsers without the Navigation API a pushState observer records pushes. The live canvas retains its opaque room history. Remote deployment, integration with every plugin host, native platform runs and physical phone accessibility remain separate acceptance work.
+
+### Time to build 50 links
+
+Local Linux x64, V 0.5.3 and GCC, one registered app, one authenticated frame, and 50 synthetic thing identifiers with the same destination. Each of four runs discarded ten warm-ups and measured 100 pairs in the same process. Each pair generated the individual links first, then the batch. The test asserted identical addresses and zero target lookups. The batch checks the binding once before releasing all results. Timings include address construction and the in-memory authorization callbacks.
+
+| Method | Samples | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| Individual | 400 | 2.186 ms | 5.571 ms | 6.966 ms |
+| Batch | 400 | 0.163 ms | 1.673 ms | 2.842 ms |
+
+To reproduce, install the integration dependencies from the lockfile, set `CHROMIUM_PATH` and use a local checkout at the pinned Pi commit. The optional `HASHISH_FRAME_ENGINE` values `firefox` and `webkit` use installed Playwright browsers.
+
+```sh
+for name in page-host frame-links page-visits host-bridge; do
+  node --disable-warning=ExperimentalWarning "scripts/vroom-$name-conformance.mjs" ../pi --check
+done
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roombridge/page_visit_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/internal/roombridge/host_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/testing/page_history_test.v
+.tools/v/v -cc gcc -cflags -pipe hashish/page_host_test.v
+for run in 1 2 3 4; do
+  HASHISH_LINK_BENCH=1 .tools/v/v -cc gcc -cflags -pipe hashish/internal/roomregistry/page_links_test.v
+done
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/page_links.v hashish/internal/contracts/host_bridge.v test/verification/page_link_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir/"*.v
+```
+
+## Target commands and invitation sheets
+
+[Hosted commands](plugin-testing.md#share-a-target-from-a-page) keep an ordinary link available during an invitation request. They withhold it while the public base is unresolved. One-day invitations allow a single use for Admin and unlimited uses for Viewer, Participant and Editor.
+
+The [comparison](../../scripts/vroom-target-commands-conformance.mjs) runs **17 original Pi callbacks** in isolated Chromium, covering ten target commands, four invitation row tests and three group creation tests. Three consecutive checks reproduced the same fixture. The React host supplies the menu shell, dialog primitives, service answers, clipboard and history. The component code, messages, role order, link rules, address formatting and test bodies come from the pinned source.
+
+| Check | Local result |
+| --- | --- |
+| [Native command comparison](../../hashish/internal/roomregistry/page_commands_test.v) | 60 menus, eight role offers, 16 invitation lists, three group outcomes and 12 Settings links matched. Additional tests covered replay, expiry during copy, failed writes and permission withdrawal. |
+| [Signed workspace](../../hashish/testing/invite_links_test.v) | The existing 43 Pi tests matched 419 steps and 286 final records. An additional V scenario checked simultaneous redemption and revocation, independent sessions, directory reload, fresh consent and sign-in withdrawal. |
+| [Public API](../../hashish/page_host_test.v) | An authorized product page copied its public address, issued a synthetic single-use Admin offer, confirmed a revocation and created a group. |
+| [Formal checks](../../test/verification/page_command_steps.v) | 97 proof obligations across 13 decision functions and 11 scenarios. None unknown, disproved or skipped. The proofs cover decisions including a changed revision during confirmation. Storage and clipboard effects use executable tests. |
+| Dashboard | 113 tests passed across 23 suites. None failed or skipped. |
+| Platforms | Native Linux x64 execution and static command checks for Linux ARM64, Windows x64 and ARM64, macOS x64 and ARM64. |
+
+These checks exercise the public V interface and the signed fixture with synthetic users. Full plugin composition, deployed services, native runs on other operating systems and physical phone accessibility still need independent evidence.
+
+### Command timings
+
+Linux x64, V 0.5.3 and GCC. Each of four runs discards ten warm-ups, then measures 100 pairs in order. The first operation reads one authenticated menu. The second reads and orders 50 invitation rows, including 26 closed rows. Both use a local in-memory grant reader and a synthetic snapshot. Network, durable storage, key store and browser rendering time are excluded. Percentiles use nearest rank.
+
+| Operation | Samples | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| Command menu | 400 | 0.0213 ms | 0.0626 ms | 1.4536 ms |
+| 50 invitation rows | 400 | 0.0820 ms | 0.9665 ms | 4.5900 ms |
+
+Run with the integration lockfile installed, `CHROMIUM_PATH` available and the Pi checkout at the [pinned commit](upstream.json). The optional timing output gives integer nanoseconds for the menu and list in that order.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-target-commands-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomregistry/page_commands_test.v
+.tools/v/v -cc gcc hashish/testing/invite_links_test.v
+.tools/v/v -cc gcc hashish/page_host_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/page_commands.v test/verification/page_command_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_COMMAND_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/page_commands_test.v
+```
+
+## Hosted sheets and Settings
+
+The [comparison](../../scripts/vroom-page-sheets-conformance.mjs) runs 28 original Pi callbacks from eight Things test files in an isolated Chromium page. It uses the pinned React components with stand-ins for widget primitives, services, command delivery and navigation. Three consecutive checks reproduced the [fixture](../../hashish/internal/roomregistry/testdata/pi-page-sheets.json).
+
+| Check | Observed result |
+| --- | --- |
+| [V host](../../hashish/internal/roomregistry/page_sheets_test.v) | Matched 64 menus, three Settings destinations, eight title saves or cancellations, six viewport steps, 19 dismissals and four focus decisions. Covered duplicate presses, changed grants and stale replies separately. |
+| [Signed workspace](../../hashish/testing/page_settings_test.v) | The viewer lacked edit and removal rights. One rename persisted after reload. Back before write preserved the revision. Confirmed deletion persisted and returned to the parent Settings. |
+| [V proofs](../../test/verification/page_sheet_steps.v) | 139 conditions proved in 11 decision functions and 10 scenarios. None unknown, disproved or skipped. Cancellation delivery, persistence and browser events use executable tests. |
+| [Dashboard](../../test/integration/canvas-ui.mjs) | Three Chromium tests covered pending reply dismissal and retry, touch comments and read-only access. The 23 dashboard unit suites passed all 113 tests. The new V WebAssembly module is 5,908 bytes with a 6,144-byte limit. |
+| Platforms | Native execution on Linux x64. Static checks of the sheet suite passed for Linux ARM64, Windows x64 and ARM64, macOS x64 and ARM64. |
+
+The comparison exercises individual hosted components and synthetic grants. Cross-plugin composition, remote deployment, native runs on other operating systems and physical phone accessibility need separate evidence.
+
+### Settings timings
+
+Linux x64, V 0.5.3 and GCC. Each of four runs discarded ten warm-up pairs and measured 100 pairs. The first operation resolves one Settings menu. The second opens a row, starts a rename, types a title, cancels the edit and closes the sheet. Both use a synthetic local permission reader. These measurements exclude disk, service calls and rendering. Percentiles use nearest rank.
+
+| Operation | Samples | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| Settings menu | 400 | 0.0257 ms | 0.0707 ms | 1.7603 ms |
+| Edit and cancel | 400 | 0.0931 ms | 1.7771 ms | 4.1646 ms |
+
+Use the [pinned Pi checkout](upstream.json), the integration lockfile and a local Chromium build. The optional timing lines give integer nanoseconds for each pair.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-sheets-conformance.mjs ../pi --check
+node --test --test-name-pattern='pending reply keeps|touch interaction posts|view-only users' test/integration/canvas-ui.mjs
+.tools/v/v -cc gcc run scripts/build-vroom-canvas.v --check
+.tools/v/v -cc gcc hashish/internal/roomregistry/page_sheets_test.v
+.tools/v/v -cc gcc hashish/testing/page_settings_test.v
+.tools/v/v -cc gcc hashish/page_host_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/page_sheets.v test/verification/page_sheet_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_SHEET_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/page_sheets_test.v
+```
+
+## Workspace Settings and managed rows
+
+The [browser comparison](../../scripts/vroom-workspace-settings-conformance.mjs) ran 20 original Pi test callbacks from six Things test files. Three Chromium runs matched the [recorded outputs](../../hashish/internal/roomregistry/testdata/pi-workspace-settings.json). The page uses pinned Pi React, grouping, visibility, ordering and routing code. Its [test host](../../test/integration/pi-workspace-settings.tsx) supplies synthetic directory reads, action lifetimes, primitive controls, history, registry contents and service replies. The signed V tests exercise storage separately.
+
+| Check | Result |
+| --- | --- |
+| [Native comparison](../../hashish/internal/roomregistry/page_workspace_test.v) | 96 workspace menus, 192 row permission cases, 24 app and view lists, six rendered lists and four guest routes matched. Two guest routes inherited an app from a parent. The other two refused to open the parent. |
+| [Signed directory](../../hashish/testing/page_workspace_test.v) | Demotion during a rename blocked the write. Reload kept the original name. Authorized changes to the name, inheritance and app selection survived reload. The test also hid and restored an inherited item, archived and restored a workspace, cancelled deletion with Back and confirmed deletion into the authorized parent. |
+| List behavior | Fold state survived a change in membership. Removing the selected row dismissed its sheet. The inherited version stayed active when the local manager lacked access to its override. The tests include accented names, duplicate titles, interface groups and omitted kinds. |
+| Writes | Repeated Hide and Archive presses sent one request. Newer opener choices suppressed late replies. Back cancelled removal. Loss of parent access prevented navigation. |
+| [Formal checks](../../test/verification/page_workspace_steps.v) | 84 conditions proved across 14 decision functions and 11 scenarios. None disproved, unknown or skipped. These cover permission and reply decisions. Concurrency, collation, browser events and disk effects use executable tests. |
+| [Public API](../../hashish/page_host_test.v) | The root had no delete action. The registered app was selectable and a replacement retired the old scope. |
+| Regression checks | All 113 dashboard tests passed across 23 suites. The sheet suite also replayed the previous 28 callbacks. |
+| Platform coverage | Linux x64 native execution. Static checks passed for Linux ARM64, Windows x64 and ARM64, macOS x64 and ARM64. |
+
+These results cover the page host and test service. Full plugin composition, deployed services, native runs on the other targets and physical phone accessibility remain open. The browser comparison runs component callbacks in isolation. It does not establish that the full workspace Settings screen is available in the product dashboard.
+
+The benchmark calls `view()` on a group of 100 synthetic items with an in-memory role reader. Each of four Linux x64 processes ran ten warm-up pairs followed by 100 measured pairs using V 0.5.3 and GCC. The timer excludes the fold toggle, browser rendering, storage and network calls. The table reports the median and nearest-rank percentiles for each sample set.
+
+| Concurrent work | Group | Samples | Median | p95 | p99 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Builds running | Folded group | 400 | 0.2845 ms | 6.4282 ms | 20.5430 ms |
+| Builds running | Expanded group | 400 | 0.4258 ms | 12.4772 ms | 32.1002 ms |
+| Builds finished | Folded group | 400 | 0.1742 ms | 1.6915 ms | 3.0878 ms |
+| Builds finished | Expanded group | 400 | 0.2812 ms | 2.3474 ms | 3.9146 ms |
+
+To repeat with the pinned Pi checkout at `../pi`, run these commands from the repository root. Repeat the last command four times for 400 pairs.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-settings-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomregistry/page_workspace_test.v
+.tools/v/v -cc gcc hashish/testing/page_workspace_test.v
+.tools/v/v -cc gcc hashish/page_host_test.v
+.tools/v/v -cc gcc hashish/internal/roomregistry/page_sheets_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/page_workspace.v test/verification/page_workspace_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_PLACE_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/page_workspace_test.v
+```
+
+## Signed workspace moves
+
+The [reference comparison](../../scripts/vroom-workspace-move-conformance.mjs) runs the original Pi destination test and evaluates the pinned permission, structural, role, loss and report functions. The adapter supplies synthetic indices, projected share rows, granted ticks and error identifiers. The [V replay](../../hashish/internal/roomroles/move_report_test.v) compares all 392 cases with the [pinned output](../../hashish/internal/roomroles/testdata/pi-workspace-move.json).
+
+| Decision | Cases |
+| --- | ---: |
+| Picker eligibility | 16 |
+| Move at each parent and Share on the child | 8 |
+| Edge, cycle, same-parent retry, kind and container | 32 |
+| Empty report, including the independent archive notice | 256 |
+| Lost inherited items and replacement overrides | 32 |
+| Party access before and after the move | 32 |
+| Disclosing or counting item and party rows | 16 |
+
+The [V contracts](../../hashish/internal/contracts/move_report.v) and [eight scenarios](../../test/verification/move_report_steps.v) proved 87 conditions in 17 functions, with zero skipped, disproved or unknown. These checks cover decisions. The [signed service test](../../hashish/testing/workspace_move_test.v) exercises Chord persistence, time-of-use checks and reload. It follows selected Pi workspace move scenarios with synthetic identities. It does not execute Pi's complete workspace store suite.
+
+- Previewing the move left the revision unchanged. One inherited board was named and one counted. The private title was absent. The owner could read both. One party lost access. The projected row excluded owner, elevation and local extras.
+- Stored choices came from one live subtree, including a reference on an item. Archiving a leaf removed its counts and raised the warning. Restore brought the leaf back. Invalid references and failed reads failed the preview.
+- Revoking a permission at any of the three locations blocked preview and commit. A permission change during a read suppressed the response. An unrelated write during a failed read also suppressed the stale error.
+- An authorized move changed the parent and removed one group use in a single revision. Reload preserved the change. Retrying through the former parent failed. Retrying at the new parent made no further change.
+
+The signed API reads a snapshot on demand. The [Move dialog](#move-dialog-and-live-previews) below adds a live subscription, destination picker and ordered plugin actions to the V page host. The report uses the fixture's item declarations and message labels with string parameters. Full application composition, deployment and physical phone accessibility remain open.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-move-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomroles/move_report_test.v
+.tools/v/v -cc gcc hashish/testing/workspace_move_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/move_report.v test/verification/move_report_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_MOVE_BENCH=1 .tools/v/v -cc gcc hashish/testing/workspace_move_test.v
+```
+
+### Move preview timings
+
+One Linux x64 executable built with V 0.5.3 and GCC ran 18 tests across signed moves, [workspace Settings](../../hashish/testing/page_workspace_test.v), [authority](../../hashish/testing/workspace_authority_test.v), [session grants](../../hashish/testing/session_grants_test.v) and [observers](../../hashish/testing/workspace_observers_test.v). All passed. Authority replayed 606 steps, session grants 586 and observers 60. The signed Move test also passed static checks for Linux ARM64, Windows x64 and ARM64, and macOS x64 and ARM64. Native results for those targets remain outstanding.
+
+Four processes each ran ten warm-ups followed by 100 measured previews. The timer covers the signed directory reads, proposed group cleanup, inherited item and party access, synthetic choice reader and final permission check. The fixture had four workspaces in the moving subtree, one local board, two inherited boards and one group use. No browser, remote calls or committed writes were timed. The percentiles use nearest ranks.
+
+| Operation | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Signed Move preview | 400 | 0.6938 ms | 3.7049 ms | 5.9160 ms | 6.8619 ms |
+
+## Move dialog and live previews
+
+The [Chromium comparison](../../scripts/vroom-move-dialog-conformance.mjs) ran all eight original test callbacks from Pi's two MoveDialog suites three times at the [pinned revision](upstream.json). It uses Pi's React dialog, move hooks, option collector, probe, labels and picker helper. The [test host](../../test/integration/pi-move-dialog.tsx) supplies in-memory directory data, lightweight controls, history and transport. The original callbacks include report text for lost access, a translated stored choice and the archived warning. Three additional traces cover a guarded item, a report refresh and a failed follow-up.
+
+The [V replay](../../hashish/internal/roomregistry/page_move_dialog_test.v) matched the [11 traces and 49 states](../../hashish/internal/roomregistry/testdata/pi-move-dialog.json) on row order and actions, disabled and selected states, option keys and checks, named lost items, the Admin requirement, confirmation availability and closure. It also checked the V modal and drawer modes, rejected a late answer after returning to the same destination, refreshed the option registry and cancelled a pending read on retirement. A write failure allowed retry. A failure in the second selected action stopped later actions and prevented a second move.
+
+The [signed directory tests](../../hashish/testing/page_move_dialog_test.v) cover a restricted item, a role change, coalesced notifications, a stale error, Back, a changed report before submission and both workspace and item persistence after reload. The [public example](../../hashish/vroom_move_test.v) exercises a host-defined reader, writer and selected catalog update. The [ten decisions](../../hashish/internal/contracts/move_dialog.v) and [eight scenarios](../../test/verification/move_dialog_steps.v) proved 80 conditions with zero unknown, disproved or skipped. These proofs cover the decision functions. Callback code, storage, native bindings and rendering rely on separate tests.
+
+This covers the V page host and the signed test directory. Integrating all plugin hosts, production browser routing, remote transport and physical phone accessibility remain open. The Chromium run measures behavior on synthetic data. It does not certify pixel layout or compatibility with real assistive technology.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-move-dialog-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomregistry/page_move_dialog_test.v
+.tools/v/v -cc gcc hashish/vroom_move_test.v
+.tools/v/v -cc gcc hashish/testing/page_move_dialog_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/move_dialog.v test/verification/move_dialog_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_PICKER_BENCH=1 .tools/v/v -cc gcc hashish/testing/page_move_dialog_test.v
+```
+
+### Live picker timings
+
+On Linux x64, V 0.5.3 with GCC ran 20 tests across the signed picker, workspace moves, Settings, authority, session grants and observers. All passed. Static checks of the signed picker test passed for Linux ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Those five checks did not execute the binary on the target.
+
+Four processes each discarded ten warm-up views and measured the next 100 calls to `view()!` with the same workspace destination selected and the listener active. Each sample includes permission checks, reading the current level, computing visible and hidden losses and formatting the stored choice. These local results exclude browser rendering, network calls and writes. The percentiles use nearest ranks.
+
+| Operation | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Live picker view | 400 | 4.1171 ms | 11.6271 ms | 31.0425 ms | 74.9097 ms |
+
+## Hosted page rendering
+
+The [Chromium comparison](../../scripts/vroom-page-paint-conformance.mjs) compiles Pi's PageView component, hosted-route hook, history callback and two probe route parsers from the [pinned source](upstream.json). A [small React host](../../test/integration/pi-page-paint.tsx) supplies registration, component output and a history recorder. The [V replay](../../hashish/internal/roomregistry/page_paint_test.v) compares drawing app, root, focus presence, route value, remaining segments, mount continuity, component renders and address replacements. The 27 updates across eight traces yielded 18 component renders and six corrections.
+
+The [V renderer](../../hashish/internal/roomregistry/page_paint.v) rechecks the page, app and invocation grant around callbacks. Linux tests exercise late replies after history movement, a new entry at the same address, access loss during parsing or drawing, malformed starts, active overlays, changed component revisions and separate Settings targets. The [window tests](../../hashish/testing/page_paint_test.v) exercise path visibility, openers, history state, revoked targets, nested sheets and tab routes.
+
+A combined Linux x64 build ran 27 test functions across the eight internal page suites, including the opt-in benchmark. The public host tests exercised a catalog route. Six window tests ran against in-memory history. Opening a target with no view retired the previous component even when the same app reopened next. Static checks on the renderer tests passed for Linux ARM64 and for macOS and Windows on x64 and ARM64. Native runs on those five targets are pending. The module boundary scan covered 1,258 sources.
+
+The [seven decision functions](../../hashish/internal/contracts/page_paint.v) and [eight scenarios](../../test/verification/page_paint_steps.v) proved 40 conditions with no skipped, unknown or disproved results. These proofs cover the pure decisions. They do not prove the behavior of an arbitrary component, native binding or browser.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-paint-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomregistry/page_paint_test.v
+.tools/v/v -cc gcc hashish/page_host_test.v
+.tools/v/v -cc gcc hashish/testing/page_paint_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/page_paint.v test/verification/page_paint_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_PAINT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/page_paint_test.v
+```
+
+### Original page suites
+
+These results cover Pi's own test runner separately from the comparison above. Each case in the [fixture](../../hashish/internal/roomregistry/testdata/pi-page-paint.json) has a source path, line and title. The [results checker](../../scripts/vroom-page-paint-results.mjs) verifies the titles and totals against spec reporter logs. A fixture entry alone gives no execution credit. Pi's full world includes its own server, browser and test plugins. Passing a Pi test does not establish that V implements every behavior it asserts.
+
+Use a clean checkout of the exact revision in `docs/vroom/upstream.json`, Node 26.15.1, its locked packages and Chromium. The test runner uses source conditions but needs compiled workspace imports. This run used the revision in Pi's `nix/model-catalog.json`, verified the catalog bytes against that revision, hydrated the checkout with `packages/ai/scripts/hydrate-model-catalog.ts` and compiled the local packages with their build configurations. Use a short private cache path on Linux to accommodate the supervisor socket. Run the following from Hashish after preparing the checkout.
+
+```sh
+logs=$(mktemp -d)
+cache=$(mktemp -d)
+(
+  cd ../pi/apps/roam
+  XDG_CACHE_HOME="$cache" PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=/usr/bin/chromium \
+    node --disable-warning=ExperimentalWarning scripts/test.ts --serial --ungrouped \
+    --file-timeout 3600 --node-arg=--test-timeout=300000 --logs "$logs" \
+    plugins/things/test/page-view.stand-ins.test.tsx \
+    plugins/things/test/page-hosting.test.ts plugins/things/test/page-view.test.ts
+)
+node scripts/vroom-page-paint-results.mjs "$logs"
+```
+
+The 50 Pi cases passed across three suites, with 9 stand-in, 12 hosting and 29 page-view cases. The first page-view attempt recorded 20 passes. One wrong-path case exceeded its 120-second limit and the file reached 900 seconds before eight more cases finished. Rerunning only those nine cases with the limits above passed, including the wrong-path check in 168 seconds. The phone cases use browser viewports. Physical screen-reader checks remain open.
+
+For a partial run, keep the interrupted log in a separate directory and use Pi's `--name` filter for every case without a pass. Give the checker the completed suites and filtered retry logs in `$logs` and the partial file in `$prior`. It requires a disjoint set of named passes, validates groups and titles against the pin, and requires a clean summary for every final log. This accounts for Pi running both home tests at each viewport before switching to the next one.
+
+```sh
+node scripts/vroom-page-paint-results.mjs "$logs" --resume-from="$prior"
+```
+
+### Hosted page timing
+
+We measured `PageHost.paint` on Linux x64 with V 0.5.3 and GCC. Each of two processes discarded ten warm-up pairs and recorded 200 pairs. Each pair switches the route and paints the same frame again, checking the redraw flag and mount identity. Timing starts after page resolution and includes the local permission checks, test component and history decisions. It excludes DOM updates, network requests and persistent writes. Percentiles use nearest rank. The two runs show how scheduling affects the slowest samples on this machine.
+
+After the browser exited
+
+| Operation | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Changed route | 400 | 0.1139 ms | 1.4928 ms | 3.4308 ms | 9.1707 ms |
+| Retained route | 400 | 0.0800 ms | 0.5247 ms | 4.2778 ms | 10.7746 ms |
+
+During the concurrent Pi browser run
+
+| Operation | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Changed route | 400 | 0.1727 ms | 11.0663 ms | 23.4178 ms | 137.9217 ms |
+| Retained route | 400 | 0.1115 ms | 5.1973 ms | 10.4923 ms | 17.3135 ms |
+
+## Durable terminal calls
+
+The [terminal host guide](terminal-tools.md) documents authorization, recovery and remaining coverage for each of Pi's 41 terminal test files. This pass checks the worker API and portable decisions. The deployment still needs a trusted machine adapter, a compatible matcher, live screen sampling and browser integration. A worker supplies no database paths or permission decisions.
+
+### Vroom results
+
+| Evidence | Result | What it covers |
+| --- | --- | --- |
+| [Pinned comparison](../../scripts/vroom-terminal-calls-conformance.mjs) | 247 matches across 12 groups | Plain text, tool reports, waiting, typed edits, routes, activity, selection, machine access, socket addresses, reconnect and splitter ranges. |
+| [Chord SQLite](../../test/integration/pi-terminal-store.mjs) | Five snapshots and five key decisions | Two executions of the Pi store produced identical bytes. V compared ordered rows, cursor, exit state, number reuse, cleanup and claim states. |
+| [V store tests](../../hashish/internal/roomterminal/tool_store_test.v) | Passed on Linux x64 | Lost replies, mismatched task IDs, rollover, active window cap, live revocation, query plans, one-day retention and isolation. |
+| [Process recovery](../../hashish/internal/roomterminal/tool_restart_test.v) | Passed on Linux x64 | A separate process exits after recording the device token and again in a new run after the database commit. In each run a competing process attempts a duplicate send, another send and a close during dispatch. All three require reconciliation. Ten additional runs per failure point passed. |
+| [Public integration](../../hashish/terminal_tools_test.v) | Passed on Linux x64 | Sends to an inert device once, reads from a live program ring, replays the original output, lists and captures without consuming unread bytes and rejects a withdrawn grant. |
+| [Pure decisions](../../hashish/internal/contracts/terminal_calls.v) and [scenarios](../../test/verification/terminal_call_steps.v) | 246 proved in 28 functions | Fifteen decision functions and thirteen scenarios, with zero unknown, skipped or disproved conditions. An earlier wait contract left event ordering ambiguous. The final contract gives a match priority over closure, exit, timeout and quiet. |
+
+A [controlled replay](../../hashish/internal/roomterminal/tool_replay_test.v) checks why a hidden terminal can have no unread activity. Across 14 updates, the first terminal prints output and the second exits while the person moves to a third terminal. If both changes arrive after their two-second grace periods, both rows are unread. Revisiting the rows clears them in turn. If each job finishes while it is still visible, neither row is unread. Pi and V agree on both schedules. This comparison isolates the state decisions from the browser's timing.
+
+The proof covers the specified pure decisions. Process execution, SQLite, clocks, authorization callbacks, regular expressions and transport effects require separate tests. In particular, a disconnect before durable confirmation needs an independent machine receipt. Vroom holds the call for owner reconciliation. It cannot infer the outcome from the missing response.
+
+The combined test executable contained 26 test functions from the tool replay, store, terminal program and attachment suites. The three opt-in timing routines are separate from the functional checks. The process test and public integration ran in separate executables. Static compiler checks passed for the four combined suites and the process test on Linux ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Native execution on those targets remains a release check. Module boundaries passed across 1,264 V sources.
+
+Existing checks still matched 1,368 terminal key combinations, 63 input events, seven parse frames, two viewers and 200 retained-output reads across four sessions. The separate terminal theme comparison also passed.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-calls-conformance.mjs ../pi --check
+for s in tool_replay tool_store tool_restart terminal_program attachment
+do
+  .tools/v/v -cc gcc "hashish/internal/roomterminal/${s}_test.v"
+done
+.tools/v/v -cc gcc hashish/terminal_tools_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/terminal_calls.v test/verification/terminal_call_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_CALL_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/tool_store_test.v
+```
+
+### Pi terminal suites
+
+Use the [original page suite setup](#original-page-suites) for the exact Pi checkout, verified model catalog, locked dependencies, built workspace packages and Chromium. This run used Node 26.15.1 and built the local Pi environment daemon from the pinned source with Rust 1.100.1. Use a private temporary home, synthetic data and a short cache path for the test supervisor. The first command here runs in Hashish. The store comparison runs in the Pi terminal plugin directory.
+
+```sh
+repo=$PWD
+logs=$(mktemp -d)
+cache=$(mktemp -d)
+(
+  cd ../pi/packages/env
+  node scripts/build-daemon.mjs
+)
+(
+  cd ../pi/apps/roam/plugins/terminals
+  node --disable-warning=ExperimentalWarning --conditions=source --input-type=module \
+    < "$repo/test/integration/pi-terminal-store.mjs" > "$logs/pi-store.json"
+)
+cmp "$logs/pi-store.json" hashish/internal/roomterminal/testdata/pi-terminal-sqlite.json
+(
+  cd ../pi/apps/roam
+  XDG_CACHE_HOME="$cache" PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=/usr/bin/chromium \
+    node --disable-warning=ExperimentalWarning scripts/test.ts --serial --ungrouped \
+    --file-timeout 3600 --node-arg=--test-timeout=600000 --logs "$logs" \
+    plugins/terminals/test/*.test.ts plugins/terminals/test/*.test.tsx
+)
+node scripts/vroom-terminal-results.mjs "$logs"
+```
+
+The original Pi application passed 239 cases from 232 declarations across 41 terminal suites after retries. The first tools-object run lacked the environment daemon. Building the pinned daemon and rerunning the suite passed all 19 cases. A phone tool-card stand-in timed out on the first attempt. All four cases in that file passed in an isolated run. In the pane suite the unread-marker case timed out. The two-person reconnect case reached its expected sizing state, then failed on an unexpected route heartbeat error. The log also reported esbuild subprocess deadlocks. Both cases passed when rerun alone in a fresh cache with the same Pi source. The report retains the other 16 original passes. The timing comparison demonstrates two possible event orders. It does not establish the cause of the timeout.
+
+The [results checker](../../scripts/vroom-terminal-results.mjs) requires complete coverage of each suite, matching each pinned group, title and count with no failures, cancellations, omissions or skips. Supply earlier logs separately with `--previous=PATH`. A full successful rerun replaces that file. Alternatively, pass a separate folder with `--supplement=PATH` to rerun exactly the failed cases. This requires a complete first report, no file-level failure, no skipped tests and a disjoint set of successes on retry. The checker rejects overlapping reports. Browser emulation leaves the physical phone accessibility checks open.
+
+### Terminal store timings
+
+V 0.5.3 on Linux x64, GCC, local SQLite and an in-memory device returning one byte. Each run measured 100 pairs after five warm-ups. Each pair checked the output and the replay flag. The tables combine two processes per condition and use nearest-rank percentiles. Measurements include policy checks, SQLite transactions and output sampling. They exclude actual shell startup, network latency and rendering.
+
+After the browser and compiler jobs finished
+
+| Operation | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First send | 200 | 12.8760 ms | 40.8589 ms | 104.1275 ms | 318.3412 ms |
+| Same task replay | 200 | 0.7525 ms | 5.0997 ms | 40.6216 ms | 46.5522 ms |
+
+During concurrent browser and compiler work
+
+| Operation | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First send | 200 | 60.8655 ms | 184.0516 ms | 280.3867 ms | 325.1108 ms |
+| Same task replay | 200 | 1.1905 ms | 17.4411 ms | 75.4135 ms | 168.2425 ms |
+
+## Terminal screen rendering
+
+The [terminal host guide](terminal-tools.md#render-a-terminal) describes the view lifetime and [machine controls](terminal-tools.md#show-tools-and-machine-settings). The [coverage table](terminal-tools.md#evidence) recorded direct comparisons for selected behavior in 19 of Pi's 41 terminal suites, corresponding V tests in ten and narrower evidence in twelve at this stage. See [terminal color and contrast](#terminal-color-and-contrast) for the current breakdown. These classifications describe the evidence available for each suite. The 239 original Pi test results above belong to the earlier reference run.
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| [Screen and pane](../../scripts/vroom-terminal-display-conformance.mjs) | 21 frames, 26 replaced rows, 566 hit tests and five copy ranges | Pinned Pi row drawing, wide text, block glyphs, marked wraps, scale, cursor, scrolling and UTF-16 selection. Chromium compares V span contents and styles with Pi. |
+| [Lifecycle](../../hashish/internal/roomterminal/screen_frames_test.v) | 13 pane updates and ten selection events | Title and unread change flags, removal, temporary loss of reachability, renewal and release at exactly 15 seconds. V tests also reject invalid frames, stale handles and skipped deltas. |
+| [Messages](../../hashish/internal/roomterminal/terminal_messages.v) | 926 rendered examples covering 98 terminal keys in eight languages | Count and sentence position, digit grouping, argument substitution, language fallback and different spacing at Chinese text boundaries. |
+| [Settings and commands](../../scripts/vroom-terminal-ui-conformance.mjs) | 25 cards, six command scopes, five machine lists and seven one-use confirmations | Selected pinned Pi components with controlled host hooks. V checks revoked access, duplicate and late actions, hidden owners and replaced programs. |
+| [Browser controls](../../test/integration/pi-terminal-ui.tsx) | Passed at 390 and 1,280 CSS pixels | Synthetic Chromium events for focus, Escape, direct links, error text, Ctrl and Cmd shortcuts, cancellation and revoked views. No live machine actions. |
+| [Public API](../../hashish/terminal_display_test.v) and [embedded assets](../../hashish/internal/canvas/server_test.v) | Passed on Linux x64 | Two public tests and the canvas server suite. Direct asset paths remain unavailable. The browser compiles WebAssembly under the server's script policy. |
+| [Screen](../../hashish/internal/contracts/terminal_display.v) and [control](../../hashish/internal/contracts/terminal_ui.v) proofs | 239 proved across 34 functions, zero disproved, unknown or skipped | V 0.5.3 `396bde5` with Z3 4.8.12. Fifteen pure decision functions and 19 scenarios. The proof boundary excludes DOM code, the emulator, transport, authentication and callbacks. |
+
+The Linux x64 run combined six suites with 36 test functions, four of which are opt-in timing routines. The screen timing routine ran separately. The same combined source passed V compiler checks for Linux ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Native runs on those five targets are still needed. The module boundary check covered 1,273 V sources.
+
+The [reference page](../../test/integration/pi-terminal-display.tsx) and the UI comparison run in network-isolated headless Chromium. Both scripts read Git objects at the [pinned revision](upstream.json). In check mode the [trace runner](../../scripts/lib-terminal-trace.mjs) runs the corresponding V test and supplies its output to the browser. In write mode the source of the expected results is Pi alone. The existing comparison workflow discovers both scripts. Browser stand-ins do not verify the deployed machine service, complete plugin composition or physical screen readers.
+
+### Reproduce the terminal checks
+
+Use the repository V toolchain, Node with TypeScript stripping, the pinned Pi checkout, Chromium and Z3. The local comparison used Node 24.22.3. Set `CHROMIUM_PATH` to the installed browser and `HASHISH_CC` to override the default compiler.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+export CHROMIUM_PATH=/usr/bin/chromium
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-display-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-ui-conformance.mjs ../pi --check
+for suite in screen_frames terminal_ui tool_replay tool_store terminal_program attachment
+do
+  .tools/v/v -cc gcc "hashish/internal/roomterminal/${suite}_test.v"
+done
+.tools/v/v -cc gcc hashish/terminal_display_test.v
+.tools/v/v -cc gcc hashish/internal/canvas/server_test.v
+proof=$(mktemp -d)
+for area in terminal_display terminal_ui
+do
+  cp "hashish/internal/contracts/${area}.v" "test/verification/${area}_steps.v" "$proof/"
+done
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+for run in 1 2
+do
+  HASHISH_SCREEN_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/screen_frames_test.v
+done
+```
+
+### Screen timing
+
+Two Linux x64 processes each warmed ten pairs and measured 200 pairs of complete 80-column, 24-row ASCII frames. Each pair changed every row and then repeated the same frame. Every change produced 24 replacements. Every repeat produced zero patches. The benchmark times `draw` only, excluding serialization, network, emulator and browser work.
+
+| Update | Samples | Median | p95 | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Changed rows | 400 | 0.2911 ms | 1.3492 ms | 3.0371 ms | 119.7744 ms |
+| Unchanged rows | 400 | 0.0786 ms | 0.2871 ms | 0.6550 ms | 1.0689 ms |
+
+One changed frame in the second process took 119.77 ms. The measurement includes this outlier. Its cause was not isolated. This microbenchmark cannot establish an end-to-end frame-rate guarantee.
+
+## Machine terminal recovery
+
+The [host guide](terminal-tools.md#recover-retained-terminals) covers startup, ownership and failure handling. Of 41 Pi terminal suites, the [coverage table](terminal-tools.md#evidence) showed 21 with direct comparisons, 11 with corresponding V tests and nine with narrower evidence at this stage. The earlier 239 Pi cases establish reference behavior. Each V comparison checks only its listed scenarios.
+
+| Check | Observed result | Scope |
+| --- | --- | --- |
+| [Pinned Pi reader](../../scripts/vroom-terminal-machines-conformance.mjs) and [V replay](../../hashish/internal/roomterminal/kept_host_test.v) | 15 passes, 12 admissions, 23 tags, six close decisions and eight binary frames matched | Pi's reader, permission function, tag validator, close logic, Chord splices and pi-env frame encoder. The driver supplies host hooks, schema primitives, a deterministic clock and a simulated machine. |
+| [Real local daemon](../../hashish/internal/roomterminal/kept_daemon_test.v) | Three consecutive restart runs passed on Linux x64 | Two private workspaces. Drop the receipt after launch, restart the connection and host, adopt the existing program, replay its output and persist exit code 7. Confirm both closes, verify the foreign scope is intact, then drain both test scopes. |
+| [Recovery and refusal](../../hashish/internal/roomterminal/kept_replay.v) | Passed on Linux x64 | One active recovery request, duplicate frames, retained versus live bytes, gaps, cancellation and retry intervals from one to 30 seconds. Also check policy changes in flight, first exit wins, rejected or uncertain closes, and ambiguous launch tags. |
+| [Test teardown](../../hashish/testing/kept_terminals_test.v) and [public API](../../hashish/terminal_machine_test.v) | Passed on Linux x64 | Six ordered cleanup steps with two failures. An invalid workspace never starts cleanup. Public callers test machine scope, access denial, shared reads and shutdown. |
+| [Decisions](../../hashish/internal/contracts/terminal_machine.v) and [scenarios](../../test/verification/terminal_machine_steps.v) | 158 proved, zero disproved, unknown, skipped or cached | Twelve decision functions and 18 scenarios. Includes frame lengths, grants, epoch and deadline checks, ordered updates, matching, adoption, close outcomes, resume positions, phase-specific errors and retry bounds. |
+
+The eight combined terminal suites contain 46 test functions, including five optional timing routines and the opt-in daemon test. Linux x64 ran the functional checks and live daemon. The machine timing routine ran separately. V compiler checks covered Linux ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Native execution on those five targets is still open.
+
+The proof scope excludes callbacks, the operating system, SQLite, the parser and the daemon. The local integration uses the test executable as both child programs. It does not exercise remote deployment, production transport credentials or mobile assistive technology. Checks 06.12, 06.13 and 16.02 remain [open](acceptance.md).
+
+### Machine read timing
+
+Each process warmed up for ten pairs, then measured 100 pairs on a shared Linux x64 host. The first reader fetched the list, consulted two SQLite-backed rooms and projected 16 rows. The second reader used the same machine pass with independent permissions. The test asserts one machine list per pair. These wall-clock measurements include the simulated machine adapter and exclude network and browser time.
+
+| Process | Fresh median | Fresh p95 | Shared median | Shared p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 7.137 ms | 20.906 ms | 0.915 ms | 5.103 ms |
+| 2 | 5.133 ms | 13.493 ms | 0.401 ms | 3.893 ms |
+
+### Reproduce machine recovery
+
+Use a clean checkout of [Pi at the pinned revision](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708) at `../pi`. The run used V 0.5.3 at `396bde5`, Z3 4.8.12, Node 24.22.3 and Rust 1.100.1. Run these commands from the Hashish root on Linux. Only the final block starts the local daemon and child fixtures. An unset `HASHISH_TEST_PI_ENV` skips that case.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-machines-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-inventory.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomterminal/kept_host_test.v
+.tools/v/v -cc gcc hashish/testing/kept_terminals_test.v
+.tools/v/v -cc gcc hashish/terminal_machine_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/terminal_machine.v test/verification/terminal_machine_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+for run in 1 2
+do
+  HASHISH_KEPT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/kept_host_test.v
+done
+```
+
+```sh
+test "$(git -C ../pi rev-parse HEAD)" = 24110871cb139a4a4cfb77fcec32cc6ceb147708 || exit 1
+(cd ../pi/packages/env/daemon && cargo build --locked) || exit 1
+lab=$(mktemp -d)
+.tools/v/v -cc gcc -o "$lab/check" hashish/internal/roomterminal/kept_daemon_test.v
+HASHISH_TEST_PI_ENV="$(realpath ../pi/packages/env/daemon/target/debug/pi-env)" timeout 65 "$lab/check"
+```
+
+## Terminal color and contrast
+
+The [host guide](terminal-tools.md#follow-the-page-theme) describes the V API and the small browser adapter. The [suite table](terminal-tools.md#evidence) records 26 direct comparisons, 11 corresponding V test groups and four groups with narrower evidence. These groups cover 41 terminal suites. Pane reconnection, complete pane rendering, keyboard routing and role-specific pane updates still need broader comparisons.
+
+### Reference and V checks
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| [Pi tests](../../scripts/vroom-terminal-colors-conformance.mjs) | 35 passed from the pinned tree | Five level tests, three color-space tests, 17 palette tests, six CSS tests and four Ghostty tests. The driver supplies a test runner and the local file read for the pinned WebAssembly binary. |
+| [V solver](../../hashish/internal/roomterminal/terminal_palette_test.v) | 67 reference palettes matched before contrast corrections | All 1,072 ANSI entries, 490 level targets, 123 forward or inverse conversions and 25 CSS colors. Rounded colors and palette entries compare exactly. Continuous channels use explicit tolerances. An achromatic sample has no meaningful hue angle. |
+| [Ghostty frames](../../hashish/internal/roomterminal/screen_frames.v) | Seven frames in four sequences | V renders true color, double-width cells, combining marks, background erase and changed rows from the original emulator. With V colors, libghostty-vt returned all 126 expected OSC 4, 10 and 11 replies and the expected ANSI cell colors across seven palettes. |
+| [Browser](../../test/integration/pi-terminal-colors.tsx) | Five theme observations in network-isolated Chromium | Actual Paper, Midnight and Grove styles in a shadow root. Also simulate a media query event, change the root scheme, withhold a reply and reject stale, repeated, malformed and retired updates. The previous screen and settings comparisons passed again. |
+| [Public API](../../hashish/terminal_palette_test.v) and [embedded assets](../../hashish/internal/canvas/server_test.v) | Passed on Linux x64 | CSS conversion, default palette, expired stream, embedded assets and script policy. The host grant tests cover denial, revocation and mode 2031 without buffering notifications across a disconnect. |
+| [Decisions](../../hashish/internal/contracts/terminal_colors.v) and [scenarios](../../test/verification/terminal_colors_steps.v) | 54 proved across 14 functions | Six decisions and eight scenarios. No skipped, unknown, disproved or cached obligations. The proof concerns bounded inputs, version ordering, scheme choice, repair routing, publication and notifications. Numerical color conversion, contrast and browser events have separate executable tests. |
+
+The Linux x64 run combined nine suites with 53 test functions, including six optional timing routines. It repeated the local pi-env restart check. The palette timer ran separately. The combined source passed static compiler checks on Linux ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Native execution on these five targets is still open. The tests use Pi's emulator for interoperability. Production installation and remote transport remain host responsibilities.
+
+### Deliberate contrast corrections
+
+Pi's emphasis threshold can retain page text that misses the intended minimum on the background or selection. The V implementation checks the final sRGB colors on both surfaces. With page foreground `#f6f6f6`, four of 67 fixtures required white text and a matching cursor. Ratios below use the lower of the two surfaces. The ANSI table and page background are unchanged. All 63 other palettes remained identical.
+
+| Background | Pi minimum | Vroom minimum |
+| --- | ---: | ---: |
+| `#707070` | 4.1881 | 4.5261 |
+| `#747474` | 4.1881 | 4.5261 |
+| `#757575` | 4.1881 | 4.5261 |
+| `#767676` | 4.1359 | 4.5261 |
+
+The default foreground passed the 4.5 to 1 threshold on both surfaces across another 1,024 grayscale and 512 colored combinations. A program can choose its own foreground and background. These checks do not establish accessibility of every program or of a physical screen reader.
+
+### Palette timing
+
+Two Linux x64 processes measured 670 full palette calculations each, ten passes over 67 pages after a warm-up pass. This includes contrast repair and excludes browser, emulator and network work. These observations are from a shared machine.
+
+| Process | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| 1 | 0.3481 ms | 3.2577 ms | 7.0122 ms |
+| 2 | 0.3472 ms | 3.3387 ms | 9.8766 ms |
+
+### Reproduce terminal color checks
+
+Use the same clean Pi checkout and V, Node and Z3 versions as for [machine recovery](#reproduce-machine-recovery). The comparison runs the V color tests and consumes their output in Ghostty and Chromium.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+export CHROMIUM_PATH=/usr/bin/chromium
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-colors-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/terminal_palette_test.v
+.tools/v/v -cc gcc hashish/internal/canvas/server_test.v
+proof=$(mktemp -d)
+cp hashish/internal/contracts/terminal_colors.v test/verification/terminal_colors_steps.v "$proof/"
+.tools/v/v verify --resource-limit 2000000 "$proof/"*.v
+HASHISH_PALETTE_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/terminal_palette_test.v
+```
+
+## Terminal pane and access
+
+The [pane comparison](../../scripts/vroom-terminal-pane-conformance.mjs) runs selected React components, the command scope and the WebAssembly key encoder from Pi `24110871cb139a4a4cfb77fcec32cc6ceb147708`. The [V suite](../../hashish/internal/roomterminal/pane_shell_test.v) uses an in-memory machine and the real V program, viewer, input and display modules. [Chromium](../../test/integration/pi-terminal-pane.tsx) checks the resulting models, events and frames in a network-isolated page. See the [host guide](terminal-tools.md#connect-a-terminal-pane).
+
+| Local check | Result |
+| --- | --- |
+| React and V | All 14 pane states matched. Cases include loading, denial, restored read or use, missing routes, duplicate names, a failed renderer, an unreachable machine, and known and unknown exits. |
+| Live V sessions | Removed queued bytes on withdrawal. Rejected stale paints, input, grants, duplicate machine rows and a different room. Reattached after a program replacement. Preserved the last screen on exit 7. |
+| Actions | Tested selection, machine choice, open, restart, close and explicit confirmation. Replacing a row or losing access retires the pending answer. Permission to execute still comes from the host. |
+| Keyboard | All 36 cases matched. Ctrl+K and Ctrl+R sent bytes 0B and 12. Ctrl+= reached the page zoom handler. Ghostty consumes Shift for the tested shifted number keys. Literal characters without a physical key code retain their own modifiers. |
+| Browser | Checked 29 successive models and four paints. A 375 px viewer panned to EDGE near the end of a 160-column, 46-row display without resizing it. The list kept its width on a failed save. Repeated output preserved focus and row identity. |
+| Regression | The combined Linux x64 run passed 61 tests in 11 files, including a real restart against the pinned local Pi environment daemon. The display, UI, color and pane browser comparisons passed with fresh V transcripts. The public shell and embedded canvas tests passed separately. |
+| Proofs | V and Z3 proved 130 conditions over [six decisions](../../hashish/internal/contracts/terminal_pane.v) and [nine scenario functions](../../test/verification/terminal_pane_steps.v). Zero disproved, unknown, skipped or cached. The proofs cover decision logic. Browser, emulator and transport behavior have separate tests. |
+| Other targets | V type-checked the 11-file set for Linux ARM64, Windows x64 and ARM64, and macOS x64 and ARM64. These results establish type compatibility only. The import boundary check covered 1,287 production V sources. |
+
+Seven repeats of the compiled Linux test measured 1,000 successive two-row updates per run with an unchanged selection. Totals in milliseconds were 190.720, 169.771, 761.232, 118.945, 128.296, 309.444 and 219.774. The median was 190.720 ms per 1,000 updates. The measured section includes snapshot validation, role checks, activity tracking and localized view projection. It excludes the initial load, machine operations, DOM and network. The shared host also ran concurrent builds. No latency guarantee follows from these samples.
+
+Reproduce the focused checks from a checkout with the integration dependencies and local Chromium installed.
+
+```sh
+.tools/v/v -cc gcc hashish/internal/roomterminal/pane_shell_test.v
+.tools/v/v -cc gcc hashish/terminal_pane_test.v
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-pane-conformance.mjs ../pi --check
+```
+
+The [terminal evidence matrix](terminal-tools.md#evidence) now has 30 suites with selected direct comparisons and 11 with corresponding V tests. The earlier 239-case run was on Pi. The new comparison uses host stand-ins for session state, layout primitives and machine I/O, recorded V results for browser callbacks, and a local zoom handler. It measures DOM mutations. React commit counts remain unmeasured. The full deployed host, page history, shared driving and all bundled plugin workflows still need end-to-end evidence. A narrow Chromium viewport supplies no physical VoiceOver or TalkBack result.
+
+## Signed plugin panes
+
+The [pinned comparison](../../scripts/vroom-pane-host-conformance.mjs)
+runs Pi's pane band, chip strip, tree helpers, close list and command
+lookup in Chromium. It supplies synthetic component properties and
+stand-ins for design primitives. The [V replay](../../hashish/internal/roomplugins/pane_layout_test.v)
+uses the recorded answers from the pinned revision. The fixture contains
+no session or grant identifiers.
+
+| Check | Result |
+| --- | --- |
+| Projection | 10 layouts matched for tab order, labels, icons, focus, group endings, zoom and mounted or visible bodies. |
+| Editing | 24 drop proposals matched. Repeating all 24 against a nested layout produced no edit. The 12 close choices protected the fixed tab. |
+| Gestures | 14 swipe cases cover the 60 px threshold, strict horizontal dominance, pointer changes, cancellation, nested layouts and a canvas. |
+| Commands | 12 command lookups matched on each of the two layouts. A hosted header cannot invoke a content-only action. |
+| Signed page | Five projections from a signed-in loopback client exercise save, phone mode, withdrawal and restoration. A hidden panel is inert. A retired or superseded control cannot dispatch. The signed host also covers component replacement and sign-out during a callback. A separate browser case checks default scope within a nested layout and encodes checkbox and select values. The phone strip fits a 375 px container. |
+| Product restart | The saved review survived a SQLite restart. A new mount rejected the previous mount's command. The compiled public host checked a close proposal and retired its projection on teardown. |
+| Proof | V and Z3 proved 186 conditions across six [decision functions](../../hashish/internal/contracts/pane_host.v) and seven [scenarios](../../test/verification/pane_host_steps.v). None were skipped, unknown, disproved or cached. |
+
+V 0.5.3 (396bde5) and Z3 4.8.12 were used locally. The Linux x64 run covered 22 product and layout tests, 12 signed page
+tests, 12 canvas server tests and a public API test. The signed page
+fixture used different saved values for the two panes in the final
+replay so removal could be distinguished from a matching value in the
+other pane. V also type-checked the product, signed page and canvas
+suites for Linux ARM64 and both AMD64 and ARM64 on Windows and macOS.
+
+Eleven Linux x64 samples of 10,000 in-memory tab decisions took a
+median of 10.680 ms per batch, with a range of 1.514 to 34.119 ms
+during concurrent builds. Each decision requested activation in an
+existing three-tab layout. This measurement excludes I/O, persistence,
+painting and network latency.
+
+Run the [mounted page](../../hashish/testing/page_panes_test.v) and
+[product transaction](../../hashish/internal/roomplugins/page_forms_test.v)
+tests with the repository's V compiler.
+
+```sh
+.tools/v/v -cc gcc hashish/internal/roomplugins/pane_layout_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/page_forms_test.v
+.tools/v/v -cc gcc hashish/testing/page_panes_test.v
+.tools/v/v -cc gcc hashish/plugin_panes_test.v
+.tools/v/v -cc gcc hashish/internal/canvas/server_test.v
+```
+
+With the pinned Pi checkout and the integration dependencies installed,
+run the browser replay with
+
+```sh
+node scripts/vroom-pane-host-conformance.mjs "$PI" --check
+```
+
+The [host contract](plugin-testing.md#mount-a-group-of-plugin-panes)
+keeps layout edits under the caller's authority. These tests cover
+selected Pi behavior. Full plugin composition, other adapters, deployed
+hosts, native platform checks and real phone screen readers still require
+separate evidence. The proof covers V decisions only. It excludes DOM
+events, external callbacks, serialization, transactions and I/O.
+## MCP file recovery
+
+The [comparison](../../scripts/vroom-mcp-files-conformance.mjs) ran
+all 17 synchronous Pi file-config tests against the pinned TypeScript
+parser. The V tests compare the shared subset using a separate set of
+34 selections. Pi's switch and report hooks run against in-memory
+document and subscription stand-ins. The process tests below run Vroom
+directly with a local worker.
+
+| Check | Linux x64 result |
+| --- | --- |
+| Machine and project files | 34 V selections matched Pi, including disabled entries, project overrides, namespace collisions and malformed data. Five partial writes and the initial switch values matched. |
+| Policy storage | Two handles saw the same lock across reopen. An outdated writer and changes without the correct grant failed. Rolled-back writes left the previous revision intact and sent no notification. |
+| Status | Five role pairs and 12 report states matched. A second worker cannot keep a departed worker's report visible. Reset, reissue and access withdrawal were exercised. |
+| Worker supervision | The parent observed 14 checkpoints and five distinct child starts. No child remained after withdrawal, disabled reload, lost Work, obsolete read, denied access, failed invocation, cancellation or close. |
+| Authorization | A new launch required an approved registration and current server grant. Tool permissions were checked independently. An unauthorized endpoint, credential override or change to the command was refused. |
+| Proofs | V 0.5.3 (396bde5) and Z3 4.8.12 proved 101 conditions across eight [decisions](../../hashish/internal/contracts/mcp_files.v) and nine [scenarios](../../test/verification/mcp_file_steps.v). No unknown, disproved, cached or skipped conditions. |
+
+The two V suites covered 12 policy and catalog tests and 12 client and
+report tests. Four Node integration tests passed, including the isolated
+operating system keyring and loopback HTTP checks. The [process probe](../../test/integration/mcp_catalog/files.v)
+waits for the worker to acknowledge receipt of a stalled request before
+committing a lock. The parent checks that the child is gone at the
+next checkpoint. No interrupted call was automatically reissued.
+
+With 10 warmups and 100 samples per transport the existing managed
+peer benchmark measured the following end-to-end call times, in ms.
+
+| Local transport | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Private pipes | 4.36 | 8.57 | 10.87 |
+| Loopback HTTP with isolated keyring | 61.81 | 147.99 | 256.66 |
+
+These are local samples under build load. They measure the managed
+peer path separately from the file-backed lifecycle. V type checks
+covered Linux ARM64 and both AMD64 and ARM64 on macOS and Windows.
+Native results on those targets require hosted or device execution.
+
+### Reproduce the checks
+
+Use the pinned Pi checkout and the repository compiler. Stage the two proof inputs together so V resolves the shared contracts module.
+The HTTP fixture requires the isolated test keyring described in [native MCP connections](#native-mcp-connections).
+
+```sh
+node scripts/vroom-mcp-files-conformance.mjs "$PI" --check
+.tools/v/v -cc gcc hashish/internal/durable/mcp_file_policy_test.v
+.tools/v/v -cc gcc hashish/internal/durable/mcp_catalog_test.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/file_session_test.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/peers_test.v
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/mcp_files.v test/verification/mcp_file_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+.tools/v/v -cc gcc -o bin/mcp-stdio test/integration/mcp_stdio
+node --test test/integration/mcp-catalog.mjs
+HASHISH_TEST_KEYSTORE=1 node --test test/integration/mcp-peers.mjs
+```
+
+The [V host API](mcp-catalog.md#recover-mcp-file-sessions) expects a
+trusted location generation, input reader, reviewed registrations and
+live grant callbacks. Automatic filesystem watching, full Pi worker
+composition, raw program arguments, environment expansion, settings UI,
+and complete remote sign-in and reporting flows remain outside these
+checks. Only the decision functions and scenarios were formally proved.
+SQLite, process supervision, IPC and live host callbacks were exercised
+by tests.
+
+## MCP workspace verification
+
+The [pinned comparison](../../scripts/vroom-mcp-workspace-conformance.mjs)
+ran two Pi agent tests, the server key test and five of nine sign-in
+tests. The sign-in callbacks ran with Pi's store and credential code
+and local document, vault, access and exchange adapters. The [fixture](../../hashish/internal/durable/testdata/pi-mcp-workspace.json)
+records the scripts, role combinations, key examples and cleanup results.
+The V host uses its own OS keystore. The two implementations have
+different storage layouts.
+
+| Check | Linux x64 result |
+| --- | --- |
+| Authority | All 20 role, actor and lock combinations matched. The five Pi scripts ran through Chord with generated record IDs substituted. The V host rejects an unauthorized submission with a generic refusal. Only the read can replay after interruption. |
+| Signed settings | Creating an override and saving each switch passed. Stale revisions, revoked edits, foreign principals and locked writes failed. A fresh edit succeeded after a refusal. These assertions run at the signed V page boundary. |
+| Server identity | Six Pi server keys matched. Invalid addresses, another workspace's login and a different loopback machine could not acquire the original session. |
+| Credential recovery | With a disposable Linux keyring the tests covered an interrupted first save, failed replacement, revoked permission, recovery of the selected slot, stale exchange, corrupt selector and logout. |
+| HTTP recovery | Five processes opened the same store in sequence. A 401 rotated once. A nested renewal did not take over. A second tool call required a new listing and explicit invocation. Refusal cleared the grant. Sign-out persisted across the next launch. |
+| Formal checks | V 0.5.3 (396bde5) and Z3 4.8.12 proved 121 conditions across eight [decisions](../../hashish/internal/contracts/mcp_workspace.v) and ten [scenarios](../../test/verification/mcp_workspace_steps.v). None were skipped, unknown, disproved or cached. |
+
+The regression run passed 56 V tests across 12 files. The durable,
+client and plugin suites grouped tests by module (23, 14 and 14).
+Four vault tests and the signed host test ran separately. Five Node
+integration tests passed. Static compiler checks for the host, workspace
+and login covered Linux arm64 and both amd64 and arm64 for Windows and
+macOS. Native execution here covered Linux amd64.
+
+The loopback fixture counted all requests, including initialization and
+discovery. It separately counted tool calls. A failed tool call counts
+once. No automatic replay followed the 401.
+
+| Process | HTTP requests | Tool calls |
+| --- | ---: | ---: |
+| First sign-in | 0 | 0 |
+| Rotation and explicit second call | 11 | 2 |
+| Refused renewal | 5 | 1 |
+| Sign-in and sign-out | 0 | 0 |
+| Reopen after sign-out | 0 | 0 |
+
+Separate [catalog probes](../../test/integration/mcp_catalog/peers.v)
+timed one approved echo per sample after ten warmups. The 100 measured
+calls per transport ran on a shared Linux host during compilation.
+The HTTP sample includes local system credential access. These timings
+exclude sign-in, discovery and startup.
+
+| Transport | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: |
+| Standard I/O | 8.30 | 16.40 | 29.21 |
+| Loopback HTTP | 58.50 | 209.52 | 479.54 |
+
+To reproduce, set `PI` to the pinned checkout and use an isolated
+account with a disposable keyring as described under
+[native MCP connections](#native-mcp-connections).
+
+```sh
+node scripts/vroom-mcp-workspace-conformance.mjs "$PI" --check
+node scripts/vroom-inventory.mjs "$PI" --check
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/mcp_workspace.v test/verification/mcp_workspace_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+for file in hashish/internal/durable/{mcp_workspace,mcp_file_policy,mcp_catalog,code_session}_test.v \
+            hashish/internal/mcpclient/{file_login,file_session,peers}_test.v \
+            hashish/internal/roomplugins/{page_forms,product_page,pane_layout}_test.v \
+            hashish/mcp_settings_test.v
+do
+  .tools/v/v -cc gcc "$file" || exit 1
+done
+HASHISH_TEST_KEYSTORE=1 .tools/v/v -cc gcc hashish/internal/keystore/keystore_test.v
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+.tools/v/v -cc gcc -o bin/mcp-stdio test/integration/mcp_stdio
+node --test test/integration/mcp-catalog.mjs
+HASHISH_TEST_KEYSTORE=1 node --test test/integration/mcp-peers.mjs
+```
+
+The [host contract](mcp-catalog.md#workspace-settings) requires trusted
+ancestry, machine grants and exchange callbacks. Live OAuth discovery
+and registration, challenge history, the full sign-in sheet and browser
+focus behavior, cross-process invalidation and complete plugin host
+composition still need checks. The proofs cover the decision functions
+and scenarios. The keyring, SQLite, UI and network use executable tests.
+
+## MCP OAuth verification
+
+The [pinned comparison](../../scripts/vroom-mcp-oauth-conformance.mjs)
+runs four original Pi file sign-in test bodies. The earlier
+[workspace comparison](../../scripts/vroom-mcp-workspace-conformance.mjs)
+runs the other five. Together they exercise all nine callbacks in
+`file-sign-in.test.ts`. The reference adapters use in-memory documents,
+a test vault and a local browser handoff. The V client runs in separate
+processes with a real, disposable Linux system keyring.
+
+### Sign-in and recovery
+
+The [V client](../../test/integration/mcp_catalog/oauth.v) opened a
+workspace, discovered a provider, registered a public client and used
+S256 PKCE. Pi's original HTTP server checked the redirect URI and
+verifier. The test parent followed the authorization URL to its redirect
+and submitted the response to the V return registry. No live identity
+provider, hosted HTTPS callback or physical browser participated.
+
+| Pi test server | Registration requests | Accepted | Code exchanges | Successful refreshes |
+| --- | ---: | ---: | ---: | ---: |
+| Standard discovery, cancellation, grant changes and restart | 7 | 7 | 1 | 1 |
+| Alternate metadata path and pasted return | 1 | 1 | 1 | 0 |
+| HTTPS registration refused, explicit local return selected | 2 | 1 | 1 | 0 |
+
+The 20 processes in these three runs shared the authenticated product
+directory and disposable vault. A viewer could not register. Six
+attempts ended before code exchange through cancellation, signal closure,
+a changed machine grant, a superseding sign-out, a wrong issuer or user
+denial. After a successful exchange, a new process called the echo tool.
+A later 401 rotated the credential without retrying the failed operation.
+The next process could invoke the tool. A refused refresh made the
+following process require sign-in again.
+
+The [fixture](../../hashish/internal/mcpclient/testdata/pi-mcp-oauth.json)
+records Pi's machine requests. V matched all three ordered sequences for
+resource metadata, issuer metadata, registration and token requests.
+V first sends a credential-free GET to the reviewed MCP resource to
+read its challenge. That probe, the browser request and subsequent MCP
+calls are outside the OAuth sequence comparison.
+
+### Failure handling and proofs
+
+- Six challenge examples matched Pi. With 65 server keys, the oldest
+  entry was evicted. Replacing a key moved it to the end.
+- The [failure harness](../../test/integration/mcp-oauth.mjs) used
+  another 22 processes. Fifteen malformed or refused sign-in cases
+  ended at the expected hop. A second listener received zero requests.
+  Tests covered an outage, an ambiguous error, a successful refresh
+  without a replacement refresh token, definitive refusal and reopen.
+- The auth and MCP client suites passed 34 V tests in seven files.
+  The return tests include 59 operations from ten pinned Pi tests.
+  Seven Node integration tests passed across the catalog, peer and
+  pinned provider runs.
+- V 0.5.3 (396bde5) and Z3 4.8.12 proved 68 conditions across seven
+  [decisions](../../hashish/internal/contracts/mcp_oauth.v) and eight
+  [scenarios](../../test/verification/mcp_oauth_steps.v). No unknown,
+  disproved, skipped or cached conditions. The proofs cover choices
+  given validated inputs. Parsing, networking, callback delivery and
+  keyring behavior use executable tests.
+
+The [catalog benchmark](../../test/integration/mcp_catalog/peers.v)
+ran on shared Linux amd64 with ten warmups and 100 measured echo calls
+per transport. These calls use the existing connection and exclude
+sign-in. A separate, single process observation for authorization,
+exchange, a listing and a tool call was 1.11 seconds, including startup.
+
+| Transport | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: |
+| Standard I/O | 4.89 | 9.04 | 9.31 |
+| Loopback HTTP | 20.35 | 35.51 | 45.07 |
+
+### Repeat the checks
+
+Use the pinned Pi tree, Node 24 and an isolated keyring as described
+under [native MCP connections](#native-mcp-connections). Passing both
+environment variables on the final command enables the V process test
+with Pi's original provider. Without them, that script runs the four
+reference callbacks and checks the recorded fixture.
+
+```sh
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/mcp_oauth.v test/verification/mcp_oauth_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+for file in hashish/internal/auth/{oauth_returns,oauth_redirect,oauth_https}_test.v \
+            hashish/internal/mcpclient/{oauth,file_login,file_session,peers}_test.v
+do
+  .tools/v/v -cc gcc "$file" || exit 1
+done
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+.tools/v/v -cc gcc -o bin/mcp-stdio test/integration/mcp_stdio
+node --test test/integration/mcp-catalog.mjs
+HASHISH_TEST_KEYSTORE=1 node --test test/integration/mcp-peers.mjs
+node scripts/vroom-mcp-workspace-conformance.mjs "$PI" --check
+HASHISH_MCP_FIXTURE="$PWD/bin/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
+  node scripts/vroom-mcp-oauth-conformance.mjs "$PI" --check
+```
+
+The [native client](mcp-catalog.md#authorize-an-mcp-file-server)
+supports reviewed public clients, quoted Bearer challenges and an
+explicit machine grant. Remote machine routing, full sign-in sheets,
+live provider behavior, other client authentication methods and complete
+plugin composition still need separate checks. Native execution in this
+run covered Linux amd64.
+
+## MCP sign-in requests
+
+The [comparison](../../scripts/vroom-mcp-sign-in-conformance.mjs) executes
+the pinned Pi tool and its reconnect effect with explicit host stand-ins.
+The [fixture](../../hashish/internal/mcpclient/testdata/pi-mcp-sign-in.json)
+records 25 effect transitions and eight agent calls. The six Pi form tests
+supply behavioral cases. The browser exercise runs V's form in Chromium
+and uses Pi’s test provider. It does not mount the React application.
+
+| Check | Evidence |
+| --- | --- |
+| Request and inbox | An agent can ask only for an unsourced challenge. First connection waits are bounded. Inherited and separately held servers preserve the right workspace. The electorate freezes at creation. Current editor access is checked again at reply. |
+| Connection | The original challenge and a connecting status keep the attempt. A different challenge, address, credential or grant cancels it. A failure leaves the request open. Restored connectivity offers Done. |
+| Browser | A private page posts a single-use ticket. Chromium needs a same-origin referrer policy on the form to preserve the Origin header. The outgoing redirect and callback suppress referrers. Code and ticket values are excluded from logs. |
+| Recovery | Delayed status, failed reconnect, failed reply, repeated callback, stale POST, managed source, already connected and lost access exercise separate branches. Only a confirmed connection can send an automatic acknowledgement. |
+| Proof | V and Z3 proved 46 conditions across [seven decisions](../../hashish/internal/contracts/mcp_sign_in.v) and [eight scenarios](../../test/verification/mcp_sign_in_steps.v). Zero disproved, unknown, skipped or cached. |
+
+Linux amd64 passed 73 V tests in three groups with V 0.5.3
+(`396bde5`). The request host passed 35, the MCP client 23 and auth 15.
+The general requests replay included 489 steps and 25 refusals.
+The compiler also accepted the integration target and both focused
+test files on Linux ARM64, Windows x64 and ARM64, and macOS x64 and
+ARM64. These 15 checks used `v -check`. Only Linux amd64 ran natively.
+
+All eight Node integration tests passed on Linux. Chromium 156 ran nine
+browser scenarios with five OAuth exchanges. The app's cookie and referrer
+were absent at the provider and callback. The 1,120 px desktop and 360 px
+touch sign-ins took 6,846 ms and 5,500 ms respectively on this shared
+runner. These single observations include fixture startup, the keyring,
+page navigation, MCP discovery, an echo call, settlement and replay
+checks. They cannot establish a production latency percentile.
+
+The proof covers the pure predicates. Browser events, callback timing,
+credential service behavior, live grants and SQLite or Chord writes
+require executable tests. The engine imports the product context
+under an explicit alias so that V's standard context package and
+the full public harness compile together.
+
+### Reproduce the checks
+
+Use the pinned Pi checkout, the repository V toolchain and Node 24.
+The optional browser run below requires Linux with a private D-Bus
+session, GNOME Keyring and Chromium. It creates synthetic users under
+temporary roots. Do not point the fixture at an existing user profile.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-sign-in-conformance.mjs ../pi --check
+proof_dir="$(mktemp -d)"
+cp hashish/internal/contracts/mcp_sign_in.v test/verification/mcp_sign_in_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/sign_in_form_test.v
+.tools/v/v -cc gcc hashish/testing/mcp_sign_in_test.v
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+HASHISH_MCP_FIXTURE="$PWD/bin/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
+  CHROMIUM_PATH="$(command -v chromium)" node --disable-warning=ExperimentalWarning \
+  scripts/vroom-mcp-sign-in-conformance.mjs ../pi --check
+```
+
+The [host guide](mcp-catalog.md#respond-to-an-mcp-sign-in-request) describes
+the adapter boundary. The mounted test uses a synthetic signed identity
+and controlled failure injection. A live identity provider, remote
+machine routing, the full conversation and settings surfaces, and native
+phone screen readers remain outside this evidence.
+
+## MCP server settings
+
+The [comparison](../../scripts/vroom-mcp-settings-conformance.mjs) ran seven of Pi’s original command and transport tests against the pinned code. It also ran the make-state calculation and the save callback with local stand-ins for React and the server. The [V tests](../../hashish/internal/mcpclient/server_settings_test.v) reproduced 12 command lines, 19 draft checks, 12 suggested names, four make states and ten save sequences. The upstream browser and store suites supplied cases for independent tests. Their full runtimes were outside this comparison.
+
+Two editors shared a SQLite row. An untouched address followed the other editor’s change at save time. A conflicting address and an invalid address submitted with Enter each blocked both writes. A refused local connection kept the new alias and the old connection. Retry committed just the pending connection. Replacing a route and then restoring it left the earlier catalog unusable. Revocation at the commit check rolled back the write. A missing, ambiguous or unapproved choice could not supply a new destination or executable.
+
+The [Chromium test](../../test/integration/mcp-settings.mjs) ran twice on Linux x64 at 1160 × 950 and 390 × 844 CSS pixels. It covered status, tools, escaped descriptions, connection callbacks, concurrent edits, viewer and inherited access, file ownership, a managed account, touch selection and recovery. A fresh V process used the saved alias to call a real pinned stdio worker. Removing Work blocked a second call. The settings page uses synthetic account and connection-status callbacks. See [sign-in requests](#mcp-sign-in-requests) for separate provider and keyring tests.
+
+Each run timed 26 requests from writing the loopback bridge’s input to receiving the V response. Median latency was 13.605 ms and 26.313 ms. The 95th percentiles were 47.011 ms and 107.776 ms. These samples include the local process pipe and exclude navigation, layout and worker startup. Concurrent builds shared this machine. The samples are observations, with too few requests for a latency target.
+
+V and Z3 proved 77 conditions across eight [decisions](../../hashish/internal/contracts/mcp_settings.v) and eight [scenarios](../../test/verification/mcp_settings_steps.v). None were disproved, unknown, skipped or cached. These cover field permissions, login visibility, conflicts, ordering, registration, live selection and ticket checks. The database, parser, callback implementation and browser are covered by executable tests. The focused Linux run passed 27 MCP client and 23 durable tests. Six existing catalog and peer integrations passed, including loopback HTTP with an isolated keyring.
+
+The combined MCP target type-checked on Linux Arm64, Windows x64 and Arm64, and macOS x64 and Arm64. A separate worker build exposed a V import collision. A channel parameter could implicitly import `sync` over the public function with the same name. The explicit anonymous runtime import keeps that API callable. The worker host then type-checked on Linux Arm64, Windows x64 and macOS Arm64. The [prior Arm64 job](https://github.com/HashWarlock/hashish/actions/runs/52922843560/job/163846850280) failed in the worker-version step. Its annotation reported exit code 1. The full log was unavailable, so the hosted cause is unconfirmed.
+
+The page refreshes values on navigation and submission. Live updates while idle, per-row React rendering costs, deployment into every product page, production account adapters, physical mobile accessibility and native execution on the other platforms remain unverified. The command parser matches the tested inputs. Launch remains limited to a reviewed installed worker with a pinned digest. The editor does not provide general-purpose command execution.
+
+### Repeat the settings checks
+
+Use the pinned Pi checkout, the repository V compiler and Z3. Install the integration suite’s Playwright dependency and Chromium. The following commands assume the repository root, `PI_ROOT` pointing to the checkout, and `CHROMIUM_PATH` pointing to the local browser if Playwright did not install it.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-settings-conformance.mjs "$PI_ROOT" --check
+.tools/v/v -cc gcc hashish/internal/mcpclient/server_settings_test.v
+proof_dir="$(mktemp -d)"
+cp hashish/internal/contracts/mcp_settings.v test/verification/mcp_settings_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+.tools/v/v -cc gcc -o bin/mcp-stdio test/integration/mcp_stdio
+node --test --test-reporter=spec test/integration/mcp-settings.mjs
+.tools/v/v -check test/integration/base_host
+.tools/v/v -cc gcc -o bin/base-host test/integration/base_host
+.tools/v/v -cc gcc -o bin/base-v1 test/integration/base_fixture
+.tools/v/v -cc gcc -d next_plugin -o bin/base-v2 test/integration/base_fixture
+node test/integration/plugin-base.mjs
+```
+
+## MCP transport policy
+
+The [generator](../../scripts/vroom-mcp-policy-conformance.mjs) ran six original Pi queue tests, including release of the cancelled caller, and obtained 20 expected results from the pinned MCP store. It used Pi’s transport comparison, fact calculation and sign-in check. The host, file generation, policy verdict, identity and document transaction were test adapters. The 13 cited cases in Pi’s policy suite specify the behaviors to compare. This exercise did not run that entire suite inside the Pi application.
+
+The [V comparisons](../../hashish/internal/mcpclient/route_policy_test.v) matched all 20 outcomes. They check the route, life, revision changes, sign-in eligibility and credential continuity. The recovery tests also compare an unchanged server with changes interrupted before and after commit. The [SQLite tests](../../hashish/internal/durable/mcp_settings_test.v) migrated a six-column selection without changing a second workspace, refused a corrupt row and rejected stale settlement and credential writes.
+
+The [Linux interruption run](../../test/integration/mcp-policy.mjs) used the pinned HTTP server twice on separate loopback ports, temporary product storage and one isolated Secret Service per run. A fresh V process performed each operation. Both runs passed.
+
+| Boundary | Observed result |
+| --- | --- |
+| Stop after prepare | No connection until the host explicitly activated the pending life. |
+| Stop after marking a change | The selection stayed closed until recovery selected the original address. Repeating recovery kept its revision. |
+| Stop after committing a change | Recovery selected the new address and required a new sign-in. |
+| Revoke permission during discovery | The stale tool list did not reach the caller. A denied sign-in could not replace the selection. Restoring permission allowed a new catalog. |
+| Move during discovery | A fresh catalog at B worked before A replied. The late A response supplied no tools. Returning to A required sign-in. |
+| Inspect the two peers and product store | Each peer received only its own credential. The settings database contained neither bearer nor either address. A second principal could not reuse the first sign-in. |
+
+Each run used 33 processes. The timing interval starts before process creation and ends on exit. It includes startup, local storage and any vault and loopback operations. Three killed processes and two deliberately stalled listings are excluded. Nearest-rank p99 is the slowest sample here. Concurrent compilation and verification on this host affected the measurements. These are small mixed workloads.
+
+| Linux x64 | Timed processes | Median | p95 | p99 | Initializations A / B |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First passing run | 28 | 273.10 ms | 1,439.96 ms | 2,376.77 ms | 7 / 2 |
+| New ports and credentials | 28 | 188.38 ms | 1,965.09 ms | 2,935.80 ms | 7 / 2 |
+
+V and Z3 proved 102 conditions across ten [decisions](../../hashish/internal/contracts/mcp_route.v) and ten [scenarios](../../test/verification/mcp_route_steps.v). None were disproved, unknown, skipped or cached. These checks cover the state transitions and guards. SQLite, scheduling, keystore behavior and network effects require executable tests. All 31 client and 25 durable tests in the selected groups passed, as did six catalog and peer integration tests and the desktop and phone-size Chromium settings exercise. The integration target passed static checks for Linux Arm64, macOS x64 and Arm64, and Windows x64 and Arm64. Native execution here was Linux x64. Live provider deployments, physical devices and cleanup of abandoned OS credential records remain outside this comparison.
+
+To reproduce the focused checks, use Node 24, the pinned Pi checkout, the repository V compiler, Z3, GCC and SQLite. The Linux exercise requires a private D-Bus session, GNOME Keyring and Secret Service libraries. See [host responsibilities](mcp-catalog.md#recover-an-mcp-route).
+
+```sh
+proof_dir="$(mktemp -d)"
+cp hashish/internal/contracts/mcp_route.v test/verification/mcp_route_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/route_policy_test.v
+.tools/v/v -cc gcc hashish/internal/durable/mcp_settings_test.v
+.tools/v/v -cc gcc -o "$proof_dir/mcp-catalog" test/integration/mcp_catalog
+HASHISH_ROUTE_FIXTURE="$proof_dir/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
+  node --disable-warning=ExperimentalWarning scripts/vroom-mcp-policy-conformance.mjs ../pi --check
+```
+
+## MCP managed sign-in
+
+A server created by a plugin follows its account provider across restarts. [The managed sign-in checks](../../scripts/vroom-mcp-source-conformance.mjs) run three pinned Pi tests and compare seven creation requests and ten provider changes with V. These cover a different caller, a missing provider, the wrong address, a blocked move, a restored workspace and a policy change while disconnected. A failed deletion notice keeps the server closed until a retry. See [host responsibilities](mcp-catalog.md#manage-a-server-through-an-account-provider).
+
+[Connection diagnostics](../../scripts/vroom-mcp-messages-conformance.mjs) run seven pinned Pi tests with isolated dependencies. V matches 83 catalog keys and their parameter counts, five transport comparisons, three status comparisons and 38 failure classifications. Vroom uses its own wording. The settings test in Chromium displayed the reason for a refused connection and withheld unrecognized provider text. The test covers desktop and phone widths, two editors, a cold restart and Work revocation.
+
+Each Linux x64 run used two loopback peers, synthetic accounts and a new OS keyring. Killing a writer after the vault write left the previous credential usable. Recovery erased the interrupted write. Signing out and replacing the server address each invalidated a delayed tool list. The peers checked every bearer they received. Removal succeeded after a failed notification and a restart.
+
+| Build | Processes | Timed | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before the settings message change | 45 | 42 | 120.43 ms | 579.22 ms | 983.34 ms |
+| Final build with new ports and credentials | 45 | 42 | 118.28 ms | 950.88 ms | 1,337.52 ms |
+
+The times include startup, local storage, any vault and loopback operations, and process exit. Each sample set excludes one killed writer and two deliberately stalled listings. Nearest-rank p99 is the slowest timed process. Competing builds and proofs affected these small samples. The final build also passed the 33-process route test with three crashes and two stalled listings, six catalog and peer integration tests, 37 V client tests and 28 V storage tests.
+
+V and Z3 proved 187 conditions across eight decisions and ten scenarios for [provider changes](../../hashish/internal/contracts/mcp_source.v) and [failure classification](../../hashish/internal/contracts/mcp_failure.v). Those results are included in the 905 conditions across 142 MCP functions. Both runs had zero unknown, disproved, skipped or cached results. These proofs cover the V decisions. The integration tests exercise the database, keystore, process and network effects separately.
+
+The catalog target passed static checks for Linux Arm64, macOS x64 and Arm64, and Windows x64 and Arm64. Native execution here was Linux x64. The test host supplies authenticated identity, provider versions, policy and change signals. Live account providers, physical mobile screen readers and legacy keys created before slot tracking remain outside these checks.
+
+Use Node 24, the pinned Pi Git tree at `../pi`, the repository V compiler, Z3, GCC and SQLite. The Linux run needs D-Bus, GNOME Keyring and the Secret Service libraries. The two reference scripts can also run without the Linux fixtures.
+
+```sh
+proof_dir="$(mktemp -d)"
+cp hashish/internal/contracts/mcp*.v test/verification/mcp*.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/managed_source_test.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/messages_test.v
+.tools/v/v -cc gcc hashish/internal/durable/mcp_slots_test.v
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-messages-conformance.mjs ../pi --check
+.tools/v/v -cc gcc -o "$proof_dir/mcp-catalog" test/integration/mcp_catalog
+HASHISH_SOURCE_FIXTURE="$proof_dir/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
+  node --disable-warning=ExperimentalWarning scripts/vroom-mcp-source-conformance.mjs ../pi --check
+```
+
+## MCP device configuration
+
+The [comparison](../../scripts/vroom-mcp-keeper-conformance.mjs) runs the six pinned Pi file parser tests with small schema adapters. It records 51 entries and exercises the Pi keeper against a synthetic device and sign-in writer. For each entry the [V tests](../../hashish/internal/mcpclient/kept_files_test.v) compare the disposition, transport, arguments, folder and unapplied fields. For eight placement attempts they compare readiness, refusal, disabled or accepted state. Four accepted entries each generated one successful update and one missing-document failure in the reference host.
+
+The [V host](../../test/integration/mcp_catalog/keeper.v) and [restart test](../../test/integration/mcp-keeper.mjs) exercise selected scenarios from Pi's server and file ownership tests. Only the parser tests run as original callbacks. This exercise uses two pre-registered loopback peers with synthetic accounts and an isolated OS keyring. The product host supplies the generation, the authenticated role and device readiness. File observation, path placement, administrator declarations, and integrating the full plugin host remain separate work. See [device configuration](mcp-catalog.md#keep-device-servers-in-sync).
+
+A canceled first creation uncovered a storage failure. The transaction rolled back the table creation but left a SQLite file. A later inspection rejected the file and prevented a retry. [The store](../../hashish/internal/durable/mcp_settings.v) treats only an empty schema with version zero as uninitialized. A database whose table has been dropped must still fail closed.
+
+V and Z3 proved 85 conditions across five [decisions](../../hashish/internal/contracts/mcp_keeper.v) and six [sequences](../../test/verification/mcp_keeper_steps.v). The combined verification covered 990 conditions across 153 MCP functions, including those 85. Both runs had zero unknown, skipped, disproved or cached results. The proof covers layer precedence, placement, authority and server lifecycle decisions. Database, keyring and network effects require the separate native tests.
+
+Both Linux x64 runs on the corrected build covered 13 file generations. The administrator first overrode the local registration, then supplied malformed and refused replacements. A late tool list from the first server could not replace the second server's list. Returning to the original address required a fresh sign-in. Disabling the entry removed it and re-adding it created a new life. Each peer received only its own credential.
+
+| Linux x64 | Processes | Timed | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First run | 34 | 33 | 145.76 ms | 911.16 ms | 1,099.28 ms |
+| Fresh ports and keyring | 34 | 33 | 167.91 ms | 1,005.19 ms | 1,085.48 ms |
+
+Each interval includes process startup, any SQLite, vault or loopback work and process exit. One intentionally delayed listing per run was excluded. The nearest-rank p99 is the maximum of 33 mixed samples. Other tests and proofs ran concurrently. All 41 client and 29 persistence tests in the selected groups passed. The catalog integration target passed static checks on Linux Arm64, Windows x64 and Arm64 and macOS x64 and Arm64.
+
+Use the [managed sign-in prerequisites](#mcp-managed-sign-in) with a trusted pinned Pi checkout. The native exercise reads and writes synthetic files only in a private test directory. To run the upstream file comparisons alone, omit the two fixture environment variables.
+
+```sh
+proof_dir="$(mktemp -d)"
+cp hashish/internal/contracts/mcp_keeper.v test/verification/mcp_keeper_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"/*.v
+.tools/v/v -cc gcc hashish/internal/durable/mcp_settings_test.v
+.tools/v/v -cc gcc hashish/internal/mcpclient/kept_files_test.v
+.tools/v/v -cc gcc -o "$proof_dir/mcp-catalog" test/integration/mcp_catalog
+HASHISH_KEPT_FIXTURE="$proof_dir/mcp-catalog" HASHISH_TEST_KEYSTORE=1 \
+  node --disable-warning=ExperimentalWarning --test-reporter=spec scripts/vroom-mcp-keeper-conformance.mjs ../pi --check
+```
+
+
+## MCP worker lifetime
+
+The [comparison](../../scripts/vroom-mcp-lifetime-conformance.mjs) executes
+the direct case from Pi’s pinned `file-kill.test.ts` against a controlled
+process observer. It checks that a surviving child and a reused process
+identity both fail Pi’s assertions. The [V integration test](../../test/integration/mcp-lifetime.test.mjs)
+makes real MCP calls and measures process lifetime independently of Vroom.
+
+| Operation | Linux x64 observation |
+|---|---|
+| Call an approved local server | The server and its child run in the supervisor’s group. |
+| Kill the host without cleanup | The server, child and supervisor disappear. A separate workspace keeps its original pair. |
+| Reopen the product file policy | The new server answers an echo request. It and its child have new process IDs. |
+| Lose the supervisor link | A poll fails closed. The other server remains available. |
+| Compete for a shared action | One of eight callers obtains the gate. A later call succeeds after release. |
+
+Eight Linux runs included 24 hard host exits. Every run preserved the other
+workspace through the first two exits and removed its tree on the third.
+The median observed cleanup time was 58.64 ms. The 95th percentile was
+137.04 ms by nearest rank and the maximum was 197.61 ms. Measurements run
+from the kill request until no group members remain, including scheduling
+and the observer’s 10 ms polling interval on a shared build machine.
+
+The group supervisor precedes the server. Its ready signal has a five-second
+deadline. The parent resolves the executable digest after acknowledgement
+and guards group cleanup with a child status check that preserves the PID.
+Windows uses a job with termination on last handle close. Processes that
+leave a POSIX group and remote services lie outside that group’s lifetime.
+Vroom does not run a Pi daemon for this comparison.
+
+The V compiler used for these checks returns false from
+`sync.Mutex.try_lock()` on Windows unless compiled with `-d windows_7`.
+[Atomic admission](../../hashish/internal/mcpclient/try_gate.v) lets the
+first request proceed under default flags and refuses reentrant requests
+without waiting. OAuth renewal, sign-in forms, settings edits and recovery
+rounds share this pattern. The workspace and OAuth probes exercise rotation,
+a provider outage, refusal and explicit reconnection across processes.
+
+The 27 guard conditions cover four decisions and six verification scenarios.
+The combined MCP run includes those checks and proved 1,017 conditions
+across 163 functions with no unknown, skipped, disproved or cached results.
+Native process creation, signals, credential storage and atomic operations
+need runtime tests. Cross-target compiler checks cover Windows and macOS on
+x64 and Arm64 plus Linux Arm64. They do not establish native execution.
+
+The transcript preference test now waits for the fallback preview frame.
+Three desktop and three phone-layout runs in Chromium confirmed that the
+private draft survives an unsupported preference version. These runs use
+browser layouts. Physical phone screen-reader checks remain open.
+
+### Repeat the lifetime checks
+
+Run from the Hashish root with a trusted Pi checkout, Node 24, V and Z3.
+Use the system compiler for your platform. In Linux containers use a
+reaping init so orphaned test children release their process IDs.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-lifetime-conformance.mjs ../pi --check
+v hashish/internal/nativeprocess/room_process_test.v
+v hashish/internal/mcpclient/try_gate_test.v
+mkdir -p bin
+v -o bin/mcp-catalog test/integration/mcp_catalog
+v -o bin/mcp-stdio test/integration/mcp_stdio
+node --test --test-reporter=spec test/integration/mcp-lifetime.test.mjs
+bash scripts/verify.sh --sequences
+```
+
+## MCP tool negotiation
+
+The [comparison](../../scripts/vroom-mcp-capabilities-conformance.mjs) runs
+Pi’s pinned `followTools` loop with its fake JSON-RPC server. A controlled
+client emits a change notification after the initial listing. V repeats
+the same sequence through the durable catalog and checks the public tool
+names and the calls that reached the server.
+
+| Server capabilities | First listing and refresh | Tool list requests |
+|---|---|---|
+| Prompts only, resources only or empty | Both lists are empty | Zero per connection |
+| Tools, static tools or tools alongside prompts | Both lists contain the approved echo tool | Two per connection |
+
+A mixed catalog test calls the tool server and rejects an invented tool
+on the prompts server. Eight invalid declarations fail before the initialized
+notification. The comparison covers tool negotiation. It does not exercise
+prompt execution or resource retrieval.
+
+The catalog proof checked 103 conditions across 14 functions with zero
+skipped, cached, unknown or disproved results. Its three new scenarios
+cover every action on the no-tools connection, rejection of a malformed
+declaration and the grant required to call a tool.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-capabilities-conformance.mjs ../pi --check
+v hashish/internal/durable/mcp_catalog_test.v
+v verify --resource-limit 2000000 hashish/internal/contracts/mcp_catalog.v test/verification/mcp_catalog_steps.v
+```
+
+## MCP worker calls and name changes
+
+The [worker comparison](../../scripts/vroom-mcp-worker-conformance.mjs)
+runs all eight callbacks from Pi’s pinned worker suite. It uses the original
+script bodies, assertions, naming rules and fake MCP server responses.
+The test supplies an in-memory workspace for server creation, edits and
+removal. The [V replay](../../hashish/internal/durable/mcp_catalog_test.v)
+opens a catalog for each configuration and compares every public tool
+name and namespace in order.
+
+| Pi worker case | V catalog observation |
+|---|---|
+| Call the advertised echo tool | Check the destination, original name, arguments and returned text. |
+| Add a tool during a session | Keep the same connection. Reject the old revision on notification, refresh and return the new tool’s error payload. |
+| Duplicate a server name, then rename it | Only the nearest server keeps the plain name. Renaming restores both plain names. |
+| Set and clear an alias | Replace the public name and restore it when the alias is cleared. |
+| Inspect the server API | Compare the complete `api("mcp__Local")` text, including both signatures, argument types and the shared MCP content type. |
+| Inspect Things | Compare each display name and `toolsIn` entry in the host’s hold order. |
+| List two tools that normalize to the same name | Retain both disambiguated tool names and the plain echo name. |
+| Call a server before it finishes connecting | Compare the connecting prompt, sleeping state, deadline, original arguments and final result. |
+
+The comparison uses eight configurations with eleven catalog snapshots.
+For the first two cases and the discovery cases, V executes five original
+scripts and reopens each journal. The name, alias and collision cases
+compare the ordered declarations those scripts inspected. The tests also
+check three direct calls against their original JSON-RPC parameters.
+
+For the last case, the reference runs Pi’s first-connect, prompt, lookup
+and missing-tool functions. A test queue models the worker and a promise
+models its file signal. V holds the initialization callback on a channel,
+reopens the sleeping session, releases the connection and checks that the
+single dispatched call stays single after another reopen. The restart
+proof checks a wake immediately before, at and after the minute boundary.
+Additional tests cover a shorter script timeout, a failed connection, an
+absent tool, changed bindings, withdrawn access and an interrupted intent.
+
+The [HTTP test](../../test/integration/mcp-catalog.mjs) exercises the
+[public V adapter](../../test/integration/mcp_catalog/worker.v) against
+two local servers with a shared alias. The script sees one approved tool.
+The test checks its API, Things row, result and dispatch count after a
+restart. See [scope and limits](mcp-catalog.md#run-a-private-mcp-script).
+The fixtures use synthetic accounts and local peers.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-catalog-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-worker-conformance.mjs ../pi --check
+v hashish/internal/durable/mcp_catalog_test.v
+```
+
+## MCP settings in a browser
+
+The [web comparison](../../scripts/vroom-mcp-web-conformance.mjs) records
+the assertions from Pi’s two file-managed settings callbacks using a
+synthetic page. Removing the address, its value or the file notice, or
+adding an address field, Delete or Move must invalidate the reference.
+All six changes are checked in each layout. The generator also reads the
+editor’s tool naming hint and the steps to disclose a diagnostic.
+
+The [Chromium replay](../../test/integration/mcp-settings.mjs) checks the
+[V settings page](../../hashish/internal/mcpclient/settings_page.v) at
+1280 × 900 and 390 × 844 using accessible labels. The file controls the
+address. Its owner can still edit the alias. A forged form with a replacement
+URL must return HTTP 403 and leave both values unchanged. The test also
+checks the file-managed local command and the keyboard controls for
+diagnostics. The original provider details stay subject to redaction.
+
+These cases cover the managed rows and part of the desktop editor.
+Creating a connection, the full interactive sign-in flow and remaining
+editor interactions need their own comparisons. Browser sizes alone
+cannot establish VoiceOver or TalkBack behavior on a phone.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-web-conformance.mjs ../pi --check
+node --test test/integration/mcp-settings.mjs
+```
+
+Use the same compiled settings and stdio fixtures and Playwright setup
+as the settings integration test in the native workflow.
+
+## MCP status without a worker hold
+
+The [comparison](../../scripts/vroom-mcp-file-view-conformance.mjs) runs
+the four desktop and phone callbacks about opening an idle session and
+releasing its last worker. A page adapter records the reference transitions.
+The [V probe](../../test/integration/mcp_catalog/file_view.v) keeps a
+product’s file board open for both traces. It reads an empty board,
+connects a real server and calls echo, publishes the report, then closes
+the session while the reporter is still attached. The board must reject
+the old report. Each read must leave the configuration read count unchanged.
+
+The [process test](../../test/integration/mcp-lifetime.test.mjs) checks
+the operating system at every observation. It requires zero, one and
+zero live workers, with one launch per cycle. The V host releases the
+session explicitly. This checks status and process ownership, leaving
+Pi’s timed idle scheduling, the full file settings interface and its
+remaining four browser cases outside this comparison.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-file-view-conformance.mjs ../pi --check
+node --test test/integration/mcp-lifetime.test.mjs
+```
+
+## Files server
+
+The [local host](../../hashish/internal/roomfiles/server.v) implements the read and write decisions behind the [mounted file API](files.md#serve-a-mounted-file). The [workspace comparison](../../scripts/vroom-workspace-files-conformance.mjs) uses the pinned source in [upstream.json](upstream.json). The [response comparison](../../scripts/lib-pinned-files-server.mjs) exercises Pi's route encoding, page headers and Chord byte answers with a synthetic reader. It records 34 responses and the source locations of 46 integration tests. [V tests](../../hashish/internal/roomfiles/server_test.v) compare the statuses, encoded paths, lengths, offsets, chunk sizes and headers against those answers.
+
+| Check | Evidence and scope |
+| --- | --- |
+| Original Pi server | All 46 tests in 12 suites passed on Linux x64 with Node 26.15.1 in a temporary checkout. The generated AI catalog came from the matching `@earendil-works/pi-ai` 1.11.0 release. The tests ran in Pi. |
+| V host | GCC 14.2.0 and V 0.5.3 `396bde5` on Linux x64. Local tests exercise real directories, synthetic sign-ins, grant changes, stale listings, expired and substituted URLs, a cancelled response, replacement files, ranges, HTML sandbox headers and exclusive attachments. |
+| Decision proofs | 88 obligations in 11 functions passed with zero unknown, skipped or cached checks. [Contracts](../../hashish/internal/contracts/file_server.v) and [steps](../../test/verification/file_server_steps.v) cover identity, generation, expiry, ticket binding, range status, page size, chunk release and writes. Native I/O, the host callbacks, HTTP parsing and concurrent scheduling remain outside those proofs. |
+| Additional Pi suites | The broader Files and Mentions Node run exposed a missing search daemon. Its nine search cases passed on rerun with the matching 1.11.0 daemon. The exact 5,000-entry completion passed on an isolated retry. The pasted share-link test passed twice after building the web bundle first. See [transfer results](#file-transfers) for this separate baseline and the browser cases enabled later. |
+
+A combined GCC build ran 33 V test functions from the workspace, lookup, viewer and server suites. The Linux directory check created 5,000 real files and then added one. Both `Workspace.complete` and `FileHold.complete` returned 20 ranked matches at each size. Each reported `partial=false` at exactly 5,000 and `partial=true` at 5,001. Set `HASHISH_FILES_SERVER_LIMIT=1` to repeat it. This exercise covers the V boundary independently of the upstream timeout.
+
+The server suite also checks that a changed link cannot redirect a previously issued download. The V compiler checked this suite for Windows x64 and Arm64, macOS x64 and Arm64, and Linux Arm64. Native execution here was limited to Linux x64.
+
+The [timing samples](file-server-measurements.json) use a 1 MiB file in memory-backed storage. The range starts at 512 KiB. Each operation ran 10 warm-ups and 100 measured iterations on a shared host with concurrent builds. Times include the in-process host and exclude network, browser and external identity provider latency.
+
+| Operation | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: |
+| Issue a one-use link | 0.110 | 2.120 | 2.666 |
+| Serve and pull 256 KiB | 5.097 | 9.804 | 14.300 |
+| Reject replay | 0.014 | 0.951 | 2.760 |
+
+```sh
+node scripts/vroom-workspace-files-conformance.mjs "$PI_CHECKOUT" --check
+HASHISH_FILES_SERVER_BENCH=1 HASHISH_FILES_SERVER_LIMIT=1 v -cc gcc hashish/internal/roomfiles/server_test.v
+v -cc gcc run examples/vroom/workspace
+proof=$(mktemp -d)
+cp hashish/internal/contracts/file_server.v test/verification/file_server_steps.v "$proof/"
+v verify --resource-limit 2000000 "$proof"
+```
+
+For the optional upstream baseline, use a separate Pi checkout at the pinned revision with its own runtime, built package dependencies and generated catalog. Run this from `apps/roam`.
+
+```sh
+node --conditions=source --test --test-force-exit --test-reporter=spec plugins/files/test/server.test.ts
+```
+
+The [comparison ledger](comparisons.md) links all 46 registrations to the native test suite. Those links identify related behavior. Live HTTP integration with real sign-ins, distributed subscriptions, transport cancellation during a blocked read, relay framing, chip rendering, localized messages and real-device coverage remain open. Windows rejects reparse points. The V host enforces portable component rules and keeps reserved credential paths out of hidden listings. A synthetic `.pi` folder exercises project data without exposing private storage.
+## File transfers
+
+The [V upload panel](../../hashish/internal/roomfiles/upload_panel.v) controls selection, confirmation, cancellation and retry. The [stream](../../hashish/internal/roomfiles/uploads.v) validates the body and current grant before [publication](../../hashish/internal/nativefs/landing.v). See [host instructions](files.md#stream-a-file).
+
+| Evidence | Result | Scope |
+| --- | --- | --- |
+| Original Pi server tests | 23 passed | Thirteen upload cases, six attachment cases and four transfer cases |
+| Original path and pane tests | 30 passed | Nineteen shared path cases and eleven Files spot cases |
+| Original upload interactions | 10 passed | Three DOM tests, five desktop Chromium cases and two Chromium phone-layout cases |
+| [Pinned fixtures](../../hashish/internal/roomfiles/pi-transfers.json) | 257 comparisons | 226 path results, eight attachment names, sixteen permission comparisons and seven publication outcomes |
+| [V tests](../../hashish/internal/roomfiles/server_test.v) and [path replay](../../hashish/internal/roomfiles/paths_test.v) | 45 test functions across five local suites | Combined GCC run on Linux x64 with synthetic sessions, temporary directories, upload and range benchmarks and the 5,000 and 5,001 entry cases |
+| [Decision rules](../../hashish/internal/contracts/file_upload.v) and [composition proofs](../../test/verification/file_upload_steps.v) | 244 proved in sixteen functions | Zero disproved, unknown, skipped or cached. Includes declared and actual size, reach, replacement authority, notification, cancellation and progress. |
+| Compiler checks | Five target pairs | Windows and macOS on x64 and Arm64, Linux on Arm64. These were type checks. Runtime results here are for Linux x64. |
+
+The 63 original Pi cases correspond to 62 registration lines because one loop registers cancellation at two different steps. Only the selected desktop upload group ran from `pane.test.ts`. The DOM tests used the test dependencies from the pinned lockfile with lifecycle scripts disabled. The [generator](../../scripts/lib-pinned-files-transfers.mjs) captures calls from Pi's path suites and simulates machine failures for `land`. Its seven outcomes compare the public status and warning policy. The V tests separately exercise native publication, a real stage exchange on Unix, interruption, stale file identity, two writers and exact reader invalidation. The directory-sync failure is simulated.
+
+A previous pasted-link request exceeded its 30-second deadline. On an instrumented retry the initial home page took 41.059 seconds. Building the initial page before importing the original suite let all four cases pass. A second run with the [warm-up script](../../scripts/check-pi-file-transfers.mjs) and default test deadlines also passed, with 13.579 seconds for the home page. Those are separate runs on a shared machine. The cold build cost remains visible and no original fetch timeout was increased.
+
+### File transfer timings
+
+The [raw samples](file-transfer-measurements.json) record ten warm-ups and 100 measured operations per row on Linux x64. The upload measurement starts after ticket issuance. It includes four 256 KiB chunks, access checks, file flush, replacement and notification. The combined build shared CPU with other checks. The focused run executed the server suite on its own. These measurements use memory-backed storage and exclude network, browser and identity provider latency.
+
+| Run | Operation | p50 ms | p95 ms | p99 ms |
+| --- | --- | ---: | ---: | ---: |
+| Combined | Replace 1 MiB | 7.082 | 28.582 | 99.507 |
+| Combined | Issue a download link | 0.074 | 0.986 | 2.440 |
+| Combined | Pull a 256 KiB range | 0.282 | 6.132 | 10.764 |
+| Combined | Deny a replay | 0.012 | 0.027 | 0.051 |
+| Focused | Replace 1 MiB | 1.680 | 5.380 | 7.584 |
+| Focused | Issue a download link | 0.047 | 0.728 | 1.483 |
+| Focused | Pull a 256 KiB range | 0.131 | 1.111 | 1.891 |
+| Focused | Deny a replay | 0.007 | 0.012 | 0.901 |
+
+### Reproduce the transfer checks
+
+From Hashish with the pinned checkout available locally, run the comparison and the two main test files. Each V suite also runs independently.
+
+```sh
+node scripts/vroom-workspace-files-conformance.mjs "$PI_CHECKOUT" --check
+v -cc gcc hashish/internal/roomfiles/paths_test.v
+HASHISH_FILES_UPLOAD_BENCH=1 HASHISH_FILES_SERVER_LIMIT=1 v -cc gcc hashish/internal/roomfiles/server_test.v
+v -cc gcc run examples/vroom/workspace
+proof=$(mktemp -d)
+cp hashish/internal/contracts/file_upload.v test/verification/file_upload_steps.v "$proof/"
+v verify --resource-limit 2000000 "$proof"
+```
+
+For the reference cases use the prepared, disposable Pi checkout described above with Node 26.15.1, the pinned test dependencies and Chromium. Set `HASHISH` to the absolute Hashish checkout path. Run each command from Pi's `apps/roam`. Chromium uses fresh profiles and loopback services.
+
+```sh
+baseline() {
+  node --conditions=source --test --test-isolation=none --test-force-exit --test-reporter=spec "$@"
+}
+baseline plugins/files/test/upload.test.ts
+baseline plugins/files/test/attachments.test.ts
+baseline "$HASHISH/scripts/check-pi-file-transfers.mjs"
+baseline plugins/files/test/spot.test.ts test/full-paths.test.ts
+baseline --import @earendil-works/pi-roam/v1/testing/page plugins/files/test/uploads.test.tsx
+export PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=/usr/bin/chromium
+baseline plugins/files/test/files-rows.test.ts
+baseline --test-name-pattern='uploads in the Files pane' plugins/files/test/pane.test.ts
+```
+
+These browser results exercise Pi. Hashish supplies a callable native panel model and link parser. Browser rendering, end-to-end remote credentials and real-device assistive technology still need their own tests. The proof boundary excludes native calls, operating system crash behavior, UI scheduling and callbacks that block while reading.
+
+## Test server bases
+
+The [comparison](../../scripts/vroom-plugin-testing-conformance.mjs) runs the three [pinned Pi cases](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/testing-bases.test.ts#L16) using Pi's test server setup and restart functions. It substitutes a local registry and recording methods for the actual compiler. Both default and explicit recorded mode select the checkout recorder twice. Installed mode selects the installed implementation twice, without reading checkout inputs.
+
+The [V tests](../../hashish/testing/server_bases_test.v) exercise the three choices, an unavailable reader, malformed fingerprints, changed inputs, restoration, unregistered workers, stale edits and stop during an outstanding read. The [production decisions](../../hashish/internal/contracts/fixture_bases.v) and [composed transitions](../../test/verification/fixture_base_steps.v) proved 35 obligations across five functions with no skipped, unknown or cached results. The proof assumes the supplied comparison and worker authorization results. The runtime checks cover digest validation and concurrency. Full dependency discovery in an external build system remains outside the fixture.
+
+```sh
+node scripts/vroom-plugin-testing-conformance.mjs "$PI_REPO" --check
+v hashish/testing/server_bases_test.v
+```
+
+## Signed-in checks
+
+On Linux, build the [CLI](../platforms.md) and run the real sign-in workflows with Node 24, curl, OpenSSL, a private D-Bus and GNOME Keyring. Each named case creates a new temporary home, local TLS issuer, synthetic account and credential store. The two-user workflows add an independently signed-in reviewer. Each product gets its own reviewed policy. The compiler builds test workers for ephemeral loopback endpoints. No external account or model is required.
+
+```sh
+node --test test/integration/oauth.test.mjs
+node --test --test-name-pattern='signed-in recovery' test/integration/oauth.test.mjs
+node --test --test-name-pattern='signed-in workflow' test/integration/oauth.test.mjs
+```
+
+The first command runs every default case. The next two select individual checks. For Chromium coverage, install Playwright from the locked integration dependencies, set `CHROMIUM_PATH` to a trusted Chromium binary and export `HASHISH_VROOM_BROWSER=1` before running the same commands. The CI job also builds `bin/vroom-reader` from `examples/vroom/remote` and sets `HASHISH_VROOM_READER=bin/vroom-reader` and `HASHISH_LIVE_PROVIDER_TEST=1` for the native client and local stream.
+
+| Test name prefix after `signed-in` | Coverage |
+| --- | --- |
+| `service` | Concurrent start, crash recovery, key rotation, worker recovery and revocation |
+| `recovery` | Interrupted private tool arguments, queued resets, two pending provider polls and a lost cancellation response |
+| `model tools` | Catalog visibility, tool budgets, private summaries and replay after failure |
+| `role access` | Owner grants, invitation redemption, directory changes and backup restoration |
+| `lifecycle files` | Lost upload receipt in Chromium, confirmed replacement, restart, peer and revoked access |
+| `product map` | Map edits, context, forks, stale references, terminal, signed links and optional desktop and mobile viewports |
+| `generation` | Provider choice, retry, usage, streams and model output isolation |
+| `context pressure` | Budget decisions, compacted context and approved overflow recovery |
+| `room workers` | Supervisor, views, terminal browser and remote session transport |
+| `model policy` | Stream status, cache behavior and access withdrawal |
+| `extension workers` | Build four extension workers, route approved calls and reject disallowed ones |
+| `workflow` | Credentials, scoped MCP tools, activity, telemetry, logout and migration races |
+
+A single shared sign-in used to run out of time before later checks could report. Each case now has its own eight-minute deadline, or twelve minutes with the browser enabled. Per-call, worker build and service recovery deadlines are unchanged. Tests in this file run sequentially by default. The [issuer fixture](../../test/integration/oauth.test.mjs) releases resources in reverse acquisition order, including on cancellation.
+
+All 12 named groups passed across focused Linux x64 runs with Node 24.22.3 and the CLI built at `5b25b1e`. The new V navigation API ran separately in the workspace example and native tests. This was a set of local runs. It does not establish the duration of a single CI job.
+
+- The service recovered a held room in 1.374 seconds against a four-second limit. The separate interruption test took 365.857 seconds including builds and confirmed that a partially received tool request led to one approved read and one answer. The provider resumed two polls and recovered a lost cancellation response.
+- The map, Chromium, terminal and signed link group took 628.188 seconds. The test closes the mobile dialog before selecting the desktop Files control. Both the browser and CLI file checks recovered two revisions after restart and refused conflicting, cross-user and revoked retries. An induced cancellation also released the map process, listeners and temporary credential homes.
+- The supervisor and model tools initially timed out under load. They passed on separate reruns. Later worker builds used `VFLAGS='-cflags -pipe -d use_openssl'`. The local stream initially missed a preview timing observation. The test provider now waits for an independent CLI read of the persisted preview before closing the stream. Both providers returned timing samples for completed and interrupted text, and neither produced a text sample for a refusal. The artificial delays make these unsuitable for measuring production response time.
+
+The [local benchmark](../../test/integration/vroom-quality.mjs) used a separate synthetic product with five warm-up cycles and 50 measured cycles. Each cycle appended a message and checked the replay receipt, changed entry, complete history, bounded context and referenced handoff. The server reached 29,032 KiB of resident memory. These milliseconds include authentication and concurrent test activity on a shared host. Use `HASHISH_VROOM_BENCH=1` with the signed-in product map case to run the same measurements inside the broader workflow.
+
+| Operation | Median (ms) | P95 (ms) | P99 (ms) |
+| --- | ---: | ---: | ---: |
+| Append a message | 326.1 | 517.7 | 670.1 |
+| Repeat the same write | 325.1 | 548.0 | 641.6 |
+| Read one change | 333.2 | 557.0 | 646.6 |
+| Read full history | 315.4 | 458.6 | 521.9 |
+| Build context | 339.1 | 561.8 | 759.2 |
+| Prepare a handoff | 616.3 | 955.5 | 1020.2 |
+
+## File suggestions
+
+The [Files source comparison](../../scripts/vroom-file-source-conformance.mjs) runs all six [Pi tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/files/test/file-source.test.ts#L55). The original tests issue 14 queries. Four more exercise a folder alias, punctuation, and two failures with the same message but different owners. Pi supplies the search, path and ranking logic. Its machine, translated errors, icons and context are stand-ins.
+
+The [V replay](../../hashish/internal/roomfiles/source_test.v) checks routing, the 25 returned suggestions and the combined order across workspaces. It compares keys, machine and path, labels, typed text, file kinds, hints, scores and continuations. It also checks that invalid rows, cancellation and stale grants cannot publish results.
+
+The [signed-in host](../../hashish/internal/roomfiles/server_test.v) exercises an actual temporary mount with synthetic sessions. A typed path skips other machines before authorization. A folder with spaces can be mentioned directly. A local folder such as `src/` can continue a path. Aliases resolve to the same key on systems with link support. The test checks a role downgrade, a changed generation, lost listing permission, a revoked session and a change of folder grants. Explicit absence produces no suggestions for completion. Denial fails the call.
+
+The [five decisions](../../hashish/internal/contracts/file_suggestions.v) and [two composition checks](../../test/verification/file_suggestion_steps.v) prove 51 obligations under the 2,000,000 resource limit. The solver covers routing, grant and release conditions, folder continuation and score order. Filesystem calls, session callbacks, Unicode collation and UI rendering remain outside that proof. The [workspace example](../../examples/vroom/workspace/main.v) takes a selected suggestion through an authenticated partial download. This native test does not establish remote browser or phone behavior.
+
+## File navigation
+
+The [comparison generator](../../scripts/lib-pinned-file-open.mjs) runs all 16 [Pi file-open tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/files/test/file-open.test.ts) and records 99 calls. The page uses stand-ins for pane tokens and workspace identity. The schema adapter checks the pinned machine and path constraints. The [V tests](../../hashish/internal/roomfiles/paths_test.v) replay the recorded results and check invalid inputs, UTF-8 boundaries and ambiguous routes.
+
+| Behavior | Results |
+| --- | ---: |
+| Accept or refuse a stored subject | 31 |
+| Identify a query, split the path and join a listed name | 40 |
+| Display paths and completion labels | 20 |
+| Choose the pane, folder scope and cross-machine key | 8 |
+
+All 99 results matched on Linux x64. The V compiler also checked the path and navigation tests for Linux arm64 and for both x64 and arm64 on macOS and Windows. These five checks do not execute target binaries. The [decision functions](../../hashish/internal/contracts/file_open.v) and [composed checks](../../test/verification/file_open_steps.v) proved 38 obligations across six functions with zero skipped, disproved or unknown. The proof covers decisions given validated inputs. The fixture exercises actual parsing. Neither grants access to a mounted folder.
+
+```sh
+node scripts/vroom-workspace-files-conformance.mjs "$PI_REPO" --check
+.tools/v/v -cc gcc hashish/internal/roomfiles/paths_test.v
+proof_dir=$(mktemp -d)
+cp hashish/internal/contracts/file_open.v test/verification/file_open_steps.v "$proof_dir/"
+.tools/v/v verify --resource-limit 2000000 "$proof_dir"
+```
+
+## Lifecycle uploads
+
+Open [Lifecycle files](files.md#upload-from-the-map) from a signed-in product. The V [rules](../../cmd/vroom_files/file_panel.v) govern selection, drafts, name conflicts, confirmation, content and receipt recovery. The [browser adapter](../../hashish/internal/canvas/transfers.js) supplies the file picker, strict decoding, hashing, network calls and controls. The map has no access to the native machine mounts.
+
+| Check | Observed result on Linux x64 |
+| --- | --- |
+| [Pinned Files hook](../../scripts/lib-pinned-file-panel.mjs) | Fourteen snapshots of the original hook with controlled transport and React stand-ins. The generator also runs Pi's file-drag callback with three path cases. |
+| [Wasm replay](../../test/integration/pane-files.test.mjs) | Four tests passed. Includes the 4 GiB plus one byte conversion case, 16 pending files, 64 saved files, stale consent, cancellation and receipt evidence. The module is 4,363 bytes with a 4,608-byte build limit. |
+| [Decision proofs](../../test/verification/file_panel_steps.v) | 87 production obligations plus three composition checks. All 90 proved with no skipped, unknown or cached results. The five production functions were also proved directly. Count those obligations once. |
+| [Browser checks](../../test/integration/lifecycle-transfers.mjs) | Chromium passed seven upload scenarios and 25 related cases for drafts, reviews, access and attachments. Firefox and WebKit each passed five upload scenarios, including a 320-pixel phone layout. WebKit hit one product-opening timeout before a full rerun passed at the original deadline. |
+| [Authenticated workflow](../../test/integration/vroom-quality.mjs) | A focused run used the compiled V server, synthetic TLS issuer, private Linux keyring, temporary product and Chromium. Dropping a successful response produced one revision. A second confirmed write replaced the file. After a process restart the two exact versions were readable. |
+| [Native host](../../hashish/internal/roomfiles/drag.v) | 24 Files server tests and 12 map asset and server tests passed. A file drag issues a single-use target only on demand. Tests reject a revoked session, changed role, changed folder list, missing reach, directory and reused ticket. |
+
+Pi requests a machine upload address after finding an unused name. The product editor asks before each publication because every saved file is shared with product readers. Same-path selections wait for the earlier card, then ask to replace a saved file. The V writer checks the room revision. The browser confirms a write only after matching the local event and the manifest. The host keeps the original request ID for a retry on the same snapshot.
+
+The [30 samples](lifecycle-upload-measurements.json) measure one 4,096-byte replacement from clicking **Replace** to rendering the exact text after the authenticated refresh. The run used five warm-ups, Chromium 156, SQLite in memory-backed storage and a shared Linux x64 machine during other browser tests. The median was 3,038.2 ms, p95 was 4,656.6 ms and p99 was 4,958 ms. Picking a file is outside the measurement. This includes authorization, the write, refreshing the map and room, checking the manifest and opening the version again. It is a baseline for further performance work.
+
+### Reproduce lifecycle checks
+
+Use the pinned V compiler, Node 24, a Playwright browser and the [pinned checkout](comparisons.md). The signed-in checks also require the Linux integration test dependencies, including a private Secret Service daemon. Run from the repository root.
+
+```sh
+node scripts/vroom-workspace-files-conformance.mjs ../pi --check
+v -cc gcc run scripts/build-vroom-canvas.v --check
+node --test test/integration/pane-files.test.mjs
+node --test --test-name-pattern='lifecycle upload' test/integration/canvas-ui.mjs
+v -cc gcc hashish/internal/roomfiles/server_test.v
+v -cc gcc hashish/internal/canvas/server_test.v
+v verify --resource-limit 2000000 cmd/vroom_files/file_panel.v
+mkdir -p bin
+v -cc gcc -o bin/hashish cmd/hashish
+HASHISH_VROOM_BROWSER=1 HASHISH_LIFECYCLE_BENCH=1 node --test test/integration/oauth.test.mjs
+```
+
+The signed-in suite includes other services and workers. The isolated file measurement and restart check cover the file path only. Real iOS VoiceOver and Android TalkBack checks, remote machine transfer controls and the rest of the bundled plugin matrix remain open.

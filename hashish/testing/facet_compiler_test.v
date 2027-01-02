@@ -56,6 +56,8 @@ mut:
 	compile  bool = true
 	publish  bool = true
 	read     bool = true
+	block_after_start bool
+	started bool
 	calls    int
 	fail_at  int
 }
@@ -68,7 +70,8 @@ fn (mut g Grants) decisions() FacetPermit {
 		} else if !model.valid_digest(access.image) {
 			return 0
 		}
-		if access.operation == 'publish' && !g.publish { return 0 }
+		if access.operation == 'start' && g.block_after_start { g.started = true }
+		if access.operation == 'publish' && (!g.publish || (g.block_after_start && g.started)) { return 0 }
 		if access.operation == 'member' && access.member == 'inspect' && !g.read { return 0 }
 		if access.operation == 'command' {
 			if access.actor.kind != 'person' || access.actor.id != 'casey' || access.member != 'review' {
@@ -198,6 +201,58 @@ fn test_reviewed_v_facets_authorization_reload_and_restart() ! {
 	// Only the worker has changed. The pinned server is independent.
 	prior := host.command(user, 'review', json2.null)!
 	assert model.str_field(prior.as_map(), 'status') == 'Hold for review'
+	assert host.server_revision('ext.billing')! == 1
+	// No linked factory, stale checkout or different directory may
+	// take the place of an approved native executable.
+	if _ := host.apply_server('ext.billing', 1, fn (_ Runtime) !ServerFacet {
+		assert false
+		return error(unavailable)
+	}) { assert false }
+	if _ := loader.apply_server(host, 1, 'billing') { assert false }
+	foreign := compiler_tree()!
+	defer { foreign.remove() or {} }
+	elsewhere := grants.checkout(foreign.dirs.root, true)!
+	defer { elsewhere.close() }
+	if _ := elsewhere.apply_server(host, 1, 'billing') { assert false }
+	grants.compile = true
+	reviewed := grants.checkout(root, true)!
+	defer { reviewed.close() }
+	if _ := reviewed.apply_server(host, 2, 'billing') { assert false }
+	if _ := reviewed.apply_server(host, 1, 'absent') { assert false }
+	// This build is approved and compiles. Its enlarged command table
+	// still cannot replace a server that only exposes review.
+	inputs := facet_inputs(root, 'plugins', .plugins, compiler_options())!
+	expanded := FacetBuild{
+		input: inputs.filter(it.kind == 'server')[0]
+		commands: ['review', 'extra']
+	}
+	wider := compiled_facets(root, 'plugins', .plugins, [expanded], grants.decisions(), compiler_options())!
+	defer { wider.close() }
+	_ := wider.plugin_facet('billing', 'server')!
+	if _ := wider.apply_server(host, 1, 'billing') { assert false }
+	println('Rejected an approved build with an extra command.')
+	// Denial after the child starts must reap only the candidate.
+	grants.block_after_start = true
+	if _ := reviewed.apply_server(host, 1, 'billing') { assert false }
+	assert grants.started
+	grants.block_after_start = false
+	grants.compile = false
+	assert host.server_revision('ext.billing')! == 1
+	kept := host.command(user, 'review', json2.null)!
+	assert model.str_field(kept.as_map(), 'status') == 'Hold for review'
+	// Reuse the reviewed candidate after revocation. This must also
+	// publish on Windows with the compiler's default target flags.
+	revision := reviewed.apply_server(host, 1, 'billing') or {
+		return error('Reviewed Billing server replacement failed after grant restoration')
+	}
+	assert revision == 2
+	assert host.server_revision('ext.billing')! == revision
+	if _ := reviewed.apply_server(host, 2, 'billing') { assert false }
+	reviewed.close_checked()!
+	if _ := host.command(reader, 'review', json2.null) { assert false }
+	current := host.command(user, 'review', json2.null)!
+	assert model.str_field(current.as_map(), 'status') == 'Cleared for release'
+	println('Billing stayed on Hold for review after revocation, then switched to Cleared for release.')
 	h.close()!
 	next := host.restart()!
 	println('Restarted the server with a new sign-in boundary.')
@@ -205,6 +260,10 @@ fn test_reviewed_v_facets_authorization_reload_and_restart() ! {
 	if _ := next.command(user, 'review', json2.null) {
 		assert false
 	}
+	assert next.server_revision('ext.billing')! == 2
+	fresh := 'Bearer ' + next.token('person', 'casey')!
+	reopened := next.command(fresh, 'review', json2.null)!
+	assert model.str_field(reopened.as_map(), 'status') == 'Cleared for release'
 	other := test_harness(next, HarnessOptions{ plugins: ['billing'] })!
 	other.respond([call, 'Reopened'])!
 	assert other.ask('Check restored worker')! == 'Reopened'

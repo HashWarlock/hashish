@@ -1,0 +1,1356 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "traces": [
+    {
+      "name": "sends a new error within a second, batched; the same key again is counted, later hits as counts",
+      "events": [
+        {
+          "op": "connect",
+          "page": "page-1",
+          "at": 1000000
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: a",
+          "stack": "TypeError: a\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 1
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: a",
+          "stack": "TypeError: a\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 2
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: b",
+          "stack": "TypeError: b\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 3
+        },
+        {
+          "op": "tick",
+          "at": 1000999
+        },
+        {
+          "op": "tick",
+          "at": 1001000
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1001000,
+          "kind": "rejection",
+          "message": "TypeError: a",
+          "stack": "TypeError: a\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 4
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1001000,
+          "kind": "rejection",
+          "message": "TypeError: a",
+          "stack": "TypeError: a\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 5
+        },
+        {
+          "op": "tick",
+          "at": 1009999
+        },
+        {
+          "op": "tick",
+          "at": 1011000
+        }
+      ],
+      "transmissions": [
+        {
+          "at": 1001000,
+          "report": {
+            "page": "page-1",
+            "errors": [
+              {
+                "kind": "rejection",
+                "message": "TypeError: a",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 2
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: b",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          }
+        },
+        {
+          "at": 1011000,
+          "report": {
+            "page": "page-1",
+            "errors": [],
+            "counts": [
+              {
+                "kind": "rejection",
+                "message": "TypeError: a",
+                "frame": {
+                  "fn": "Xc",
+                  "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                  "line": 41,
+                  "column": 22
+                },
+                "count": 2
+              }
+            ],
+            "dropped": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "waits for the page to connect",
+      "events": [
+        {
+          "op": "connect",
+          "page": "page-1",
+          "at": 1000000
+        },
+        {
+          "op": "error",
+          "page": "page-2",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: early",
+          "stack": "TypeError: early\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 1
+        },
+        {
+          "op": "tick",
+          "at": 1010000
+        },
+        {
+          "op": "connect",
+          "page": "page-2",
+          "at": 1010000
+        },
+        {
+          "op": "tick",
+          "at": 1011000
+        }
+      ],
+      "transmissions": [
+        {
+          "at": 1011000,
+          "report": {
+            "page": "page-2",
+            "errors": [
+              {
+                "kind": "rejection",
+                "message": "TypeError: early",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "sends at most 20 new keys a minute, the rest counted as dropped; the next minute new keys go again",
+      "events": [
+        {
+          "op": "connect",
+          "page": "page-1",
+          "at": 1000000
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e0",
+          "stack": "TypeError: e0\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 1
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e1",
+          "stack": "TypeError: e1\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 2
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e2",
+          "stack": "TypeError: e2\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 3
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e3",
+          "stack": "TypeError: e3\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 4
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e4",
+          "stack": "TypeError: e4\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 5
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e5",
+          "stack": "TypeError: e5\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 6
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e6",
+          "stack": "TypeError: e6\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 7
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e7",
+          "stack": "TypeError: e7\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 8
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e8",
+          "stack": "TypeError: e8\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 9
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e9",
+          "stack": "TypeError: e9\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 10
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e10",
+          "stack": "TypeError: e10\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 11
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e11",
+          "stack": "TypeError: e11\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 12
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e12",
+          "stack": "TypeError: e12\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 13
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e13",
+          "stack": "TypeError: e13\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 14
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e14",
+          "stack": "TypeError: e14\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 15
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e15",
+          "stack": "TypeError: e15\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 16
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e16",
+          "stack": "TypeError: e16\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 17
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e17",
+          "stack": "TypeError: e17\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 18
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e18",
+          "stack": "TypeError: e18\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 19
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e19",
+          "stack": "TypeError: e19\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 20
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: e20",
+          "stack": "TypeError: e20\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 21
+        },
+        {
+          "op": "tick",
+          "at": 1001000
+        },
+        {
+          "op": "tick",
+          "at": 1061000
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1061000,
+          "kind": "rejection",
+          "message": "TypeError: next minute",
+          "stack": "TypeError: next minute\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 22
+        },
+        {
+          "op": "tick",
+          "at": 1062000
+        }
+      ],
+      "transmissions": [
+        {
+          "at": 1001000,
+          "report": {
+            "page": "page-1",
+            "errors": [
+              {
+                "kind": "rejection",
+                "message": "TypeError: e0",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e1",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e2",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e3",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e4",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e5",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e6",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e7",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e8",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e9",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e10",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e11",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e12",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e13",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e14",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e15",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e16",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e17",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e18",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              },
+              {
+                "kind": "rejection",
+                "message": "TypeError: e19",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 1
+          }
+        },
+        {
+          "at": 1062000,
+          "report": {
+            "page": "page-1",
+            "errors": [
+              {
+                "kind": "rejection",
+                "message": "TypeError: next minute",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "cuts a message, a stack and a component stack",
+      "events": [
+        {
+          "op": "connect",
+          "page": "page-1",
+          "at": 1000000
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "render",
+          "message": "Error: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "stack": "    at f (https://pi.test/a.js:1:1)\n    at f (https://pi.test/a.js:2:1)\n    at f (https://pi.test/a.js:3:1)\n    at f (https://pi.test/a.js:4:1)\n    at f (https://pi.test/a.js:5:1)\n    at f (https://pi.test/a.js:6:1)\n    at f (https://pi.test/a.js:7:1)\n    at f (https://pi.test/a.js:8:1)\n    at f (https://pi.test/a.js:9:1)\n    at f (https://pi.test/a.js:10:1)\n    at f (https://pi.test/a.js:11:1)\n    at f (https://pi.test/a.js:12:1)\n    at f (https://pi.test/a.js:13:1)\n    at f (https://pi.test/a.js:14:1)\n    at f (https://pi.test/a.js:15:1)\n    at f (https://pi.test/a.js:16:1)\n    at f (https://pi.test/a.js:17:1)\n    at f (https://pi.test/a.js:18:1)\n    at f (https://pi.test/a.js:19:1)\n    at f (https://pi.test/a.js:20:1)\n    at f (https://pi.test/a.js:21:1)\n    at f (https://pi.test/a.js:22:1)\n    at f (https://pi.test/a.js:23:1)\n    at f (https://pi.test/a.js:24:1)\n    at f (https://pi.test/a.js:25:1)\n    at f (https://pi.test/a.js:26:1)\n    at f (https://pi.test/a.js:27:1)\n    at f (https://pi.test/a.js:28:1)\n    at f (https://pi.test/a.js:29:1)\n    at f (https://pi.test/a.js:30:1)",
+          "id": 1,
+          "components": "\n    at C (https://pi.test/a.js:1:1)\n    at C (https://pi.test/a.js:2:1)\n    at C (https://pi.test/a.js:3:1)\n    at C (https://pi.test/a.js:4:1)\n    at C (https://pi.test/a.js:5:1)\n    at C (https://pi.test/a.js:6:1)\n    at C (https://pi.test/a.js:7:1)\n    at C (https://pi.test/a.js:8:1)\n    at C (https://pi.test/a.js:9:1)\n    at C (https://pi.test/a.js:10:1)\n    at C (https://pi.test/a.js:11:1)\n    at C (https://pi.test/a.js:12:1)\n    at C (https://pi.test/a.js:13:1)\n    at C (https://pi.test/a.js:14:1)\n    at C (https://pi.test/a.js:15:1)\n    at C (https://pi.test/a.js:16:1)\n    at C (https://pi.test/a.js:17:1)\n    at C (https://pi.test/a.js:18:1)\n    at C (https://pi.test/a.js:19:1)\n    at C (https://pi.test/a.js:20:1)\n    at C (https://pi.test/a.js:21:1)\n    at C (https://pi.test/a.js:22:1)\n    at C (https://pi.test/a.js:23:1)\n    at C (https://pi.test/a.js:24:1)\n    at C (https://pi.test/a.js:25:1)\n    at C (https://pi.test/a.js:26:1)\n    at C (https://pi.test/a.js:27:1)\n    at C (https://pi.test/a.js:28:1)\n    at C (https://pi.test/a.js:29:1)\n    at C (https://pi.test/a.js:30:1)"
+        },
+        {
+          "op": "tick",
+          "at": 1001000
+        }
+      ],
+      "transmissions": [
+        {
+          "at": 1001000,
+          "report": {
+            "page": "page-1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "Error: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "frames": [
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 1,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 2,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 3,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 4,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 5,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 6,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 7,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 8,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 9,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 10,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 11,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 12,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 13,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 14,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 15,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 16,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 17,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 18,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 19,
+                    "column": 1
+                  },
+                  {
+                    "fn": "f",
+                    "url": "https://pi.test/a.js",
+                    "line": 20,
+                    "column": 1
+                  }
+                ],
+                "components": [
+                  {
+                    "fn": "C",
+                    "url": "https://pi.test/a.js",
+                    "line": 1,
+                    "column": 1
+                  },
+                  {
+                    "fn": "C",
+                    "url": "https://pi.test/a.js",
+                    "line": 2,
+                    "column": 1
+                  },
+                  {
+                    "fn": "C",
+                    "url": "https://pi.test/a.js",
+                    "line": 3,
+                    "column": 1
+                  },
+                  {
+                    "fn": "C",
+                    "url": "https://pi.test/a.js",
+                    "line": 4,
+                    "column": 1
+                  },
+                  {
+                    "fn": "C",
+                    "url": "https://pi.test/a.js",
+                    "line": 5,
+                    "column": 1
+                  },
+                  {
+                    "fn": "C",
+                    "url": "https://pi.test/a.js",
+                    "line": 6,
+                    "column": 1
+                  },
+                  {
+                    "fn": "C",
+                    "url": "https://pi.test/a.js",
+                    "line": 7,
+                    "column": 1
+                  },
+                  {
+                    "fn": "C",
+                    "url": "https://pi.test/a.js",
+                    "line": 8,
+                    "column": 1
+                  },
+                  {
+                    "fn": "C",
+                    "url": "https://pi.test/a.js",
+                    "line": 9,
+                    "column": 1
+                  },
+                  {
+                    "fn": "C",
+                    "url": "https://pi.test/a.js",
+                    "line": 10,
+                    "column": 1
+                  }
+                ],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "take one error object once: a boundary's report of a render error React reported",
+      "events": [
+        {
+          "op": "connect",
+          "page": "page-1",
+          "at": 1000000
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "render",
+          "message": "TypeError: render",
+          "stack": "TypeError: render\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 1,
+          "components": "\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:40:3)\n    at div"
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "reported",
+          "message": "TypeError: render",
+          "stack": "TypeError: render\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 1,
+          "what": "chrome: the page's view failed"
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "reported",
+          "message": "TypeError: other",
+          "stack": "TypeError: other\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 2,
+          "what": "acme: a load failed"
+        },
+        {
+          "op": "tick",
+          "at": 1001000
+        }
+      ],
+      "transmissions": [
+        {
+          "at": 1001000,
+          "report": {
+            "page": "page-1",
+            "errors": [
+              {
+                "kind": "render",
+                "message": "TypeError: render",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 40,
+                    "column": 3
+                  }
+                ],
+                "count": 1
+              },
+              {
+                "kind": "reported",
+                "message": "acme: a load failed: TypeError: other",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "are forgotten when the page takes a new script set: the same error after it is new",
+      "events": [
+        {
+          "op": "connect",
+          "page": "page-1",
+          "at": 1000000
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "rejection",
+          "message": "TypeError: a",
+          "stack": "TypeError: a\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 1
+        },
+        {
+          "op": "tick",
+          "at": 1001000
+        },
+        {
+          "op": "changed",
+          "page": "page-1",
+          "at": 1001000
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1001000,
+          "kind": "rejection",
+          "message": "TypeError: a",
+          "stack": "TypeError: a\n    at Xc (https://pi.test/_chord/web/plugin/acme.1.js:41:22)\n    at onClick (https://pi.test/_chord/web/base.2.js:1:900)",
+          "id": 2
+        },
+        {
+          "op": "tick",
+          "at": 1002000
+        }
+      ],
+      "transmissions": [
+        {
+          "at": 1001000,
+          "report": {
+            "page": "page-1",
+            "errors": [
+              {
+                "kind": "rejection",
+                "message": "TypeError: a",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          }
+        },
+        {
+          "at": 1002000,
+          "report": {
+            "page": "page-1",
+            "errors": [
+              {
+                "kind": "rejection",
+                "message": "TypeError: a",
+                "frames": [
+                  {
+                    "fn": "Xc",
+                    "url": "https://pi.test/_chord/web/plugin/acme.1.js",
+                    "line": 41,
+                    "column": 22
+                  },
+                  {
+                    "fn": "onClick",
+                    "url": "https://pi.test/_chord/web/base.2.js",
+                    "line": 1,
+                    "column": 900
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "name an uncaught error another origin's script hides by where it was",
+      "events": [
+        {
+          "op": "connect",
+          "page": "page-1",
+          "at": 1000000
+        },
+        {
+          "op": "error",
+          "page": "page-1",
+          "at": 1000000,
+          "kind": "uncaught",
+          "message": "Script error.",
+          "filename": "https://elsewhere.test/x.js",
+          "line": 3,
+          "column": 4
+        },
+        {
+          "op": "tick",
+          "at": 1001000
+        }
+      ],
+      "transmissions": [
+        {
+          "at": 1001000,
+          "report": {
+            "page": "page-1",
+            "errors": [
+              {
+                "kind": "uncaught",
+                "message": "Script error.",
+                "frames": [
+                  {
+                    "fn": "",
+                    "url": "https://elsewhere.test/x.js",
+                    "line": 3,
+                    "column": 4
+                  }
+                ],
+                "components": [],
+                "count": 1
+              }
+            ],
+            "counts": [],
+            "dropped": 0
+          }
+        }
+      ]
+    }
+  ]
+}

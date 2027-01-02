@@ -48,7 +48,26 @@ fn checked_handle(path string, directory bool, sharing u32) !voidptr {
 	return handle
 }
 
-fn local_read(root string, parts []string, maximum int, exact bool, expected ?LocalIdentity) !LocalSnapshot {
+// Win32 takes LARGE_INTEGER by value, even on 64-bit targets. Use the
+// SDK typedef so the generated call passes the union and preserves both words.
+@[typedef]
+struct C.LARGE_INTEGER {
+mut:
+	QuadPart i64
+}
+
+fn C.SetFilePointerEx(handle voidptr, distance C.LARGE_INTEGER, position &C.LARGE_INTEGER, method u32) i32
+
+fn seek_local(handle voidptr, offset i64) ! {
+	distance := C.LARGE_INTEGER{QuadPart: offset}
+	mut position := C.LARGE_INTEGER{}
+	if C.SetFilePointerEx(handle, distance, &position, C.FILE_BEGIN) == 0
+		|| position.QuadPart != offset {
+		return error('Cannot seek local file')
+	}
+}
+
+fn local_read(root string, parts []string, maximum int, exact bool, expected ?LocalIdentity, offset i64) !LocalSnapshot {
 	mut path := os.abs_path(root)
 	mut handles := []voidptr{cap: parts.len + 1}
 	defer {
@@ -69,6 +88,12 @@ fn local_read(root string, parts []string, maximum int, exact bool, expected ?Lo
 		inode:  (u64(data[11]) << 32) | data[12]
 		size:   i64((u64(data[8]) << 32) | data[9])
 	}
+	if !exact {
+		id.check_window(expected, offset, maximum)!
+		if offset > 0 {
+			seek_local(handles.last(), offset)!
+		}
+	}
 	capacity := if exact { id.checked_size(maximum, expected)! } else if id.size > 0 && id.size < maximum { int(id.size) } else { maximum }
 	mut bytes := []u8{len: capacity}
 	mut total := 0
@@ -82,5 +107,8 @@ fn local_read(root string, parts []string, maximum int, exact bool, expected ?Lo
 	}
 	if exact && total != capacity { return error('Local file changed while reading') }
 	bytes.trim(total)
-	return LocalSnapshot{ file: id, data: bytes }
+	// Last write time in 100 ns intervals since 1601, as two DWORDs.
+	ticks := (u64(data[6]) << 32) | data[5]
+	ms := i64(ticks / 10000) - 11644473600000
+	return LocalSnapshot{ file: id, data: bytes, mtime_ms: ms }
 }

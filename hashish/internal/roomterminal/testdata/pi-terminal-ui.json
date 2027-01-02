@@ -1,0 +1,7545 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "examples": [
+    {
+      "locale": "en",
+      "key": "title",
+      "values": [],
+      "text": "Terminals"
+    },
+    {
+      "locale": "en",
+      "key": "loading",
+      "values": [],
+      "text": "Loading…"
+    },
+    {
+      "locale": "en",
+      "key": "numbered",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "7"
+      ],
+      "text": "Build 0 {1} <a> 界 · 7"
+    },
+    {
+      "locale": "en",
+      "key": "untitled",
+      "values": [
+        "7"
+      ],
+      "text": "Terminal 7"
+    },
+    {
+      "locale": "en",
+      "key": "byAgent",
+      "values": [],
+      "text": "Opened by the agent"
+    },
+    {
+      "locale": "en",
+      "key": "terminals",
+      "values": [],
+      "text": "Terminals"
+    },
+    {
+      "locale": "en",
+      "key": "unseenOthers",
+      "values": [],
+      "text": "Another terminal has new output or ended"
+    },
+    {
+      "locale": "en",
+      "key": "unseen",
+      "values": [],
+      "text": "new output"
+    },
+    {
+      "locale": "en",
+      "key": "exitedShort",
+      "values": [
+        "7"
+      ],
+      "text": "exited 7"
+    },
+    {
+      "locale": "en",
+      "key": "endedShort",
+      "values": [],
+      "text": "ended"
+    },
+    {
+      "locale": "en",
+      "key": "newTerminal",
+      "values": [],
+      "text": "New terminal"
+    },
+    {
+      "locale": "en",
+      "key": "openTerminal",
+      "values": [],
+      "text": "Open terminal"
+    },
+    {
+      "locale": "en",
+      "key": "resizeList",
+      "values": [],
+      "text": "Resize the list of terminals"
+    },
+    {
+      "locale": "en",
+      "key": "newTerminalAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "New terminal: Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "en",
+      "key": "newTerminalOn",
+      "values": [],
+      "text": "New terminal on another machine…"
+    },
+    {
+      "locale": "en",
+      "key": "opensAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Opens on Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "en",
+      "key": "newElsewhere",
+      "values": [],
+      "text": "On another machine…"
+    },
+    {
+      "locale": "en",
+      "key": "machineFolder",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "en",
+      "key": "machineGone",
+      "values": [],
+      "text": "a machine no longer here"
+    },
+    {
+      "locale": "en",
+      "key": "empty",
+      "values": [],
+      "text": "No terminals in this session"
+    },
+    {
+      "locale": "en",
+      "key": "noTerminals",
+      "values": [],
+      "text": "No terminals"
+    },
+    {
+      "locale": "en",
+      "key": "nowhere",
+      "values": [],
+      "text": "This session works nowhere, so no terminal can open here."
+    },
+    {
+      "locale": "en",
+      "key": "kill",
+      "values": [
+        "7"
+      ],
+      "text": "Kill terminal 7"
+    },
+    {
+      "locale": "en",
+      "key": "remove",
+      "values": [
+        "7"
+      ],
+      "text": "Remove terminal 7"
+    },
+    {
+      "locale": "en",
+      "key": "killTitle",
+      "values": [
+        "7"
+      ],
+      "text": "Kill terminal 7?"
+    },
+    {
+      "locale": "en",
+      "key": "killText",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 is running in this terminal. Killing the terminal ends it."
+    },
+    {
+      "locale": "en",
+      "key": "killUnknown",
+      "values": [],
+      "text": "A program might be running in this terminal. Killing the terminal ends it."
+    },
+    {
+      "locale": "en",
+      "key": "killAct",
+      "values": [],
+      "text": "Kill"
+    },
+    {
+      "locale": "en",
+      "key": "killRefused",
+      "values": [],
+      "text": "The machine didn't end the program; it may still run. Try again."
+    },
+    {
+      "locale": "en",
+      "key": "exited",
+      "values": [
+        "7"
+      ],
+      "text": "Exited with code 7"
+    },
+    {
+      "locale": "en",
+      "key": "exitedUnknown",
+      "values": [],
+      "text": "Exited"
+    },
+    {
+      "locale": "en",
+      "key": "startAgain",
+      "values": [],
+      "text": "Start again here"
+    },
+    {
+      "locale": "en",
+      "key": "fit",
+      "values": [],
+      "text": "Fit to window"
+    },
+    {
+      "locale": "en",
+      "key": "fitTitle",
+      "values": [],
+      "text": "Size the terminal to this window"
+    },
+    {
+      "locale": "en",
+      "key": "running",
+      "values": [],
+      "text": "Running"
+    },
+    {
+      "locale": "en",
+      "key": "watching",
+      "values": [],
+      "text": "Watching only"
+    },
+    {
+      "locale": "en",
+      "key": "watchingWhy",
+      "values": [],
+      "text": "Only people who can edit this session type in its terminals."
+    },
+    {
+      "locale": "en",
+      "key": "noKept",
+      "values": [],
+      "text": "No terminal of this Pi runs on this machine."
+    },
+    {
+      "locale": "en",
+      "key": "keptInSessions",
+      "values": [],
+      "text": "Terminals in sessions"
+    },
+    {
+      "locale": "en",
+      "key": "keptLost",
+      "values": [],
+      "text": "Terminals not in a session"
+    },
+    {
+      "locale": "en",
+      "key": "keptUnnamed",
+      "values": [],
+      "text": "A terminal"
+    },
+    {
+      "locale": "en",
+      "key": "keptHiddenSession",
+      "values": [],
+      "text": "a session you can't see"
+    },
+    {
+      "locale": "en",
+      "key": "keptArchived",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 (archived)"
+    },
+    {
+      "locale": "en",
+      "key": "keptWhere",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "en",
+      "key": "keptSince",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "since Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "en",
+      "key": "killKept",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Kill Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "en",
+      "key": "killKeptTitle",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Kill Build 0 {1} <a> 界?"
+    },
+    {
+      "locale": "en",
+      "key": "killKeptText",
+      "values": [],
+      "text": "Its program ends."
+    },
+    {
+      "locale": "en",
+      "key": "killKeptSession",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Its program ends, and it leaves Build 0 {1} <a> 界."
+    },
+    {
+      "locale": "en",
+      "key": "connecting",
+      "values": [],
+      "text": "Connecting…"
+    },
+    {
+      "locale": "en",
+      "key": "cantShow",
+      "values": [],
+      "text": "Can't be shown here."
+    },
+    {
+      "locale": "en",
+      "key": "unreachable",
+      "values": [],
+      "text": "The machine can't be reached now."
+    },
+    {
+      "locale": "en",
+      "key": "input",
+      "values": [],
+      "text": "Terminal input"
+    },
+    {
+      "locale": "en",
+      "key": "keys",
+      "values": [],
+      "text": "Extra keys"
+    },
+    {
+      "locale": "en",
+      "key": "ctrl",
+      "values": [],
+      "text": "Ctrl"
+    },
+    {
+      "locale": "en",
+      "key": "alt",
+      "values": [],
+      "text": "Alt"
+    },
+    {
+      "locale": "en",
+      "key": "esc",
+      "values": [],
+      "text": "Esc"
+    },
+    {
+      "locale": "en",
+      "key": "tabKey",
+      "values": [],
+      "text": "Tab"
+    },
+    {
+      "locale": "en",
+      "key": "up",
+      "values": [],
+      "text": "Up"
+    },
+    {
+      "locale": "en",
+      "key": "down",
+      "values": [],
+      "text": "Down"
+    },
+    {
+      "locale": "en",
+      "key": "left",
+      "values": [],
+      "text": "Left"
+    },
+    {
+      "locale": "en",
+      "key": "right",
+      "values": [],
+      "text": "Right"
+    },
+    {
+      "locale": "en",
+      "key": "paste",
+      "values": [],
+      "text": "Paste"
+    },
+    {
+      "locale": "en",
+      "key": "pasteCommand",
+      "values": [],
+      "text": "Paste into terminal"
+    },
+    {
+      "locale": "en",
+      "key": "pasteTouch",
+      "values": [],
+      "text": "The clipboard can't be read. Long-press the terminal to paste."
+    },
+    {
+      "locale": "en",
+      "key": "pasteKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "The clipboard can't be read. Press Build 0 {1} <a> 界 in the terminal to paste."
+    },
+    {
+      "locale": "en",
+      "key": "cardTerminal",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Terminal Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "en",
+      "key": "itemOpened",
+      "values": [],
+      "text": "Opened"
+    },
+    {
+      "locale": "en",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "first"
+      ],
+      "text": "Used terminals 0 times"
+    },
+    {
+      "locale": "en",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "first"
+      ],
+      "text": "Used a terminal"
+    },
+    {
+      "locale": "en",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "first"
+      ],
+      "text": "Used terminals 2 times"
+    },
+    {
+      "locale": "en",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "first"
+      ],
+      "text": "Used terminals 1,234 times"
+    },
+    {
+      "locale": "en",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "first"
+      ],
+      "text": "Used terminals 1,234,567 times"
+    },
+    {
+      "locale": "en",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "later"
+      ],
+      "text": "used terminals 0 times"
+    },
+    {
+      "locale": "en",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "later"
+      ],
+      "text": "used a terminal"
+    },
+    {
+      "locale": "en",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "later"
+      ],
+      "text": "used terminals 2 times"
+    },
+    {
+      "locale": "en",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "later"
+      ],
+      "text": "used terminals 1,234 times"
+    },
+    {
+      "locale": "en",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "later"
+      ],
+      "text": "used terminals 1,234,567 times"
+    },
+    {
+      "locale": "en",
+      "key": "cardTerminalTitle",
+      "values": [
+        "7"
+      ],
+      "text": "Terminal 7"
+    },
+    {
+      "locale": "en",
+      "key": "cardOpen",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Open Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "en",
+      "key": "restarting",
+      "values": [],
+      "text": "Terminals are restarting. Try again in a moment."
+    },
+    {
+      "locale": "en",
+      "key": "noKeptTerminals",
+      "values": [],
+      "text": "This machine can't keep terminals: it needs a newer pi-env daemon."
+    },
+    {
+      "locale": "en",
+      "key": "folderMissing",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "There is no folder Build 0 {1} <a> 界 on this machine."
+    },
+    {
+      "locale": "en",
+      "key": "notAFolder",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 is a file, not a folder."
+    },
+    {
+      "locale": "en",
+      "key": "folderUnreadable",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "The folder Build 0 {1} <a> 界 can't be read: Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "en",
+      "key": "noTerminal",
+      "values": [],
+      "text": "This terminal no longer exists."
+    },
+    {
+      "locale": "en",
+      "key": "noSignIn",
+      "values": [],
+      "text": "Terminals open only in a signed-in browser."
+    },
+    {
+      "locale": "en",
+      "key": "notPresent",
+      "values": [],
+      "text": "You aren't in this session."
+    },
+    {
+      "locale": "en",
+      "key": "tooManyTerminals",
+      "values": [
+        "7"
+      ],
+      "text": "The agents have 7 terminals running here already: close one first."
+    },
+    {
+      "locale": "en",
+      "key": "notWorkedOn",
+      "values": [],
+      "text": "No conversation of this session works on that machine."
+    },
+    {
+      "locale": "en",
+      "key": "windowEnded",
+      "values": [],
+      "text": "The program in this terminal has ended."
+    },
+    {
+      "locale": "en",
+      "key": "unknownKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 is no key name."
+    },
+    {
+      "locale": "en",
+      "key": "badPattern",
+      "values": [],
+      "text": "The pattern is no regular expression."
+    },
+    {
+      "locale": "en",
+      "key": "noWindow",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "There is no terminal Build 0 {1} <a> 界 in this session."
+    },
+    {
+      "locale": "en",
+      "key": "interrupted",
+      "values": [],
+      "text": "A restart cut this call off: what it did is unknown."
+    },
+    {
+      "locale": "en",
+      "key": "toolsTitle",
+      "values": [],
+      "text": "Terminal tools"
+    },
+    {
+      "locale": "en",
+      "key": "toolsNote",
+      "values": [],
+      "text": "Agents use the same terminals you see in the session's Terminals pane."
+    },
+    {
+      "locale": "en",
+      "key": "toolsHidden",
+      "values": [],
+      "text": "Disabled here: agents here and below get no terminal tools."
+    },
+    {
+      "locale": "en",
+      "key": "toolOpen",
+      "values": [],
+      "text": "Open terminals"
+    },
+    {
+      "locale": "en",
+      "key": "toolOpenLine",
+      "values": [],
+      "text": "Agents can run a command when they open a terminal."
+    },
+    {
+      "locale": "en",
+      "key": "toolSend",
+      "values": [],
+      "text": "Type into terminals"
+    },
+    {
+      "locale": "en",
+      "key": "toolSendLine",
+      "values": [],
+      "text": "Agents can run any command."
+    },
+    {
+      "locale": "en",
+      "key": "toolRead",
+      "values": [],
+      "text": "Read new output"
+    },
+    {
+      "locale": "en",
+      "key": "toolCapture",
+      "values": [],
+      "text": "Read the screen and earlier output"
+    },
+    {
+      "locale": "en",
+      "key": "toolList",
+      "values": [],
+      "text": "List terminals"
+    },
+    {
+      "locale": "en",
+      "key": "toolClose",
+      "values": [],
+      "text": "Close terminals"
+    },
+    {
+      "locale": "en",
+      "key": "toolCloseLine",
+      "values": [],
+      "text": "Stops running programs, including ones you started."
+    },
+    {
+      "locale": "de",
+      "key": "title",
+      "values": [],
+      "text": "Terminals"
+    },
+    {
+      "locale": "de",
+      "key": "loading",
+      "values": [],
+      "text": "Wird geladen…"
+    },
+    {
+      "locale": "de",
+      "key": "numbered",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "7"
+      ],
+      "text": "Build 0 {1} <a> 界 · 7"
+    },
+    {
+      "locale": "de",
+      "key": "untitled",
+      "values": [
+        "7"
+      ],
+      "text": "Terminal 7"
+    },
+    {
+      "locale": "de",
+      "key": "byAgent",
+      "values": [],
+      "text": "Vom Agenten geöffnet"
+    },
+    {
+      "locale": "de",
+      "key": "terminals",
+      "values": [],
+      "text": "Terminals"
+    },
+    {
+      "locale": "de",
+      "key": "unseenOthers",
+      "values": [],
+      "text": "Ein anderes Terminal hat neue Ausgabe oder wurde beendet"
+    },
+    {
+      "locale": "de",
+      "key": "unseen",
+      "values": [],
+      "text": "neue Ausgabe"
+    },
+    {
+      "locale": "de",
+      "key": "exitedShort",
+      "values": [
+        "7"
+      ],
+      "text": "beendet mit 7"
+    },
+    {
+      "locale": "de",
+      "key": "endedShort",
+      "values": [],
+      "text": "beendet"
+    },
+    {
+      "locale": "de",
+      "key": "newTerminal",
+      "values": [],
+      "text": "Neues Terminal"
+    },
+    {
+      "locale": "de",
+      "key": "openTerminal",
+      "values": [],
+      "text": "Terminal öffnen"
+    },
+    {
+      "locale": "de",
+      "key": "resizeList",
+      "values": [],
+      "text": "Größe der Terminalliste ändern"
+    },
+    {
+      "locale": "de",
+      "key": "newTerminalAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Neues Terminal: Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "de",
+      "key": "newTerminalOn",
+      "values": [],
+      "text": "Neues Terminal auf einem anderen Rechner…"
+    },
+    {
+      "locale": "de",
+      "key": "opensAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Wird auf Build 0 {1} <a> 界 geöffnet"
+    },
+    {
+      "locale": "de",
+      "key": "newElsewhere",
+      "values": [],
+      "text": "Auf einem anderen Rechner…"
+    },
+    {
+      "locale": "de",
+      "key": "machineFolder",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "de",
+      "key": "machineGone",
+      "values": [],
+      "text": "ein Rechner, den es nicht mehr gibt"
+    },
+    {
+      "locale": "de",
+      "key": "empty",
+      "values": [],
+      "text": "Keine Terminals in dieser Sitzung"
+    },
+    {
+      "locale": "de",
+      "key": "noTerminals",
+      "values": [],
+      "text": "Keine Terminals"
+    },
+    {
+      "locale": "de",
+      "key": "nowhere",
+      "values": [],
+      "text": "Diese Sitzung hat keinen Arbeitsort, daher kann hier kein Terminal geöffnet werden."
+    },
+    {
+      "locale": "de",
+      "key": "kill",
+      "values": [
+        "7"
+      ],
+      "text": "Terminal 7 beenden"
+    },
+    {
+      "locale": "de",
+      "key": "remove",
+      "values": [
+        "7"
+      ],
+      "text": "Terminal 7 entfernen"
+    },
+    {
+      "locale": "de",
+      "key": "killTitle",
+      "values": [
+        "7"
+      ],
+      "text": "Terminal 7 beenden?"
+    },
+    {
+      "locale": "de",
+      "key": "killText",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "In diesem Terminal läuft Build 0 {1} <a> 界. Wird das Terminal beendet, endet auch das Programm."
+    },
+    {
+      "locale": "de",
+      "key": "killUnknown",
+      "values": [],
+      "text": "In diesem Terminal läuft möglicherweise ein Programm. Wird das Terminal beendet, endet auch das Programm."
+    },
+    {
+      "locale": "de",
+      "key": "killAct",
+      "values": [],
+      "text": "Beenden"
+    },
+    {
+      "locale": "de",
+      "key": "killRefused",
+      "values": [],
+      "text": "Der Rechner hat das Programm nicht beendet; es läuft vielleicht noch. Versuche es erneut."
+    },
+    {
+      "locale": "de",
+      "key": "exited",
+      "values": [
+        "7"
+      ],
+      "text": "Mit Code 7 beendet"
+    },
+    {
+      "locale": "de",
+      "key": "exitedUnknown",
+      "values": [],
+      "text": "Beendet"
+    },
+    {
+      "locale": "de",
+      "key": "startAgain",
+      "values": [],
+      "text": "Hier neu starten"
+    },
+    {
+      "locale": "de",
+      "key": "fit",
+      "values": [],
+      "text": "An Fenster anpassen"
+    },
+    {
+      "locale": "de",
+      "key": "fitTitle",
+      "values": [],
+      "text": "Das Terminal an dieses Fenster anpassen"
+    },
+    {
+      "locale": "de",
+      "key": "running",
+      "values": [],
+      "text": "Läuft"
+    },
+    {
+      "locale": "de",
+      "key": "watching",
+      "values": [],
+      "text": "Nur zuschauen"
+    },
+    {
+      "locale": "de",
+      "key": "watchingWhy",
+      "values": [],
+      "text": "Nur wer diese Sitzung bearbeiten darf, kann in ihre Terminals tippen."
+    },
+    {
+      "locale": "de",
+      "key": "noKept",
+      "values": [],
+      "text": "Auf diesem Rechner läuft kein Terminal dieses Pi."
+    },
+    {
+      "locale": "de",
+      "key": "keptInSessions",
+      "values": [],
+      "text": "Terminals in Sitzungen"
+    },
+    {
+      "locale": "de",
+      "key": "keptLost",
+      "values": [],
+      "text": "Terminals ohne Sitzung"
+    },
+    {
+      "locale": "de",
+      "key": "keptUnnamed",
+      "values": [],
+      "text": "Ein Terminal"
+    },
+    {
+      "locale": "de",
+      "key": "keptHiddenSession",
+      "values": [],
+      "text": "eine Sitzung, die du nicht sehen kannst"
+    },
+    {
+      "locale": "de",
+      "key": "keptArchived",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 (archiviert)"
+    },
+    {
+      "locale": "de",
+      "key": "keptWhere",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "de",
+      "key": "keptSince",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "seit Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "de",
+      "key": "killKept",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 beenden"
+    },
+    {
+      "locale": "de",
+      "key": "killKeptTitle",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 beenden?"
+    },
+    {
+      "locale": "de",
+      "key": "killKeptText",
+      "values": [],
+      "text": "Sein Programm wird beendet."
+    },
+    {
+      "locale": "de",
+      "key": "killKeptSession",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Sein Programm wird beendet, und das Terminal wird aus Build 0 {1} <a> 界 entfernt."
+    },
+    {
+      "locale": "de",
+      "key": "connecting",
+      "values": [],
+      "text": "Verbindung wird hergestellt…"
+    },
+    {
+      "locale": "de",
+      "key": "cantShow",
+      "values": [],
+      "text": "Kann hier nicht angezeigt werden."
+    },
+    {
+      "locale": "de",
+      "key": "unreachable",
+      "values": [],
+      "text": "Der Rechner ist gerade nicht erreichbar."
+    },
+    {
+      "locale": "de",
+      "key": "input",
+      "values": [],
+      "text": "Terminaleingabe"
+    },
+    {
+      "locale": "de",
+      "key": "keys",
+      "values": [],
+      "text": "Zusätzliche Tasten"
+    },
+    {
+      "locale": "de",
+      "key": "ctrl",
+      "values": [],
+      "text": "Strg"
+    },
+    {
+      "locale": "de",
+      "key": "alt",
+      "values": [],
+      "text": "Alt"
+    },
+    {
+      "locale": "de",
+      "key": "esc",
+      "values": [],
+      "text": "Esc"
+    },
+    {
+      "locale": "de",
+      "key": "tabKey",
+      "values": [],
+      "text": "Tab"
+    },
+    {
+      "locale": "de",
+      "key": "up",
+      "values": [],
+      "text": "Hoch"
+    },
+    {
+      "locale": "de",
+      "key": "down",
+      "values": [],
+      "text": "Runter"
+    },
+    {
+      "locale": "de",
+      "key": "left",
+      "values": [],
+      "text": "Links"
+    },
+    {
+      "locale": "de",
+      "key": "right",
+      "values": [],
+      "text": "Rechts"
+    },
+    {
+      "locale": "de",
+      "key": "paste",
+      "values": [],
+      "text": "Einfügen"
+    },
+    {
+      "locale": "de",
+      "key": "pasteCommand",
+      "values": [],
+      "text": "Ins Terminal einfügen"
+    },
+    {
+      "locale": "de",
+      "key": "pasteTouch",
+      "values": [],
+      "text": "Die Zwischenablage kann nicht gelesen werden. Halte das Terminal lange gedrückt, um einzufügen."
+    },
+    {
+      "locale": "de",
+      "key": "pasteKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Die Zwischenablage kann nicht gelesen werden. Drücke Build 0 {1} <a> 界 im Terminal, um einzufügen."
+    },
+    {
+      "locale": "de",
+      "key": "cardTerminal",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Terminal Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "de",
+      "key": "itemOpened",
+      "values": [],
+      "text": "Geöffnet"
+    },
+    {
+      "locale": "de",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "first"
+      ],
+      "text": "Terminals 0-mal verwendet"
+    },
+    {
+      "locale": "de",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "first"
+      ],
+      "text": "Ein Terminal verwendet"
+    },
+    {
+      "locale": "de",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "first"
+      ],
+      "text": "Terminals 2-mal verwendet"
+    },
+    {
+      "locale": "de",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "first"
+      ],
+      "text": "Terminals 1.234-mal verwendet"
+    },
+    {
+      "locale": "de",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "first"
+      ],
+      "text": "Terminals 1.234.567-mal verwendet"
+    },
+    {
+      "locale": "de",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "later"
+      ],
+      "text": "Terminals 0-mal verwendet"
+    },
+    {
+      "locale": "de",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "later"
+      ],
+      "text": "ein Terminal verwendet"
+    },
+    {
+      "locale": "de",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "later"
+      ],
+      "text": "Terminals 2-mal verwendet"
+    },
+    {
+      "locale": "de",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "later"
+      ],
+      "text": "Terminals 1.234-mal verwendet"
+    },
+    {
+      "locale": "de",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "later"
+      ],
+      "text": "Terminals 1.234.567-mal verwendet"
+    },
+    {
+      "locale": "de",
+      "key": "cardTerminalTitle",
+      "values": [
+        "7"
+      ],
+      "text": "Terminal 7"
+    },
+    {
+      "locale": "de",
+      "key": "cardOpen",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 öffnen"
+    },
+    {
+      "locale": "de",
+      "key": "restarting",
+      "values": [],
+      "text": "Die Terminals starten neu. Versuche es gleich erneut."
+    },
+    {
+      "locale": "de",
+      "key": "noKeptTerminals",
+      "values": [],
+      "text": "Dieser Rechner kann keine Terminals am Laufen halten: Er braucht einen neueren pi-env-Daemon."
+    },
+    {
+      "locale": "de",
+      "key": "folderMissing",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Auf diesem Rechner gibt es keinen Ordner Build 0 {1} <a> 界."
+    },
+    {
+      "locale": "de",
+      "key": "notAFolder",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 ist eine Datei, kein Ordner."
+    },
+    {
+      "locale": "de",
+      "key": "folderUnreadable",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Der Ordner Build 0 {1} <a> 界 kann nicht gelesen werden: Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "de",
+      "key": "noTerminal",
+      "values": [],
+      "text": "Dieses Terminal gibt es nicht mehr."
+    },
+    {
+      "locale": "de",
+      "key": "noSignIn",
+      "values": [],
+      "text": "Terminals öffnen sich nur in einem angemeldeten Browser."
+    },
+    {
+      "locale": "de",
+      "key": "notPresent",
+      "values": [],
+      "text": "Du bist nicht in dieser Sitzung."
+    },
+    {
+      "locale": "de",
+      "key": "tooManyTerminals",
+      "values": [
+        "7"
+      ],
+      "text": "Die Agenten haben hier schon 7 Terminals laufen: Schließe zuerst eines."
+    },
+    {
+      "locale": "de",
+      "key": "notWorkedOn",
+      "values": [],
+      "text": "Keine Unterhaltung dieser Sitzung arbeitet auf diesem Rechner."
+    },
+    {
+      "locale": "de",
+      "key": "windowEnded",
+      "values": [],
+      "text": "Das Programm in diesem Terminal ist beendet."
+    },
+    {
+      "locale": "de",
+      "key": "unknownKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 ist kein Tastenname."
+    },
+    {
+      "locale": "de",
+      "key": "badPattern",
+      "values": [],
+      "text": "Das Muster ist kein regulärer Ausdruck."
+    },
+    {
+      "locale": "de",
+      "key": "noWindow",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "In dieser Sitzung gibt es kein Terminal Build 0 {1} <a> 界."
+    },
+    {
+      "locale": "de",
+      "key": "interrupted",
+      "values": [],
+      "text": "Ein Neustart hat diesen Aufruf unterbrochen: Was er getan hat, ist unbekannt."
+    },
+    {
+      "locale": "de",
+      "key": "toolsTitle",
+      "values": [],
+      "text": "Terminalwerkzeuge"
+    },
+    {
+      "locale": "de",
+      "key": "toolsNote",
+      "values": [],
+      "text": "Agenten nutzen dieselben Terminals, die du im Bereich „Terminals“ der Sitzung siehst."
+    },
+    {
+      "locale": "de",
+      "key": "toolsHidden",
+      "values": [],
+      "text": "Hier deaktiviert: Agenten hier und darunter erhalten keine Terminalwerkzeuge."
+    },
+    {
+      "locale": "de",
+      "key": "toolOpen",
+      "values": [],
+      "text": "Terminals öffnen"
+    },
+    {
+      "locale": "de",
+      "key": "toolOpenLine",
+      "values": [],
+      "text": "Agenten können beim Öffnen einen Befehl ausführen."
+    },
+    {
+      "locale": "de",
+      "key": "toolSend",
+      "values": [],
+      "text": "In Terminals tippen"
+    },
+    {
+      "locale": "de",
+      "key": "toolSendLine",
+      "values": [],
+      "text": "Agenten können beliebige Befehle ausführen."
+    },
+    {
+      "locale": "de",
+      "key": "toolRead",
+      "values": [],
+      "text": "Neue Ausgabe lesen"
+    },
+    {
+      "locale": "de",
+      "key": "toolCapture",
+      "values": [],
+      "text": "Bildschirm und frühere Ausgabe lesen"
+    },
+    {
+      "locale": "de",
+      "key": "toolList",
+      "values": [],
+      "text": "Terminals auflisten"
+    },
+    {
+      "locale": "de",
+      "key": "toolClose",
+      "values": [],
+      "text": "Terminals schließen"
+    },
+    {
+      "locale": "de",
+      "key": "toolCloseLine",
+      "values": [],
+      "text": "Beendet laufende Programme, auch solche, die du gestartet hast."
+    },
+    {
+      "locale": "es",
+      "key": "title",
+      "values": [],
+      "text": "Terminales"
+    },
+    {
+      "locale": "es",
+      "key": "loading",
+      "values": [],
+      "text": "Cargando…"
+    },
+    {
+      "locale": "es",
+      "key": "numbered",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "7"
+      ],
+      "text": "Build 0 {1} <a> 界 · 7"
+    },
+    {
+      "locale": "es",
+      "key": "untitled",
+      "values": [
+        "7"
+      ],
+      "text": "Terminal 7"
+    },
+    {
+      "locale": "es",
+      "key": "byAgent",
+      "values": [],
+      "text": "Abierto por el agente"
+    },
+    {
+      "locale": "es",
+      "key": "terminals",
+      "values": [],
+      "text": "Terminales"
+    },
+    {
+      "locale": "es",
+      "key": "unseenOthers",
+      "values": [],
+      "text": "Otro terminal tiene salida nueva o terminó"
+    },
+    {
+      "locale": "es",
+      "key": "unseen",
+      "values": [],
+      "text": "salida nueva"
+    },
+    {
+      "locale": "es",
+      "key": "exitedShort",
+      "values": [
+        "7"
+      ],
+      "text": "terminado (7)"
+    },
+    {
+      "locale": "es",
+      "key": "endedShort",
+      "values": [],
+      "text": "terminado"
+    },
+    {
+      "locale": "es",
+      "key": "newTerminal",
+      "values": [],
+      "text": "Nuevo terminal"
+    },
+    {
+      "locale": "es",
+      "key": "openTerminal",
+      "values": [],
+      "text": "Abrir terminal"
+    },
+    {
+      "locale": "es",
+      "key": "resizeList",
+      "values": [],
+      "text": "Cambiar el tamaño de la lista de terminales"
+    },
+    {
+      "locale": "es",
+      "key": "newTerminalAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Nuevo terminal: Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "es",
+      "key": "newTerminalOn",
+      "values": [],
+      "text": "Nuevo terminal en otro equipo…"
+    },
+    {
+      "locale": "es",
+      "key": "opensAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Se abre en Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "es",
+      "key": "newElsewhere",
+      "values": [],
+      "text": "En otro equipo…"
+    },
+    {
+      "locale": "es",
+      "key": "machineFolder",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "es",
+      "key": "machineGone",
+      "values": [],
+      "text": "un equipo que ya no está aquí"
+    },
+    {
+      "locale": "es",
+      "key": "empty",
+      "values": [],
+      "text": "No hay terminales en esta sesión"
+    },
+    {
+      "locale": "es",
+      "key": "noTerminals",
+      "values": [],
+      "text": "Sin terminales"
+    },
+    {
+      "locale": "es",
+      "key": "nowhere",
+      "values": [],
+      "text": "Esta sesión no trabaja en ningún sitio, así que aquí no se puede abrir ningún terminal."
+    },
+    {
+      "locale": "es",
+      "key": "kill",
+      "values": [
+        "7"
+      ],
+      "text": "Finalizar el terminal 7"
+    },
+    {
+      "locale": "es",
+      "key": "remove",
+      "values": [
+        "7"
+      ],
+      "text": "Quitar el terminal 7"
+    },
+    {
+      "locale": "es",
+      "key": "killTitle",
+      "values": [
+        "7"
+      ],
+      "text": "¿Finalizar el terminal 7?"
+    },
+    {
+      "locale": "es",
+      "key": "killText",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 se está ejecutando en este terminal. Al finalizar el terminal, el programa termina."
+    },
+    {
+      "locale": "es",
+      "key": "killUnknown",
+      "values": [],
+      "text": "Puede que haya un programa ejecutándose en este terminal. Al finalizar el terminal, el programa termina."
+    },
+    {
+      "locale": "es",
+      "key": "killAct",
+      "values": [],
+      "text": "Finalizar"
+    },
+    {
+      "locale": "es",
+      "key": "killRefused",
+      "values": [],
+      "text": "El equipo no detuvo el programa; puede que siga ejecutándose. Vuelve a intentarlo."
+    },
+    {
+      "locale": "es",
+      "key": "exited",
+      "values": [
+        "7"
+      ],
+      "text": "Terminó con el código 7"
+    },
+    {
+      "locale": "es",
+      "key": "exitedUnknown",
+      "values": [],
+      "text": "Terminado"
+    },
+    {
+      "locale": "es",
+      "key": "startAgain",
+      "values": [],
+      "text": "Volver a iniciar aquí"
+    },
+    {
+      "locale": "es",
+      "key": "fit",
+      "values": [],
+      "text": "Ajustar a la ventana"
+    },
+    {
+      "locale": "es",
+      "key": "fitTitle",
+      "values": [],
+      "text": "Ajustar el tamaño del terminal a esta ventana"
+    },
+    {
+      "locale": "es",
+      "key": "running",
+      "values": [],
+      "text": "En ejecución"
+    },
+    {
+      "locale": "es",
+      "key": "watching",
+      "values": [],
+      "text": "Solo lectura"
+    },
+    {
+      "locale": "es",
+      "key": "watchingWhy",
+      "values": [],
+      "text": "Solo quien puede editar esta sesión puede escribir en sus terminales."
+    },
+    {
+      "locale": "es",
+      "key": "noKept",
+      "values": [],
+      "text": "Ningún terminal de este Pi se ejecuta en este equipo."
+    },
+    {
+      "locale": "es",
+      "key": "keptInSessions",
+      "values": [],
+      "text": "Terminales en sesiones"
+    },
+    {
+      "locale": "es",
+      "key": "keptLost",
+      "values": [],
+      "text": "Terminales sin sesión"
+    },
+    {
+      "locale": "es",
+      "key": "keptUnnamed",
+      "values": [],
+      "text": "Un terminal"
+    },
+    {
+      "locale": "es",
+      "key": "keptHiddenSession",
+      "values": [],
+      "text": "una sesión que no puedes ver"
+    },
+    {
+      "locale": "es",
+      "key": "keptArchived",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 (archivada)"
+    },
+    {
+      "locale": "es",
+      "key": "keptWhere",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "es",
+      "key": "keptSince",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "desde Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "es",
+      "key": "killKept",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Finalizar Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "es",
+      "key": "killKeptTitle",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "¿Finalizar Build 0 {1} <a> 界?"
+    },
+    {
+      "locale": "es",
+      "key": "killKeptText",
+      "values": [],
+      "text": "Su programa termina."
+    },
+    {
+      "locale": "es",
+      "key": "killKeptSession",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Su programa termina y el terminal desaparece de Build 0 {1} <a> 界."
+    },
+    {
+      "locale": "es",
+      "key": "connecting",
+      "values": [],
+      "text": "Conectando…"
+    },
+    {
+      "locale": "es",
+      "key": "cantShow",
+      "values": [],
+      "text": "No se puede mostrar aquí."
+    },
+    {
+      "locale": "es",
+      "key": "unreachable",
+      "values": [],
+      "text": "No se puede acceder al equipo ahora."
+    },
+    {
+      "locale": "es",
+      "key": "input",
+      "values": [],
+      "text": "Entrada del terminal"
+    },
+    {
+      "locale": "es",
+      "key": "keys",
+      "values": [],
+      "text": "Teclas adicionales"
+    },
+    {
+      "locale": "es",
+      "key": "ctrl",
+      "values": [],
+      "text": "Ctrl"
+    },
+    {
+      "locale": "es",
+      "key": "alt",
+      "values": [],
+      "text": "Alt"
+    },
+    {
+      "locale": "es",
+      "key": "esc",
+      "values": [],
+      "text": "Esc"
+    },
+    {
+      "locale": "es",
+      "key": "tabKey",
+      "values": [],
+      "text": "Tab"
+    },
+    {
+      "locale": "es",
+      "key": "up",
+      "values": [],
+      "text": "Arriba"
+    },
+    {
+      "locale": "es",
+      "key": "down",
+      "values": [],
+      "text": "Abajo"
+    },
+    {
+      "locale": "es",
+      "key": "left",
+      "values": [],
+      "text": "Izquierda"
+    },
+    {
+      "locale": "es",
+      "key": "right",
+      "values": [],
+      "text": "Derecha"
+    },
+    {
+      "locale": "es",
+      "key": "paste",
+      "values": [],
+      "text": "Pegar"
+    },
+    {
+      "locale": "es",
+      "key": "pasteCommand",
+      "values": [],
+      "text": "Pegar en el terminal"
+    },
+    {
+      "locale": "es",
+      "key": "pasteTouch",
+      "values": [],
+      "text": "No se puede leer el portapapeles. Mantén pulsado el terminal para pegar."
+    },
+    {
+      "locale": "es",
+      "key": "pasteKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "No se puede leer el portapapeles. Pulsa Build 0 {1} <a> 界 en el terminal para pegar."
+    },
+    {
+      "locale": "es",
+      "key": "cardTerminal",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Terminal Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "es",
+      "key": "itemOpened",
+      "values": [],
+      "text": "Abierto"
+    },
+    {
+      "locale": "es",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "first"
+      ],
+      "text": "Terminales usados 0 veces"
+    },
+    {
+      "locale": "es",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "first"
+      ],
+      "text": "Terminal usado"
+    },
+    {
+      "locale": "es",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "first"
+      ],
+      "text": "Terminales usados 2 veces"
+    },
+    {
+      "locale": "es",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "first"
+      ],
+      "text": "Terminales usados 1234 veces"
+    },
+    {
+      "locale": "es",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "first"
+      ],
+      "text": "Terminales usados 1.234.567 veces"
+    },
+    {
+      "locale": "es",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "later"
+      ],
+      "text": "terminales usados 0 veces"
+    },
+    {
+      "locale": "es",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "later"
+      ],
+      "text": "terminal usado"
+    },
+    {
+      "locale": "es",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "later"
+      ],
+      "text": "terminales usados 2 veces"
+    },
+    {
+      "locale": "es",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "later"
+      ],
+      "text": "terminales usados 1234 veces"
+    },
+    {
+      "locale": "es",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "later"
+      ],
+      "text": "terminales usados 1.234.567 veces"
+    },
+    {
+      "locale": "es",
+      "key": "cardTerminalTitle",
+      "values": [
+        "7"
+      ],
+      "text": "Terminal 7"
+    },
+    {
+      "locale": "es",
+      "key": "cardOpen",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Abrir Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "es",
+      "key": "restarting",
+      "values": [],
+      "text": "Los terminales se están reiniciando. Vuelve a intentarlo en un momento."
+    },
+    {
+      "locale": "es",
+      "key": "noKeptTerminals",
+      "values": [],
+      "text": "Este equipo no puede mantener terminales: necesita un daemon pi-env más reciente."
+    },
+    {
+      "locale": "es",
+      "key": "folderMissing",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "No hay ninguna carpeta Build 0 {1} <a> 界 en este equipo."
+    },
+    {
+      "locale": "es",
+      "key": "notAFolder",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 es un archivo, no una carpeta."
+    },
+    {
+      "locale": "es",
+      "key": "folderUnreadable",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "No se puede leer la carpeta Build 0 {1} <a> 界: Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "es",
+      "key": "noTerminal",
+      "values": [],
+      "text": "Este terminal ya no existe."
+    },
+    {
+      "locale": "es",
+      "key": "noSignIn",
+      "values": [],
+      "text": "Los terminales solo se abren en un navegador con la sesión iniciada."
+    },
+    {
+      "locale": "es",
+      "key": "notPresent",
+      "values": [],
+      "text": "No estás en esta sesión."
+    },
+    {
+      "locale": "es",
+      "key": "tooManyTerminals",
+      "values": [
+        "7"
+      ],
+      "text": "Los agentes ya tienen 7 terminales en ejecución aquí: cierra uno primero."
+    },
+    {
+      "locale": "es",
+      "key": "notWorkedOn",
+      "values": [],
+      "text": "Ninguna conversación de esta sesión trabaja en ese equipo."
+    },
+    {
+      "locale": "es",
+      "key": "windowEnded",
+      "values": [],
+      "text": "El programa de este terminal terminó."
+    },
+    {
+      "locale": "es",
+      "key": "unknownKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 no es un nombre de tecla."
+    },
+    {
+      "locale": "es",
+      "key": "badPattern",
+      "values": [],
+      "text": "El patrón no es una expresión regular."
+    },
+    {
+      "locale": "es",
+      "key": "noWindow",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "No hay ningún terminal Build 0 {1} <a> 界 en esta sesión."
+    },
+    {
+      "locale": "es",
+      "key": "interrupted",
+      "values": [],
+      "text": "Un reinicio interrumpió esta llamada: se desconoce lo que hizo."
+    },
+    {
+      "locale": "es",
+      "key": "toolsTitle",
+      "values": [],
+      "text": "Herramientas de terminal"
+    },
+    {
+      "locale": "es",
+      "key": "toolsNote",
+      "values": [],
+      "text": "Los agentes usan los mismos terminales que ves en el panel «Terminales» de la sesión."
+    },
+    {
+      "locale": "es",
+      "key": "toolsHidden",
+      "values": [],
+      "text": "Desactivado aquí: los agentes de aquí y de los lugares inferiores no reciben herramientas de terminal."
+    },
+    {
+      "locale": "es",
+      "key": "toolOpen",
+      "values": [],
+      "text": "Abrir terminales"
+    },
+    {
+      "locale": "es",
+      "key": "toolOpenLine",
+      "values": [],
+      "text": "Los agentes pueden ejecutar un comando al abrir un terminal."
+    },
+    {
+      "locale": "es",
+      "key": "toolSend",
+      "values": [],
+      "text": "Escribir en terminales"
+    },
+    {
+      "locale": "es",
+      "key": "toolSendLine",
+      "values": [],
+      "text": "Los agentes pueden ejecutar cualquier comando."
+    },
+    {
+      "locale": "es",
+      "key": "toolRead",
+      "values": [],
+      "text": "Leer la salida nueva"
+    },
+    {
+      "locale": "es",
+      "key": "toolCapture",
+      "values": [],
+      "text": "Leer la pantalla y la salida anterior"
+    },
+    {
+      "locale": "es",
+      "key": "toolList",
+      "values": [],
+      "text": "Listar terminales"
+    },
+    {
+      "locale": "es",
+      "key": "toolClose",
+      "values": [],
+      "text": "Cerrar terminales"
+    },
+    {
+      "locale": "es",
+      "key": "toolCloseLine",
+      "values": [],
+      "text": "Detiene los programas en ejecución, incluidos los que iniciaste tú."
+    },
+    {
+      "locale": "fr",
+      "key": "title",
+      "values": [],
+      "text": "Terminaux"
+    },
+    {
+      "locale": "fr",
+      "key": "loading",
+      "values": [],
+      "text": "Chargement…"
+    },
+    {
+      "locale": "fr",
+      "key": "numbered",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "7"
+      ],
+      "text": "Build 0 {1} <a> 界 · 7"
+    },
+    {
+      "locale": "fr",
+      "key": "untitled",
+      "values": [
+        "7"
+      ],
+      "text": "Terminal 7"
+    },
+    {
+      "locale": "fr",
+      "key": "byAgent",
+      "values": [],
+      "text": "Ouvert par l’agent"
+    },
+    {
+      "locale": "fr",
+      "key": "terminals",
+      "values": [],
+      "text": "Terminaux"
+    },
+    {
+      "locale": "fr",
+      "key": "unseenOthers",
+      "values": [],
+      "text": "Un autre terminal a une nouvelle sortie ou s’est terminé"
+    },
+    {
+      "locale": "fr",
+      "key": "unseen",
+      "values": [],
+      "text": "nouvelle sortie"
+    },
+    {
+      "locale": "fr",
+      "key": "exitedShort",
+      "values": [
+        "7"
+      ],
+      "text": "terminé, code 7"
+    },
+    {
+      "locale": "fr",
+      "key": "endedShort",
+      "values": [],
+      "text": "terminé"
+    },
+    {
+      "locale": "fr",
+      "key": "newTerminal",
+      "values": [],
+      "text": "Nouveau terminal"
+    },
+    {
+      "locale": "fr",
+      "key": "openTerminal",
+      "values": [],
+      "text": "Ouvrir un terminal"
+    },
+    {
+      "locale": "fr",
+      "key": "resizeList",
+      "values": [],
+      "text": "Redimensionner la liste des terminaux"
+    },
+    {
+      "locale": "fr",
+      "key": "newTerminalAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Nouveau terminal : Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "fr",
+      "key": "newTerminalOn",
+      "values": [],
+      "text": "Nouveau terminal sur une autre machine…"
+    },
+    {
+      "locale": "fr",
+      "key": "opensAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "S’ouvre sur Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "fr",
+      "key": "newElsewhere",
+      "values": [],
+      "text": "Sur une autre machine…"
+    },
+    {
+      "locale": "fr",
+      "key": "machineFolder",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "fr",
+      "key": "machineGone",
+      "values": [],
+      "text": "une machine qui n’est plus là"
+    },
+    {
+      "locale": "fr",
+      "key": "empty",
+      "values": [],
+      "text": "Aucun terminal dans cette session"
+    },
+    {
+      "locale": "fr",
+      "key": "noTerminals",
+      "values": [],
+      "text": "Aucun terminal"
+    },
+    {
+      "locale": "fr",
+      "key": "nowhere",
+      "values": [],
+      "text": "Cette session ne travaille nulle part, aucun terminal ne peut donc s’ouvrir ici."
+    },
+    {
+      "locale": "fr",
+      "key": "kill",
+      "values": [
+        "7"
+      ],
+      "text": "Forcer l’arrêt du terminal 7"
+    },
+    {
+      "locale": "fr",
+      "key": "remove",
+      "values": [
+        "7"
+      ],
+      "text": "Retirer le terminal 7"
+    },
+    {
+      "locale": "fr",
+      "key": "killTitle",
+      "values": [
+        "7"
+      ],
+      "text": "Forcer l’arrêt du terminal 7 ?"
+    },
+    {
+      "locale": "fr",
+      "key": "killText",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 s’exécute dans ce terminal. Forcer l’arrêt du terminal y met fin."
+    },
+    {
+      "locale": "fr",
+      "key": "killUnknown",
+      "values": [],
+      "text": "Un programme s’exécute peut-être dans ce terminal. Forcer l’arrêt du terminal y met fin."
+    },
+    {
+      "locale": "fr",
+      "key": "killAct",
+      "values": [],
+      "text": "Forcer l’arrêt"
+    },
+    {
+      "locale": "fr",
+      "key": "killRefused",
+      "values": [],
+      "text": "La machine n’a pas arrêté le programme ; il s’exécute peut-être encore. Réessayez."
+    },
+    {
+      "locale": "fr",
+      "key": "exited",
+      "values": [
+        "7"
+      ],
+      "text": "Terminé avec le code 7"
+    },
+    {
+      "locale": "fr",
+      "key": "exitedUnknown",
+      "values": [],
+      "text": "Terminé"
+    },
+    {
+      "locale": "fr",
+      "key": "startAgain",
+      "values": [],
+      "text": "Relancer ici"
+    },
+    {
+      "locale": "fr",
+      "key": "fit",
+      "values": [],
+      "text": "Ajuster à la fenêtre"
+    },
+    {
+      "locale": "fr",
+      "key": "fitTitle",
+      "values": [],
+      "text": "Ajuster la taille du terminal à cette fenêtre"
+    },
+    {
+      "locale": "fr",
+      "key": "running",
+      "values": [],
+      "text": "En cours d’exécution"
+    },
+    {
+      "locale": "fr",
+      "key": "watching",
+      "values": [],
+      "text": "Lecture seule"
+    },
+    {
+      "locale": "fr",
+      "key": "watchingWhy",
+      "values": [],
+      "text": "Seules les personnes autorisées à modifier cette session peuvent écrire dans ses terminaux."
+    },
+    {
+      "locale": "fr",
+      "key": "noKept",
+      "values": [],
+      "text": "Aucun terminal de ce Pi ne s’exécute sur cette machine."
+    },
+    {
+      "locale": "fr",
+      "key": "keptInSessions",
+      "values": [],
+      "text": "Terminaux dans des sessions"
+    },
+    {
+      "locale": "fr",
+      "key": "keptLost",
+      "values": [],
+      "text": "Terminaux hors session"
+    },
+    {
+      "locale": "fr",
+      "key": "keptUnnamed",
+      "values": [],
+      "text": "Un terminal"
+    },
+    {
+      "locale": "fr",
+      "key": "keptHiddenSession",
+      "values": [],
+      "text": "une session que vous ne voyez pas"
+    },
+    {
+      "locale": "fr",
+      "key": "keptArchived",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 (archivée)"
+    },
+    {
+      "locale": "fr",
+      "key": "keptWhere",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "fr",
+      "key": "keptSince",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "depuis Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "fr",
+      "key": "killKept",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Forcer l’arrêt de Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "fr",
+      "key": "killKeptTitle",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Forcer l’arrêt de Build 0 {1} <a> 界 ?"
+    },
+    {
+      "locale": "fr",
+      "key": "killKeptText",
+      "values": [],
+      "text": "Son programme s’arrête."
+    },
+    {
+      "locale": "fr",
+      "key": "killKeptSession",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Son programme s’arrête et le terminal quitte Build 0 {1} <a> 界."
+    },
+    {
+      "locale": "fr",
+      "key": "connecting",
+      "values": [],
+      "text": "Connexion…"
+    },
+    {
+      "locale": "fr",
+      "key": "cantShow",
+      "values": [],
+      "text": "Impossible de l’afficher ici."
+    },
+    {
+      "locale": "fr",
+      "key": "unreachable",
+      "values": [],
+      "text": "La machine est injoignable pour le moment."
+    },
+    {
+      "locale": "fr",
+      "key": "input",
+      "values": [],
+      "text": "Saisie du terminal"
+    },
+    {
+      "locale": "fr",
+      "key": "keys",
+      "values": [],
+      "text": "Touches supplémentaires"
+    },
+    {
+      "locale": "fr",
+      "key": "ctrl",
+      "values": [],
+      "text": "Ctrl"
+    },
+    {
+      "locale": "fr",
+      "key": "alt",
+      "values": [],
+      "text": "Alt"
+    },
+    {
+      "locale": "fr",
+      "key": "esc",
+      "values": [],
+      "text": "Esc"
+    },
+    {
+      "locale": "fr",
+      "key": "tabKey",
+      "values": [],
+      "text": "Tab"
+    },
+    {
+      "locale": "fr",
+      "key": "up",
+      "values": [],
+      "text": "Haut"
+    },
+    {
+      "locale": "fr",
+      "key": "down",
+      "values": [],
+      "text": "Bas"
+    },
+    {
+      "locale": "fr",
+      "key": "left",
+      "values": [],
+      "text": "Gauche"
+    },
+    {
+      "locale": "fr",
+      "key": "right",
+      "values": [],
+      "text": "Droite"
+    },
+    {
+      "locale": "fr",
+      "key": "paste",
+      "values": [],
+      "text": "Coller"
+    },
+    {
+      "locale": "fr",
+      "key": "pasteCommand",
+      "values": [],
+      "text": "Coller dans le terminal"
+    },
+    {
+      "locale": "fr",
+      "key": "pasteTouch",
+      "values": [],
+      "text": "Impossible de lire le presse-papiers. Appuyez longuement sur le terminal pour coller."
+    },
+    {
+      "locale": "fr",
+      "key": "pasteKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Impossible de lire le presse-papiers. Appuyez sur Build 0 {1} <a> 界 dans le terminal pour coller."
+    },
+    {
+      "locale": "fr",
+      "key": "cardTerminal",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Terminal Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "fr",
+      "key": "itemOpened",
+      "values": [],
+      "text": "Ouvert"
+    },
+    {
+      "locale": "fr",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "first"
+      ],
+      "text": "Terminal utilisé"
+    },
+    {
+      "locale": "fr",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "first"
+      ],
+      "text": "Terminal utilisé"
+    },
+    {
+      "locale": "fr",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "first"
+      ],
+      "text": "Terminaux utilisés 2 fois"
+    },
+    {
+      "locale": "fr",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "first"
+      ],
+      "text": "Terminaux utilisés 1 234 fois"
+    },
+    {
+      "locale": "fr",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "first"
+      ],
+      "text": "Terminaux utilisés 1 234 567 fois"
+    },
+    {
+      "locale": "fr",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "later"
+      ],
+      "text": "terminal utilisé"
+    },
+    {
+      "locale": "fr",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "later"
+      ],
+      "text": "terminal utilisé"
+    },
+    {
+      "locale": "fr",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "later"
+      ],
+      "text": "terminaux utilisés 2 fois"
+    },
+    {
+      "locale": "fr",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "later"
+      ],
+      "text": "terminaux utilisés 1 234 fois"
+    },
+    {
+      "locale": "fr",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "later"
+      ],
+      "text": "terminaux utilisés 1 234 567 fois"
+    },
+    {
+      "locale": "fr",
+      "key": "cardTerminalTitle",
+      "values": [
+        "7"
+      ],
+      "text": "Terminal 7"
+    },
+    {
+      "locale": "fr",
+      "key": "cardOpen",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Ouvrir Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "fr",
+      "key": "restarting",
+      "values": [],
+      "text": "Les terminaux redémarrent. Réessayez dans un instant."
+    },
+    {
+      "locale": "fr",
+      "key": "noKeptTerminals",
+      "values": [],
+      "text": "Cette machine ne peut pas conserver de terminaux : il lui faut un daemon pi-env plus récent."
+    },
+    {
+      "locale": "fr",
+      "key": "folderMissing",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Il n’y a pas de dossier Build 0 {1} <a> 界 sur cette machine."
+    },
+    {
+      "locale": "fr",
+      "key": "notAFolder",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 est un fichier, pas un dossier."
+    },
+    {
+      "locale": "fr",
+      "key": "folderUnreadable",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Impossible de lire le dossier Build 0 {1} <a> 界 : Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "fr",
+      "key": "noTerminal",
+      "values": [],
+      "text": "Ce terminal n’existe plus."
+    },
+    {
+      "locale": "fr",
+      "key": "noSignIn",
+      "values": [],
+      "text": "Les terminaux ne s’ouvrent que dans un navigateur connecté."
+    },
+    {
+      "locale": "fr",
+      "key": "notPresent",
+      "values": [],
+      "text": "Vous n’êtes pas dans cette session."
+    },
+    {
+      "locale": "fr",
+      "key": "tooManyTerminals",
+      "values": [
+        "7"
+      ],
+      "text": "Les agents ont déjà 7 terminaux ouverts ici : fermez-en un d’abord."
+    },
+    {
+      "locale": "fr",
+      "key": "notWorkedOn",
+      "values": [],
+      "text": "Aucune conversation de cette session ne travaille sur cette machine."
+    },
+    {
+      "locale": "fr",
+      "key": "windowEnded",
+      "values": [],
+      "text": "Le programme de ce terminal s’est terminé."
+    },
+    {
+      "locale": "fr",
+      "key": "unknownKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 n’est pas un nom de touche."
+    },
+    {
+      "locale": "fr",
+      "key": "badPattern",
+      "values": [],
+      "text": "Le motif n’est pas une expression régulière."
+    },
+    {
+      "locale": "fr",
+      "key": "noWindow",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Il n’y a pas de terminal Build 0 {1} <a> 界 dans cette session."
+    },
+    {
+      "locale": "fr",
+      "key": "interrupted",
+      "values": [],
+      "text": "Un redémarrage a interrompu cet appel : on ne sait pas ce qu’il a fait."
+    },
+    {
+      "locale": "fr",
+      "key": "toolsTitle",
+      "values": [],
+      "text": "Outils de terminal"
+    },
+    {
+      "locale": "fr",
+      "key": "toolsNote",
+      "values": [],
+      "text": "Les agents utilisent les mêmes terminaux que ceux que vous voyez dans le panneau Terminaux de la session."
+    },
+    {
+      "locale": "fr",
+      "key": "toolsHidden",
+      "values": [],
+      "text": "Désactivé ici : les agents d’ici et en dessous n’ont aucun outil de terminal."
+    },
+    {
+      "locale": "fr",
+      "key": "toolOpen",
+      "values": [],
+      "text": "Ouvrir des terminaux"
+    },
+    {
+      "locale": "fr",
+      "key": "toolOpenLine",
+      "values": [],
+      "text": "Les agents peuvent exécuter une commande en ouvrant un terminal."
+    },
+    {
+      "locale": "fr",
+      "key": "toolSend",
+      "values": [],
+      "text": "Écrire dans les terminaux"
+    },
+    {
+      "locale": "fr",
+      "key": "toolSendLine",
+      "values": [],
+      "text": "Les agents peuvent exécuter n’importe quelle commande."
+    },
+    {
+      "locale": "fr",
+      "key": "toolRead",
+      "values": [],
+      "text": "Lire la nouvelle sortie"
+    },
+    {
+      "locale": "fr",
+      "key": "toolCapture",
+      "values": [],
+      "text": "Lire l’écran et la sortie précédente"
+    },
+    {
+      "locale": "fr",
+      "key": "toolList",
+      "values": [],
+      "text": "Lister les terminaux"
+    },
+    {
+      "locale": "fr",
+      "key": "toolClose",
+      "values": [],
+      "text": "Fermer les terminaux"
+    },
+    {
+      "locale": "fr",
+      "key": "toolCloseLine",
+      "values": [],
+      "text": "Arrête les programmes en cours, y compris ceux que vous avez lancés."
+    },
+    {
+      "locale": "ja",
+      "key": "title",
+      "values": [],
+      "text": "ターミナル"
+    },
+    {
+      "locale": "ja",
+      "key": "loading",
+      "values": [],
+      "text": "読み込み中…"
+    },
+    {
+      "locale": "ja",
+      "key": "numbered",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "7"
+      ],
+      "text": "Build 0 {1} <a> 界 · 7"
+    },
+    {
+      "locale": "ja",
+      "key": "untitled",
+      "values": [
+        "7"
+      ],
+      "text": "ターミナル7"
+    },
+    {
+      "locale": "ja",
+      "key": "byAgent",
+      "values": [],
+      "text": "エージェントが開いたターミナル"
+    },
+    {
+      "locale": "ja",
+      "key": "terminals",
+      "values": [],
+      "text": "ターミナル"
+    },
+    {
+      "locale": "ja",
+      "key": "unseenOthers",
+      "values": [],
+      "text": "別のターミナルに新しい出力があるか、終了しました"
+    },
+    {
+      "locale": "ja",
+      "key": "unseen",
+      "values": [],
+      "text": "新しい出力"
+    },
+    {
+      "locale": "ja",
+      "key": "exitedShort",
+      "values": [
+        "7"
+      ],
+      "text": "終了コード7"
+    },
+    {
+      "locale": "ja",
+      "key": "endedShort",
+      "values": [],
+      "text": "終了"
+    },
+    {
+      "locale": "ja",
+      "key": "newTerminal",
+      "values": [],
+      "text": "新規ターミナル"
+    },
+    {
+      "locale": "ja",
+      "key": "openTerminal",
+      "values": [],
+      "text": "ターミナルを開く"
+    },
+    {
+      "locale": "ja",
+      "key": "resizeList",
+      "values": [],
+      "text": "ターミナル一覧のサイズを変更"
+    },
+    {
+      "locale": "ja",
+      "key": "newTerminalAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "新規ターミナル：Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "ja",
+      "key": "newTerminalOn",
+      "values": [],
+      "text": "別のマシンで新規ターミナル…"
+    },
+    {
+      "locale": "ja",
+      "key": "opensAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界で開きます"
+    },
+    {
+      "locale": "ja",
+      "key": "newElsewhere",
+      "values": [],
+      "text": "別のマシンで…"
+    },
+    {
+      "locale": "ja",
+      "key": "machineFolder",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "ja",
+      "key": "machineGone",
+      "values": [],
+      "text": "ここにはもうないマシン"
+    },
+    {
+      "locale": "ja",
+      "key": "empty",
+      "values": [],
+      "text": "このセッションにターミナルはありません"
+    },
+    {
+      "locale": "ja",
+      "key": "noTerminals",
+      "values": [],
+      "text": "ターミナルなし"
+    },
+    {
+      "locale": "ja",
+      "key": "nowhere",
+      "values": [],
+      "text": "このセッションには作業場所がないため、ここではターミナルを開けません。"
+    },
+    {
+      "locale": "ja",
+      "key": "kill",
+      "values": [
+        "7"
+      ],
+      "text": "ターミナル7を強制終了"
+    },
+    {
+      "locale": "ja",
+      "key": "remove",
+      "values": [
+        "7"
+      ],
+      "text": "ターミナル7を削除"
+    },
+    {
+      "locale": "ja",
+      "key": "killTitle",
+      "values": [
+        "7"
+      ],
+      "text": "ターミナル7を強制終了しますか？"
+    },
+    {
+      "locale": "ja",
+      "key": "killText",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "このターミナルではBuild 0 {1} <a> 界が実行中です。ターミナルを強制終了すると、プログラムも終了します。"
+    },
+    {
+      "locale": "ja",
+      "key": "killUnknown",
+      "values": [],
+      "text": "このターミナルでプログラムが実行中の可能性があります。ターミナルを強制終了すると、プログラムも終了します。"
+    },
+    {
+      "locale": "ja",
+      "key": "killAct",
+      "values": [],
+      "text": "強制終了"
+    },
+    {
+      "locale": "ja",
+      "key": "killRefused",
+      "values": [],
+      "text": "マシンがプログラムを終了しませんでした。まだ実行中の可能性があります。もう一度お試しください。"
+    },
+    {
+      "locale": "ja",
+      "key": "exited",
+      "values": [
+        "7"
+      ],
+      "text": "終了コード7で終了"
+    },
+    {
+      "locale": "ja",
+      "key": "exitedUnknown",
+      "values": [],
+      "text": "終了済み"
+    },
+    {
+      "locale": "ja",
+      "key": "startAgain",
+      "values": [],
+      "text": "ここでもう一度開始"
+    },
+    {
+      "locale": "ja",
+      "key": "fit",
+      "values": [],
+      "text": "ウィンドウに合わせる"
+    },
+    {
+      "locale": "ja",
+      "key": "fitTitle",
+      "values": [],
+      "text": "ターミナルをこのウィンドウのサイズに合わせる"
+    },
+    {
+      "locale": "ja",
+      "key": "running",
+      "values": [],
+      "text": "実行中"
+    },
+    {
+      "locale": "ja",
+      "key": "watching",
+      "values": [],
+      "text": "閲覧のみ"
+    },
+    {
+      "locale": "ja",
+      "key": "watchingWhy",
+      "values": [],
+      "text": "このセッションのターミナルに入力できるのは、セッションを編集できるユーザーだけです。"
+    },
+    {
+      "locale": "ja",
+      "key": "noKept",
+      "values": [],
+      "text": "このPiのターミナルはこのマシンで実行されていません。"
+    },
+    {
+      "locale": "ja",
+      "key": "keptInSessions",
+      "values": [],
+      "text": "セッション内のターミナル"
+    },
+    {
+      "locale": "ja",
+      "key": "keptLost",
+      "values": [],
+      "text": "セッションに属さないターミナル"
+    },
+    {
+      "locale": "ja",
+      "key": "keptUnnamed",
+      "values": [],
+      "text": "ターミナル"
+    },
+    {
+      "locale": "ja",
+      "key": "keptHiddenSession",
+      "values": [],
+      "text": "自分には見えないセッション"
+    },
+    {
+      "locale": "ja",
+      "key": "keptArchived",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界（アーカイブ済み）"
+    },
+    {
+      "locale": "ja",
+      "key": "keptWhere",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "ja",
+      "key": "keptSince",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界から"
+    },
+    {
+      "locale": "ja",
+      "key": "killKept",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界を強制終了"
+    },
+    {
+      "locale": "ja",
+      "key": "killKeptTitle",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界を強制終了しますか？"
+    },
+    {
+      "locale": "ja",
+      "key": "killKeptText",
+      "values": [],
+      "text": "プログラムが終了します。"
+    },
+    {
+      "locale": "ja",
+      "key": "killKeptSession",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "プログラムが終了し、ターミナルはBuild 0 {1} <a> 界から外れます。"
+    },
+    {
+      "locale": "ja",
+      "key": "connecting",
+      "values": [],
+      "text": "接続中…"
+    },
+    {
+      "locale": "ja",
+      "key": "cantShow",
+      "values": [],
+      "text": "ここでは表示できません。"
+    },
+    {
+      "locale": "ja",
+      "key": "unreachable",
+      "values": [],
+      "text": "現在マシンに接続できません。"
+    },
+    {
+      "locale": "ja",
+      "key": "input",
+      "values": [],
+      "text": "ターミナル入力"
+    },
+    {
+      "locale": "ja",
+      "key": "keys",
+      "values": [],
+      "text": "追加キー"
+    },
+    {
+      "locale": "ja",
+      "key": "ctrl",
+      "values": [],
+      "text": "Ctrl"
+    },
+    {
+      "locale": "ja",
+      "key": "alt",
+      "values": [],
+      "text": "Alt"
+    },
+    {
+      "locale": "ja",
+      "key": "esc",
+      "values": [],
+      "text": "Esc"
+    },
+    {
+      "locale": "ja",
+      "key": "tabKey",
+      "values": [],
+      "text": "Tab"
+    },
+    {
+      "locale": "ja",
+      "key": "up",
+      "values": [],
+      "text": "上"
+    },
+    {
+      "locale": "ja",
+      "key": "down",
+      "values": [],
+      "text": "下"
+    },
+    {
+      "locale": "ja",
+      "key": "left",
+      "values": [],
+      "text": "左"
+    },
+    {
+      "locale": "ja",
+      "key": "right",
+      "values": [],
+      "text": "右"
+    },
+    {
+      "locale": "ja",
+      "key": "paste",
+      "values": [],
+      "text": "貼り付け"
+    },
+    {
+      "locale": "ja",
+      "key": "pasteCommand",
+      "values": [],
+      "text": "ターミナルに貼り付け"
+    },
+    {
+      "locale": "ja",
+      "key": "pasteTouch",
+      "values": [],
+      "text": "クリップボードを読み取れません。ターミナルを長押しして貼り付けてください。"
+    },
+    {
+      "locale": "ja",
+      "key": "pasteKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "クリップボードを読み取れません。ターミナルでBuild 0 {1} <a> 界を押して貼り付けてください。"
+    },
+    {
+      "locale": "ja",
+      "key": "cardTerminal",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "ターミナルでBuild 0 {1} <a> 界"
+    },
+    {
+      "locale": "ja",
+      "key": "itemOpened",
+      "values": [],
+      "text": "起動済み"
+    },
+    {
+      "locale": "ja",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "first"
+      ],
+      "text": "ターミナルを0回使用"
+    },
+    {
+      "locale": "ja",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "first"
+      ],
+      "text": "ターミナルを使用"
+    },
+    {
+      "locale": "ja",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "first"
+      ],
+      "text": "ターミナルを2回使用"
+    },
+    {
+      "locale": "ja",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "first"
+      ],
+      "text": "ターミナルを1,234回使用"
+    },
+    {
+      "locale": "ja",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "first"
+      ],
+      "text": "ターミナルを1,234,567回使用"
+    },
+    {
+      "locale": "ja",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "later"
+      ],
+      "text": "ターミナルを0回使用"
+    },
+    {
+      "locale": "ja",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "later"
+      ],
+      "text": "ターミナルを使用"
+    },
+    {
+      "locale": "ja",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "later"
+      ],
+      "text": "ターミナルを2回使用"
+    },
+    {
+      "locale": "ja",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "later"
+      ],
+      "text": "ターミナルを1,234回使用"
+    },
+    {
+      "locale": "ja",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "later"
+      ],
+      "text": "ターミナルを1,234,567回使用"
+    },
+    {
+      "locale": "ja",
+      "key": "cardTerminalTitle",
+      "values": [
+        "7"
+      ],
+      "text": "ターミナル7"
+    },
+    {
+      "locale": "ja",
+      "key": "cardOpen",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界を開く"
+    },
+    {
+      "locale": "ja",
+      "key": "restarting",
+      "values": [],
+      "text": "ターミナルを再起動しています。しばらくしてからもう一度お試しください。"
+    },
+    {
+      "locale": "ja",
+      "key": "noKeptTerminals",
+      "values": [],
+      "text": "このマシンではターミナルを保持できません。より新しいpi-envデーモンが必要です。"
+    },
+    {
+      "locale": "ja",
+      "key": "folderMissing",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "このマシンにフォルダーBuild 0 {1} <a> 界はありません。"
+    },
+    {
+      "locale": "ja",
+      "key": "notAFolder",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界はフォルダーではなくファイルです。"
+    },
+    {
+      "locale": "ja",
+      "key": "folderUnreadable",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "フォルダーBuild 0 {1} <a> 界を読み取れません：Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "ja",
+      "key": "noTerminal",
+      "values": [],
+      "text": "このターミナルはもう存在しません。"
+    },
+    {
+      "locale": "ja",
+      "key": "noSignIn",
+      "values": [],
+      "text": "ターミナルはサインインしたブラウザーでのみ開けます。"
+    },
+    {
+      "locale": "ja",
+      "key": "notPresent",
+      "values": [],
+      "text": "このセッションに参加していません。"
+    },
+    {
+      "locale": "ja",
+      "key": "tooManyTerminals",
+      "values": [
+        "7"
+      ],
+      "text": "エージェントはすでにここで7個のターミナルを実行しています。先に1つ閉じてください。"
+    },
+    {
+      "locale": "ja",
+      "key": "notWorkedOn",
+      "values": [],
+      "text": "このセッションには、そのマシンで作業している会話がありません。"
+    },
+    {
+      "locale": "ja",
+      "key": "windowEnded",
+      "values": [],
+      "text": "このターミナルのプログラムは終了しました。"
+    },
+    {
+      "locale": "ja",
+      "key": "unknownKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界はキー名ではありません。"
+    },
+    {
+      "locale": "ja",
+      "key": "badPattern",
+      "values": [],
+      "text": "パターンが正規表現ではありません。"
+    },
+    {
+      "locale": "ja",
+      "key": "noWindow",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "このセッションにターミナルBuild 0 {1} <a> 界はありません。"
+    },
+    {
+      "locale": "ja",
+      "key": "interrupted",
+      "values": [],
+      "text": "再起動によりこの呼び出しが中断されました。何が実行されたかは不明です。"
+    },
+    {
+      "locale": "ja",
+      "key": "toolsTitle",
+      "values": [],
+      "text": "ターミナルツール"
+    },
+    {
+      "locale": "ja",
+      "key": "toolsNote",
+      "values": [],
+      "text": "エージェントは、セッションの「ターミナル」ペインに表示されるのと同じターミナルを使用します。"
+    },
+    {
+      "locale": "ja",
+      "key": "toolsHidden",
+      "values": [],
+      "text": "ここでは無効：ここと下位のエージェントにはターミナルツールが提供されません。"
+    },
+    {
+      "locale": "ja",
+      "key": "toolOpen",
+      "values": [],
+      "text": "ターミナルを開く"
+    },
+    {
+      "locale": "ja",
+      "key": "toolOpenLine",
+      "values": [],
+      "text": "エージェントはターミナルを開くときにコマンドを実行できます。"
+    },
+    {
+      "locale": "ja",
+      "key": "toolSend",
+      "values": [],
+      "text": "ターミナルに入力"
+    },
+    {
+      "locale": "ja",
+      "key": "toolSendLine",
+      "values": [],
+      "text": "エージェントは任意のコマンドを実行できます。"
+    },
+    {
+      "locale": "ja",
+      "key": "toolRead",
+      "values": [],
+      "text": "新しい出力を読み取る"
+    },
+    {
+      "locale": "ja",
+      "key": "toolCapture",
+      "values": [],
+      "text": "画面と以前の出力を読み取る"
+    },
+    {
+      "locale": "ja",
+      "key": "toolList",
+      "values": [],
+      "text": "ターミナルを一覧表示"
+    },
+    {
+      "locale": "ja",
+      "key": "toolClose",
+      "values": [],
+      "text": "ターミナルを閉じる"
+    },
+    {
+      "locale": "ja",
+      "key": "toolCloseLine",
+      "values": [],
+      "text": "自分が開始したものも含め、実行中のプログラムを停止します。"
+    },
+    {
+      "locale": "ko",
+      "key": "title",
+      "values": [],
+      "text": "터미널"
+    },
+    {
+      "locale": "ko",
+      "key": "loading",
+      "values": [],
+      "text": "불러오는 중…"
+    },
+    {
+      "locale": "ko",
+      "key": "numbered",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "7"
+      ],
+      "text": "Build 0 {1} <a> 界 · 7"
+    },
+    {
+      "locale": "ko",
+      "key": "untitled",
+      "values": [
+        "7"
+      ],
+      "text": "터미널 7"
+    },
+    {
+      "locale": "ko",
+      "key": "byAgent",
+      "values": [],
+      "text": "에이전트가 연 터미널"
+    },
+    {
+      "locale": "ko",
+      "key": "terminals",
+      "values": [],
+      "text": "터미널"
+    },
+    {
+      "locale": "ko",
+      "key": "unseenOthers",
+      "values": [],
+      "text": "다른 터미널에 새 출력이 있거나 다른 터미널이 종료되었습니다"
+    },
+    {
+      "locale": "ko",
+      "key": "unseen",
+      "values": [],
+      "text": "새 출력"
+    },
+    {
+      "locale": "ko",
+      "key": "exitedShort",
+      "values": [
+        "7"
+      ],
+      "text": "종료 코드 7"
+    },
+    {
+      "locale": "ko",
+      "key": "endedShort",
+      "values": [],
+      "text": "종료됨"
+    },
+    {
+      "locale": "ko",
+      "key": "newTerminal",
+      "values": [],
+      "text": "새 터미널"
+    },
+    {
+      "locale": "ko",
+      "key": "openTerminal",
+      "values": [],
+      "text": "터미널 열기"
+    },
+    {
+      "locale": "ko",
+      "key": "resizeList",
+      "values": [],
+      "text": "터미널 목록 크기 조절"
+    },
+    {
+      "locale": "ko",
+      "key": "newTerminalAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "새 터미널: Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "ko",
+      "key": "newTerminalOn",
+      "values": [],
+      "text": "다른 머신에서 새 터미널…"
+    },
+    {
+      "locale": "ko",
+      "key": "opensAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界에서 열림"
+    },
+    {
+      "locale": "ko",
+      "key": "newElsewhere",
+      "values": [],
+      "text": "다른 머신에서…"
+    },
+    {
+      "locale": "ko",
+      "key": "machineFolder",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "ko",
+      "key": "machineGone",
+      "values": [],
+      "text": "더 이상 없는 머신"
+    },
+    {
+      "locale": "ko",
+      "key": "empty",
+      "values": [],
+      "text": "이 세션에 터미널이 없습니다"
+    },
+    {
+      "locale": "ko",
+      "key": "noTerminals",
+      "values": [],
+      "text": "터미널 없음"
+    },
+    {
+      "locale": "ko",
+      "key": "nowhere",
+      "values": [],
+      "text": "이 세션은 작업 위치가 없어 여기서 터미널을 열 수 없습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "kill",
+      "values": [
+        "7"
+      ],
+      "text": "터미널 7 강제 종료"
+    },
+    {
+      "locale": "ko",
+      "key": "remove",
+      "values": [
+        "7"
+      ],
+      "text": "터미널 7 제거"
+    },
+    {
+      "locale": "ko",
+      "key": "killTitle",
+      "values": [
+        "7"
+      ],
+      "text": "터미널 7을(를) 강제 종료할까요?"
+    },
+    {
+      "locale": "ko",
+      "key": "killText",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "이 터미널에서 Build 0 {1} <a> 界이(가) 실행 중입니다. 터미널을 강제 종료하면 이 프로그램도 종료됩니다."
+    },
+    {
+      "locale": "ko",
+      "key": "killUnknown",
+      "values": [],
+      "text": "이 터미널에서 프로그램이 실행 중일 수 있습니다. 터미널을 강제 종료하면 프로그램도 종료됩니다."
+    },
+    {
+      "locale": "ko",
+      "key": "killAct",
+      "values": [],
+      "text": "강제 종료"
+    },
+    {
+      "locale": "ko",
+      "key": "killRefused",
+      "values": [],
+      "text": "머신이 프로그램을 종료하지 않았습니다. 아직 실행 중일 수 있습니다. 다시 시도하세요."
+    },
+    {
+      "locale": "ko",
+      "key": "exited",
+      "values": [
+        "7"
+      ],
+      "text": "코드 7(으)로 종료됨"
+    },
+    {
+      "locale": "ko",
+      "key": "exitedUnknown",
+      "values": [],
+      "text": "종료됨"
+    },
+    {
+      "locale": "ko",
+      "key": "startAgain",
+      "values": [],
+      "text": "여기서 다시 시작"
+    },
+    {
+      "locale": "ko",
+      "key": "fit",
+      "values": [],
+      "text": "창에 맞추기"
+    },
+    {
+      "locale": "ko",
+      "key": "fitTitle",
+      "values": [],
+      "text": "터미널 크기를 이 창에 맞춤"
+    },
+    {
+      "locale": "ko",
+      "key": "running",
+      "values": [],
+      "text": "실행 중"
+    },
+    {
+      "locale": "ko",
+      "key": "watching",
+      "values": [],
+      "text": "보기 전용"
+    },
+    {
+      "locale": "ko",
+      "key": "watchingWhy",
+      "values": [],
+      "text": "이 세션을 편집할 수 있는 사용자만 터미널에 입력할 수 있습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "noKept",
+      "values": [],
+      "text": "이 머신에서 실행 중인 이 Pi의 터미널이 없습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "keptInSessions",
+      "values": [],
+      "text": "세션의 터미널"
+    },
+    {
+      "locale": "ko",
+      "key": "keptLost",
+      "values": [],
+      "text": "세션에 속하지 않은 터미널"
+    },
+    {
+      "locale": "ko",
+      "key": "keptUnnamed",
+      "values": [],
+      "text": "터미널"
+    },
+    {
+      "locale": "ko",
+      "key": "keptHiddenSession",
+      "values": [],
+      "text": "볼 수 없는 세션"
+    },
+    {
+      "locale": "ko",
+      "key": "keptArchived",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界(보관됨)"
+    },
+    {
+      "locale": "ko",
+      "key": "keptWhere",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "ko",
+      "key": "keptSince",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界부터"
+    },
+    {
+      "locale": "ko",
+      "key": "killKept",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 강제 종료"
+    },
+    {
+      "locale": "ko",
+      "key": "killKeptTitle",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界을(를) 강제 종료할까요?"
+    },
+    {
+      "locale": "ko",
+      "key": "killKeptText",
+      "values": [],
+      "text": "실행 중인 프로그램이 종료됩니다."
+    },
+    {
+      "locale": "ko",
+      "key": "killKeptSession",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "실행 중인 프로그램이 종료되고 Build 0 {1} <a> 界에서 제거됩니다."
+    },
+    {
+      "locale": "ko",
+      "key": "connecting",
+      "values": [],
+      "text": "연결 중…"
+    },
+    {
+      "locale": "ko",
+      "key": "cantShow",
+      "values": [],
+      "text": "여기에 표시할 수 없습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "unreachable",
+      "values": [],
+      "text": "지금은 머신에 연결할 수 없습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "input",
+      "values": [],
+      "text": "터미널 입력"
+    },
+    {
+      "locale": "ko",
+      "key": "keys",
+      "values": [],
+      "text": "추가 키"
+    },
+    {
+      "locale": "ko",
+      "key": "ctrl",
+      "values": [],
+      "text": "Ctrl"
+    },
+    {
+      "locale": "ko",
+      "key": "alt",
+      "values": [],
+      "text": "Alt"
+    },
+    {
+      "locale": "ko",
+      "key": "esc",
+      "values": [],
+      "text": "Esc"
+    },
+    {
+      "locale": "ko",
+      "key": "tabKey",
+      "values": [],
+      "text": "Tab"
+    },
+    {
+      "locale": "ko",
+      "key": "up",
+      "values": [],
+      "text": "위"
+    },
+    {
+      "locale": "ko",
+      "key": "down",
+      "values": [],
+      "text": "아래"
+    },
+    {
+      "locale": "ko",
+      "key": "left",
+      "values": [],
+      "text": "왼쪽"
+    },
+    {
+      "locale": "ko",
+      "key": "right",
+      "values": [],
+      "text": "오른쪽"
+    },
+    {
+      "locale": "ko",
+      "key": "paste",
+      "values": [],
+      "text": "붙여넣기"
+    },
+    {
+      "locale": "ko",
+      "key": "pasteCommand",
+      "values": [],
+      "text": "터미널에 붙여넣기"
+    },
+    {
+      "locale": "ko",
+      "key": "pasteTouch",
+      "values": [],
+      "text": "클립보드를 읽을 수 없습니다. 붙여넣으려면 터미널을 길게 누르세요."
+    },
+    {
+      "locale": "ko",
+      "key": "pasteKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "클립보드를 읽을 수 없습니다. 붙여넣으려면 터미널에서 Build 0 {1} <a> 界을(를) 누르세요."
+    },
+    {
+      "locale": "ko",
+      "key": "cardTerminal",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "터미널 Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "ko",
+      "key": "itemOpened",
+      "values": [],
+      "text": "열림"
+    },
+    {
+      "locale": "ko",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "first"
+      ],
+      "text": "터미널 사용 0번 완료"
+    },
+    {
+      "locale": "ko",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "first"
+      ],
+      "text": "터미널 사용 완료"
+    },
+    {
+      "locale": "ko",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "first"
+      ],
+      "text": "터미널 사용 2번 완료"
+    },
+    {
+      "locale": "ko",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "first"
+      ],
+      "text": "터미널 사용 1,234번 완료"
+    },
+    {
+      "locale": "ko",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "first"
+      ],
+      "text": "터미널 사용 1,234,567번 완료"
+    },
+    {
+      "locale": "ko",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "later"
+      ],
+      "text": "터미널 사용 0번 완료"
+    },
+    {
+      "locale": "ko",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "later"
+      ],
+      "text": "터미널 사용 완료"
+    },
+    {
+      "locale": "ko",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "later"
+      ],
+      "text": "터미널 사용 2번 완료"
+    },
+    {
+      "locale": "ko",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "later"
+      ],
+      "text": "터미널 사용 1,234번 완료"
+    },
+    {
+      "locale": "ko",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "later"
+      ],
+      "text": "터미널 사용 1,234,567번 완료"
+    },
+    {
+      "locale": "ko",
+      "key": "cardTerminalTitle",
+      "values": [
+        "7"
+      ],
+      "text": "터미널 7"
+    },
+    {
+      "locale": "ko",
+      "key": "cardOpen",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 열기"
+    },
+    {
+      "locale": "ko",
+      "key": "restarting",
+      "values": [],
+      "text": "터미널이 다시 시작되는 중입니다. 잠시 후 다시 시도하세요."
+    },
+    {
+      "locale": "ko",
+      "key": "noKeptTerminals",
+      "values": [],
+      "text": "이 머신은 터미널을 유지할 수 없습니다. 새 버전의 pi-env 데몬이 필요합니다."
+    },
+    {
+      "locale": "ko",
+      "key": "folderMissing",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "이 머신에 Build 0 {1} <a> 界 폴더가 없습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "notAFolder",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界은(는) 폴더가 아니라 파일입니다."
+    },
+    {
+      "locale": "ko",
+      "key": "folderUnreadable",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 폴더를 읽을 수 없습니다: Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "ko",
+      "key": "noTerminal",
+      "values": [],
+      "text": "이 터미널은 더 이상 없습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "noSignIn",
+      "values": [],
+      "text": "터미널은 로그인한 브라우저에서만 열 수 있습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "notPresent",
+      "values": [],
+      "text": "이 세션에 참여하고 있지 않습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "tooManyTerminals",
+      "values": [
+        "7"
+      ],
+      "text": "에이전트가 여기서 이미 터미널 7개를 실행 중입니다. 먼저 하나를 닫으세요."
+    },
+    {
+      "locale": "ko",
+      "key": "notWorkedOn",
+      "values": [],
+      "text": "이 세션의 어떤 대화도 그 머신에서 작업하지 않습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "windowEnded",
+      "values": [],
+      "text": "이 터미널의 프로그램이 종료되었습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "unknownKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界은(는) 키 이름이 아닙니다."
+    },
+    {
+      "locale": "ko",
+      "key": "badPattern",
+      "values": [],
+      "text": "패턴이 정규 표현식이 아닙니다."
+    },
+    {
+      "locale": "ko",
+      "key": "noWindow",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "이 세션에 Build 0 {1} <a> 界 터미널이 없습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "interrupted",
+      "values": [],
+      "text": "다시 시작으로 이 호출이 중단되어 무엇을 했는지 알 수 없습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "toolsTitle",
+      "values": [],
+      "text": "터미널 도구"
+    },
+    {
+      "locale": "ko",
+      "key": "toolsNote",
+      "values": [],
+      "text": "에이전트는 세션의 '터미널' 창에 보이는 것과 같은 터미널을 사용합니다."
+    },
+    {
+      "locale": "ko",
+      "key": "toolsHidden",
+      "values": [],
+      "text": "여기서 비활성화됨: 여기와 그 아래의 에이전트에게는 터미널 도구가 제공되지 않습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "toolOpen",
+      "values": [],
+      "text": "터미널 열기"
+    },
+    {
+      "locale": "ko",
+      "key": "toolOpenLine",
+      "values": [],
+      "text": "에이전트가 터미널을 열 때 명령을 실행할 수 있습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "toolSend",
+      "values": [],
+      "text": "터미널에 입력"
+    },
+    {
+      "locale": "ko",
+      "key": "toolSendLine",
+      "values": [],
+      "text": "에이전트가 어떤 명령이든 실행할 수 있습니다."
+    },
+    {
+      "locale": "ko",
+      "key": "toolRead",
+      "values": [],
+      "text": "새 출력 읽기"
+    },
+    {
+      "locale": "ko",
+      "key": "toolCapture",
+      "values": [],
+      "text": "화면과 이전 출력 읽기"
+    },
+    {
+      "locale": "ko",
+      "key": "toolList",
+      "values": [],
+      "text": "터미널 목록 보기"
+    },
+    {
+      "locale": "ko",
+      "key": "toolClose",
+      "values": [],
+      "text": "터미널 닫기"
+    },
+    {
+      "locale": "ko",
+      "key": "toolCloseLine",
+      "values": [],
+      "text": "직접 시작한 프로그램을 포함해 실행 중인 프로그램을 중지합니다."
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "title",
+      "values": [],
+      "text": "终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "loading",
+      "values": [],
+      "text": "加载中…"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "numbered",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "7"
+      ],
+      "text": "Build 0 {1} <a> 界 · 7"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "untitled",
+      "values": [
+        "7"
+      ],
+      "text": "终端 7"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "byAgent",
+      "values": [],
+      "text": "由 Agent 打开"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "terminals",
+      "values": [],
+      "text": "终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "unseenOthers",
+      "values": [],
+      "text": "另一个终端有新输出或已结束"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "unseen",
+      "values": [],
+      "text": "新输出"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "exitedShort",
+      "values": [
+        "7"
+      ],
+      "text": "已退出（7）"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "endedShort",
+      "values": [],
+      "text": "已结束"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "newTerminal",
+      "values": [],
+      "text": "新建终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "openTerminal",
+      "values": [],
+      "text": "打开终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "resizeList",
+      "values": [],
+      "text": "调整终端列表大小"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "newTerminalAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "新建终端：Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "newTerminalOn",
+      "values": [],
+      "text": "在其他机器上新建终端…"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "opensAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "打开位置：Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "newElsewhere",
+      "values": [],
+      "text": "在其他机器上…"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "machineFolder",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "machineGone",
+      "values": [],
+      "text": "已不存在的机器"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "empty",
+      "values": [],
+      "text": "此会话中没有终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "noTerminals",
+      "values": [],
+      "text": "没有终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "nowhere",
+      "values": [],
+      "text": "此会话没有工作位置，因此无法在此打开终端。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "kill",
+      "values": [
+        "7"
+      ],
+      "text": "终止终端 7"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "remove",
+      "values": [
+        "7"
+      ],
+      "text": "移除终端 7"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killTitle",
+      "values": [
+        "7"
+      ],
+      "text": "终止终端 7？"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killText",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "此终端中正在运行 Build 0 {1} <a> 界。终止终端会结束该程序。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killUnknown",
+      "values": [],
+      "text": "此终端中可能有程序正在运行。终止终端会结束该程序。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killAct",
+      "values": [],
+      "text": "终止"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killRefused",
+      "values": [],
+      "text": "机器未结束该程序；它可能仍在运行。请重试。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "exited",
+      "values": [
+        "7"
+      ],
+      "text": "已退出，退出码 7"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "exitedUnknown",
+      "values": [],
+      "text": "已退出"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "startAgain",
+      "values": [],
+      "text": "在此重新启动"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "fit",
+      "values": [],
+      "text": "适应窗口"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "fitTitle",
+      "values": [],
+      "text": "将终端大小调整为适应此窗口"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "running",
+      "values": [],
+      "text": "运行中"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "watching",
+      "values": [],
+      "text": "仅查看"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "watchingWhy",
+      "values": [],
+      "text": "只有能编辑此会话的用户才能在其终端中输入。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "noKept",
+      "values": [],
+      "text": "此 Pi 没有在此机器上运行的终端。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "keptInSessions",
+      "values": [],
+      "text": "会话中的终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "keptLost",
+      "values": [],
+      "text": "不属于会话的终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "keptUnnamed",
+      "values": [],
+      "text": "未命名终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "keptHiddenSession",
+      "values": [],
+      "text": "你看不到的会话"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "keptArchived",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界（已归档）"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "keptWhere",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "keptSince",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "自 Build 0 {1} <a> 界 起"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKept",
+      "values": [
+        "Build1"
+      ],
+      "text": "终止 Build1"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKept",
+      "values": [
+        "名前"
+      ],
+      "text": "终止名前"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKept",
+      "values": [
+        "é2"
+      ],
+      "text": "终止 é2"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKept",
+      "values": [
+        "3号"
+      ],
+      "text": "终止 3号"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKept",
+      "values": [
+        ""
+      ],
+      "text": "终止"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKept",
+      "values": [
+        "🛠"
+      ],
+      "text": "终止🛠"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKept",
+      "values": [
+        "٤"
+      ],
+      "text": "终止 ٤"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKept",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "终止 Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptTitle",
+      "values": [
+        "Build1"
+      ],
+      "text": "终止 Build1？"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptTitle",
+      "values": [
+        "名前"
+      ],
+      "text": "终止名前？"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptTitle",
+      "values": [
+        "é2"
+      ],
+      "text": "终止 é2？"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptTitle",
+      "values": [
+        "3号"
+      ],
+      "text": "终止 3号？"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptTitle",
+      "values": [
+        ""
+      ],
+      "text": "终止？"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptTitle",
+      "values": [
+        "🛠"
+      ],
+      "text": "终止🛠？"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptTitle",
+      "values": [
+        "٤"
+      ],
+      "text": "终止 ٤？"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptTitle",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "终止 Build 0 {1} <a> 界？"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptText",
+      "values": [],
+      "text": "其程序将结束。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptSession",
+      "values": [
+        "Build1"
+      ],
+      "text": "其程序将结束，终端也将从 Build1 中移除。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptSession",
+      "values": [
+        "名前"
+      ],
+      "text": "其程序将结束，终端也将从名前中移除。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptSession",
+      "values": [
+        "é2"
+      ],
+      "text": "其程序将结束，终端也将从 é2 中移除。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptSession",
+      "values": [
+        "3号"
+      ],
+      "text": "其程序将结束，终端也将从 3号中移除。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptSession",
+      "values": [
+        ""
+      ],
+      "text": "其程序将结束，终端也将从中移除。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptSession",
+      "values": [
+        "🛠"
+      ],
+      "text": "其程序将结束，终端也将从🛠中移除。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptSession",
+      "values": [
+        "٤"
+      ],
+      "text": "其程序将结束，终端也将从 ٤ 中移除。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "killKeptSession",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "其程序将结束，终端也将从 Build 0 {1} <a> 界中移除。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "connecting",
+      "values": [],
+      "text": "正在连接…"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cantShow",
+      "values": [],
+      "text": "无法在此显示。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "unreachable",
+      "values": [],
+      "text": "目前无法连接到该机器。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "input",
+      "values": [],
+      "text": "终端输入"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "keys",
+      "values": [],
+      "text": "额外按键"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "ctrl",
+      "values": [],
+      "text": "Ctrl"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "alt",
+      "values": [],
+      "text": "Alt"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "esc",
+      "values": [],
+      "text": "Esc"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "tabKey",
+      "values": [],
+      "text": "Tab"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "up",
+      "values": [],
+      "text": "上"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "down",
+      "values": [],
+      "text": "下"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "left",
+      "values": [],
+      "text": "左"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "right",
+      "values": [],
+      "text": "右"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "paste",
+      "values": [],
+      "text": "粘贴"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "pasteCommand",
+      "values": [],
+      "text": "粘贴到终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "pasteTouch",
+      "values": [],
+      "text": "无法读取剪贴板。长按终端即可粘贴。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "pasteKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "无法读取剪贴板。在终端中按 Build 0 {1} <a> 界 即可粘贴。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardTerminal",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "终端 Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "itemOpened",
+      "values": [],
+      "text": "已打开"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "first"
+      ],
+      "text": "已使用终端 0 次"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "first"
+      ],
+      "text": "已使用终端 1 次"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "first"
+      ],
+      "text": "已使用终端 2 次"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "first"
+      ],
+      "text": "已使用终端 1,234 次"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "first"
+      ],
+      "text": "已使用终端 1,234,567 次"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "later"
+      ],
+      "text": "已使用终端 0 次"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "later"
+      ],
+      "text": "已使用终端 1 次"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "later"
+      ],
+      "text": "已使用终端 2 次"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "later"
+      ],
+      "text": "已使用终端 1,234 次"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "later"
+      ],
+      "text": "已使用终端 1,234,567 次"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardTerminalTitle",
+      "values": [
+        "7"
+      ],
+      "text": "终端 7"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardOpen",
+      "values": [
+        "Build1"
+      ],
+      "text": "打开 Build1"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardOpen",
+      "values": [
+        "名前"
+      ],
+      "text": "打开名前"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardOpen",
+      "values": [
+        "é2"
+      ],
+      "text": "打开 é2"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardOpen",
+      "values": [
+        "3号"
+      ],
+      "text": "打开 3号"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardOpen",
+      "values": [
+        ""
+      ],
+      "text": "打开"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardOpen",
+      "values": [
+        "🛠"
+      ],
+      "text": "打开🛠"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardOpen",
+      "values": [
+        "٤"
+      ],
+      "text": "打开 ٤"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "cardOpen",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "打开 Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "restarting",
+      "values": [],
+      "text": "终端正在重启。请稍后重试。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "noKeptTerminals",
+      "values": [],
+      "text": "此机器无法保留终端：需要更新版本的 pi-env 守护进程。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "folderMissing",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "此机器上没有文件夹 Build 0 {1} <a> 界。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "notAFolder",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 是文件，不是文件夹。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "folderUnreadable",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "无法读取文件夹 Build 0 {1} <a> 界：Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "noTerminal",
+      "values": [],
+      "text": "此终端已不存在。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "noSignIn",
+      "values": [],
+      "text": "终端只能在已登录的浏览器中打开。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "notPresent",
+      "values": [],
+      "text": "你不在此会话中。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "tooManyTerminals",
+      "values": [
+        "7"
+      ],
+      "text": "Agent 已在此运行 7 个终端：请先关闭一个。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "notWorkedOn",
+      "values": [],
+      "text": "此会话中没有对话在该机器上工作。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "windowEnded",
+      "values": [],
+      "text": "此终端中的程序已结束。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "unknownKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 不是有效的按键名称。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "badPattern",
+      "values": [],
+      "text": "该模式不是有效的正则表达式。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "noWindow",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "此会话中没有终端 Build 0 {1} <a> 界。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "interrupted",
+      "values": [],
+      "text": "一次重启中断了此调用：无法得知它已完成哪些操作。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "toolsTitle",
+      "values": [],
+      "text": "终端工具"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "toolsNote",
+      "values": [],
+      "text": "Agent 使用的终端与你在会话“终端”窗格中看到的相同。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "toolsHidden",
+      "values": [],
+      "text": "此处已停用：此处及下级的 Agent 不会获得终端工具。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "toolOpen",
+      "values": [],
+      "text": "打开终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "toolOpenLine",
+      "values": [],
+      "text": "Agent 打开终端时可以运行命令。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "toolSend",
+      "values": [],
+      "text": "在终端中输入"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "toolSendLine",
+      "values": [],
+      "text": "Agent 可以运行任何命令。"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "toolRead",
+      "values": [],
+      "text": "读取新输出"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "toolCapture",
+      "values": [],
+      "text": "读取屏幕和之前的输出"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "toolList",
+      "values": [],
+      "text": "列出终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "toolClose",
+      "values": [],
+      "text": "关闭终端"
+    },
+    {
+      "locale": "zh-Hans",
+      "key": "toolCloseLine",
+      "values": [],
+      "text": "会停止正在运行的程序，包括你启动的程序。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "title",
+      "values": [],
+      "text": "終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "loading",
+      "values": [],
+      "text": "載入中…"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "numbered",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "7"
+      ],
+      "text": "Build 0 {1} <a> 界 · 7"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "untitled",
+      "values": [
+        "7"
+      ],
+      "text": "終端機 7"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "byAgent",
+      "values": [],
+      "text": "由 Agent 開啟"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "terminals",
+      "values": [],
+      "text": "終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "unseenOthers",
+      "values": [],
+      "text": "另一個終端機有新輸出或已結束"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "unseen",
+      "values": [],
+      "text": "新輸出"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "exitedShort",
+      "values": [
+        "7"
+      ],
+      "text": "已結束（7）"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "endedShort",
+      "values": [],
+      "text": "已結束"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "newTerminal",
+      "values": [],
+      "text": "新增終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "openTerminal",
+      "values": [],
+      "text": "開啟終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "resizeList",
+      "values": [],
+      "text": "調整終端機清單大小"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "newTerminalAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "新增終端機：Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "newTerminalOn",
+      "values": [],
+      "text": "在其他機器上新增終端機…"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "opensAt",
+      "values": [
+        "Build1"
+      ],
+      "text": "在 Build1 開啟"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "opensAt",
+      "values": [
+        "名前"
+      ],
+      "text": "在名前開啟"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "opensAt",
+      "values": [
+        "é2"
+      ],
+      "text": "在 é2 開啟"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "opensAt",
+      "values": [
+        "3号"
+      ],
+      "text": "在 3号開啟"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "opensAt",
+      "values": [
+        ""
+      ],
+      "text": "在開啟"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "opensAt",
+      "values": [
+        "🛠"
+      ],
+      "text": "在 🛠 開啟"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "opensAt",
+      "values": [
+        "٤"
+      ],
+      "text": "在 ٤ 開啟"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "opensAt",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "在 Build 0 {1} <a> 界開啟"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "newElsewhere",
+      "values": [],
+      "text": "在其他機器上…"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "machineFolder",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "machineGone",
+      "values": [],
+      "text": "已不在這裡的機器"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "empty",
+      "values": [],
+      "text": "此工作階段沒有終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noTerminals",
+      "values": [],
+      "text": "沒有終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "nowhere",
+      "values": [],
+      "text": "此工作階段沒有工作位置，因此無法在此開啟終端機。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "kill",
+      "values": [
+        "7"
+      ],
+      "text": "強制結束終端機 7"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "remove",
+      "values": [
+        "7"
+      ],
+      "text": "移除終端機 7"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killTitle",
+      "values": [
+        "7"
+      ],
+      "text": "要強制結束終端機 7 嗎？"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killText",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "此終端機中正在執行 Build 0 {1} <a> 界。強制結束終端機也會結束該程式。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killUnknown",
+      "values": [],
+      "text": "此終端機中可能有程式正在執行。強制結束終端機也會結束該程式。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killAct",
+      "values": [],
+      "text": "強制結束"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killRefused",
+      "values": [],
+      "text": "機器沒有結束此程式；程式可能仍在執行。請再試一次。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "exited",
+      "values": [
+        "7"
+      ],
+      "text": "已結束，結束代碼 7"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "exitedUnknown",
+      "values": [],
+      "text": "已結束"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "startAgain",
+      "values": [],
+      "text": "在此重新開始"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "fit",
+      "values": [],
+      "text": "符合視窗大小"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "fitTitle",
+      "values": [],
+      "text": "將終端機調整為此視窗的大小"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "running",
+      "values": [],
+      "text": "執行中"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "watching",
+      "values": [],
+      "text": "僅檢視"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "watchingWhy",
+      "values": [],
+      "text": "只有能編輯此工作階段的使用者可以在其終端機中輸入。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noKept",
+      "values": [],
+      "text": "這台機器上沒有此 Pi 的終端機在執行。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "keptInSessions",
+      "values": [],
+      "text": "工作階段中的終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "keptLost",
+      "values": [],
+      "text": "不屬於任何工作階段的終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "keptUnnamed",
+      "values": [],
+      "text": "終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "keptHiddenSession",
+      "values": [],
+      "text": "您看不到的工作階段"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "keptArchived",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界（已封存）"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "keptWhere",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 · Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "keptSince",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "自 Build 0 {1} <a> 界 起"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKept",
+      "values": [
+        "Build1"
+      ],
+      "text": "強制結束 Build1"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKept",
+      "values": [
+        "名前"
+      ],
+      "text": "強制結束名前"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKept",
+      "values": [
+        "é2"
+      ],
+      "text": "強制結束 é2"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKept",
+      "values": [
+        "3号"
+      ],
+      "text": "強制結束 3号"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKept",
+      "values": [
+        ""
+      ],
+      "text": "強制結束"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKept",
+      "values": [
+        "🛠"
+      ],
+      "text": "強制結束 🛠"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKept",
+      "values": [
+        "٤"
+      ],
+      "text": "強制結束 ٤"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKept",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "強制結束 Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptTitle",
+      "values": [
+        "Build1"
+      ],
+      "text": "要強制結束 Build1 嗎？"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptTitle",
+      "values": [
+        "名前"
+      ],
+      "text": "要強制結束名前嗎？"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptTitle",
+      "values": [
+        "é2"
+      ],
+      "text": "要強制結束 é2 嗎？"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptTitle",
+      "values": [
+        "3号"
+      ],
+      "text": "要強制結束 3号嗎？"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptTitle",
+      "values": [
+        ""
+      ],
+      "text": "要強制結束嗎？"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptTitle",
+      "values": [
+        "🛠"
+      ],
+      "text": "要強制結束 🛠 嗎？"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptTitle",
+      "values": [
+        "٤"
+      ],
+      "text": "要強制結束 ٤ 嗎？"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptTitle",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "要強制結束 Build 0 {1} <a> 界嗎？"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptText",
+      "values": [],
+      "text": "其程式會結束。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptSession",
+      "values": [
+        "Build1"
+      ],
+      "text": "其程式會結束，終端機也會從 Build1 移除。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptSession",
+      "values": [
+        "名前"
+      ],
+      "text": "其程式會結束，終端機也會從名前移除。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptSession",
+      "values": [
+        "é2"
+      ],
+      "text": "其程式會結束，終端機也會從 é2 移除。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptSession",
+      "values": [
+        "3号"
+      ],
+      "text": "其程式會結束，終端機也會從 3号移除。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptSession",
+      "values": [
+        ""
+      ],
+      "text": "其程式會結束，終端機也會從移除。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptSession",
+      "values": [
+        "🛠"
+      ],
+      "text": "其程式會結束，終端機也會從 🛠 移除。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptSession",
+      "values": [
+        "٤"
+      ],
+      "text": "其程式會結束，終端機也會從 ٤ 移除。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "killKeptSession",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "其程式會結束，終端機也會從 Build 0 {1} <a> 界移除。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "connecting",
+      "values": [],
+      "text": "連線中…"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cantShow",
+      "values": [],
+      "text": "無法在此顯示。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "unreachable",
+      "values": [],
+      "text": "目前無法連線到這台機器。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "input",
+      "values": [],
+      "text": "終端機輸入"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "keys",
+      "values": [],
+      "text": "額外按鍵"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "ctrl",
+      "values": [],
+      "text": "Ctrl"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "alt",
+      "values": [],
+      "text": "Alt"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "esc",
+      "values": [],
+      "text": "Esc"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "tabKey",
+      "values": [],
+      "text": "Tab"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "up",
+      "values": [],
+      "text": "上"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "down",
+      "values": [],
+      "text": "下"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "left",
+      "values": [],
+      "text": "左"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "right",
+      "values": [],
+      "text": "右"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "paste",
+      "values": [],
+      "text": "貼上"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "pasteCommand",
+      "values": [],
+      "text": "貼到終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "pasteTouch",
+      "values": [],
+      "text": "無法讀取剪貼簿。請長按終端機來貼上。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "pasteKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "無法讀取剪貼簿。請在終端機中按 Build 0 {1} <a> 界 來貼上。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminal",
+      "values": [
+        "Build1"
+      ],
+      "text": "終端機 Build1"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminal",
+      "values": [
+        "名前"
+      ],
+      "text": "終端機名前"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminal",
+      "values": [
+        "é2"
+      ],
+      "text": "終端機 é2"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminal",
+      "values": [
+        "3号"
+      ],
+      "text": "終端機 3号"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminal",
+      "values": [
+        ""
+      ],
+      "text": "終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminal",
+      "values": [
+        "🛠"
+      ],
+      "text": "終端機 🛠"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminal",
+      "values": [
+        "٤"
+      ],
+      "text": "終端機 ٤"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminal",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "終端機 Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "itemOpened",
+      "values": [],
+      "text": "已開啟"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "first"
+      ],
+      "text": "已使用終端機 0 次"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "first"
+      ],
+      "text": "已使用終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "first"
+      ],
+      "text": "已使用終端機 2 次"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "first"
+      ],
+      "text": "已使用終端機 1,234 次"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "first"
+      ],
+      "text": "已使用終端機 1,234,567 次"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminals",
+      "values": [
+        "0",
+        "later"
+      ],
+      "text": "已使用終端機 0 次"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminals",
+      "values": [
+        "1",
+        "later"
+      ],
+      "text": "已使用終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminals",
+      "values": [
+        "2",
+        "later"
+      ],
+      "text": "已使用終端機 2 次"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminals",
+      "values": [
+        "1234",
+        "later"
+      ],
+      "text": "已使用終端機 1,234 次"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminals",
+      "values": [
+        "1234567",
+        "later"
+      ],
+      "text": "已使用終端機 1,234,567 次"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardTerminalTitle",
+      "values": [
+        "7"
+      ],
+      "text": "終端機 7"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "cardOpen",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "開啟Build 0 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "restarting",
+      "values": [],
+      "text": "終端機正在重新啟動。請稍後再試。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noKeptTerminals",
+      "values": [],
+      "text": "這台機器無法保留終端機：需要較新版的 pi-env 常駐程式。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "folderMissing",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "這台機器上沒有資料夾 Build 0 {1} <a> 界。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "notAFolder",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 是檔案，不是資料夾。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "folderUnreadable",
+      "values": [
+        "Build 0 {1} <a> 界",
+        "Build 1 {1} <a> 界"
+      ],
+      "text": "無法讀取資料夾 Build 0 {1} <a> 界：Build 1 {1} <a> 界"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noTerminal",
+      "values": [],
+      "text": "此終端機已不存在。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noSignIn",
+      "values": [],
+      "text": "終端機只能在已登入的瀏覽器中開啟。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "notPresent",
+      "values": [],
+      "text": "您不在此工作階段中。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "tooManyTerminals",
+      "values": [
+        "7"
+      ],
+      "text": "Agent 在此已有 7 個終端機在執行：請先關閉一個。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "notWorkedOn",
+      "values": [],
+      "text": "此工作階段沒有任何對話在那台機器上工作。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "windowEnded",
+      "values": [],
+      "text": "此終端機中的程式已結束。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "unknownKey",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "Build 0 {1} <a> 界 不是按鍵名稱。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "badPattern",
+      "values": [],
+      "text": "此模式不是正規表示式。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noWindow",
+      "values": [
+        "Build1"
+      ],
+      "text": "此工作階段中沒有終端機 Build1。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noWindow",
+      "values": [
+        "名前"
+      ],
+      "text": "此工作階段中沒有終端機名前。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noWindow",
+      "values": [
+        "é2"
+      ],
+      "text": "此工作階段中沒有終端機 é2。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noWindow",
+      "values": [
+        "3号"
+      ],
+      "text": "此工作階段中沒有終端機 3号。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noWindow",
+      "values": [
+        ""
+      ],
+      "text": "此工作階段中沒有終端機。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noWindow",
+      "values": [
+        "🛠"
+      ],
+      "text": "此工作階段中沒有終端機 🛠。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noWindow",
+      "values": [
+        "٤"
+      ],
+      "text": "此工作階段中沒有終端機 ٤。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "noWindow",
+      "values": [
+        "Build 0 {1} <a> 界"
+      ],
+      "text": "此工作階段中沒有終端機 Build 0 {1} <a> 界。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "interrupted",
+      "values": [],
+      "text": "重新啟動中斷了此呼叫：無法得知此呼叫已執行了哪些動作。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "toolsTitle",
+      "values": [],
+      "text": "終端機工具"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "toolsNote",
+      "values": [],
+      "text": "Agent 使用的終端機，就是您在工作階段「終端機」窗格中看到的那些。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "toolsHidden",
+      "values": [],
+      "text": "此處已停用：此處及下層的 Agent 不會取得終端機工具。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "toolOpen",
+      "values": [],
+      "text": "開啟終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "toolOpenLine",
+      "values": [],
+      "text": "Agent 開啟終端機時可以執行指令。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "toolSend",
+      "values": [],
+      "text": "在終端機中輸入"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "toolSendLine",
+      "values": [],
+      "text": "Agent 可以執行任何指令。"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "toolRead",
+      "values": [],
+      "text": "讀取新輸出"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "toolCapture",
+      "values": [],
+      "text": "讀取畫面與先前的輸出"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "toolList",
+      "values": [],
+      "text": "列出終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "toolClose",
+      "values": [],
+      "text": "關閉終端機"
+    },
+    {
+      "locale": "zh-Hant",
+      "key": "toolCloseLine",
+      "values": [],
+      "text": "會停止執行中的程式，包括您啟動的程式。"
+    }
+  ],
+  "cards": [
+    {
+      "input": {
+        "tool": "open",
+        "args": "{\"name\":\"dev\",\"command\":\"npm run dev\",\"match\":\"ready\"}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "open dev: npm run dev until /ready/",
+        "verb": "Terminal open dev: npm run dev until /ready/",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": true,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "open",
+        "args": "{}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "open",
+        "verb": "Terminal open",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": true,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "send",
+        "args": "{\"window\":1,\"keys\":[\"C-c\"]}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "send 1: C-c",
+        "verb": "Terminal send 1: C-c",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "send",
+        "args": "{\"window\":\"dev\",\"keys\":[\"ls -la\",\"Enter\",\"\"]}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "send dev: \"ls -la\" Enter \"\"",
+        "verb": "Terminal send dev: \"ls -la\" Enter \"\"",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "read",
+        "args": "{\"window\":2,\"match\":\"tick 6\"}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "read 2 until /tick 6/",
+        "verb": "Terminal read 2 until /tick 6/",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "capture",
+        "args": "{\"window\":2,\"scrollback\":10}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "capture 2",
+        "verb": "Terminal capture 2",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "list",
+        "args": "{}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "list",
+        "verb": "Terminal list",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "close",
+        "args": "{\"window\":3}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "close 3",
+        "verb": "Terminal close 3",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "send",
+        "args": "{\"window\":1,\"keys\":[\"q\"]}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "send 1: q",
+        "verb": "Terminal send 1: q",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "send",
+        "args": "{\"window\":1,\"keys\":[\"very lo",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "send ?: ",
+        "verb": "Terminal send ?: ",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "send",
+        "args": "{\"keys\":[false,\"\\t界\",\"\\\"quoted\\\"\",2,\"a b\",\"Enter\"],\"match\":\"done\"}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "send ?: \"\\t界\" \"\\\"quoted\\\"\" \"a b\" Enter until /done/",
+        "verb": "Terminal send ?: \"\\t界\" \"\\\"quoted\\\"\" \"a b\" Enter until /done/",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "read",
+        "args": "[]",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "read ?",
+        "verb": "Terminal read ?",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "close",
+        "args": "null",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "close ?",
+        "verb": "Terminal close ?",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "send",
+        "args": "{\"window\":1.5,\"keys\":\"ignored\"}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "send 1.5: ",
+        "verb": "Terminal send 1.5: ",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "read",
+        "args": "{\"window\":false}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "read ?",
+        "verb": "Terminal read ?",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "open",
+        "args": "{\"name\":\"<dev>\"}",
+        "status": "done",
+        "output": "<b>output</b>",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "{\"terminal\":\"dev\",\"window\":3}",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "open <dev>",
+        "verb": "Terminal open <dev>",
+        "body": "<b>output</b>",
+        "failed": false,
+        "status": "",
+        "standalone": true,
+        "terminal": "dev",
+        "title": "Terminal 3",
+        "label": "Open Terminal 3",
+        "description": "Opened"
+      }
+    },
+    {
+      "input": {
+        "tool": "open",
+        "args": "{}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": true,
+        "reason": "Stopped",
+        "details": "{\"terminal\":\"bad id\",\"window\":1}",
+        "subject": "{\"terminal\":\"session\",\"window\":2}"
+      },
+      "side": true,
+      "expected": {
+        "line": "open",
+        "verb": "Terminal open",
+        "body": "Stopped",
+        "failed": false,
+        "status": "",
+        "standalone": true,
+        "terminal": "session",
+        "title": "Terminal 2",
+        "label": "Open Terminal 2",
+        "description": "Opened"
+      }
+    },
+    {
+      "input": {
+        "tool": "open",
+        "args": "{}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "{\"terminal\":\"dev\"}",
+        "subject": "{\"terminal\":\"bad id\",\"window\":2}"
+      },
+      "side": true,
+      "expected": {
+        "line": "open",
+        "verb": "Terminal open",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": true,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "open",
+        "args": "{}",
+        "status": "done",
+        "output": "ready",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "{\"terminal\":\"dev\",\"window\":1}",
+        "subject": "{\"terminal\":\"other\",\"window\":2}"
+      },
+      "side": true,
+      "expected": {
+        "line": "open",
+        "verb": "Terminal open",
+        "body": "ready",
+        "failed": false,
+        "status": "",
+        "standalone": true,
+        "terminal": "dev",
+        "title": "Terminal 1",
+        "label": "Open Terminal 1",
+        "description": "Opened"
+      }
+    },
+    {
+      "input": {
+        "tool": "open",
+        "args": "{}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "{\"terminal\":\"dev\",\"window\":\"1\"}",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "open",
+        "verb": "Terminal open",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": true,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "open",
+        "args": "{}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "{\"terminal\":\"dev\",\"window\":1}",
+        "subject": ""
+      },
+      "side": false,
+      "expected": {
+        "line": "open",
+        "verb": "Terminal open",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": true,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "send",
+        "args": "{\"window\":2,\"keys\":[\"<X>\"]}",
+        "status": "done",
+        "output": "",
+        "diagnostics": [],
+        "nested": false,
+        "reason": "",
+        "details": "{\"terminal\":\"dev\",\"window\":2}",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "send 2: <X>",
+        "verb": "Terminal send 2: <X>",
+        "body": "",
+        "failed": false,
+        "status": "",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "open",
+        "args": "{\"name\":\"build\"}",
+        "status": "error",
+        "output": "",
+        "diagnostics": [
+          {
+            "severity": "error",
+            "message": "Could not open terminal\nNo window 2."
+          },
+          {
+            "severity": "warning",
+            "message": "ignored"
+          },
+          {
+            "severity": "error",
+            "message": "Access denied."
+          }
+        ],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "open build",
+        "verb": "Terminal open build",
+        "body": "Could not open terminal\nNo window 2.\nAccess denied.",
+        "failed": true,
+        "status": "Failed",
+        "standalone": true,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "read",
+        "args": "{\"window\":7}",
+        "status": "interrupted",
+        "output": "log",
+        "diagnostics": [
+          {
+            "severity": "error",
+            "message": "ignored"
+          }
+        ],
+        "nested": false,
+        "reason": "",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "read 7",
+        "verb": "Terminal read 7",
+        "body": "log",
+        "failed": true,
+        "status": "Failed",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "input": {
+        "tool": "capture",
+        "args": "{\"window\":8}",
+        "status": "error",
+        "output": "log",
+        "diagnostics": [],
+        "nested": true,
+        "reason": "ignored",
+        "details": "",
+        "subject": ""
+      },
+      "side": true,
+      "expected": {
+        "line": "capture 8",
+        "verb": "Terminal capture 8",
+        "body": "log",
+        "failed": true,
+        "status": "Failed",
+        "standalone": false,
+        "terminal": "",
+        "title": "",
+        "label": "",
+        "description": ""
+      }
+    }
+  ],
+  "menus": [
+    {
+      "input": {
+        "held": true,
+        "machine": "dev",
+        "folder": "/home/test",
+        "epoch": 1,
+        "machines": [
+          {
+            "machine": "dev",
+            "access": "use"
+          },
+          {
+            "machine": "other",
+            "access": "use"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "pi.terminals.open",
+          "title": "Open terminal",
+          "key": ""
+        },
+        {
+          "id": "pi.terminals.new",
+          "title": "New terminal",
+          "key": "mod+shift+t"
+        }
+      ],
+      "scheme": "dark",
+      "cols": 80,
+      "rows": 24
+    },
+    {
+      "input": {
+        "held": true,
+        "machine": "dev",
+        "folder": "/home/test",
+        "epoch": 1,
+        "machines": [
+          {
+            "machine": "dev",
+            "access": "read"
+          },
+          {
+            "machine": "other",
+            "access": "use"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "pi.terminals.open",
+          "title": "Open terminal",
+          "key": ""
+        }
+      ],
+      "scheme": "dark",
+      "cols": 0,
+      "rows": 0
+    },
+    {
+      "input": {
+        "held": true,
+        "machine": "",
+        "folder": "",
+        "epoch": 1,
+        "machines": [
+          {
+            "machine": "dev",
+            "access": "use"
+          },
+          {
+            "machine": "other",
+            "access": "use"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "pi.terminals.open",
+          "title": "Open terminal",
+          "key": ""
+        }
+      ],
+      "scheme": "light",
+      "cols": 0,
+      "rows": 0
+    },
+    {
+      "input": {
+        "held": false,
+        "machine": "dev",
+        "folder": "/home/test",
+        "epoch": 1,
+        "machines": [
+          {
+            "machine": "dev",
+            "access": "use"
+          },
+          {
+            "machine": "other",
+            "access": "use"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "pi.terminals.open",
+          "title": "Open terminal",
+          "key": ""
+        }
+      ],
+      "scheme": "dark",
+      "cols": 0,
+      "rows": 0
+    },
+    {
+      "input": {
+        "held": true,
+        "machine": "dev",
+        "folder": "/home/test",
+        "epoch": 1,
+        "machines": [
+          {
+            "machine": "dev",
+            "access": "none"
+          },
+          {
+            "machine": "other",
+            "access": "use"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "pi.terminals.open",
+          "title": "Open terminal",
+          "key": ""
+        }
+      ],
+      "scheme": "light",
+      "cols": 0,
+      "rows": 0
+    },
+    {
+      "input": {
+        "held": true,
+        "machine": "dev",
+        "folder": "/home/test",
+        "epoch": 1,
+        "machines": [
+          {
+            "machine": "dev",
+            "access": "use"
+          },
+          {
+            "machine": "other",
+            "access": "use"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "pi.terminals.open",
+          "title": "Open terminal",
+          "key": ""
+        },
+        {
+          "id": "pi.terminals.new",
+          "title": "New terminal",
+          "key": "mod+shift+t"
+        }
+      ],
+      "scheme": "light",
+      "cols": 80,
+      "rows": 24
+    }
+  ],
+  "panels": [
+    {
+      "input": {
+        "machine": "dev",
+        "epoch": 1,
+        "home": "/home/test",
+        "editable": true,
+        "programs": [
+          {
+            "id": "orphan",
+            "name": "",
+            "folder": "/cache/a/b/c",
+            "started": 0,
+            "exit_code": 4
+          },
+          {
+            "id": "build",
+            "name": "Build",
+            "number": 2,
+            "session": "session1",
+            "session_name": "Deploy fix",
+            "folder": "/home/test/work/project/service",
+            "started": 3600000
+          },
+          {
+            "id": "hidden",
+            "number": 3,
+            "session": "private",
+            "folder": "/home/test",
+            "started": 7200000
+          },
+          {
+            "id": "old",
+            "name": "Legacy",
+            "session": "gone",
+            "archived": true,
+            "folder": "C:\\Projects\\one\\two",
+            "started": 0,
+            "exit_code": 0
+          }
+        ]
+      },
+      "expected": {
+        "items": [
+          {
+            "id": "build",
+            "name": "Build · 2",
+            "full": "~/work/project/service",
+            "group": "session",
+            "label": "Deploy fix",
+            "session": "session1",
+            "state": "~/…/project/service · since 1:00 AM",
+            "kill": "Kill Build · 2",
+            "title": "Kill Build · 2?",
+            "explanation": "Its program ends, and it leaves Deploy fix."
+          },
+          {
+            "id": "hidden",
+            "name": "Terminal 3",
+            "full": "~",
+            "group": "session",
+            "label": "a session you can't see",
+            "session": "",
+            "state": "~ · since 2:00 AM",
+            "kill": "Kill Terminal 3",
+            "title": "Kill Terminal 3?",
+            "explanation": "Its program ends."
+          },
+          {
+            "id": "old",
+            "name": "Legacy",
+            "full": "C:\\Projects\\one\\two",
+            "group": "session",
+            "label": "a session you can't see (archived)",
+            "session": "",
+            "state": "…\\one\\two · exited 0",
+            "kill": "Kill Legacy",
+            "title": "Kill Legacy?",
+            "explanation": "Its program ends."
+          },
+          {
+            "id": "orphan",
+            "name": "A terminal",
+            "full": "/cache/a/b/c",
+            "group": "lost",
+            "label": "",
+            "session": "",
+            "state": "…/b/c · exited 4",
+            "kill": "Kill A terminal",
+            "title": "Kill A terminal?",
+            "explanation": "Its program ends."
+          }
+        ],
+        "empty": ""
+      }
+    },
+    {
+      "input": {
+        "machine": "dev",
+        "epoch": 1,
+        "home": "/home/test",
+        "editable": false,
+        "programs": [
+          {
+            "id": "orphan",
+            "name": "",
+            "folder": "/cache/a/b/c",
+            "started": 0,
+            "exit_code": 4
+          },
+          {
+            "id": "build",
+            "name": "Build",
+            "number": 2,
+            "session": "session1",
+            "session_name": "Deploy fix",
+            "folder": "/home/test/work/project/service",
+            "started": 3600000
+          },
+          {
+            "id": "hidden",
+            "number": 3,
+            "session": "private",
+            "folder": "/home/test",
+            "started": 7200000
+          },
+          {
+            "id": "old",
+            "name": "Legacy",
+            "session": "gone",
+            "archived": true,
+            "folder": "C:\\Projects\\one\\two",
+            "started": 0,
+            "exit_code": 0
+          }
+        ]
+      },
+      "expected": {
+        "items": [
+          {
+            "id": "build",
+            "name": "Build · 2",
+            "full": "~/work/project/service",
+            "group": "session",
+            "label": "Deploy fix",
+            "session": "session1",
+            "state": "~/…/project/service · since 1:00 AM",
+            "kill": "",
+            "title": "",
+            "explanation": ""
+          },
+          {
+            "id": "hidden",
+            "name": "Terminal 3",
+            "full": "~",
+            "group": "session",
+            "label": "a session you can't see",
+            "session": "",
+            "state": "~ · since 2:00 AM",
+            "kill": "",
+            "title": "",
+            "explanation": ""
+          },
+          {
+            "id": "old",
+            "name": "Legacy",
+            "full": "C:\\Projects\\one\\two",
+            "group": "session",
+            "label": "a session you can't see (archived)",
+            "session": "",
+            "state": "…\\one\\two · exited 0",
+            "kill": "",
+            "title": "",
+            "explanation": ""
+          },
+          {
+            "id": "orphan",
+            "name": "A terminal",
+            "full": "/cache/a/b/c",
+            "group": "lost",
+            "label": "",
+            "session": "",
+            "state": "…/b/c · exited 4",
+            "kill": "",
+            "title": "",
+            "explanation": ""
+          }
+        ],
+        "empty": ""
+      }
+    },
+    {
+      "input": {
+        "machine": "dev",
+        "epoch": 1,
+        "home": "",
+        "editable": true,
+        "programs": []
+      },
+      "expected": {
+        "items": [],
+        "empty": "No terminal of this Pi runs on this machine."
+      }
+    },
+    {
+      "input": {
+        "machine": "dev",
+        "epoch": 1,
+        "home": "C:\\Dev",
+        "editable": true,
+        "programs": [
+          {
+            "id": "win",
+            "name": "Build",
+            "session": "s",
+            "session_name": "Builds",
+            "folder": "C:\\Dev\\one\\two\\three",
+            "started": 0
+          }
+        ]
+      },
+      "expected": {
+        "items": [
+          {
+            "id": "win",
+            "name": "Build",
+            "full": "~\\one\\two\\three",
+            "group": "session",
+            "label": "Builds",
+            "session": "s",
+            "state": "~\\…\\two\\three · since 12:00 AM",
+            "kill": "Kill Build",
+            "title": "Kill Build?",
+            "explanation": "Its program ends, and it leaves Builds."
+          }
+        ],
+        "empty": ""
+      }
+    },
+    {
+      "input": {
+        "machine": "dev",
+        "epoch": 1,
+        "home": "/",
+        "editable": true,
+        "programs": [
+          {
+            "id": "other",
+            "name": "Runner",
+            "folder": "/",
+            "started": 3600000
+          },
+          {
+            "id": "free",
+            "name": "",
+            "started": 0
+          }
+        ]
+      },
+      "expected": {
+        "items": [
+          {
+            "id": "other",
+            "name": "Runner",
+            "full": "/",
+            "group": "lost",
+            "label": "",
+            "session": "",
+            "state": "/ · since 1:00 AM",
+            "kill": "Kill Runner",
+            "title": "Kill Runner?",
+            "explanation": "Its program ends."
+          },
+          {
+            "id": "free",
+            "name": "A terminal",
+            "full": "",
+            "group": "lost",
+            "label": "",
+            "session": "",
+            "state": "since 12:00 AM",
+            "kill": "Kill A terminal",
+            "title": "Kill A terminal?",
+            "explanation": "Its program ends."
+          }
+        ],
+        "empty": ""
+      }
+    }
+  ]
+}

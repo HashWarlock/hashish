@@ -16,6 +16,8 @@ let data, product, selected, target, mode = 'canvas', pane = 'overview', busy = 
 let active = {}, signature = '', facets = {}, draft = new Map(), generation = 0;
 let studio, panel = '', expanded = '';
 const vrooms = new Vrooms();
+const productPages = new ProductPages();
+window.addEventListener('popstate',event => productPages.back(event.state));
 const dashboardView = new NativeDashboard();
 const allow = name => product.permissions.includes(name);
 const productFor = id => data.products.find(p => p.id === id);
@@ -56,7 +58,7 @@ function tell(message = '', error = false, reportTool = '') {
   notice.dataset.reportTool = reportTool;
   notice.textContent = message;
 }
-async function request(tool, args, productId = product?.id, signal) {
+async function request(tool, args, productId = product?.id, signal, transcript = false) {
   const portfolio = ['map.view','map.layout','dashboard.read','dashboard.save','preferences.read','preferences.save'].includes(tool);
   if (tool === 'map.view') {
     const uiLanguages = Array.from(navigator.languages || []).slice(0,16)
@@ -64,9 +66,11 @@ async function request(tool, args, productId = product?.id, signal) {
     args = {...args,uiLanguages};
   }
   const payload = portfolio ? {tool,args} : {tool,args,product:productId};
+  const headers = {'Content-Type':'application/json', 'X-Hashish-Map':key};
+  if (transcript) headers['X-Hashish-Transcript'] = '1';
   const res = await fetch('/api', {method:'POST', credentials:'omit', cache:'no-store',signal,
     keepalive:tool === 'vroom.worker' && args.action === 'release',
-    headers:{'Content-Type':'application/json', 'X-Hashish-Map':key}, body:JSON.stringify(payload)});
+    headers, body:JSON.stringify(payload)});
   const value = await res.json();
   if (!res.ok) throw Object.assign(new Error(value.error || 'Map request failed'), {status:res.status});
   return value;
@@ -78,6 +82,7 @@ function lock(value) {
   $('#search-messages').disabled = $('#refresh').disabled = value;
 }
 function clearData() {
+  productPages.clear();
   if (dialog.open) dialog.close();
   studio?.destroy();
   studio = null;
@@ -214,6 +219,7 @@ function personalSettings(focus,problem='') {
   const user = product.user;
   const view = node('div','stack personal-settings');
   view.id = 'personal-settings';
+  view.dataset.me = '';
   const live = () => dialog.open && view.isConnected && settings === data?.presentation?.settings;
   function row(name,heading,current,options) {
     const source = settings[name];
@@ -263,19 +269,47 @@ function personalSettings(focus,problem='') {
   }
   const identity = node('section','personal-session',node('h3','',chrome('thisBrowser')),muted(short(user)));
   identity.dataset.signInGroup = 'here';
-  view.append(node('h3','',chrome('signIns')),identity);
+  identity.dataset.thisBrowser = '';
+  const signOut = button(chrome('signOut'),() => {
+    if (!live() || busy) return;
+    const confirm = node('div','stack personal-settings',muted(chrome('signOutHereWhat')));
+    const current = () => !busy && dialog.open && confirm.isConnected &&
+      data?.presentation?.settings === settings && product?.user === user;
+    const cancel = button(webText('pi.home.cancel','Cancel'),() => {
+      if (current()) personalSettings('sign-in');
+    },'link');
+    const leave = button(chrome('signOut'),() => {
+      if (!current()) return;
+      // This launch key belongs to one tab. Drop it before tearing down
+      // the page. Keep other sessions and OS credentials intact.
+      generation++;
+      key = '';
+      try { clearData(); } finally { location.replace('/'); }
+    });
+    leave.dataset.confirmSignOut = '';
+    confirm.append(cancel,leave);
+    modal(chrome('signOutHereAsk'),confirm);
+    cancel.focus();
+  },'link');
+  signOut.dataset.signInOut = '';
+  signOut.setAttribute('aria-label',chrome('signOutHere'));
+  identity.append(signOut);
+  const accounts = button(chrome('signIns'),() => { if (live()) signOut.focus(); },'link');
+  accounts.dataset.meSection = 'sign-ins';
+  view.append(accounts,identity);
   if (pairingEnabled && /^[0-9a-f]{64}$/.test(key)) pairingControls(view,live);
   if (key.startsWith('vroom-tab.')) identity.append(muted('Paired browser'));
   const unavailable = chrome('unavailable').replace('{tag}',settings.language.value || '');
   const languages = [{value:'',label:chrome('browserLanguage')},...settings.options];
   const current = settings.unavailable ? unavailable :
     languages.find(o=>o.value === settings.selected)?.label || chrome('browserLanguage');
+  view.append(node('h3','',chrome('yourPreferences')));
   const language = row('language','languageAndRegion',current,languages);
   const theme = row('theme','appearance',chrome(settings.theme.value),
     ['system','light','dark'].map(value=>({value,label:chrome(value)})));
-  modal(chrome('preferences'),view);
+  modal(chrome('me'),view);
   $('#problem').textContent = problem;
-  (focus === 'theme' ? theme : language).focus();
+  (focus === 'sign-in' ? signOut : focus === 'theme' ? theme : language).focus();
 }
 $('#preferences').onclick = () => personalSettings();
 window.addEventListener('languagechange',() => { if (data) refresh(active,true); });
@@ -301,7 +335,7 @@ function updateFilters() {
 }
 function snapshotToken(result,next) {
   return JSON.stringify([next,result.index.root,result.layout,result.roomWorkers,result.personalDetail,result.presentation,...result.products.map(p =>
-    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user,p.vrooms,p.providers,p.plugins])]);
+    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user,p.vrooms,p.providers,p.plugins,p.pageComponents,p.tabsDisabled])]);
 }
 async function refresh(next = active, quiet = false, pick = null, openRoom = null) {
   if (busy || (dialog.open && !quiet)) return;
@@ -324,14 +358,41 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       vrooms.reader.resume();
       return result.products;
     }
+    // A dialog or drag can defer the dashboard redraw. Withdraw changed
+    // component text immediately, including the in-memory copy used by tabs.
+    for (const prior of data?.products || []) {
+      if (!prior.pageComponents) continue;
+      const nextCard = result.products.find(p => p.id === prior.id && p.user === prior.user);
+      if (JSON.stringify(prior.pageComponents) !== JSON.stringify(nextCard?.pageComponents)) {
+        const editor = $('#content .page-editor');
+        if (editor?.dataset.product === prior.id &&
+            !nextCard?.pageComponents?.some(c => c.form?.handle === editor.dataset.handle)) {
+          editor.remove();
+          dialog.close();
+        }
+        delete prior.pageComponents;
+        signature = '';
+        if (prior === product) document.querySelectorAll('.product-pages').forEach(el => el.remove());
+      }
+    }
     const prior = selected, previous = product?.id;
-    const destination = openRoom || vrooms.current;
+    let destination = openRoom || vrooms.current;
+    const waiting = vrooms.waiting;
+    if (waiting) {
+      const owner = result.products.find(p => p.id === waiting.product);
+      const step = vrooms.readRoute(owner,waiting,!destination && quiet);
+      if (!step) vrooms.cancelRead();
+      if (step === 2) destination = waiting;
+    }
     const source = result.products.find(p => p.id === (destination?.product || previous));
+    const current = vrooms.current;
+    const lost = current && destination === current && !vrooms.files &&
+      vrooms.readRoute(source,{user:product?.user,product:current.product,id:current.id},true) === 1;
     // A revoked capability takes precedence over an open modal or a gesture.
-    const revoked = product && data.products.some(p => {
+    const revoked = lost || (product && data.products.some(p => {
       const update = result.products.find(q => p.id === q.id);
       return !update || p.user !== update.user || p.permissions.some(t => !update.permissions.includes(t));
-    });
+    }));
     const changingLanguage = quiet && !revoked && dialog.open && $('#personal-settings') &&
       JSON.stringify(data?.presentation) !== JSON.stringify(result.presentation);
     if (changingLanguage) dialog.close();
@@ -375,10 +436,15 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       const view = mode;
       clearData();
       if (!destination) mode = view;
+      if (lost) vrooms.waitForRead(source.user,current.product,current.id);
     }
     if (destination) {
       const room = await vrooms.read(source,destination.id,!quiet);
       if (ticket !== generation) return;
+      if (destination === waiting) {
+        if (waiting !== vrooms.waiting) return;
+        vrooms.cancelRead();
+      }
       // The reader may have opened while this poll was awaiting the
       // transcript. Keep its revision only if the room is still readable.
       if (quiet && !revoked && room && dialog.open && $('.message-browser')) return;
@@ -416,7 +482,8 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     paint();
     vrooms.reader.resume();
     if (changingLanguage && result.presentation?.settings) personalSettings('language',roomText('changed','Settings changed.'));
-    tell(settingsChanged ? 'Plugin settings changed. Reopen settings to review them.' : '');
+    tell(vrooms.waiting ? 'Vroom not available.' :
+      settingsChanged ? 'Plugin settings changed. Reopen settings to review them.' : '');
     return result.products;
   } catch (err) {
     if (ticket !== generation) return;
@@ -496,6 +563,7 @@ async function applyLayout(args) {
   if (args.id && data) studio.focusProduct(args.id);
 }
 function paint() {
+  productPages.bind(product);
   globalThis.VroomFacets?.detach();
   const inRooms = mode === 'rooms' || mode === 'vroom';
   const inDashboard = mode === 'dashboard';
@@ -1082,7 +1150,14 @@ document.addEventListener('keydown',e => {
   if (dialog.open) $('#message-search').focus();
   else searchMessages();
 });
-$('#dismiss').onclick = () => dialog.close();
+// A pending save owns its confirmation. Programmatic closure on
+// sign-out remains unconditional.
+dialog.addEventListener('cancel',e => {
+  if (VroomSheets.dismiss('escape',dialog.open,false,false,busy) === 'ignored') e.preventDefault();
+});
+$('#dismiss').onclick = () => {
+  if (VroomSheets.dismiss('cancel',dialog.open,false,false,busy) === 'closed') dialog.close();
+};
 dialog.onclose = () => { if (!dialog.open) $('#content').replaceChildren() };
 for (const [target,event] of [[window,'focus'],[window,'online'],[dialog,'close']]) {
   target.addEventListener(event,() => {
@@ -1122,13 +1197,15 @@ function roomVisibility() {
   }
   if (data) refresh(active,true);
 }
-document.addEventListener('visibilitychange',roomVisibility);
+let stopRoomVisibility = vrooms.reader.listen(roomVisibility);
 window.addEventListener('pagehide',() => {
   vrooms.pageHidden = true;
+  stopRoomVisibility();
   roomVisibility();
 });
 window.addEventListener('pageshow',() => {
   if (!vrooms.pageHidden) return;
   vrooms.pageHidden = false;
+  stopRoomVisibility = vrooms.reader.listen(roomVisibility);
   roomVisibility();
 });

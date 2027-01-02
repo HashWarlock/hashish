@@ -198,8 +198,18 @@ fn restorable(key string) bool {
 fn same_base(metrics json2.Any, origin string) bool {
 	if metrics !is map[string]json2.Any { return false }
 	if 'linkBase' !in metrics { return true }
-	link := str_field(metrics, 'linkBase')
+	return valid_link_base(str_field(metrics, 'linkBase'), origin)
+}
+
+pub fn valid_link_base(link string, origin string) bool {
+	if !valid_origin(origin) || link.len > 2048 { return false }
 	if link == origin { return true }
 	if !link.starts_with(origin + '/') || link.contains('?') { return false }
-	return route_key(link[origin.len..])
+	path := link[origin.len..]
+	if !route_key(path) || path.contains(' ') { return false }
+	for part in path.split('/') {
+		decoded := urllib.path_unescape(part) or { return false }
+		if decoded.contains('/') || decoded.bytes().any(it < 32 || it == 127) { return false }
+	}
+	return true
 }

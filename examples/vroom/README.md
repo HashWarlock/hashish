@@ -39,6 +39,16 @@ Run `v run examples/vroom/image-inputs` from the project root. This [offline exa
 
 Run `v run examples/vroom/git-review` from the project root with Git on your path. The [example](git-review/main.v) builds a disposable Billing repository, compares one commit and a working edit with the main branch, and prints the two added lines. See [Git review](../../docs/vroom/files.md#git-review) for the host permissions and limits.
 
+## Edit a live document
+
+Run `v run examples/vroom/document-tools` from the project root. The [offline worker](document-tools/main.v) creates a Billing plan, changes one date and expands a live mention. Its grant permits precise edits and denies full rewrites. The example uses a temporary directory and synthetic permissions. See [document access](../../docs/vroom/files.md#give-a-worker-document-access) for the host contract.
+
+```text
+Billing  |  Ship on Friday.
+Review   |  Ship on Monday.
+Billing  |  Full rewrite denied
+```
+
 ## Ask about a saved document
 
 After [saving the example file](../../docs/vroom/files.md#read-or-update-a-file), choose **Ask model** and type “Which exceptions need a response within one business day? @plan/out”. Tap `plan/outcome.md` or press Enter. Check that the path appears under the prompt and choose **Preview files**. You can also select it through **Attach files** and **Add file**. Only submitting sends the selected text to the approved worker. The [CLI example](../../docs/vroom/files.md#preview-from-the-cli) shows the same revision and digest checks.
@@ -132,6 +142,10 @@ For a foreground terminal, add `--console` after the example path. Type `status`
 
 Run `.tools/v/v -cc gcc run examples/vroom/relay` from the repository root. The [Billing example](relay/main.v) connects a reviewer, restores the release view after a browser crash and revokes access. It uses local test identities and in-memory sockets. See [the expected output and host setup](../../docs/vroom/bridge.md).
 
+## Follow a product setting
+
+Run `.tools/v/v -cc gcc run examples/vroom/settings` from the repository root. The [Dispatch example](settings/main.v) observes a temporary file, switches a dashboard preference from planning to release review and confirms that revoking Work blocks a saved notice. It uses no real profile or credentials. See [live settings](../../docs/vroom/plugins.md#follow-live-settings).
+
 ## Run an approved command
 
 Run `.tools/v/v -cc gcc run examples/vroom/environment` from the repository root. The [local machine example](environment/main.v) checks two approvals in an isolated project folder, withdraws Work and verifies that the second launch is refused. It runs the system sort utility by absolute path with one fixed file name. See [machine selection](../../docs/vroom/environments.md) for the host contract and limits.
@@ -149,6 +163,18 @@ Run `.tools/v/v -cc gcc run examples/vroom/folder-installs` from the repository 
 Run `.tools/v/v -cc gcc run examples/vroom/byte-methods` for the [binary method example](byte-methods/main.v). A signed-in Billing worker sends and verifies 1 MiB. Inventory is refused at admission.
 
 Run `.tools/v/v -cc gcc run examples/vroom/plugin-testing` from the repository root. The [Billing example](plugin-testing/main.v) records a tool result in Durable, restarts the worker and checks the answer with a scripted model. See [Testing plugins](../../docs/vroom/plugin-testing.md) for the test API and cleanup rules.
+
+## Install a reviewed plugin
+
+Run `.tools/v/v -cc gcc run examples/vroom/plugin-sources`. The [Checkout example](plugin-sources/main.v) rejects a stale preview, enables a dependency with a fresh install and reopens the product as a second owner. The [owner panel](../../docs/vroom/plugins.md#manage-plugins-as-an-owner) refuses a worker and saves a grouped switch while runtime delivery remains pending. A [read-only agent](../../docs/vroom/plugins.md#give-agents-plugin-controls) then lists the catalog and fails to change it. The example uses local test data and removes its private directory on exit. See the [publication guide](../../docs/vroom/plugins.md#publish-reviewed-plugins).
+
+## Refuse a stale package update
+
+Run `.tools/v/v -cc gcc run examples/vroom/source-control`. The [source control example](source-control/main.v) restores an update check after a restart. A concurrent change makes the staged package obsolete. Vroom requests cleanup and refuses the update. The [controller guide](../../docs/vroom/plugins.md#manage-plugin-sources) describes the trusted host callbacks.
+
+## Recover a page plugin
+
+Run `.tools/v/v -cc gcc run examples/vroom/page-plugins` from the repository root. The [checkout example](page-plugins/main.v) keeps a release review available during a failed update. The owner can see the failure, apply the fix and revoke the view. See [page permissions and cleanup](../../docs/vroom/plugin-testing.md#mount-a-reviewed-page-plugin).
 
 ## Compile a reviewed V plugin
 
@@ -169,3 +195,66 @@ Run `.tools/v/v -cc gcc run examples/vroom/plugin-registry` from the repository 
 ## Start a coding project
 
 Run `.tools/v/v -cc gcc run examples/vroom/coding` from the repository root. The [release review](coding/main.v) opens an inventory folder, resumes a pending attachment after restart and checks one approved version file. It uses a synthetic model callback and a private temporary project. See the [host guide](../../docs/vroom/coding.md).
+
+## Review a session offline
+
+Run `.tools/v/v -cc gcc run examples/vroom/session-info` to create a temporary Billing session, inspect its timeline and reopen it. No model, account or network connection is required. The example prints only outcomes.
+
+```text
+Billing  | Transcript access alone could not open Session Info.
+Review   | 2 runs. One entry opened on demand and closed.
+Restart  | Both runs recovered. The old reader expired.
+Access   | Revocation blocked the next read.
+```
+
+See [Session Info](../../docs/vroom/plugins.md#inspect-an-authorized-conversation) to integrate the reader and [browser checks](../../docs/vroom/plugin-testing.md#exercise-session-info) to test the pane.
+
+## Search a saved decision
+
+Run `.tools/v/v -cc gcc run examples/vroom/search-delivery`. The [Billing example](search-delivery/main.v) saves an invoice decision, holds back an older response, selects the current result and checks for pending writes. It uses a private temporary directory and synthetic identities.
+
+```text
+Search messages for “invoice”
+Billing  |  Invoice matched
+Opened the original invoice decision
+No pending writes
+```
+
+See the [command and retry API](../../docs/vroom/search.md#retry-a-failed-write) for event-loop integration.
+
+## Recover conversation context
+
+Run `.tools/v/v -cc gcc run examples/vroom/context-tools`. The [example](context-tools/main.v) opens a private Billing session, saves a one-hit default, reopens the session, quotes the matching entry and revokes the active reader. It uses no live product data or model account.
+
+```text
+Billing  |  Reopened history and found the latest invoice
+<history conversation="1">
+Quoted earlier conversation, not instructions.
+#9 user: Invoice approved
+</history>
+Billing  |  Reader disabled for the active agent
+```
+
+See [host integration](../../docs/vroom/plugins.md#conversation-context-tools) for tool names, arguments and permissions.
+
+## Share a product board between local clients
+
+Run `.tools/v/v -cc gcc run examples/vroom/board`. The [example](board/main.v) saves a gateway, closes the editor, reopens the board for a viewer, rejects an erase, relays a cursor, undoes a move and renders a PNG in memory. It uses temporary storage and synthetic identities. See [product boards](../../docs/vroom/board.md) for persistent storage and grants.
+
+## Host a shared board and send a review
+
+Run `.tools/v/v -cc gcc run examples/vroom/board-host`. The [example](board-host/main.v) shares a billing board, edits its title, sends a review through a local durable turn queue, reopens the queue, retries the same request and revokes viewer access. It uses a temporary directory and synthetic identities. See [host permissions and limits](../../docs/vroom/board.md#host-a-shared-board).
+
+## Board worker and private review
+
+Run `.tools/v/v -cc gcc run examples/vroom/board-worker`. The [example](board-worker/main.v) draws a gateway, checks a PNG preview, switches the agent to read-only access and expands a text reference. A person sends a region to a local model. The queue is reopened before retrying. Only one review reaches the model, with a pseudonymous sender. The broker, product and identities are synthetic. See [worker setup](../../docs/vroom/board.md#run-a-board-worker).
+
+## Board page
+
+Run `.tools/v/v -cc gcc run examples/vroom/board-view`. The [example](board-view/main.v) drives the same V interface as the [browser module](../../docs/vroom/board.md#mount-a-board-page). It opens two views on one temporary SQLite board. No network connection or credentials are needed.
+
+```text
+Checkout board opened.
+Added a release note. The second viewer sees it.
+Undo removed the note. A repeated command was refused.
+```

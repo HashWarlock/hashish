@@ -10,7 +10,9 @@ import time
 const job_args = '{"service":"billing"}'
 
 fn job_tmp() !string {
-	root := os.join_path(os.temp_dir(), 'vroom-job-' + rand.uuid_v4())
+	// macOS may name the parent through /var while the child sees
+	// /private/var in getwd. Use the physical parent for both processes.
+	root := os.join_path(os.real_path(os.temp_dir()), 'vroom-job-' + rand.uuid_v4())
 	os.mkdir(root, mode: 0o700)!
 	return root
 }
@@ -544,13 +546,61 @@ fn test_job_interrupt_and_replace_are_one_commit_with_same_key() ! {
 		host.close()!
 	}
 }
+// Only the crash fixture waits for the preceding owner's SQLite lock.
+// Never retry a reservation, a failed restore, or a write. Normal callers
+// of open_job must still refuse a second owner immediately.
+fn open_after_process_exit(root string, limit int) !JobHost {
+	timer := time.new_stopwatch()
+	for {
+		host := open_job(root, 'crash', chained_declaration) or {
+			if err.msg() != 'Worker lock unavailable' || timer.elapsed().milliseconds() >= limit {
+				return err
+			}
+			time.sleep(5 * time.millisecond)
+			continue
+		}
+		return host
+	}
+	return error(job_invalid)
+}
+
+fn test_crash_fixture_never_takes_a_live_job_or_retries_unsafe_roots() ! {
+	root := job_tmp()!
+	defer { os.rmdir_all(root) or {} }
+	host := open_job(root, 'crash', chained_declaration)!
+	defer { host.close() or {} }
+	run := host.start(job_args, 'review')!
+	if _ := open_after_process_exit(root, 20) {
+		assert false
+	} else {
+		assert err.msg() == 'Worker lock unavailable'
+	}
+	assert host.start(job_args, 'review')!.id == run.id
+	host.close()!
+	if _ := open_after_process_exit('', 20) {
+		assert false
+	} else {
+		assert err.msg() == job_invalid
+	}
+	next := open_after_process_exit(root, 20)!
+	defer { next.close() or {} }
+	assert next.start(job_args, 'review')!.id == run.id
+}
+
 // The child has its own lease, heap and SQLite connection. Bypass normal
 // close on both sides of the atomic transfer, including the finish claim.
 fn testsuite_begin() {
 	if os.args.len != 3 || os.args[1] != '--interrupt-job' { return }
 	root := os.getwd()
 	if !os.file_name(root).starts_with('vroom-job-') { exit(2) }
-	host := open_job(root, 'crash', chained_declaration) or { exit(3) }
+	host := open_after_process_exit(root, 1500) or {
+		match err.msg() {
+			'Worker lock unavailable' { exit(11) }
+			job_invalid { exit(12) }
+			job_corrupt { exit(13) }
+			else { exit(3) }
+		}
+	}
 	claims := host.claim() or { exit(4) }
 	if claims.len != 1 { exit(5) }
 	work := claims[0]
@@ -570,13 +620,26 @@ fn testsuite_begin() {
 	exit(42)
 }
 
-fn job_process_loss(root string, stage string) {
+fn job_process_loss(root string, stage string, attempt int) {
 	mut child := os.new_process(os.executable())
 	defer { child.close() }
 	child.set_work_folder(root)
 	child.set_args(['--interrupt-job',stage])
 	child.wait()
-	assert child.code == 42, 'Did not reach ${stage} in child process'
+	reason := match child.code {
+		2 { 'working directory' }
+		3 { 'open database' }
+		4 { 'claim' }
+		5 { 'claim count' }
+		6, 8 { 'claim phase' }
+		7 { 'progress' }
+		9 { 'replacement' }
+		11 { 'worker lock' }
+		12 { 'root or declaration' }
+		13 { 'restore' }
+		else { 'unexpected process status' }
+	}
+	assert child.code == 42, 'Job ${stage} attempt ${attempt} failed at ${reason} (exit ${child.code})'
 }
 
 fn test_job_chain_after_actual_process_exits() ! {
@@ -585,9 +648,9 @@ fn test_job_chain_after_actual_process_exits() ! {
 	host := open_job(root,'crash',chained_declaration)!
 	original := host.start(job_args, 'review')!
 	host.close()!
-	for _ in 0 .. 5 { job_process_loss(root,'reserve') }
-	job_process_loss(root,'finish')
-	job_process_loss(root,'replace')
+	for i in 1 .. 6 { job_process_loss(root, 'reserve', i) }
+	job_process_loss(root, 'finish', 1)
+	job_process_loss(root, 'replace', 1)
 	next := open_job(root,'crash',chained_declaration)!
 	defer { next.close() or {} }
 	assert next.running()!.len == 1

@@ -1,0 +1,35 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "ready",
+      "at": 25,
+      "deadline": 5000,
+      "outcome": "reply"
+    },
+    {
+      "name": "edge",
+      "at": 4999,
+      "deadline": 5000,
+      "outcome": "reply"
+    },
+    {
+      "name": "timeout",
+      "at": 5000,
+      "deadline": 5000,
+      "outcome": "unavailable"
+    },
+    {
+      "name": "cancel",
+      "at": 5000,
+      "deadline": 5000,
+      "outcome": "refused"
+    },
+    {
+      "name": "denied",
+      "at": 0,
+      "deadline": 5000,
+      "outcome": "refused"
+    }
+  ]
+}

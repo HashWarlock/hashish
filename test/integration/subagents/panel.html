@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploy · Subagents</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;font:16px/1.5 system-ui,sans-serif;background:#f6f5f0;color:#1c1d1b;--line:#e5e3db;--gold:#efbb36}
+body{margin:0}
+nav{background:#181918;display:flex;align-items:center;gap:20px;padding:0 6vw;color:#fff;height:70px}
+nav img{width:112px}nav span{color:#a6a6a0}nav small{margin-left:auto;font-size:.95rem}
+main{width:min(900px,92vw);margin:8vh auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:2.4rem;line-height:1.22;letter-spacing:-.05em;margin:8px 0 25px}
+small{color:inherit;font-size:.85rem}
+h2{font-size:1.16rem;margin:0}
+header b{border:1px solid #d5d3cb;padding:5px 14px;border-radius:30px;font-size:.88rem}
+article{background:white;border-radius:16px;padding:30px 34px 20px;border:1px solid var(--line)}
+p{color:#626362;max-width:72ch;margin:5px 0 0}
+ul{list-style:none;margin:20px 0 0;padding:0}
+li:not(:has([role=alert])){padding:16px 0;border-top:1px solid var(--line)}
+button{font:inherit;cursor:pointer;color:inherit;border:0;background:none}
+button:focus-visible{outline:3px solid #996b12;outline-offset:4px}
+button[data-switch]{display:flex;gap:15px;align-items:center;justify-content:space-between;text-align:left;font-weight:600;padding:0;width:100%;min-height:44px}
+button[data-switch] span{font-size:0;flex:none;border-radius:20px;width:52px;height:30px;background:#d6d6d0;display:flex;align-items:center;padding:4px}
+button[data-switch] span::after{content:"";display:block;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003}
+button[aria-checked=true] span{justify-content:flex-end;background:var(--gold)}
+button[aria-checked=true] span::after{background:#1c1d1b}
+button[disabled]{cursor:default;color:#666}
+button[disabled] span{opacity:.7}
+[data-things-make-go]{border-radius:8px;background:var(--gold);font-weight:650;padding:10px 25px}
+[role=alert]{color:#9e3017;font-weight:600}
+output{margin:18px 0;display:block;color:#266448;font-weight:550}
+@media(max-width:640px){
+  nav{height:56px;gap:12px;font-size:.88rem}nav img{width:82px}nav small{font-size:.8rem}
+  main{margin:5vh auto}h1{font-size:1.9rem;margin:10px 0 18px}article{padding:20px}
+  p{font-size:.93rem}header b{padding:4px 12px;font-size:.78rem}
+}
+</style>
+<nav><img alt="Vroom" src="{{logo}}"><span>/</span>Deploy<small>Product settings</small></nav>
+<main>
+  <header><h1>Subagents</h1><b id="role">Editor</b></header>
+  <article>
+    <h2>Delegation</h2>
+    <p>Manage how agents share work in this Vroom.</p>
+    <form method="post"></form>
+  </article>
+  <output aria-live="polite"></output>
+</main>
+</html>

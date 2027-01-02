@@ -69,7 +69,7 @@ fn browser_controls_key_step(n int, alt bool, ctrl bool, meta bool, shift bool) 
 	bits := browser_modifiers(alt, ctrl, meta, shift)
 	return browser_key_allowed(40, bits, false) && browser_key_allowed(8, bits, true)
 		&& !browser_key_allowed(40, bits, true) && !browser_key_allowed(8, bits, false)
-		&& browser_dispatch(true, false, true, false, n+1)
+		&& browser_dispatch(true, false, true, false, n + 1)
 }
 
 fn browser_controls_tap_step(phone bool, n int, on_top bool) bool
@@ -77,8 +77,8 @@ fn browser_controls_tap_step(phone bool, n int, on_top bool) bool
 		result == (phone && on_top && n >= 0 && n <= 4094)
 {
 	visible := browser_settled(true, 0, true, on_top)
-	if !browser_motion(true, phone, visible, false, browser_reserve(n,2)) { return false }
-	return browser_dispatch(true,false,true,false,n+1) && browser_phase(true,0)==2 && browser_phase(true,11)==4
+	if !browser_motion(true, phone, visible, false, browser_reserve(n, 2)) { return false }
+	return browser_dispatch(true, false, true, false, n + 1) && browser_phase(true, 0) == 2 && browser_phase(true, 11) == 4
 }
 
 fn browser_controls_missing_step(bytes int, focus bool) bool
@@ -92,5 +92,32 @@ fn browser_controls_projection_step(count int, fields int, bytes int) bool
 	ensures
 		!result
 {
-	return browser_accessible(count,fields,bytes) && (fields != count*4 || count > 256 || bytes > 16384)
+	return browser_accessible(count, fields, bytes) && (fields != count * 4 || count > 256 || bytes > 16384)
+}
+
+fn browser_controls_wheel_step(width int, height int) bool
+	ensures
+		result
+{
+	if !browser_start(true, width, height, true) { return true }
+	return browser_wheel(width, height, 4, 4, 0, 100)
+		&& browser_wheel(width, height, width - 4, 4, 0, 100)
+		&& browser_wheel(width, height, 4, height - 4, 0, 100)
+		&& browser_wheel(width, height, width - 4, height - 4, 0, 100)
+}
+
+fn browser_controls_outside_step() bool
+	ensures
+		result
+{
+	return !browser_wheel(390, 844, 390, 0, 1, 1) && !browser_wheel(390, 844, 0, 844, 1, 1)
+		&& !browser_wheel(390, 844, 0, 0, 0, 0) && !browser_wheel(390, 844, 0, 0, 4097, 0)
+}
+
+fn browser_controls_navigation_step() bool
+	ensures
+		result
+{
+	return !browser_step(0, 2, false) && browser_step(0, 2, true)
+		&& browser_step(1, 2, false) && !browser_step(1, 2, true)
 }

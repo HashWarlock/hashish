@@ -18,6 +18,7 @@ pub:
 pub type ThingFactory = fn (Runtime) !ThingService
 
 pub struct ThingService {
+	directory ?&PeopleDirectory
 pub:
 	invoke fn (ThingRequest, context.Context) !string @[required]
 	share  ?fn (Actor, ThingRequest, context.Context) !string
@@ -73,8 +74,12 @@ pub fn (h Host) things_store(ctx context.Context) !TestThings {
 	if ready := s.things { return TestThings{s, ready.service, ready.pi} }
 	for plugin in s.plan.plugins {
 		if plugin.name != 'pi.things' { continue }
-		open := plugin.things or { return error(unavailable) }
-		service := open(h.runtime)!
+		service := if config := plugin.people {
+			people_service(s, config)!
+		} else {
+			open := plugin.things or { return error(unavailable) }
+			open(h.runtime)!
+		}
 		mut accepted := false
 		defer {
 			if !accepted {
@@ -89,6 +94,7 @@ pub fn (h Host) things_store(ctx context.Context) !TestThings {
 		}
 		pi := result.str()
 		s.things = BoundThings{pi, service}
+		s.policies.signal()
 		accepted = true
 		return TestThings{s, service, pi}
 	}
@@ -99,14 +105,26 @@ const thing_methods = ['make', 'makeWorkspace', 'remove', 'removeWorkspace', 'se
 	'moveWorkspace', 'moveReport', 'rename', 'renameWorkspace', 'setRole', 'unsetRole', 'elevate',
 	'takeBack', 'setSwitch', 'setDefaults', 'setPrivate', 'setOpensWith', 'setDefaultApp',
 	'createPerson', 'renamePerson', 'setOwner', 'makeGroup', 'makeWorkspaceGroup', 'renameGroup',
-	'addToGroup', 'removeFromGroup', 'deleteEverythingFrom', 'createInvite', 'redeemInvite',
-	'setFacts', 'setMark']
+	'addToGroup', 'removeFromGroup', 'deleteEverythingFrom', 'createInvite', 'redeemInvite', 'setFacts',
+	'setMark']
 
 // Server-side fixture setup only. Never use this call to dispatch browser,
 // model or worker input. The linked store defines each method's schema.
 pub fn (t TestThings) call(method string, args string, ctx context.Context) !string {
-	if method !in thing_methods { return error(unavailable) }
-	return t.request(method, encode(thing_args(args)!), ctx)!
+	if method !in thing_methods && !(method in ['revokeInvite', 'spendInvite', 'inviteLink']
+		&& t.instance.plan.plugins.any(it.name == 'pi.things' && it.people != none)) {
+		return error(unavailable)
+	}
+	input := thing_args(args)!
+	if method == 'makeWorkspace' && t.registered_workspace(input) {
+		return t.make_pending_workspace(input, ctx)!
+	}
+	if method == 'make' {
+		if d := t.service.directory {
+			if d.registered_kind(input) { return t.registered_args(input, ctx)! }
+		}
+	}
+	return t.request(method, encode(input), ctx)!
 }
 
 fn (t TestThings) request(method string, args string, ctx context.Context) !string {

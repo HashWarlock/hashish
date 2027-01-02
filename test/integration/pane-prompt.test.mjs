@@ -128,3 +128,75 @@ test('measure a full 4096-unit prompt edit across two of four file references',(
   console.log('Vroom prompt benchmark',JSON.stringify({samples:times.length,unit:'us',
     p50:quantile(.50),p95:quantile(.95),p99:quantile(.99)}));
 });
+
+test('session dispatch rereads authority and leaves an unresolved saved draft alone',async()=>{
+  const prompt=globalThis.VroomPrompt;
+  let view={mode:'chat',content:true,grant:true,pending:true};
+  const calls=[],releases=[];
+  const host=prompt.session(()=>view);
+  const send=(parts,how)=>new Promise(resolve=>{calls.push({parts,how});releases.push(resolve);});
+  const stop=async()=>calls.push('stop');
+  assert.ok(host.update({send,stop}));
+  for(const command of ['send','other','queue'])assert.equal(host.send(command,['hold']),null);
+  view={...view,pending:false};
+  assert.equal(calls.length,0);
+  const first=host.send('send',['first']);
+  const second=host.send('other',['second']);
+  await host.stop();
+  assert.deepEqual(calls,[
+    {parts:['first'],how:{whenBusy:'steer',to:'people'}},
+    {parts:['second'],how:{whenBusy:'steer',to:'agent'}},'stop']);
+  view={...view,grant:false};
+  assert.equal(host.send('queue',['revoked']),null);
+  releases[1]('answer two');
+  releases[0]('answer one');
+  assert.deepEqual(await Promise.all([first,second]),['answer one','answer two']);
+  for(const denied of [{mode:'unknown'},{failed:true},{content:false},{grant:1},{pending:undefined}]){
+    view={mode:'direct',grant:true,pending:false,content:true,...denied};
+    assert.equal(host.send('send',['blocked']),null);
+  }
+  view={mode:'direct',grant:true,pending:false,content:true};
+  host.detach();
+  assert.equal(host.send('send',['late']),null);
+  assert.equal(host.stop(),undefined);
+  assert.equal(calls.length,3);
+});
+
+test('session shortcuts respect touch, IME, popups and collisions with personal commands',()=>{
+  const {sessionKey,delivery}=globalThis.VroomPrompt;
+  const state={mode:'direct',touch:false,empty:false,running:true};
+  const enter={key:'Enter',keyCode:13};
+  const colliding={send:true,other:true};
+  assert.equal(sessionKey(enter,colliding,state),'send');
+  assert.equal(sessionKey(enter,{...colliding,queue:true},state),'queue');
+  assert.equal(sessionKey(enter,{send:true},{...state,touch:true}),'pass');
+  for(const extra of [{keyCode:229},{isComposing:true},{defaultPrevented:true}]){
+    assert.equal(sessionKey({...enter,...extra},colliding,state),'pass');
+  }
+  for(const modifier of ['ctrlKey','metaKey']){
+    assert.equal(sessionKey({...enter,[modifier]:true},{},state),'consume');
+    assert.equal(sessionKey({...enter,[modifier]:true,shiftKey:true},{},state),'pass');
+  }
+  const escape={key:'Escape'};
+  assert.equal(sessionKey(escape,{stop:true},state),'pass');
+  assert.equal(sessionKey(escape,{stop:true},{...state,empty:true,popup:true}),'pass');
+  assert.equal(sessionKey(escape,{stop:true},{...state,empty:true}),'stop');
+  assert.equal(delivery('other',{mode:'solo',grant:true,content:true,pending:false}),null);
+  assert.equal(delivery('queue',{mode:'chat',grant:true,content:true,pending:false}).to,'people');
+});
+
+test('streaming notice updates refresh the action even when text stays unchanged',()=>{
+  const dismissed=[];
+  const header={};
+  const host=globalThis.VroomPrompt.session(()=>({}));
+  const notice=(label,text)=>({header,notice:{text,onClose:()=>dismissed.push(label)}});
+  assert.equal(host.update(notice(1,'Busy')),true);
+  assert.equal(host.update(notice(2,'Busy')),false);
+  host.dismiss();
+  assert.deepEqual(dismissed,[2]);
+  assert.equal(host.update(notice(3,'Ready')),true);
+  assert.equal(host.update({...notice(4,'Ready'),header:{}}),true);
+  host.detach();
+  host.dismiss();
+  assert.deepEqual(dismissed,[2]);
+});

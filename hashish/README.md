@@ -26,6 +26,7 @@
 | Private outbound MCP connections, product grants and session handling | [mcpclient](internal/mcpclient) |
 | Model image preparation, orientation, sizing, conversion and tool output | [roomimages](internal/roomimages) |
 | Authorized workspace files and read-only Git reviews | [roomfiles](internal/roomfiles), [roomgit](internal/roomgit) |
+| Composer permissions, mention expansion, durable message delivery and retries | [roommentions](internal/roommentions) and [file example](../examples/vroom/workspace) |
 | Vroom conversation storage, shared memory handles, live JSONL journals, offline recovery and checkpoints | [durable](internal/durable) |
 | Case history, messages, decisions and observations | [memory](internal/memory) |
 | Typed workflow messages, immutable payloads and envelope validation | [messaging](internal/messaging) |

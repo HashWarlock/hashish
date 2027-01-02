@@ -1,0 +1,717 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "checks": [
+    "starts from what shows for a text there as the transcript opened, else from its start; one handle per text",
+    "the texts there as it opens: the streaming answer's words and thought, the last run's thoughts",
+    "writes in an answer added at the end since the last rows, also one that came whole",
+    "takes nothing as new from rows loaded above, or when the last row seen is gone",
+    "keeps the reveal of an answer streamed before it was committed, and leaves one there at the opening alone",
+    "says whether any is, and tells its followers only when that changes",
+    "builds once per change for every view at one level; another level builds its own",
+    "keeps no cards the registry replaced since at a level not shown, and builds that level again with the new ones"
+  ],
+  "sessions": [
+    {
+      "opened": [
+        "a:1"
+      ],
+      "events": [
+        {
+          "op": "of",
+          "key": "a:1",
+          "origin": "now",
+          "id": 1
+        },
+        {
+          "op": "of",
+          "key": "a:2",
+          "origin": "start",
+          "id": 2
+        },
+        {
+          "op": "of",
+          "key": "a:2",
+          "origin": "start",
+          "id": 2
+        },
+        {
+          "op": "of",
+          "key": "a:2",
+          "origin": "start",
+          "id": 2
+        },
+        {
+          "op": "kept",
+          "key": "a:3",
+          "origin": "",
+          "id": 0
+        }
+      ]
+    },
+    {
+      "opened": [],
+      "events": [
+        {
+          "op": "arrived",
+          "list": [
+            {
+              "key": "edge",
+              "kind": "edge",
+              "thoughts": []
+            },
+            {
+              "key": "e:1",
+              "kind": "user",
+              "thoughts": []
+            },
+            {
+              "key": "a:2",
+              "kind": "answer",
+              "thoughts": []
+            }
+          ]
+        },
+        {
+          "op": "kept",
+          "key": "a:2",
+          "origin": "",
+          "id": 0
+        },
+        {
+          "op": "arrived",
+          "list": [
+            {
+              "key": "edge",
+              "kind": "edge",
+              "thoughts": []
+            },
+            {
+              "key": "e:1",
+              "kind": "user",
+              "thoughts": []
+            },
+            {
+              "key": "a:2",
+              "kind": "answer",
+              "thoughts": []
+            },
+            {
+              "key": "e:3",
+              "kind": "user",
+              "thoughts": []
+            },
+            {
+              "key": "a:4",
+              "kind": "answer",
+              "thoughts": []
+            }
+          ]
+        },
+        {
+          "op": "kept",
+          "key": "a:4",
+          "origin": "start",
+          "id": 3
+        },
+        {
+          "op": "kept",
+          "key": "a:2",
+          "origin": "",
+          "id": 0
+        }
+      ]
+    },
+    {
+      "opened": [],
+      "events": [
+        {
+          "op": "arrived",
+          "list": [
+            {
+              "key": "edge",
+              "kind": "edge",
+              "thoughts": []
+            },
+            {
+              "key": "a:5",
+              "kind": "answer",
+              "thoughts": []
+            }
+          ]
+        },
+        {
+          "op": "arrived",
+          "list": [
+            {
+              "key": "edge",
+              "kind": "edge",
+              "thoughts": []
+            },
+            {
+              "key": "e:1",
+              "kind": "user",
+              "thoughts": []
+            },
+            {
+              "key": "a:2",
+              "kind": "answer",
+              "thoughts": []
+            },
+            {
+              "key": "a:5",
+              "kind": "answer",
+              "thoughts": []
+            }
+          ]
+        },
+        {
+          "op": "kept",
+          "key": "a:2",
+          "origin": "",
+          "id": 0
+        },
+        {
+          "op": "arrived",
+          "list": [
+            {
+              "key": "edge",
+              "kind": "edge",
+              "thoughts": []
+            },
+            {
+              "key": "a:6",
+              "kind": "answer",
+              "thoughts": []
+            },
+            {
+              "key": "a:7",
+              "kind": "answer",
+              "thoughts": []
+            }
+          ]
+        },
+        {
+          "op": "kept",
+          "key": "a:7",
+          "origin": "",
+          "id": 0
+        }
+      ]
+    },
+    {
+      "opened": [
+        "a:3"
+      ],
+      "events": [
+        {
+          "op": "arrived",
+          "list": [
+            {
+              "key": "edge",
+              "kind": "edge",
+              "thoughts": []
+            },
+            {
+              "key": "e:1",
+              "kind": "user",
+              "thoughts": []
+            }
+          ]
+        },
+        {
+          "op": "of",
+          "key": "a:3",
+          "origin": "now",
+          "id": 4
+        },
+        {
+          "op": "arrived",
+          "list": [
+            {
+              "key": "edge",
+              "kind": "edge",
+              "thoughts": []
+            },
+            {
+              "key": "e:1",
+              "kind": "user",
+              "thoughts": []
+            },
+            {
+              "key": "a:3",
+              "kind": "answer",
+              "thoughts": []
+            }
+          ]
+        },
+        {
+          "op": "kept",
+          "key": "a:3",
+          "origin": "now",
+          "id": 4
+        }
+      ]
+    },
+    {
+      "opened": [],
+      "events": [
+        {
+          "op": "listen"
+        },
+        {
+          "op": "writing",
+          "key": "a:1",
+          "writing": true,
+          "any": true
+        },
+        {
+          "op": "writing",
+          "key": "a:1",
+          "writing": true,
+          "any": true
+        },
+        {
+          "op": "writing",
+          "key": "t:2",
+          "writing": true,
+          "any": true
+        },
+        {
+          "op": "writing",
+          "key": "a:1",
+          "writing": false,
+          "any": true
+        },
+        {
+          "op": "writing",
+          "key": "t:2",
+          "writing": false,
+          "any": false
+        },
+        {
+          "op": "stop"
+        },
+        {
+          "op": "writing",
+          "key": "a:1",
+          "writing": true,
+          "any": true
+        }
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "list": [
+        {
+          "key": "edge",
+          "kind": "edge",
+          "thoughts": []
+        },
+        {
+          "key": "e:1",
+          "kind": "user",
+          "thoughts": []
+        },
+        {
+          "key": "act:e:1",
+          "kind": "activity",
+          "thoughts": [
+            7
+          ]
+        }
+      ],
+      "at": 9,
+      "keys": [
+        "a:9",
+        "t:9",
+        "t:7"
+      ]
+    },
+    {
+      "list": [
+        {
+          "key": "edge",
+          "kind": "edge",
+          "thoughts": []
+        },
+        {
+          "key": "a:3",
+          "kind": "answer",
+          "thoughts": []
+        }
+      ],
+      "at": -1,
+      "keys": []
+    }
+  ],
+  "views": [
+    {
+      "model": 10,
+      "version": {
+        "session": "session",
+        "items": 9,
+        "cards": 0,
+        "detail": 2,
+        "reveal": 0
+      },
+      "inputs": [
+        {
+          "key": "edge",
+          "deps": [
+            5
+          ]
+        },
+        {
+          "key": "e:1",
+          "deps": [
+            6
+          ]
+        },
+        {
+          "key": "a:2",
+          "deps": [
+            7,
+            8
+          ]
+        }
+      ],
+      "id": 11,
+      "rows": [
+        12,
+        13,
+        14
+      ]
+    },
+    {
+      "model": 10,
+      "version": {
+        "session": "session",
+        "items": 9,
+        "cards": 0,
+        "detail": 2,
+        "reveal": 0
+      },
+      "inputs": [],
+      "id": 11,
+      "rows": [
+        12,
+        13,
+        14
+      ]
+    },
+    {
+      "model": 10,
+      "version": {
+        "session": "session",
+        "items": 9,
+        "cards": 0,
+        "detail": 1,
+        "reveal": 0
+      },
+      "inputs": [
+        {
+          "key": "edge",
+          "deps": [
+            5
+          ]
+        },
+        {
+          "key": "e:1",
+          "deps": [
+            6
+          ]
+        },
+        {
+          "key": "a:2",
+          "deps": [
+            7,
+            8
+          ]
+        }
+      ],
+      "id": 15,
+      "rows": [
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "model": 10,
+      "version": {
+        "session": "session",
+        "items": 19,
+        "cards": 0,
+        "detail": 2,
+        "reveal": 0
+      },
+      "inputs": [
+        {
+          "key": "edge",
+          "deps": [
+            5
+          ]
+        },
+        {
+          "key": "e:1",
+          "deps": [
+            6
+          ]
+        },
+        {
+          "key": "a:2",
+          "deps": [
+            7,
+            8
+          ]
+        }
+      ],
+      "id": 20,
+      "rows": [
+        12,
+        13,
+        14
+      ]
+    },
+    {
+      "model": 25,
+      "version": {
+        "session": "session",
+        "items": 23,
+        "cards": 24,
+        "detail": 2,
+        "reveal": 0
+      },
+      "inputs": [
+        {
+          "key": "edge",
+          "deps": [
+            5
+          ]
+        },
+        {
+          "key": "e:1",
+          "deps": [
+            21
+          ]
+        },
+        {
+          "key": "a:2",
+          "deps": [
+            22,
+            8
+          ]
+        }
+      ],
+      "id": 26,
+      "rows": [
+        27,
+        28,
+        29
+      ]
+    },
+    {
+      "model": 25,
+      "version": {
+        "session": "session",
+        "items": 23,
+        "cards": 24,
+        "detail": 2,
+        "reveal": 0
+      },
+      "inputs": [],
+      "id": 26,
+      "rows": [
+        27,
+        28,
+        29
+      ]
+    },
+    {
+      "model": 25,
+      "version": {
+        "session": "session",
+        "items": 23,
+        "cards": 24,
+        "detail": 3,
+        "reveal": 0
+      },
+      "inputs": [
+        {
+          "key": "edge",
+          "deps": [
+            5
+          ]
+        },
+        {
+          "key": "e:1",
+          "deps": [
+            21
+          ]
+        },
+        {
+          "key": "a:2",
+          "deps": [
+            22,
+            8
+          ]
+        }
+      ],
+      "id": 30,
+      "rows": [
+        31,
+        32,
+        33
+      ]
+    },
+    {
+      "model": 25,
+      "version": {
+        "session": "session",
+        "items": 23,
+        "cards": 34,
+        "detail": 3,
+        "reveal": 0
+      },
+      "inputs": [
+        {
+          "key": "edge",
+          "deps": [
+            5
+          ]
+        },
+        {
+          "key": "e:1",
+          "deps": [
+            21
+          ]
+        },
+        {
+          "key": "a:2",
+          "deps": [
+            22,
+            8
+          ]
+        }
+      ],
+      "id": 35,
+      "rows": [
+        31,
+        32,
+        33
+      ]
+    },
+    {
+      "model": 25,
+      "version": {
+        "session": "session",
+        "items": 23,
+        "cards": 34,
+        "detail": 2,
+        "reveal": 0
+      },
+      "inputs": [
+        {
+          "key": "edge",
+          "deps": [
+            5
+          ]
+        },
+        {
+          "key": "e:1",
+          "deps": [
+            21
+          ]
+        },
+        {
+          "key": "a:2",
+          "deps": [
+            22,
+            8
+          ]
+        }
+      ],
+      "id": 36,
+      "rows": [
+        27,
+        28,
+        29
+      ]
+    },
+    {
+      "model": 25,
+      "version": {
+        "session": "session",
+        "items": 23,
+        "cards": 0,
+        "detail": 3,
+        "reveal": 0
+      },
+      "inputs": [
+        {
+          "key": "edge",
+          "deps": [
+            5
+          ]
+        },
+        {
+          "key": "e:1",
+          "deps": [
+            21
+          ]
+        },
+        {
+          "key": "a:2",
+          "deps": [
+            22,
+            8
+          ]
+        }
+      ],
+      "id": 37,
+      "rows": [
+        31,
+        32,
+        33
+      ]
+    },
+    {
+      "model": 25,
+      "version": {
+        "session": "session",
+        "items": 23,
+        "cards": 34,
+        "detail": 3,
+        "reveal": 0
+      },
+      "inputs": [
+        {
+          "key": "edge",
+          "deps": [
+            5
+          ]
+        },
+        {
+          "key": "e:1",
+          "deps": [
+            21
+          ]
+        },
+        {
+          "key": "a:2",
+          "deps": [
+            22,
+            8
+          ]
+        }
+      ],
+      "id": 38,
+      "rows": [
+        31,
+        32,
+        33
+      ]
+    }
+  ]
+}

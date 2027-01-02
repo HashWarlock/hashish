@@ -139,22 +139,23 @@ const generations=[0,1,2].map(version=>reader.current(state.name,version));
 const lifecycle=[];
 let failClient=false;
 let report;
-const start=load(block(hosts,'async function homeIn(','/**')+
+const makeServer=(installed,launch)=>load(block(hosts,'async function homeIn(','/**')+
   block(hosts,'const TEST_IDLE_MS =',';')+';\n'+block(hosts,'async function startTestServer(','/** Links'),
   'startTestServer',{...fs,testSignIns,PLUGINS:'plugins',BASE_TEST_PLUGINS:[],builtInRoot:value,
     omittedNames:()=>new Set(),openConfig:()=>({reader:{}}),configPlaces:nothing,testAdmin:nothing,
-    pluginPolicyOf:async()=>({}),inOneDirectory:data=>({data}),INSTALLED:false,SERVER_MODULE:{},
+    pluginPolicyOf:async()=>({}),inOneDirectory:data=>({data}),INSTALLED:installed,SERVER_MODULE:{},copyApi:nothing,
     version:()=>1,WORKER:{},MEMO:null,FACET_CACHE:undefined,HOST_EXPORTS:{},
-    startServer:async options=>{
+    startServer:launch ?? (async options=>{
       await fs.mkdir(options.dirs.data);
       lifecycle.push('start');
       report=options.onError;
       return {runtime:{host:{}},port:0,close:async()=>{lifecycle.push('stop');}};
-    },clientWith:async()=>({close:async()=>{
+    }),clientWith:async()=>({close:async()=>{
       lifecycle.push('client');
       if(failClient)throw Error('client');
     }}),
   });
+const start=makeServer(false);
 const one=await start({},undefined,{});
 const person={kind:'person',id:'casey'};
 const notices=[['apply_waiting','comparing bases'],['page_error','review unavailable'],['host','offline'],
@@ -179,6 +180,46 @@ const three=await start({},undefined,{});
 await three.client(person,{});
 await assert.rejects(three.close({}));
 assert.equal(roots.size,0);
+// Run the three pinned base policy cases with the original test server's
+// option selection and restart path. Only the runtime registry and the
+// underlying compiler's two recording methods are stand-ins.
+const baseSuite=source('apps/roam/test/testing-bases.test.ts');
+const baseCases=[],baseRows=[];
+class BaseRecords { record() {} }
+const installedBases={record() {}};
+let choices;
+const serverFor=installed=>makeServer(installed,async options=>{
+  await fs.mkdir(options.dirs.data);
+  const kind=options.bases.kind;
+  choices.push(kind);
+  const base=kind==='installed' ? installedBases : new BaseRecords();
+  const registry=async()=>({value:{plugins:{recordBases:()=>base.record()}}});
+  return {runtime:{host:{registry}},port:0,close:async()=>{}};
+});
+const checkout=serverFor(false);
+let requested;
+load(block(baseSuite,'describe("testServer'), 'true', {
+  describe:(_,body)=>body(),it:(name,body)=>baseCases.push({name,body}),
+  testServer:(options,ctx)=>{requested=options.bases ?? 'default';return checkout(options,undefined,ctx);},
+  BaseRecords,INSTALLED_BASES:installedBases,context:{},ServerRuntime:{},
+  tmpdir:fs.tmpdir,join:fs.join,mkdtemp:fs.mkdtemp,rm:fs.rm,assert,
+});
+assert.equal(baseCases.length,3);
+const {mock}=await import('node:test');
+for(const {body} of baseCases){
+  choices=[];
+  const after=[];
+  try{await body({mock,after:fn=>after.push(fn)});}
+  finally{mock.restoreAll();for(const end of after.reverse())await end();}
+  assert.equal(roots.size,0);
+  assert.equal(choices.length,2);
+  baseRows.push({requested,choices});
+}
+const baseFile=new URL('../hashish/testing/testdata/pi-server-bases.json',import.meta.url);
+const baseText=JSON.stringify({revision,rows:baseRows},null,2)+'\n';
+if(mode==='--write')writeFileSync(baseFile,baseText);
+else assert.equal(readFileSync(baseFile,'utf8'),baseText);
+console.log('Pi server bases',baseRows.length,'policies compared before and after restart');
 const scripts=load(block(harness,'async function shippedScripts(','/**'),'shippedScripts',{});
 const selections=[];
 for(const present of [false,true])for(const requested of [[],['scan'],['suite'],['fix','suite'],['other']]){

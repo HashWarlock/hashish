@@ -1,0 +1,54 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "alias": "mcp__alias__tool",
+  "details": [
+    [
+      "hidden",
+      "[data-mcp-details]"
+    ],
+    [
+      "activate",
+      "[data-mcp-details-toggle]"
+    ],
+    [
+      "visible",
+      "[data-mcp-details]"
+    ]
+  ],
+  "managed": [
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 900,
+        "phone": false
+      },
+      "url": "https://a.example/third",
+      "visible": [
+        "[data-mcp-kept=\"pi\"]",
+        "[data-things-kept-line]"
+      ],
+      "absent": [
+        "input[data-mcp-url]",
+        "[data-things-delete]",
+        "[data-things-move-open]"
+      ]
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "phone": true
+      },
+      "url": "https://a.example/third",
+      "visible": [
+        "[data-mcp-kept=\"pi\"]",
+        "[data-things-kept-line]"
+      ],
+      "absent": [
+        "input[data-mcp-url]",
+        "[data-things-delete]",
+        "[data-things-move-open]"
+      ]
+    }
+  ]
+}

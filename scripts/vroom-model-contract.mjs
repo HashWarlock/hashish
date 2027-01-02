@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 
-export async function compareModelContract({revision,mode,source,part,run,Kind,roles,store,facet,self,ctx,row}){
+export function pinnedToolKind({source,part,run,Kind,roles}){
   const kind=source('src/things/kind.ts'), face=source('src/things/interface.ts');
-  const id=x=>x,noop=()=>{};
+  const noop=()=>{};
   const defineThing=run(part(kind,'export function defineThing<','/** A first version')+
     part(kind,'function forOf(','/** Each tick of')+part(kind,'export function makeOf(','/**')+
     part(face,'export function hereOf(','/**\n * What an interface')+
@@ -20,6 +20,12 @@ export async function compareModelContract({revision,mode,source,part,run,Kind,r
   const memberNames=contract=>Object.fromEntries(['state','methods','events'].map(
     k=>[k,Object.keys(contract[k]??{})]));
   const ticksOf=contract=>Object.entries(contract.ticks).map(([name,row])=>({name,...row}));
+  return {model,memberNames,ticksOf};
+}
+
+export async function compareModelContract({revision,mode,source,part,run,Kind,roles,store,facet,self,ctx,row}){
+  const {model,memberNames,ticksOf}=pinnedToolKind({source,part,run,Kind,roles});
+  const id=x=>x,noop=()=>{};
   const tests=[];
   const globals={assert,describe:(_,run)=>run(),it:(title,body)=>tests.push({title,body}),
     memberNames,ticksOf,ModelToolsKind:model};

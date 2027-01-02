@@ -1,0 +1,626 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "listings": [
+    {
+      "tools": [
+        {
+          "name": "echo",
+          "description": "Answers its text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": [
+        {
+          "name": "echo",
+          "description": "Answers its text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "name": "grown",
+          "description": "Grown.",
+          "inputSchema": {
+            "type": "object"
+          }
+        }
+      ]
+    },
+    {
+      "tools": [
+        {
+          "name": "echo",
+          "description": "Answers its text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "name": "a-b",
+          "description": "Meets the other.",
+          "inputSchema": {
+            "type": "object"
+          }
+        },
+        {
+          "name": "a_b",
+          "description": "Meets the other.",
+          "inputSchema": {
+            "type": "object"
+          }
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "servers": [
+        {
+          "id": "ref1",
+          "name": "Fake",
+          "alias": ""
+        },
+        {
+          "id": "ref2",
+          "name": "Local",
+          "alias": ""
+        }
+      ],
+      "steps": [
+        {
+          "test": 1,
+          "changed": "",
+          "listings": [
+            0,
+            0
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Local__echo"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Local"
+          ],
+          "call": {
+            "server": "ref1",
+            "name": "mcp__Fake__echo",
+            "raw": "echo",
+            "args": {
+              "text": "hi"
+            },
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "hi"
+                }
+              ]
+            }
+          },
+          "script": {
+            "code": "\n\t\t\t\t\tconst result = await tools.mcp__Fake__echo({ text: \"hi\" });\n\t\t\t\t\treturn { result };\n\t\t\t\t",
+            "value": {
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "hi"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "test": 2,
+          "changed": "",
+          "listings": [
+            0,
+            0
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Local__echo"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Local"
+          ],
+          "call": {
+            "server": "ref2",
+            "name": "mcp__Local__echo",
+            "raw": "echo",
+            "args": {
+              "text": "here"
+            },
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "here"
+                }
+              ]
+            }
+          },
+          "script": {
+            "code": "return { echoed: await tools.mcp__Local__echo({ text: \"here\" }) };",
+            "value": {
+              "echoed": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "here"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "test": 2,
+          "changed": "ref2",
+          "listings": [
+            0,
+            1
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Local__echo",
+            "mcp__Local__grown"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Local",
+            "mcp__Local"
+          ],
+          "call": {
+            "server": "ref2",
+            "name": "mcp__Local__grown",
+            "raw": "grown",
+            "args": {},
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "no such tool"
+                }
+              ],
+              "isError": true
+            }
+          },
+          "script": {
+            "code": "return { result: await tools.mcp__Local__grown({}) };",
+            "value": {
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "no such tool"
+                  }
+                ],
+                "isError": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "servers": [
+        {
+          "id": "ref1",
+          "name": "Fake",
+          "alias": ""
+        },
+        {
+          "id": "ref2",
+          "name": "Local",
+          "alias": ""
+        },
+        {
+          "id": "ref3",
+          "name": "Fake",
+          "alias": ""
+        }
+      ],
+      "steps": [
+        {
+          "test": 3,
+          "changed": "",
+          "listings": [
+            0,
+            1,
+            0
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Fake_de0cd7__echo",
+            "mcp__Local__echo",
+            "mcp__Local__grown"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Fake_de0cd7",
+            "mcp__Local",
+            "mcp__Local"
+          ]
+        }
+      ]
+    },
+    {
+      "servers": [
+        {
+          "id": "ref1",
+          "name": "Fake",
+          "alias": ""
+        },
+        {
+          "id": "ref2",
+          "name": "Local",
+          "alias": ""
+        },
+        {
+          "id": "ref3",
+          "name": "Other",
+          "alias": ""
+        }
+      ],
+      "steps": [
+        {
+          "test": 3,
+          "changed": "",
+          "listings": [
+            0,
+            1,
+            0
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Local__echo",
+            "mcp__Local__grown",
+            "mcp__Other__echo"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Local",
+            "mcp__Local",
+            "mcp__Other"
+          ]
+        }
+      ]
+    },
+    {
+      "servers": [
+        {
+          "id": "ref1",
+          "name": "Fake",
+          "alias": ""
+        },
+        {
+          "id": "ref2",
+          "name": "Local",
+          "alias": ""
+        },
+        {
+          "id": "ref3",
+          "name": "Other",
+          "alias": ""
+        },
+        {
+          "id": "ref4",
+          "name": "Named",
+          "alias": ""
+        }
+      ],
+      "steps": [
+        {
+          "test": 4,
+          "changed": "",
+          "listings": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Local__echo",
+            "mcp__Local__grown",
+            "mcp__Named__echo",
+            "mcp__Other__echo"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Local",
+            "mcp__Local",
+            "mcp__Named",
+            "mcp__Other"
+          ]
+        }
+      ]
+    },
+    {
+      "servers": [
+        {
+          "id": "ref1",
+          "name": "Fake",
+          "alias": ""
+        },
+        {
+          "id": "ref2",
+          "name": "Local",
+          "alias": ""
+        },
+        {
+          "id": "ref3",
+          "name": "Other",
+          "alias": ""
+        },
+        {
+          "id": "ref4",
+          "name": "Named",
+          "alias": "github"
+        }
+      ],
+      "steps": [
+        {
+          "test": 4,
+          "changed": "",
+          "listings": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Local__echo",
+            "mcp__Local__grown",
+            "mcp__Other__echo",
+            "mcp__github__echo"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Local",
+            "mcp__Local",
+            "mcp__Other",
+            "mcp__github"
+          ]
+        }
+      ]
+    },
+    {
+      "servers": [
+        {
+          "id": "ref1",
+          "name": "Fake",
+          "alias": ""
+        },
+        {
+          "id": "ref2",
+          "name": "Local",
+          "alias": ""
+        },
+        {
+          "id": "ref3",
+          "name": "Other",
+          "alias": ""
+        },
+        {
+          "id": "ref4",
+          "name": "Named",
+          "alias": ""
+        }
+      ],
+      "steps": [
+        {
+          "test": 4,
+          "changed": "",
+          "listings": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Local__echo",
+            "mcp__Local__grown",
+            "mcp__Named__echo",
+            "mcp__Other__echo"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Local",
+            "mcp__Local",
+            "mcp__Named",
+            "mcp__Other"
+          ]
+        }
+      ]
+    },
+    {
+      "servers": [
+        {
+          "id": "ref1",
+          "name": "Fake",
+          "alias": ""
+        },
+        {
+          "id": "ref2",
+          "name": "Local",
+          "alias": ""
+        },
+        {
+          "id": "ref3",
+          "name": "Other",
+          "alias": ""
+        }
+      ],
+      "steps": [
+        {
+          "test": 5,
+          "changed": "",
+          "listings": [
+            0,
+            1,
+            0
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Local__echo",
+            "mcp__Local__grown",
+            "mcp__Other__echo"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Local",
+            "mcp__Local",
+            "mcp__Other"
+          ],
+          "script": {
+            "code": "return { api: await api(\"mcp__Local\") };",
+            "value": {
+              "api": "type McpContent = { type: \"text\" | \"image\" | \"audio\" | \"resource_link\" | \"resource\"; text?: string; data?: string; mimeType?: string };\n\n// mcp__Local\n// Answers its text.\ntools.mcp__Local__echo(args: { text?: string }): Promise<{ content: McpContent[]; structuredContent?: unknown; isError?: boolean }>;\n// Grown.\ntools.mcp__Local__grown(args: {}): Promise<{ content: McpContent[]; structuredContent?: unknown; isError?: boolean }>;"
+            }
+          }
+        },
+        {
+          "test": 6,
+          "changed": "",
+          "listings": [
+            0,
+            1,
+            0
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Local__echo",
+            "mcp__Local__grown",
+            "mcp__Other__echo"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Local",
+            "mcp__Local",
+            "mcp__Other"
+          ],
+          "script": {
+            "code": "return { rows: (await tools.pi__things__workspace__things({})).map((row) => [row.name, row.toolsIn ?? null]) };",
+            "value": {
+              "rows": [
+                [
+                  "Fake",
+                  "mcp__Fake"
+                ],
+                [
+                  "Local",
+                  "mcp__Local"
+                ],
+                [
+                  "Other",
+                  "mcp__Other"
+                ]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "servers": [
+        {
+          "id": "ref1",
+          "name": "Fake",
+          "alias": ""
+        },
+        {
+          "id": "ref2",
+          "name": "Local",
+          "alias": ""
+        },
+        {
+          "id": "ref3",
+          "name": "Other",
+          "alias": ""
+        },
+        {
+          "id": "ref5",
+          "name": "Meet",
+          "alias": ""
+        }
+      ],
+      "steps": [
+        {
+          "test": 7,
+          "changed": "",
+          "listings": [
+            0,
+            1,
+            0,
+            2
+          ],
+          "names": [
+            "mcp__Fake__echo",
+            "mcp__Local__echo",
+            "mcp__Local__grown",
+            "mcp__Meet__a_b_40df517d",
+            "mcp__Meet__a_b_ff33a7e4",
+            "mcp__Meet__echo",
+            "mcp__Other__echo"
+          ],
+          "namespaces": [
+            "mcp__Fake",
+            "mcp__Local",
+            "mcp__Local",
+            "mcp__Meet",
+            "mcp__Meet",
+            "mcp__Meet",
+            "mcp__Other"
+          ]
+        }
+      ]
+    }
+  ],
+  "wait": {
+    "name": "Slow",
+    "listing": 0,
+    "section": "Namespaces of tools scripts can call; a namespace is not a tool, api(\"<namespace>\") shows its tools:\n- mcp__Slow (connecting: its tools are not listed yet; a call to one by name waits for it): The MCP server \"Slow\".",
+    "code": "return { result: await tools.mcp__Slow__echo({ text: \"late\" }) };",
+    "duration": 60000,
+    "state": "sleeping",
+    "args": {
+      "text": "late"
+    },
+    "value": {
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "late"
+          }
+        ]
+      }
+    }
+  }
+}

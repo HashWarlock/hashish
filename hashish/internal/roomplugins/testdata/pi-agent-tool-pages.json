@@ -1,0 +1,3314 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "titles": [
+    "separates finding, changing and requesting places and things",
+    "keeps the scope of review comments next to the review switches",
+    "separates server controls, installed plugins and sources and states the access required",
+    "keeps the effect of closing a terminal visible with the terminal switches"
+  ],
+  "observed": [
+    {
+      "kind": "pi.harness.places",
+      "title": "Places and things",
+      "frames": [
+        [
+          {
+            "heading": "Find and show",
+            "rows": [
+              {
+                "name": "things",
+                "label": "List things",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "workspaces",
+                "label": "List places",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "open",
+                "label": "Show things to people",
+                "line": "They open beside the conversation.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          },
+          {
+            "heading": "Organize",
+            "rows": [
+              {
+                "name": "rename",
+                "label": "Rename",
+                "line": "The session, a place or a thing.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "remove",
+                "label": "Delete places and things",
+                "line": "Deleted places and things can't be restored.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "archive",
+                "label": "Archive places",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "restore",
+                "label": "Restore archived places",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "archived",
+                "label": "List archived places",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "move",
+                "label": "Move places and things",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "preview_move",
+                "label": "Preview a move",
+                "line": "Shows the effects without moving anything.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "hide",
+                "label": "Disable inherited things",
+                "line": "Only where they are Admin.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "show_things",
+                "label": "Turn Inherit things on or off",
+                "line": "Only where they are Admin.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          },
+          {
+            "heading": "Roles and privacy",
+            "rows": [
+              {
+                "name": "roles",
+                "label": "See who has a role",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "candidates",
+                "label": "Find whom to give a role",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "set_role",
+                "label": "Give roles",
+                "line": "Only where they are Admin. Giving another session's agents a role elsewhere makes that session Private.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "set_role_extra",
+                "label": "Give plugin roles",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "unset_role",
+                "label": "Set roles back to inherited",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "set_private",
+                "label": "Make places Private",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "preview_private",
+                "label": "Preview Private",
+                "line": "Changes nothing.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          },
+          {
+            "heading": "Invite links",
+            "rows": [
+              {
+                "name": "invite",
+                "label": "Make invite links",
+                "line": "Whoever opens one gets the role it gives.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "preview_invite",
+                "label": "Preview an invite",
+                "line": "Changes nothing.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "invites",
+                "label": "List invite links",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "invite_link",
+                "label": "Show an invite link again",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "revoke_invite",
+                "label": "Revoke invite links",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          },
+          {
+            "heading": "Groups",
+            "rows": [
+              {
+                "name": "groups",
+                "label": "List groups",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "group",
+                "label": "See a group's members",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "make_group",
+                "label": "Make groups",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "rename_group",
+                "label": "Rename groups",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "remove_group",
+                "label": "Delete groups",
+                "line": "For good: their roles go, their members stay.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "add_member",
+                "label": "Add group members",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "remove_member",
+                "label": "Remove group members",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          },
+          {
+            "heading": "Questions and requests",
+            "rows": [
+              {
+                "name": "ask",
+                "label": "Ask people questions",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "ask_elevation",
+                "label": "Ask for Admin",
+                "line": "Nothing changes until an Admin approves, for as long as they choose.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "drop_elevation",
+                "label": "Give up Admin",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "request",
+                "label": "Ask people to make a thing",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "request_schema",
+                "label": "Check request fields",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "requests",
+                "label": "List requests",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "withdraw",
+                "label": "Withdraw requests",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          },
+          {
+            "heading": "Tool selection",
+            "rows": [
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": false,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "Find and show",
+            "rows": [
+              {
+                "name": "things",
+                "label": "List things",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "workspaces",
+                "label": "List places",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "open",
+                "label": "Show things to people",
+                "line": "They open beside the conversation.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Organize",
+            "rows": [
+              {
+                "name": "rename",
+                "label": "Rename",
+                "line": "The session, a place or a thing.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "remove",
+                "label": "Delete places and things",
+                "line": "Deleted places and things can't be restored.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "archive",
+                "label": "Archive places",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "restore",
+                "label": "Restore archived places",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "archived",
+                "label": "List archived places",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "move",
+                "label": "Move places and things",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "preview_move",
+                "label": "Preview a move",
+                "line": "Shows the effects without moving anything.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "hide",
+                "label": "Disable inherited things",
+                "line": "Only where they are Admin.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "show_things",
+                "label": "Turn Inherit things on or off",
+                "line": "Only where they are Admin.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Roles and privacy",
+            "rows": [
+              {
+                "name": "roles",
+                "label": "See who has a role",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "candidates",
+                "label": "Find whom to give a role",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "set_role",
+                "label": "Give roles",
+                "line": "Only where they are Admin. Giving another session's agents a role elsewhere makes that session Private.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "set_role_extra",
+                "label": "Give plugin roles",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "unset_role",
+                "label": "Set roles back to inherited",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "set_private",
+                "label": "Make places Private",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "preview_private",
+                "label": "Preview Private",
+                "line": "Changes nothing.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Invite links",
+            "rows": [
+              {
+                "name": "invite",
+                "label": "Make invite links",
+                "line": "Whoever opens one gets the role it gives.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "preview_invite",
+                "label": "Preview an invite",
+                "line": "Changes nothing.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "invites",
+                "label": "List invite links",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "invite_link",
+                "label": "Show an invite link again",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "revoke_invite",
+                "label": "Revoke invite links",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Groups",
+            "rows": [
+              {
+                "name": "groups",
+                "label": "List groups",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "group",
+                "label": "See a group's members",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "make_group",
+                "label": "Make groups",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "rename_group",
+                "label": "Rename groups",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "remove_group",
+                "label": "Delete groups",
+                "line": "For good: their roles go, their members stay.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "add_member",
+                "label": "Add group members",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "remove_member",
+                "label": "Remove group members",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Questions and requests",
+            "rows": [
+              {
+                "name": "ask",
+                "label": "Ask people questions",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "ask_elevation",
+                "label": "Ask for Admin",
+                "line": "Nothing changes until an Admin approves, for as long as they choose.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "drop_elevation",
+                "label": "Give up Admin",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "request",
+                "label": "Ask people to make a thing",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "request_schema",
+                "label": "Check request fields",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "requests",
+                "label": "List requests",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "withdraw",
+                "label": "Withdraw requests",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Tool selection",
+            "rows": [
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": false,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "Find and show",
+            "rows": [
+              {
+                "name": "things",
+                "label": "List things",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "workspaces",
+                "label": "List places",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "open",
+                "label": "Show things to people",
+                "line": "They open beside the conversation.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Organize",
+            "rows": [
+              {
+                "name": "rename",
+                "label": "Rename",
+                "line": "The session, a place or a thing.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "remove",
+                "label": "Delete places and things",
+                "line": "Deleted places and things can't be restored.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "archive",
+                "label": "Archive places",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "restore",
+                "label": "Restore archived places",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "archived",
+                "label": "List archived places",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "move",
+                "label": "Move places and things",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "preview_move",
+                "label": "Preview a move",
+                "line": "Shows the effects without moving anything.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "hide",
+                "label": "Disable inherited things",
+                "line": "Only where they are Admin.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "show_things",
+                "label": "Turn Inherit things on or off",
+                "line": "Only where they are Admin.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Roles and privacy",
+            "rows": [
+              {
+                "name": "roles",
+                "label": "See who has a role",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "candidates",
+                "label": "Find whom to give a role",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "set_role",
+                "label": "Give roles",
+                "line": "Only where they are Admin. Giving another session's agents a role elsewhere makes that session Private.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "set_role_extra",
+                "label": "Give plugin roles",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "unset_role",
+                "label": "Set roles back to inherited",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "set_private",
+                "label": "Make places Private",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "preview_private",
+                "label": "Preview Private",
+                "line": "Changes nothing.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Invite links",
+            "rows": [
+              {
+                "name": "invite",
+                "label": "Make invite links",
+                "line": "Whoever opens one gets the role it gives.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "preview_invite",
+                "label": "Preview an invite",
+                "line": "Changes nothing.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "invites",
+                "label": "List invite links",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "invite_link",
+                "label": "Show an invite link again",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "revoke_invite",
+                "label": "Revoke invite links",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Groups",
+            "rows": [
+              {
+                "name": "groups",
+                "label": "List groups",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "group",
+                "label": "See a group's members",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "make_group",
+                "label": "Make groups",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "rename_group",
+                "label": "Rename groups",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "remove_group",
+                "label": "Delete groups",
+                "line": "For good: their roles go, their members stay.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "add_member",
+                "label": "Add group members",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "remove_member",
+                "label": "Remove group members",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Questions and requests",
+            "rows": [
+              {
+                "name": "ask",
+                "label": "Ask people questions",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "ask_elevation",
+                "label": "Ask for Admin",
+                "line": "Nothing changes until an Admin approves, for as long as they choose.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "drop_elevation",
+                "label": "Give up Admin",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "request",
+                "label": "Ask people to make a thing",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "request_schema",
+                "label": "Check request fields",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "requests",
+                "label": "List requests",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "withdraw",
+                "label": "Withdraw requests",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Tool selection",
+            "rows": [
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "Find and show",
+            "rows": [
+              {
+                "name": "things",
+                "label": "List things",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "workspaces",
+                "label": "List places",
+                "line": "",
+                "checked": false,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "open",
+                "label": "Show things to people",
+                "line": "They open beside the conversation.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Organize",
+            "rows": [
+              {
+                "name": "rename",
+                "label": "Rename",
+                "line": "The session, a place or a thing.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "remove",
+                "label": "Delete places and things",
+                "line": "Deleted places and things can't be restored.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "archive",
+                "label": "Archive places",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "restore",
+                "label": "Restore archived places",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "archived",
+                "label": "List archived places",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "move",
+                "label": "Move places and things",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "preview_move",
+                "label": "Preview a move",
+                "line": "Shows the effects without moving anything.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "hide",
+                "label": "Disable inherited things",
+                "line": "Only where they are Admin.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "show_things",
+                "label": "Turn Inherit things on or off",
+                "line": "Only where they are Admin.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Roles and privacy",
+            "rows": [
+              {
+                "name": "roles",
+                "label": "See who has a role",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "candidates",
+                "label": "Find whom to give a role",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "set_role",
+                "label": "Give roles",
+                "line": "Only where they are Admin. Giving another session's agents a role elsewhere makes that session Private.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "set_role_extra",
+                "label": "Give plugin roles",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "unset_role",
+                "label": "Set roles back to inherited",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "set_private",
+                "label": "Make places Private",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "preview_private",
+                "label": "Preview Private",
+                "line": "Changes nothing.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Invite links",
+            "rows": [
+              {
+                "name": "invite",
+                "label": "Make invite links",
+                "line": "Whoever opens one gets the role it gives.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "preview_invite",
+                "label": "Preview an invite",
+                "line": "Changes nothing.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "invites",
+                "label": "List invite links",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "invite_link",
+                "label": "Show an invite link again",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "revoke_invite",
+                "label": "Revoke invite links",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Groups",
+            "rows": [
+              {
+                "name": "groups",
+                "label": "List groups",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "group",
+                "label": "See a group's members",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "make_group",
+                "label": "Make groups",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "rename_group",
+                "label": "Rename groups",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "remove_group",
+                "label": "Delete groups",
+                "line": "For good: their roles go, their members stay.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "add_member",
+                "label": "Add group members",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "remove_member",
+                "label": "Remove group members",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Questions and requests",
+            "rows": [
+              {
+                "name": "ask",
+                "label": "Ask people questions",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "ask_elevation",
+                "label": "Ask for Admin",
+                "line": "Nothing changes until an Admin approves, for as long as they choose.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "drop_elevation",
+                "label": "Give up Admin",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "request",
+                "label": "Ask people to make a thing",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "request_schema",
+                "label": "Check request fields",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "requests",
+                "label": "List requests",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "withdraw",
+                "label": "Withdraw requests",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Tool selection",
+            "rows": [
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ]
+      ],
+      "changes": [
+        [
+          "manage",
+          "things"
+        ],
+        [
+          "things"
+        ],
+        []
+      ],
+      "note": "Agents can find, rename, move, archive or delete places and things. They can show things to people in the session, ask questions or request a role. Where they are Admin, they can disable inherited things, grant roles and create invite links and groups.",
+      "prefix": "pi__things__workspace__",
+      "transitions": [
+        {
+          "tool": "things",
+          "removed": [
+            "pi__things__workspace__things"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "workspaces",
+          "removed": [
+            "pi__things__workspace__workspaces"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "open",
+          "removed": [
+            "pi__things__workspace__open"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "rename",
+          "removed": [
+            "pi__things__workspace__rename"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "remove",
+          "removed": [
+            "pi__things__workspace__remove"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "archive",
+          "removed": [
+            "pi__things__workspace__archive"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "restore",
+          "removed": [
+            "pi__things__workspace__restore"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "archived",
+          "removed": [
+            "pi__things__workspace__archived"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "move",
+          "removed": [
+            "pi__things__workspace__move"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "preview_move",
+          "removed": [
+            "pi__things__workspace__preview_move"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "hide",
+          "removed": [
+            "pi__things__workspace__hide"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "show_things",
+          "removed": [
+            "pi__things__workspace__show_things"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "roles",
+          "removed": [
+            "pi__things__workspace__roles"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "candidates",
+          "removed": [
+            "pi__things__workspace__candidates"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "set_role",
+          "removed": [
+            "pi__things__workspace__set_role"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "set_role_extra",
+          "removed": [
+            "pi__things__workspace__set_role_extra"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "unset_role",
+          "removed": [
+            "pi__things__workspace__unset_role"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "set_private",
+          "removed": [
+            "pi__things__workspace__set_private"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "preview_private",
+          "removed": [
+            "pi__things__workspace__preview_private"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "invite",
+          "removed": [
+            "pi__things__workspace__invite"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "preview_invite",
+          "removed": [
+            "pi__things__workspace__preview_invite"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "invites",
+          "removed": [
+            "pi__things__workspace__invites"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "invite_link",
+          "removed": [
+            "pi__things__workspace__invite_link"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "revoke_invite",
+          "removed": [
+            "pi__things__workspace__revoke_invite"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "groups",
+          "removed": [
+            "pi__things__workspace__groups"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "group",
+          "removed": [
+            "pi__things__workspace__group"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "make_group",
+          "removed": [
+            "pi__things__workspace__make_group"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "rename_group",
+          "removed": [
+            "pi__things__workspace__rename_group"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "remove_group",
+          "removed": [
+            "pi__things__workspace__remove_group"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "add_member",
+          "removed": [
+            "pi__things__workspace__add_member"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "remove_member",
+          "removed": [
+            "pi__things__workspace__remove_member"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "ask",
+          "removed": [
+            "pi__things__workspace__ask"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "ask_elevation",
+          "removed": [
+            "pi__things__workspace__ask_elevation"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "drop_elevation",
+          "removed": [
+            "pi__things__workspace__drop_elevation"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "request",
+          "removed": [
+            "pi__things__workspace__request"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "request_schema",
+          "removed": [
+            "pi__things__workspace__request_schema"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "requests",
+          "removed": [
+            "pi__things__workspace__requests"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "withdraw",
+          "removed": [
+            "pi__things__workspace__withdraw"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "manage",
+          "removed": [],
+          "manage": false
+        }
+      ]
+    },
+    {
+      "kind": "pi.vcs.tools",
+      "title": "Review tools",
+      "frames": [
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "comments",
+                "label": "Read comments",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "comment",
+                "label": "Comment on lines",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "reply",
+                "label": "Reply to comments",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "resolve",
+                "label": "Resolve threads",
+                "line": "Agents can also reopen resolved threads.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": false,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "comments",
+                "label": "Read comments",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "comment",
+                "label": "Comment on lines",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "reply",
+                "label": "Reply to comments",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "resolve",
+                "label": "Resolve threads",
+                "line": "Agents can also reopen resolved threads.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": false,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "comments",
+                "label": "Read comments",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "comment",
+                "label": "Comment on lines",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "reply",
+                "label": "Reply to comments",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "resolve",
+                "label": "Resolve threads",
+                "line": "Agents can also reopen resolved threads.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "comments",
+                "label": "Read comments",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "comment",
+                "label": "Comment on lines",
+                "line": "",
+                "checked": false,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "reply",
+                "label": "Reply to comments",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "resolve",
+                "label": "Resolve threads",
+                "line": "Agents can also reopen resolved threads.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ]
+      ],
+      "changes": [
+        [
+          "manage",
+          "comments"
+        ],
+        [
+          "comments"
+        ],
+        []
+      ],
+      "note": "Agents can review changes in the Changes pane. Your draft comments stay private until you send them.",
+      "prefix": "pi__vcs__tools__",
+      "transitions": [
+        {
+          "tool": "comments",
+          "removed": [
+            "pi__vcs__tools__comments"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "comment",
+          "removed": [
+            "pi__vcs__tools__comment"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "reply",
+          "removed": [
+            "pi__vcs__tools__reply"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "resolve",
+          "removed": [
+            "pi__vcs__tools__resolve"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "manage",
+          "removed": [],
+          "manage": false
+        }
+      ]
+    },
+    {
+      "kind": "pi.control.tools",
+      "title": "Plugin tools",
+      "frames": [
+        [
+          {
+            "heading": "Server and diagnostics",
+            "rows": [
+              {
+                "name": "apply",
+                "label": "Apply plugin changes",
+                "line": "Loads changed plugins on the server and in every session.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "restart",
+                "label": "Restart the server",
+                "line": "Briefly pauses work in every session.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "config",
+                "label": "Read configuration",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "errors",
+                "label": "Read page errors",
+                "line": "Includes who reported each error.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          },
+          {
+            "heading": "Installed plugins",
+            "rows": [
+              {
+                "name": "list",
+                "label": "List plugins",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "switch",
+                "label": "Turn plugins on and off",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          },
+          {
+            "heading": "Sources and updates",
+            "rows": [
+              {
+                "name": "sources",
+                "label": "List plugin sources",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "check_updates",
+                "label": "Check for updates",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "install",
+                "label": "Install plugins",
+                "line": "Their server code runs with access to all of Pi.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "remove",
+                "label": "Remove plugin sources",
+                "line": "Stops the plugins but keeps their data.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "update",
+                "label": "Update plugins",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "retry",
+                "label": "Retry a failed install",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "new",
+                "label": "Create a plugin",
+                "line": "In a new folder on the server's machine.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          },
+          {
+            "heading": "Tool selection",
+            "rows": [
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": false,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "Server and diagnostics",
+            "rows": [
+              {
+                "name": "apply",
+                "label": "Apply plugin changes",
+                "line": "Loads changed plugins on the server and in every session.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "restart",
+                "label": "Restart the server",
+                "line": "Briefly pauses work in every session.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "config",
+                "label": "Read configuration",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "errors",
+                "label": "Read page errors",
+                "line": "Includes who reported each error.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Installed plugins",
+            "rows": [
+              {
+                "name": "list",
+                "label": "List plugins",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "switch",
+                "label": "Turn plugins on and off",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Sources and updates",
+            "rows": [
+              {
+                "name": "sources",
+                "label": "List plugin sources",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "check_updates",
+                "label": "Check for updates",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "install",
+                "label": "Install plugins",
+                "line": "Their server code runs with access to all of Pi.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "remove",
+                "label": "Remove plugin sources",
+                "line": "Stops the plugins but keeps their data.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "update",
+                "label": "Update plugins",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "retry",
+                "label": "Retry a failed install",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "new",
+                "label": "Create a plugin",
+                "line": "In a new folder on the server's machine.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Tool selection",
+            "rows": [
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": false,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "Server and diagnostics",
+            "rows": [
+              {
+                "name": "apply",
+                "label": "Apply plugin changes",
+                "line": "Loads changed plugins on the server and in every session.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "restart",
+                "label": "Restart the server",
+                "line": "Briefly pauses work in every session.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "config",
+                "label": "Read configuration",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "errors",
+                "label": "Read page errors",
+                "line": "Includes who reported each error.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Installed plugins",
+            "rows": [
+              {
+                "name": "list",
+                "label": "List plugins",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "switch",
+                "label": "Turn plugins on and off",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Sources and updates",
+            "rows": [
+              {
+                "name": "sources",
+                "label": "List plugin sources",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "check_updates",
+                "label": "Check for updates",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "install",
+                "label": "Install plugins",
+                "line": "Their server code runs with access to all of Pi.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "remove",
+                "label": "Remove plugin sources",
+                "line": "Stops the plugins but keeps their data.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "update",
+                "label": "Update plugins",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "retry",
+                "label": "Retry a failed install",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "new",
+                "label": "Create a plugin",
+                "line": "In a new folder on the server's machine.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Tool selection",
+            "rows": [
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "Server and diagnostics",
+            "rows": [
+              {
+                "name": "apply",
+                "label": "Apply plugin changes",
+                "line": "Loads changed plugins on the server and in every session.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "restart",
+                "label": "Restart the server",
+                "line": "Briefly pauses work in every session.",
+                "checked": false,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "config",
+                "label": "Read configuration",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "errors",
+                "label": "Read page errors",
+                "line": "Includes who reported each error.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Installed plugins",
+            "rows": [
+              {
+                "name": "list",
+                "label": "List plugins",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "switch",
+                "label": "Turn plugins on and off",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Sources and updates",
+            "rows": [
+              {
+                "name": "sources",
+                "label": "List plugin sources",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "check_updates",
+                "label": "Check for updates",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "install",
+                "label": "Install plugins",
+                "line": "Their server code runs with access to all of Pi.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "remove",
+                "label": "Remove plugin sources",
+                "line": "Stops the plugins but keeps their data.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "update",
+                "label": "Update plugins",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "retry",
+                "label": "Retry a failed install",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "new",
+                "label": "Create a plugin",
+                "line": "In a new folder on the server's machine.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          },
+          {
+            "heading": "Tool selection",
+            "rows": [
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ]
+      ],
+      "changes": [
+        [
+          "manage",
+          "apply"
+        ],
+        [
+          "apply"
+        ],
+        []
+      ],
+      "note": "Agents can change what runs on this Pi. These tools require Work access on This device.",
+      "prefix": "pi__control__plugins__",
+      "transitions": [
+        {
+          "tool": "apply",
+          "removed": [
+            "pi__control__plugins__apply"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "restart",
+          "removed": [
+            "pi__control__plugins__restart"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "config",
+          "removed": [
+            "pi__control__plugins__config"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "errors",
+          "removed": [
+            "pi__control__plugins__errors"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "list",
+          "removed": [
+            "pi__control__plugins__list"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "switch",
+          "removed": [
+            "pi__control__plugins__switch"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "sources",
+          "removed": [
+            "pi__control__plugins__sources"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "check_updates",
+          "removed": [
+            "pi__control__plugins__check_updates"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "install",
+          "removed": [
+            "pi__control__plugins__install"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "remove",
+          "removed": [
+            "pi__control__plugins__remove"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "update",
+          "removed": [
+            "pi__control__plugins__update"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "retry",
+          "removed": [
+            "pi__control__plugins__retry"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "new",
+          "removed": [
+            "pi__control__plugins__new"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "manage",
+          "removed": [],
+          "manage": false
+        }
+      ]
+    },
+    {
+      "kind": "pi.terminals.tools",
+      "title": "Terminal tools",
+      "frames": [
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "open",
+                "label": "Open terminals",
+                "line": "Agents can run a command when they open a terminal.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "send",
+                "label": "Type into terminals",
+                "line": "Agents can run any command.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "read",
+                "label": "Read new output",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "capture",
+                "label": "Read the screen and earlier output",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "list",
+                "label": "List terminals",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "close",
+                "label": "Close terminals",
+                "line": "Stops running programs, including ones you started.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": false,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "open",
+                "label": "Open terminals",
+                "line": "Agents can run a command when they open a terminal.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "send",
+                "label": "Type into terminals",
+                "line": "Agents can run any command.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "read",
+                "label": "Read new output",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "capture",
+                "label": "Read the screen and earlier output",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "list",
+                "label": "List terminals",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "close",
+                "label": "Close terminals",
+                "line": "Stops running programs, including ones you started.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": false,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "open",
+                "label": "Open terminals",
+                "line": "Agents can run a command when they open a terminal.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "send",
+                "label": "Type into terminals",
+                "line": "Agents can run any command.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "read",
+                "label": "Read new output",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "capture",
+                "label": "Read the screen and earlier output",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "list",
+                "label": "List terminals",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "close",
+                "label": "Close terminals",
+                "line": "Stops running programs, including ones you started.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "open",
+                "label": "Open terminals",
+                "line": "Agents can run a command when they open a terminal.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "send",
+                "label": "Type into terminals",
+                "line": "Agents can run any command.",
+                "checked": false,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "read",
+                "label": "Read new output",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "capture",
+                "label": "Read the screen and earlier output",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "list",
+                "label": "List terminals",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "close",
+                "label": "Close terminals",
+                "line": "Stops running programs, including ones you started.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ]
+      ],
+      "changes": [
+        [
+          "manage",
+          "open"
+        ],
+        [
+          "open"
+        ],
+        []
+      ],
+      "note": "Agents use the same terminals you see in the session's Terminals pane.",
+      "prefix": "pi__terminals__tools__",
+      "transitions": [
+        {
+          "tool": "open",
+          "removed": [
+            "pi__terminals__tools__open"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "send",
+          "removed": [
+            "pi__terminals__tools__send"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "read",
+          "removed": [
+            "pi__terminals__tools__read"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "capture",
+          "removed": [
+            "pi__terminals__tools__capture"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "list",
+          "removed": [
+            "pi__terminals__tools__list"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "close",
+          "removed": [
+            "pi__terminals__tools__close"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "manage",
+          "removed": [],
+          "manage": false
+        }
+      ]
+    },
+    {
+      "kind": "pi.docs.tools",
+      "title": "Docs",
+      "frames": [
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "list",
+                "label": "List docs and summaries",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "read",
+                "label": "Read docs and sections",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": false,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "list",
+                "label": "List docs and summaries",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "read",
+                "label": "Read docs and sections",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": false,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "list",
+                "label": "List docs and summaries",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "read",
+                "label": "Read docs and sections",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "list",
+                "label": "List docs and summaries",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "read",
+                "label": "Read docs and sections",
+                "line": "",
+                "checked": false,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ]
+      ],
+      "changes": [
+        [
+          "manage",
+          "list"
+        ],
+        [
+          "list"
+        ],
+        []
+      ],
+      "note": "Agents can look up documentation for Pi Roam and its plugins.",
+      "prefix": "pi__docs__tools__",
+      "transitions": [
+        {
+          "tool": "list",
+          "removed": [
+            "pi__docs__tools__list"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "read",
+          "removed": [
+            "pi__docs__tools__read"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "manage",
+          "removed": [],
+          "manage": false
+        }
+      ]
+    },
+    {
+      "kind": "pi.agent-to-agent.messages",
+      "title": "Agent to agent",
+      "frames": [
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "send",
+                "label": "Message other sessions",
+                "line": "Each message lets the session answer once.",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "answer",
+                "label": "Read other sessions' answers",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "stop",
+                "label": "Stop other sessions' work",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "list",
+                "label": "List the sessions it may message",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "switch"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": false,
+                "disabled": true,
+                "role": "switch"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "send",
+                "label": "Message other sessions",
+                "line": "Each message lets the session answer once.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "answer",
+                "label": "Read other sessions' answers",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "stop",
+                "label": "Stop other sessions' work",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "list",
+                "label": "List the sessions it may message",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": false,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "send",
+                "label": "Message other sessions",
+                "line": "Each message lets the session answer once.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "answer",
+                "label": "Read other sessions' answers",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "stop",
+                "label": "Stop other sessions' work",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "list",
+                "label": "List the sessions it may message",
+                "line": "",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": true,
+                "disabled": true,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "heading": "",
+            "rows": [
+              {
+                "name": "send",
+                "label": "Message other sessions",
+                "line": "Each message lets the session answer once.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "answer",
+                "label": "Read other sessions' answers",
+                "line": "",
+                "checked": false,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "stop",
+                "label": "Stop other sessions' work",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "list",
+                "label": "List the sessions it may message",
+                "line": "",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              },
+              {
+                "name": "manage",
+                "label": "Agents pick their own tools",
+                "line": "Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+                "checked": true,
+                "disabled": false,
+                "role": "checkbox"
+              }
+            ]
+          }
+        ]
+      ],
+      "changes": [
+        [
+          "manage",
+          "send"
+        ],
+        [
+          "send"
+        ],
+        []
+      ],
+      "note": "A session's agent messages, reads the answers of and stops the other sessions' agents of its agent network: the sessions below the place this applies from. Others write to a session only where it lets them.",
+      "prefix": "pi__agent_to_agent__messages__",
+      "transitions": [
+        {
+          "tool": "send",
+          "removed": [
+            "pi__agent_to_agent__messages__send"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "answer",
+          "removed": [
+            "pi__agent_to_agent__messages__answer"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "stop",
+          "removed": [
+            "pi__agent_to_agent__messages__stop"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "list",
+          "removed": [
+            "pi__agent_to_agent__messages__list"
+          ],
+          "manage": true
+        },
+        {
+          "tool": "manage",
+          "removed": [],
+          "manage": false
+        }
+      ]
+    }
+  ]
+}

@@ -59,21 +59,32 @@ fn test_only_embedded_assets_are_served() {
 		}
 		assert policy.contains("script-src 'self' 'wasm-unsafe-eval';")
 		assert !policy.replace("'wasm-unsafe-eval'", '').contains('unsafe-')
+		if path == '/app.css' {
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/terminal.css').to_string())
+		}
 		if path == '/vroom.js' {
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/terminal.js').to_string())
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/mentions.js').to_string())
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/files.js').to_string())
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/transfers.js').to_string())
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/prompt.js').to_string())
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/composer.js').to_string())
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/viewport.js').to_string())
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/reader.js').to_string())
 			assert reply.body.contains('class ReviewDrafts extends Map')
 			assert reply.body.contains('class LifecycleFiles')
+		}
+		if path == '/dashboard-native.js' {
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/plugin-panes.js').to_string())
 		}
 		if path == '/dashboard.js' {
 			assert reply.body.contains('new WebAssembly.Module(bytes)')
 			assert reply.body.contains('paneEngine.pane_layout(')
 		}
 	}
-	for path in ['/../server.v', '/mentions.js', '/index.html', '/api', '/app.js?key=value',
-		'/vroom.js?product=other', '/dashboard.js?user=other', '/dashboard.css?theme=paper',
-		'/dashboard-native.js/', '/dashboard.read'] {
+	for path in ['/../server.v', '/plugin-panes.js', '/terminal.js', '/terminal.css', '/mentions.js', '/files.js', '/transfers.js', '/index.html',
+		'/api', '/app.js?key=value', '/vroom.js?product=other', '/dashboard.js?user=other',
+		'/dashboard.css?theme=paper', '/dashboard-native.js/', '/dashboard.read'] {
 		assert send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 404
 	}
 	for path in ['/dashboard.js', '/dashboard.css', '/dashboard-native.js'] {
@@ -83,6 +94,7 @@ fn test_only_embedded_assets_are_served() {
 	assert send('GET / HTTP/1.1\r\nHost: localhost:12345\r\n\r\n').status_code == 404
 	assert send('UNKNOWN / HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 400
 	assert send('get / HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 400
+	println('PASS embedded terminal adapter and stylesheet, no direct asset route, script CSP grants WebAssembly only')
 }
 
 fn test_only_authenticated_same_origin_json_reaches_the_handler() {
@@ -272,6 +284,7 @@ fn test_facet_path_exactly_matches_the_pinned_browser_manifest() ! {
 	assert url == '/facets/' + component_plugin + '/' + digest[7..] + '.js'
 	app := send('GET /app.js HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n')
 	assert app.body.contains(assets.manifest())
+	assert app.body.contains('globalThis.VroomSheets =')
 	assert !app.body.contains('/*@approved*/')
 	reply := send('GET ' + url + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n')
 	assert reply.status_code == 200

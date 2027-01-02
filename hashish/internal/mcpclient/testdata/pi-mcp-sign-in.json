@@ -1,0 +1,188 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "transitions": [
+    {
+      "kind": "signIn",
+      "mode": "live",
+      "decision": 1
+    },
+    {
+      "kind": "signIn",
+      "mode": "refresh",
+      "decision": 1
+    },
+    {
+      "kind": "signIn",
+      "mode": "pending",
+      "decision": 1
+    },
+    {
+      "kind": "signIn",
+      "mode": "revoked",
+      "decision": 1
+    },
+    {
+      "kind": "signIn",
+      "mode": "moved",
+      "decision": 0
+    },
+    {
+      "kind": "new",
+      "mode": "live",
+      "decision": 0
+    },
+    {
+      "kind": "new",
+      "mode": "refresh",
+      "decision": 0
+    },
+    {
+      "kind": "new",
+      "mode": "pending",
+      "decision": 0
+    },
+    {
+      "kind": "new",
+      "mode": "revoked",
+      "decision": 0
+    },
+    {
+      "kind": "new",
+      "mode": "moved",
+      "decision": 0
+    },
+    {
+      "kind": "connecting",
+      "mode": "live",
+      "decision": 1
+    },
+    {
+      "kind": "connecting",
+      "mode": "refresh",
+      "decision": 1
+    },
+    {
+      "kind": "connecting",
+      "mode": "pending",
+      "decision": 1
+    },
+    {
+      "kind": "connecting",
+      "mode": "revoked",
+      "decision": 1
+    },
+    {
+      "kind": "connecting",
+      "mode": "moved",
+      "decision": 0
+    },
+    {
+      "kind": "connected",
+      "mode": "live",
+      "decision": 2
+    },
+    {
+      "kind": "connected",
+      "mode": "refresh",
+      "decision": 1
+    },
+    {
+      "kind": "connected",
+      "mode": "pending",
+      "decision": 0
+    },
+    {
+      "kind": "connected",
+      "mode": "revoked",
+      "decision": 0
+    },
+    {
+      "kind": "connected",
+      "mode": "moved",
+      "decision": 0
+    },
+    {
+      "kind": "failed",
+      "mode": "live",
+      "decision": 0
+    },
+    {
+      "kind": "failed",
+      "mode": "refresh",
+      "decision": 0
+    },
+    {
+      "kind": "failed",
+      "mode": "pending",
+      "decision": 0
+    },
+    {
+      "kind": "failed",
+      "mode": "revoked",
+      "decision": 0
+    },
+    {
+      "kind": "failed",
+      "mode": "moved",
+      "decision": 0
+    }
+  ],
+  "asks": [
+    {
+      "scenario": "challenge",
+      "held": "session",
+      "waited": 0,
+      "raised": 1
+    },
+    {
+      "scenario": "first",
+      "held": "session",
+      "waited": 1,
+      "raised": 1
+    },
+    {
+      "scenario": "inherited",
+      "held": "session",
+      "waited": 0,
+      "raised": 1
+    },
+    {
+      "scenario": "place",
+      "held": "owner",
+      "waited": 0,
+      "raised": 1
+    },
+    {
+      "scenario": "connected",
+      "held": "",
+      "waited": 0,
+      "raised": 0
+    },
+    {
+      "scenario": "sourced",
+      "held": "",
+      "waited": 0,
+      "raised": 0
+    },
+    {
+      "scenario": "failed",
+      "held": "",
+      "waited": 0,
+      "raised": 0
+    },
+    {
+      "scenario": "denied",
+      "held": "",
+      "waited": 0,
+      "raised": 0
+    }
+  ],
+  "cases": [
+    "keeps the sign-in through Edit and answers only once the server connects",
+    "leaves a failed reconnect unanswered and offers Done only after recovery",
+    "offers Done for an already connected server, signed in or not",
+    "says when the person's reply didn't go through",
+    "says the person can't sign in without Edit, or to a server not reached over HTTP, leaving Decline",
+    "draws nothing for someone who may not answer"
+  ]
+}

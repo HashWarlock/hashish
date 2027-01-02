@@ -37,9 +37,11 @@ pub fn schema_type_matches(wanted string, kind string, float_range int) bool
 			|| (wanted == 'array' && kind == 'array')
 			|| (wanted == 'null' && kind == 'null')
 			|| (wanted == 'boolean' && kind == 'boolean')
+			|| (wanted == 'number' && (kind == 'integer' || kind == 'float'))
 			|| (wanted == 'integer' && (kind == 'integer'
 				|| (kind == 'float' && -1 <= float_range && float_range <= 1))))
 {
+	if wanted == 'number' { return kind == 'integer' || kind == 'float' }
 	if wanted == 'integer' {
 		return kind == 'integer' || (kind == 'float' && float_range >= -1 && float_range <= 1)
 	}

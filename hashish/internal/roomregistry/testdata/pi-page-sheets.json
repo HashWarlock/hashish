@@ -1,0 +1,1877 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "checks": [
+    "ends the edit at Escape in its field, the dialog open; the next Escape closes the dialog",
+    "offers none where the host names the face",
+    "starts the edit of the name in the face's own head, and Escape ends it",
+    "closes its popover when the viewport narrows; widening again opens nothing",
+    "is a modal command scope while its popover is open",
+    "is a modal scope on its popup, the topmost overlay while open (desktop)",
+    "is a modal scope on its popup, the topmost overlay while open (phone)",
+    "makes a small sheet a modal scope on its popup while open (desktop)",
+    "makes a small sheet a modal scope on its popup while open (phone)",
+    "while its act is out, Cancel and Escape wait; Back ends it and aborts the act's context",
+    "its act done, it closes; the act's context was never aborted",
+    "ends at Escape in its field, the sheet open; the next Escape closes the sheet",
+    "opens from its trigger with its words, Cancel focused",
+    "closes at Cancel, the act never run, the focus back on its trigger",
+    "leaves the trigger's tooltip on Tab when the focus return was skipped",
+    "closes at Escape, the act never run",
+    "closes at a press outside, the act never run",
+    "closes at Back, the act never run",
+    "stays open while its act is out: Cancel waits, Escape and a press outside are refused",
+    "closes at Back while its act is out, the act's context aborted",
+    "runs its act once for a double press",
+    "says a refusal inside and stays open; asked again, it starts without it",
+    "shows once its row is located after the rest answered",
+    "ended by Back while the delete is out, moves the page nowhere once it answers",
+    "taking the face with it, ends on the place's Settings",
+    "goes back to an app with no Settings face of its own, not up to the place's Settings",
+    "goes up to the place's Settings when reached any other way",
+    "shows in an app with a Settings piece of its own, its way up as before"
+  ],
+  "paths": [
+    {
+      "before": "/?app=roam-home-probe.home",
+      "after": "/w/pi/t/radius/settings?from=roam-home-probe.home"
+    },
+    {
+      "before": "/w/pi/t/radius/settings",
+      "after": "/w/pi/t/radius/settings"
+    },
+    {
+      "before": "/w/pi?app=roam-home-probe.own",
+      "after": "/w/pi/t/radius/-/~settings?app=roam-home-probe.own"
+    }
+  ],
+  "events": [
+    {
+      "reason": "escape",
+      "editing": true,
+      "pending": false,
+      "step": "cancelled"
+    },
+    {
+      "reason": "escape",
+      "editing": false,
+      "pending": false,
+      "step": "closed"
+    },
+    {
+      "reason": "escape",
+      "editing": false,
+      "pending": false,
+      "step": "closed"
+    },
+    {
+      "reason": "cancel",
+      "editing": false,
+      "pending": false,
+      "step": "closed"
+    },
+    {
+      "reason": "cancel",
+      "editing": false,
+      "pending": false,
+      "step": "closed"
+    },
+    {
+      "reason": "escape",
+      "editing": false,
+      "pending": true,
+      "step": "ignored"
+    },
+    {
+      "reason": "back",
+      "editing": false,
+      "pending": true,
+      "step": "aborted"
+    },
+    {
+      "reason": "escape",
+      "editing": true,
+      "pending": false,
+      "step": "cancelled"
+    },
+    {
+      "reason": "escape",
+      "editing": false,
+      "pending": false,
+      "step": "closed"
+    },
+    {
+      "reason": "cancel",
+      "editing": false,
+      "pending": false,
+      "step": "closed"
+    },
+    {
+      "reason": "escape",
+      "editing": false,
+      "pending": false,
+      "step": "closed"
+    },
+    {
+      "reason": "escape",
+      "editing": false,
+      "pending": false,
+      "step": "closed"
+    },
+    {
+      "reason": "outside",
+      "editing": false,
+      "pending": false,
+      "step": "closed"
+    },
+    {
+      "reason": "back",
+      "editing": false,
+      "pending": false,
+      "step": "closed"
+    },
+    {
+      "reason": "escape",
+      "editing": false,
+      "pending": true,
+      "step": "ignored"
+    },
+    {
+      "reason": "outside",
+      "editing": false,
+      "pending": true,
+      "step": "ignored"
+    },
+    {
+      "reason": "back",
+      "editing": false,
+      "pending": true,
+      "step": "aborted"
+    },
+    {
+      "reason": "cancel",
+      "editing": false,
+      "pending": false,
+      "step": "closed"
+    },
+    {
+      "reason": "back",
+      "editing": false,
+      "pending": true,
+      "step": "aborted"
+    }
+  ],
+  "menus": [
+    {
+      "access": {
+        "here": true,
+        "fixed": true,
+        "kept": true,
+        "places": false,
+        "admitted": false,
+        "move": false,
+        "rename": false,
+        "own_title": false,
+        "face_move": false,
+        "face_delete": false,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": false
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": false,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": false,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": true
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": false,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": false,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": true,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": false
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": true,
+        "rename": false,
+        "own_title": false,
+        "face_move": false,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": false,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": true,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": true,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": true,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": false,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": true
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": false,
+        "rename": true,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": false
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": false,
+        "rename": true,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": false,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": false,
+        "rename": true,
+        "own_title": false,
+        "face_move": false,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": true,
+        "places": true,
+        "admitted": true,
+        "move": false,
+        "rename": true,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": true,
+        "rename": true,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": false
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": true,
+        "rename": true,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": false,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": true
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": true,
+        "rename": true,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": false,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": true,
+        "rename": true,
+        "own_title": false,
+        "face_move": false,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": true,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": false,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": false
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": false,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": false,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": false,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": true,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": false,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": true,
+        "rename": false,
+        "own_title": true,
+        "face_move": false,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": false
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": true,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": false,
+        "request_move": false,
+        "request_delete": false,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": true,
+        "places": true,
+        "admitted": false,
+        "move": true,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": true,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": true,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": false,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": false
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": false,
+        "rename": true,
+        "own_title": true,
+        "face_move": false,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": false,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": true,
+        "move": false,
+        "delete": false,
+        "opener": true
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": false,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": false,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": true,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": true,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": false,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": false
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": true,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": false,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": true,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": true,
+        "rename": true,
+        "own_title": true,
+        "face_move": false,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": true,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": true,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": false,
+      "menu": {
+        "rename": true,
+        "move": false,
+        "delete": true,
+        "opener": true
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": false,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": false
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": true,
+        "places": false,
+        "admitted": true,
+        "move": false,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": false,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": false,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": false,
+        "rename": false,
+        "own_title": false,
+        "face_move": false,
+        "face_delete": false,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": true,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": false
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": true,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": false,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": true
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": true,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": true,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": true,
+        "rename": false,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": true,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": false,
+        "rename": true,
+        "own_title": false,
+        "face_move": false,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": false
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": false,
+        "rename": true,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": false,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": false,
+        "rename": true,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": false,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": false,
+        "rename": true,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": true
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": true,
+        "places": false,
+        "admitted": false,
+        "move": true,
+        "rename": true,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": false
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": true,
+        "rename": true,
+        "own_title": false,
+        "face_move": false,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": false,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": true,
+        "rename": true,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": true,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": true,
+        "rename": true,
+        "own_title": false,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": true,
+        "delete": true,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": false,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": false
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": false,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": false,
+        "request_move": true,
+        "request_delete": false,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": true
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": false,
+        "rename": false,
+        "own_title": true,
+        "face_move": false,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": false,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": true,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": false
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": true,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": false,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": true,
+        "rename": false,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": true,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": true,
+        "places": true,
+        "admitted": true,
+        "move": true,
+        "rename": false,
+        "own_title": true,
+        "face_move": false,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": true
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": false,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": false,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": false
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": true,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": false,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": false,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": false,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": false,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": true,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": false,
+        "move": true,
+        "rename": true,
+        "own_title": true,
+        "face_move": false,
+        "face_delete": true,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": false
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": false,
+        "admitted": true,
+        "move": true,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": false,
+        "request_opener": true,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": true,
+        "move": false,
+        "delete": false,
+        "opener": true
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": false,
+        "move": true,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": true,
+        "request_move": true,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": false,
+        "move": false,
+        "delete": true,
+        "opener": false
+      }
+    },
+    {
+      "access": {
+        "here": true,
+        "fixed": false,
+        "kept": false,
+        "places": true,
+        "admitted": true,
+        "move": true,
+        "rename": true,
+        "own_title": true,
+        "face_move": true,
+        "face_delete": false,
+        "request_move": false,
+        "request_delete": true,
+        "request_opener": false,
+        "has_choices": true
+      },
+      "share": true,
+      "menu": {
+        "rename": true,
+        "move": false,
+        "delete": false,
+        "opener": false
+      }
+    }
+  ],
+  "titles": [
+    {
+      "value": "  Plan ",
+      "fail": false,
+      "enter": true,
+      "sent": "",
+      "editing": false
+    },
+    {
+      "value": "  ",
+      "fail": false,
+      "enter": false,
+      "sent": "",
+      "editing": false
+    },
+    {
+      "value": "  Launch  ",
+      "fail": false,
+      "enter": true,
+      "sent": "Launch",
+      "editing": false
+    },
+    {
+      "value": " Second ",
+      "fail": false,
+      "enter": false,
+      "sent": "Second",
+      "editing": false
+    },
+    {
+      "value": " Error ",
+      "fail": true,
+      "enter": true,
+      "sent": "Error",
+      "editing": true
+    },
+    {
+      "value": " Plan﻿",
+      "fail": false,
+      "enter": true,
+      "sent": "",
+      "editing": false
+    },
+    {
+      "value": " Launch　",
+      "fail": false,
+      "enter": false,
+      "sent": "Launch",
+      "editing": false
+    },
+    {
+      "value": "",
+      "fail": false,
+      "enter": true,
+      "sent": "",
+      "editing": false
+    }
+  ],
+  "forms": [
+    {
+      "phone": false,
+      "shown": "popover",
+      "mode": "popover"
+    },
+    {
+      "phone": true,
+      "shown": "",
+      "mode": ""
+    },
+    {
+      "phone": false,
+      "shown": "",
+      "mode": ""
+    },
+    {
+      "phone": true,
+      "shown": "drawer",
+      "mode": "drawer"
+    },
+    {
+      "phone": true,
+      "shown": "drawer",
+      "mode": "drawer"
+    },
+    {
+      "phone": false,
+      "shown": "modal",
+      "mode": "modal"
+    }
+  ],
+  "focus": [
+    {
+      "attached": true,
+      "elsewhere": false,
+      "restore": true
+    },
+    {
+      "attached": true,
+      "elsewhere": false,
+      "restore": true
+    },
+    {
+      "attached": true,
+      "elsewhere": true,
+      "restore": false
+    },
+    {
+      "attached": false,
+      "elsewhere": false,
+      "restore": false
+    }
+  ]
+}

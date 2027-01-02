@@ -21,13 +21,7 @@ struct SubPlan {
 	index int
 }
 
-fn (scope SubScope) plan(name string, data json2.Any) !SubPlan {
-	nested := name == 'codemode'
-	plan := code_plan(name, data)!
-	if plan.calls.len != 1 || plan.caught || plan.timeout != 0 || plan.result.kind != 'slot' {
-		return error(sub_unavailable)
-	}
-	call := plan.calls[0]
+fn (scope SubScope) select_call(nested bool, call CodeCall) !SubPlan {
 	raw := call.args.evaluate([])!
 	if raw !is map[string]json2.Any || !task_value(raw) { return error(sub_unavailable) }
 	args := raw.as_map()
@@ -53,7 +47,7 @@ fn (scope SubScope) plan(name string, data json2.Any) !SubPlan {
 		return SubPlan{call.name, args, -1}
 	}
 	for i, t in scope.tools {
-		if t.name == call.name && contracts.sub_call(true, true, nested, t.namespace == '', t.main_only) {
+		if t.name == call.name && contracts.sub_call(true, true, nested, t.namespace == '', t.restricted_to_main()) {
 			return SubPlan{t.name, args, i}
 		}
 	}
@@ -106,10 +100,12 @@ fn (mut w SubWork) control(plan SubPlan, operation string) !string {
 		if !r.access(r.state, id, 'answer', sender.str()) { return error(sub_unavailable) }
 		answer := r.state.get(id)!.answer()
 		if id !in w.observed { w.observed << id }
-		return model.encode({
+		mut value := {
 			'state': json2.Any(answer.state)
 			'text':  answer.text
-		})
+		}
+		if result := answer.structured() { value['result'] = result }
+		return model.encode(value)
 	}
 	r.publish(SubEvent{
 		op:      'send'
@@ -132,31 +128,14 @@ fn (b SubBinding) child_tool(scope SubScope, work ?&SubWork, name string) TurnTo
 		sequential:  true
 		accept:      fn [scope, work, name] (args json2.Any) bool {
 			w := work or { return false }
-			plan := scope.plan(name, args) or { return false }
-			if !w.current('tool', plan.name) { return false }
-			if plan.index < 0 { return true }
-			return scope.tools[plan.index].accept(tail_snapshot(plan.args))
+			program := scope.program(name, args) or { return false }
+			return program.accepted(w, scope)
 		}
 		execute:     fn [scope, work, name, b] (id string, args json2.Any) !json2.Any {
 			mut w := work or { return error(sub_unavailable) }
-			plan := scope.plan(name, args)!
-			if !w.current('tool', plan.name) { return error(sub_unavailable) }
-			operation := model.sha(b.manifest + '/' + w.address.id.str() + '/' + w.assistant.str() + '/' + id)
-			mut text := ''
-			if plan.index < 0 {
-				text = w.control(plan, operation)!
-			} else {
-				tool := scope.tools[plan.index]
-				if !contracts.sub_call(tool.name == plan.name, w.current('tool', tool.name),
-					name == 'codemode', tool.namespace == '', tool.main_only) {
-					return error(sub_unavailable)
-				}
-				text = tool.execute(w.address, operation, tail_snapshot(plan.args))!
-			}
-			if !w.current('tool', plan.name) { return error(sub_unavailable) }
-			return {
-				'text': json2.Any(text)
-			}
+			program := scope.program(name, args)!
+			text := program.execute(mut w, scope, b.manifest, name, id)!
+			return {'text': json2.Any(text)}
 		}
 	}
 }
@@ -174,6 +153,7 @@ fn (b SubBinding) child_turn(scope SubScope, work ?&SubWork) !TurnBindings {
 		}
 	}
 	tools << b.child_tool(scope, work, 'codemode')
+	if rule := scope.reply { tools << rule.tool(b.host.version) }
 	host := TurnHost{
 		model:      scope.address.model
 		version:    b.host.version
@@ -183,7 +163,7 @@ fn (b SubBinding) child_turn(scope SubScope, work ?&SubWork) !TurnBindings {
 			w := work or { return false }
 			return w.current(kind, name)
 		}
-		generate:   fn [b, work, members] (request json2.Any) !json2.Any {
+		generate:   fn [b, work, members, scope] (request json2.Any) !json2.Any {
 			w := work or { return error(sub_unavailable) }
 			if !w.current('model', w.address.model) { return error(sub_unavailable) }
 			mut input := request.as_map().clone()
@@ -194,10 +174,15 @@ fn (b SubBinding) child_turn(scope SubScope, work ?&SubWork) !TurnBindings {
 				available << member
 			}
 			input['callable'] = model.strings_any(available)
+			if rule := scope.reply {
+				if !w.current('tool', 'reply') { return error(sub_unavailable) }
+				input['replySchema'] = model.parse_json(rule.source)!
+			}
 			return b.host.generate(w.address, input)!
 		}
 	}
-	return turn_bind(host, tools)!
+	base := turn_bind(host, tools)!
+	return TurnBindings{...base, reply: scope.reply}
 }
 
 fn (mut r SubRunner) begin_child(id int) !SubChild {

@@ -149,7 +149,19 @@ fn (mut k TerminalKeyboard) edit(e TerminalEvent) !KeyboardEdit {
 			alt := (e.alt && (!e.apple || named)) || k.alt
 			route := contracts.terminal_key_event(ime, shortcut, modifier, named, ctrl, alt, e.command)
 			if route != 0 { k.take() }
-			if route == 2 { return k.key(e.key, ctrl, alt, e.shift, e.application, false) }
+			if route == 2 {
+				// Ghostty consumes Shift when a physical number key
+				// produces a different glyph. A literal '@' with no
+				// physical code still keeps its original modifiers.
+				if ctrl && e.shift && e.code.len == 6 && e.code.starts_with('Digit')
+					&& e.code[5].is_digit() && e.key.len == 1 && '!@#$%&*()'.contains(e.key) {
+					k.typed = ''
+					modifier_code := if alt { 7 } else { 5 }
+					data := '\x1b[' + int(e.key[0]).str() + ';' + modifier_code.str() + 'u'
+					return KeyboardEdit{ handled: true, clear: true, data: data.bytes() }
+				}
+				return k.key(e.key, ctrl, alt, e.shift, e.application, false)
+			}
 		}
 		'beforeinput' {
 			match e.input_type {
@@ -169,4 +181,19 @@ fn (mut k TerminalKeyboard) edit(e TerminalEvent) !KeyboardEdit {
 		else { return error(terminal_unavailable) }
 	}
 	return KeyboardEdit{}
+}
+
+// Pi key-dispatch.ts. The host marks a matching page command. Inside
+// the terminal's control-key scope only non-control commands may take it.
+pub fn terminal_keeps(e TerminalEvent) bool {
+	letter := e.code.len == 4 && e.code.starts_with('Key') && e.code[3] >= 65 && e.code[3] <= 90
+	place := letter || e.code in ['BracketLeft', 'Backslash', 'BracketRight', 'Slash', 'Space']
+	return contracts.pane_keeps(e.ctrl, e.alt, e.meta, e.shift, e.key in ['@', '^', '_'], place)
+}
+
+fn (mut k TerminalKeyboard) scoped(e TerminalEvent) !KeyboardEdit {
+	if e.kind == 'keydown' && e.command && terminal_keeps(e) {
+		return k.edit(TerminalEvent{ ...e, command: false })!
+	}
+	return k.edit(e)!
 }

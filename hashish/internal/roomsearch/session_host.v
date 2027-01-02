@@ -33,14 +33,23 @@ struct WorkerBinding {
 	feed     durable.ConversationFeed
 }
 
+@[heap]
 struct SearchState {
 	index  HistoryIndex
 	access fn (string, string, string, i64, string) SearchAccess @[required]
 mut:
-	workers map[string]WorkerBinding
-	dirty   map[string]bool
-	busy    bool
-	closed  bool
+	scheduler ?RetryScheduler
+	timer     string
+	woke      bool
+	pending   map[string]bool
+	pages     u64
+	attempts  u64
+	failures  u64
+	retries   u64
+	workers   map[string]WorkerBinding
+	dirty     map[string]bool
+	busy      bool
+	closed    bool
 }
 
 @[noinit]
@@ -73,12 +82,15 @@ pub fn open_sessions(root string, product string, phase string, access fn (strin
 fn (mut s SearchState) detach(token string) {
 	w := s.workers[token] or { return }
 	s.workers.delete(token)
+	s.pending.delete(token)
+	if s.pending.len == 0 { s.timer = '' }
 	s.dirty.delete(token)
 	w.feed.detach()
 }
 
 fn (mut s SearchState) stop() {
 	s.closed = true
+	s.timer = ''
 	for token in s.workers.keys() { s.detach(token) }
 }
 
@@ -99,6 +111,7 @@ fn (mut s SearchState) leave() {
 	// cannot hold the source writer in an unbounded cycle.
 	for _ in 0 .. 2 {
 		if s.dirty.len == 0 || s.closed { break }
+		s.wake_pending()
 		for token in s.dirty.keys() {
 			s.dirty.delete(token)
 			s.sync_worker(token) or { s.detach(token) }
@@ -106,6 +119,7 @@ fn (mut s SearchState) leave() {
 	}
 	for token in s.dirty.keys() { s.detach(token) }
 	s.busy = false
+	s.schedule()
 }
 
 fn (server SessionSearch) changed(token string) {
@@ -142,10 +156,11 @@ fn (s &SearchState) binding(token string) !WorkerBinding {
 	return w
 }
 
-// An I/O failure retires this server and all its subscriptions. An expired
+// A broken index retires this server and all its subscriptions. An expired
 // grant or a tombstone retires only the affected worker. Neither can turn
 // an already acknowledged transcript append into a failed operation.
 fn (mut s SearchState) sync_worker(token string) ! {
+	s.pending.delete(token)
 	w := s.binding(token)!
 	mut held := s.index.lookup(w.key) or {
 		s.stop()
@@ -155,20 +170,37 @@ fn (mut s SearchState) sync_worker(token string) ! {
 		page := w.feed.page(held.through, held.marker) or { return error(search_error) }
 		s.binding(token)!
 		if !page.aligned {
-			held = s.index.trim(w.key, held, 0, '') or {
+			tail, tag := w.feed.local_boundary()!
+			cut := s.index.surviving(w.key, held, tail, tag) or {
+				s.stop()
+				return error(search_error)
+			}
+			s.binding(token)!
+			held = s.index.trim(w.key, held, cut, if cut > 0 { tag } else { '' }) or {
 				s.stop()
 				return error(search_error)
 			}
 			continue
 		}
 		if page.entries.len == 0 { return }
-		batch := history_batch(held, page)
-		held = s.index.publish(w.key, batch) or {
-			s.stop()
-			return error(search_error)
-		}
-		if !held.removed && !page.more && held.through == batch.through && batch.marker == page.marks.last() {
-			return
+		s.pages++
+		last := model.field(page.entries.last().as_map(), 'id').i64()
+		mut offset := 0
+		for offset < page.entries.len {
+			batch, next := history_batch(held, page, offset)
+			s.binding(token)!
+			s.attempts++
+			ack := s.index.publish(w.key, batch) or {
+				s.interrupted(token, held)!
+				return
+			}
+			code := contracts.search_receipt(held.through, batch.through, ack.through, last, page.more,
+				!ack.removed && ack.generation == held.generation && ack.opening == held.opening)
+			if code == 0 { return error(search_error) }
+			if code == 3 { return }
+			held = ack
+			if code == 2 { break }
+			offset = next
 		}
 	}
 	return error(search_error)
@@ -191,6 +223,7 @@ pub fn (server SessionSearch) attach(identity SearchIdentity, source durable.Con
 		return error(search_error)
 	}
 	s.workers[token] = WorkerBinding{identity, key, feed}
+	s.woke = true
 	s.sync_worker(token) or {
 		s.detach(token)
 		return error(search_error)

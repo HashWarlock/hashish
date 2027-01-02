@@ -2,10 +2,11 @@
 // Never print the browser URL or any request payload.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
+import { checkSignedInTransfers } from './lifecycle-transfers.mjs';
 
 function distribution(samples) {
   const sorted = samples.map(s => s.ms).sort((a,b) => a - b);
@@ -84,34 +85,91 @@ async function benchmark({ post, pid }, root) {
     node:process.version, warmup, samples, resources, results }));
 }
 
+async function openProductRoom(browser, href, title, captureName) {
+  const page = await browser.newPage({ viewport:{ width:1440, height:920 }, serviceWorkers:'block' });
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.name));
+  const host = new URL(href).origin;
+  await page.context().route('**/*', route => {
+    if (new URL(route.request().url()).origin === host) return route.continue();
+    errors.push('Unexpected external request');
+    return route.abort();
+  });
+  const button = name => page.getByRole('button', { name, exact:true });
+  const capture = async name => {
+    if (process.env.HASHISH_VROOM_SCREENSHOTS) {
+      await page.screenshot({ path:join(process.env.HASHISH_VROOM_SCREENSHOTS, name + '.png'), animations:'disabled' });
+    }
+  };
+  // Playwright's navigation log includes the launcher fragment on failure.
+  try { await page.goto(href); }
+  catch { throw new Error('Could not open signed-in Vroom'); }
+  await page.locator('.product-node[data-product="dispatch"] .node-main').click();
+  await button('New Vroom').click();
+  await page.getByLabel('Vroom title').fill(title);
+  if (captureName) await capture(captureName);
+  await button('Create Vroom').click();
+  return { page, capture, errors, button };
+}
+
+// A separate, new product keeps replay and restart independent of model
+// builds. Both browser and CLI writers use the same signed map routes.
+export async function exerciseFileRestart({ t, start, command, first, peer, root, file, policy, user }) {
+  const app = await start(first);
+  const title = 'Delivery files';
+  let transfer;
+  if (process.env.HASHISH_VROOM_BROWSER === '1') {
+    const { chromium } = createRequire(import.meta.url)('playwright');
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+    t.after(() => browser.close());
+    const { page, errors } = await openProductRoom(browser, app.href, title);
+    await page.locator('#vroom-message').waitFor();
+    const [product] = (await app.post('map.view')).products;
+    const { id } = product.vrooms.find(room => room.title === title);
+    transfer = await checkSignedInTransfers(page, id, app.post, { benchmark: false });
+    assert.deepEqual(errors, []);
+    await browser.close();
+  } else {
+    const { id, revision } = await command(first, 'vroom', 'create', title);
+    const request = { id, revision, requestId: randomUUID(), action: 'put_file',
+      path: 'plan/coverage.md', content: 'Applies to weekend dispatch 📦\r\n' };
+    const receipt = await app.post('vroom.write', request);
+    const replacement = '# Coverage\nWeekend support';
+    await app.post('vroom.write', { ...request, content: replacement, revision: receipt.revision,
+      requestId: randomUUID() });
+    transfer = { request, receipt, replacement };
+  }
+  await app.close();
+  const { request, receipt, replacement } = transfer;
+  const { id, path, content } = request;
+  const restarted = await start(first);
+  const reviewer = await start(peer);
+  const revision = receipt.revision;
+  assert.equal(revision, 2);
+  assert.deepEqual(await restarted.post('vroom.write', request), receipt);
+  await restarted.post('vroom.write', { ...request, content: 'Conflicting retry' }, 403);
+  await reviewer.post('vroom.write', request, 403);
+  for (const client of [restarted, reviewer]) {
+    assert.equal((await client.post('vroom.read', { id })).revision, revision + 1);
+    assert.equal((await client.post('vroom.read', { id, path, revision })).content, content);
+    assert.equal((await client.post('vroom.read', { id, path })).content, replacement);
+  }
+  const audit = readFileSync(join(root, '.hashstack', 'audit.sqlite'), 'latin1');
+  for (const text of ['Applies to weekend dispatch', 'Weekend support', 'Conflicting retry']) {
+    assert.ok(!audit.includes(text));
+  }
+  policy.principals[user].workflowOnly = true;
+  writeFileSync(file, JSON.stringify(policy));
+  await restarted.post('vroom.write', request, 403);
+  await restarted.post('vroom.read', { id, path, revision }, 403);
+}
+
 async function browserCheck({ href, post }) {
   const { chromium } = createRequire(import.meta.url)('playwright');
   const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH });
   try {
-    const page = await browser.newPage({ viewport:{ width:1440, height:920 }, serviceWorkers:'block' });
-    page.setDefaultTimeout(8000);
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.name));
-    const host = new URL(href).origin;
-    await page.context().route('**/*', route => {
-      if (new URL(route.request().url()).origin === host) return route.continue();
-      errors.push('Unexpected external request');
-      return route.abort();
-    });
-    const button = name => page.getByRole('button', { name, exact:true });
-    const capture = async name => {
-      if (process.env.HASHISH_VROOM_SCREENSHOTS) {
-        await page.screenshot({ path:join(process.env.HASHISH_VROOM_SCREENSHOTS, name + '.png'), animations:'disabled' });
-      }
-    };
-    // Playwright's navigation log includes the launcher fragment on failure.
-    try { await page.goto(href); }
-    catch { throw new Error('Could not open signed-in Vroom'); }
-    await page.locator('.product-node[data-product="dispatch"] .node-main').click();
-    await button('New Vroom').click();
-    await page.getByLabel('Vroom title').fill('Weekend handoffs');
-    await capture('vroom-create');
-    await button('Create Vroom').click();
+    const { page, errors, button, capture } = await openProductRoom(browser, href, 'Weekend handoffs', 'vroom-create');
     await page.locator('#vroom-message').fill('Which team should follow up when a carrier misses the weekend cutoff?');
     await button('Post message').click();
     await page.locator('.room-post').waitFor();
@@ -578,6 +636,11 @@ async function browserCheck({ href, post }) {
     assert.equal(afterSetting.messageCount,finished.messageCount);
     assert.equal(afterSetting.tasks.length,finished.tasks.length);
     console.log('Signed-in mobile model menu and saved provider passed');
+    // Leave the mobile prompt editor the same way a user does. Resizing
+    // the viewport keeps the modal open and the desktop controls inert.
+    await button('Close dialog').click();
+    await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+    await checkSignedInTransfers(page,roomId,post);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

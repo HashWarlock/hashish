@@ -127,7 +127,7 @@ fn store_cancel_case(index int, row StoredCase) ! {
 	})!
 	files := WorkerFiles{
 		...base
-		before_list: fn [index, at, proceed] () {
+		before_list: fn [index, at, proceed] () ! {
 			if index == 2 { store_barrier(at, proceed) or {} }
 		}
 		after_claim: fn [index, at, proceed] () ! {
@@ -343,4 +343,35 @@ fn test_worker_files_checked_listing_and_removal_latency() ! {
 		'runner_files_read_ns':   reads
 		'runner_files_remove_ns': removals
 	}))
+}
+
+fn test_interrupted_worker_deletion_resumes_only_the_original_directory() ! {
+	ctx := context.background()
+	h := test_server(Options{ plugins: [Plugin{ name: 'pi.runner' }] })!
+	defer { h.close() or {} }
+	stops := WorkerStops{ stop: fn (_ string) ! {}, drain: fn (_ string) ! {} }
+	base := h.worker_files(stops)!
+	files := WorkerFiles{ ...base, after_detach: fn () ! { return error('lost after rename') } }
+	store_dirs(files, ['resume', 'conflict', 'swapped', 'keep'])!
+	for name in ['resume', 'conflict', 'swapped'] {
+		reject_remove(files, name, ctx)!
+		assert !os.exists(os.join_path(files.root, name))
+	}
+	previous := files.target('swapped')!
+	path := os.join_path(files.root, retiring_name('swapped', previous.identity))
+	os.rename(path, os.join_path(h.runtime.dirs.data, 'retained'))!
+	os.mkdir(path, mode: 0o700)!
+	store_dirs(base, ['conflict'])!
+	next := h.restart()!
+	defer { next.close() or {} }
+	current := next.worker_files(stops)!
+	assert current.stored(ctx)! == ['conflict', 'keep', 'resume']
+	current.remove('resume', ctx)!
+	assert current.stored(ctx)! == ['conflict','keep']
+	reject_remove(current, 'conflict', ctx)!
+	reject_remove(current, 'swapped', ctx)!
+	assert os.is_dir(path)
+	assert os.read_file(os.join_path(current.root, 'conflict', 'data', 'state.txt'))! == 'retained'
+	assert os.read_file(os.join_path(next.runtime.dirs.data, 'retained', 'data', 'state.txt'))! == 'retained'
+	println('Recovered an interrupted removal after rename. Refused a replacement and a conflicting directory.')
 }

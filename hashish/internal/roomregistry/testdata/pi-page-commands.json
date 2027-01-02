@@ -1,0 +1,1562 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "checks": [
+    "copies the shown target's link, absolute, at the page's origin where the Pi names no public one",
+    "copies the shown target's link at the Pi's public base",
+    "offers Copy link only once the public base answered, then copies at it",
+    "says a refused clipboard write in the failure notice",
+    "opens the place's Share in its sheet once the menu closed, on an entry of its own",
+    "isn't offered where no view is shown, nor Copy link",
+    "makes an invite link giving the role picked, and copies it, absolute",
+    "isn't offered to a reader without Share there",
+    "says a refused invite in the failure notice",
+    "leaves Copy link free while an invite is still out",
+    "says when it expires by its date, not a count from now",
+    "says what Revoke's removal does only while it is asked for",
+    "lists a used-up link under its own heading, its sheet with its people and Revoke but never its address",
+    "revokes from its row in Share's list, asking first, its people removed too",
+    "makes the group, gives it its role here and opens its page",
+    "after Back while the role is out, opens nothing; the role is still given",
+    "a refused role leaves the group made: the sheet says why and links to it, no second Make"
+  ],
+  "groups": [
+    {
+      "name": "Group",
+      "role": "participant",
+      "href": "",
+      "kind": "open",
+      "path": "/at/w/pi/g/kids",
+      "step": "replace"
+    },
+    {
+      "name": "Group",
+      "role": "participant",
+      "href": "",
+      "kind": "dismissed",
+      "path": "",
+      "step": ""
+    },
+    {
+      "name": "Group",
+      "role": "participant",
+      "href": "/at/w/pi/g/kids",
+      "kind": "partial",
+      "path": "",
+      "step": ""
+    }
+  ],
+  "menus": [
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "share": false,
+      "base_state": "loading",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "share": false,
+      "base_state": "failed",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "share": false,
+      "base_state": "unavailable",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "",
+      "frame": "",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://pi.test/at/w/pi"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://public.test/team/at/w/pi"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "https://shell.test/project",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://shell.test/project/at/w/pi"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "share": true,
+      "base_state": "loading",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "share": true,
+      "base_state": "failed",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "share": true,
+      "base_state": "unavailable",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "",
+      "frame": "",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://pi.test/at/w/pi"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://public.test/team/at/w/pi"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "https://shell.test/project",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://shell.test/project/at/w/pi"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "child",
+        "id": ""
+      },
+      "share": false,
+      "base_state": "loading",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": true,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "child",
+        "id": ""
+      },
+      "share": false,
+      "base_state": "failed",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": true,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "child",
+        "id": ""
+      },
+      "share": false,
+      "base_state": "unavailable",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": true,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "child",
+        "id": ""
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "",
+      "frame": "",
+      "copy": true,
+      "shared": true,
+      "invite": false,
+      "href": "https://pi.test/at/w/child"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "child",
+        "id": ""
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "",
+      "copy": true,
+      "shared": true,
+      "invite": false,
+      "href": "https://public.test/team/at/w/child"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "child",
+        "id": ""
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "https://shell.test/project",
+      "copy": true,
+      "shared": true,
+      "invite": false,
+      "href": "https://shell.test/project/at/w/child"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "child",
+        "id": ""
+      },
+      "share": true,
+      "base_state": "loading",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": true,
+      "invite": true,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "child",
+        "id": ""
+      },
+      "share": true,
+      "base_state": "failed",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": true,
+      "invite": true,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "child",
+        "id": ""
+      },
+      "share": true,
+      "base_state": "unavailable",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": true,
+      "invite": true,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "child",
+        "id": ""
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "",
+      "frame": "",
+      "copy": true,
+      "shared": true,
+      "invite": true,
+      "href": "https://pi.test/at/w/child"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "child",
+        "id": ""
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "",
+      "copy": true,
+      "shared": true,
+      "invite": true,
+      "href": "https://public.test/team/at/w/child"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "child",
+        "id": ""
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "https://shell.test/project",
+      "copy": true,
+      "shared": true,
+      "invite": true,
+      "href": "https://shell.test/project/at/w/child"
+    },
+    {
+      "target": {
+        "kind": "thing",
+        "workspace": "child",
+        "id": "plan"
+      },
+      "share": false,
+      "base_state": "loading",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": true,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "thing",
+        "workspace": "child",
+        "id": "plan"
+      },
+      "share": false,
+      "base_state": "failed",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": true,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "thing",
+        "workspace": "child",
+        "id": "plan"
+      },
+      "share": false,
+      "base_state": "unavailable",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": true,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "thing",
+        "workspace": "child",
+        "id": "plan"
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "",
+      "frame": "",
+      "copy": true,
+      "shared": true,
+      "invite": false,
+      "href": "https://pi.test/at/w/child/t/plan"
+    },
+    {
+      "target": {
+        "kind": "thing",
+        "workspace": "child",
+        "id": "plan"
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "",
+      "copy": true,
+      "shared": true,
+      "invite": false,
+      "href": "https://public.test/team/at/w/child/t/plan"
+    },
+    {
+      "target": {
+        "kind": "thing",
+        "workspace": "child",
+        "id": "plan"
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "https://shell.test/project",
+      "copy": true,
+      "shared": true,
+      "invite": false,
+      "href": "https://shell.test/project/at/w/child/t/plan"
+    },
+    {
+      "target": {
+        "kind": "thing",
+        "workspace": "child",
+        "id": "plan"
+      },
+      "share": true,
+      "base_state": "loading",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": true,
+      "invite": true,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "thing",
+        "workspace": "child",
+        "id": "plan"
+      },
+      "share": true,
+      "base_state": "failed",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": true,
+      "invite": true,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "thing",
+        "workspace": "child",
+        "id": "plan"
+      },
+      "share": true,
+      "base_state": "unavailable",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": true,
+      "invite": true,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "thing",
+        "workspace": "child",
+        "id": "plan"
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "",
+      "frame": "",
+      "copy": true,
+      "shared": true,
+      "invite": true,
+      "href": "https://pi.test/at/w/child/t/plan"
+    },
+    {
+      "target": {
+        "kind": "thing",
+        "workspace": "child",
+        "id": "plan"
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "",
+      "copy": true,
+      "shared": true,
+      "invite": true,
+      "href": "https://public.test/team/at/w/child/t/plan"
+    },
+    {
+      "target": {
+        "kind": "thing",
+        "workspace": "child",
+        "id": "plan"
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "https://shell.test/project",
+      "copy": true,
+      "shared": true,
+      "invite": true,
+      "href": "https://shell.test/project/at/w/child/t/plan"
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "child",
+        "id": "pat"
+      },
+      "share": false,
+      "base_state": "loading",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "child",
+        "id": "pat"
+      },
+      "share": false,
+      "base_state": "failed",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "child",
+        "id": "pat"
+      },
+      "share": false,
+      "base_state": "unavailable",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "child",
+        "id": "pat"
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "",
+      "frame": "",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://pi.test/at/w/child/p/pat"
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "child",
+        "id": "pat"
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://public.test/team/at/w/child/p/pat"
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "child",
+        "id": "pat"
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "https://shell.test/project",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://shell.test/project/at/w/child/p/pat"
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "child",
+        "id": "pat"
+      },
+      "share": true,
+      "base_state": "loading",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "child",
+        "id": "pat"
+      },
+      "share": true,
+      "base_state": "failed",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "child",
+        "id": "pat"
+      },
+      "share": true,
+      "base_state": "unavailable",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "child",
+        "id": "pat"
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "",
+      "frame": "",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://pi.test/at/w/child/p/pat"
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "child",
+        "id": "pat"
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://public.test/team/at/w/child/p/pat"
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "child",
+        "id": "pat"
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "https://shell.test/project",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://shell.test/project/at/w/child/p/pat"
+    },
+    {
+      "target": {
+        "kind": "group",
+        "workspace": "child",
+        "id": "kids"
+      },
+      "share": false,
+      "base_state": "loading",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "group",
+        "workspace": "child",
+        "id": "kids"
+      },
+      "share": false,
+      "base_state": "failed",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "group",
+        "workspace": "child",
+        "id": "kids"
+      },
+      "share": false,
+      "base_state": "unavailable",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "group",
+        "workspace": "child",
+        "id": "kids"
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "",
+      "frame": "",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://pi.test/at/w/child/g/kids"
+    },
+    {
+      "target": {
+        "kind": "group",
+        "workspace": "child",
+        "id": "kids"
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://public.test/team/at/w/child/g/kids"
+    },
+    {
+      "target": {
+        "kind": "group",
+        "workspace": "child",
+        "id": "kids"
+      },
+      "share": false,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "https://shell.test/project",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://shell.test/project/at/w/child/g/kids"
+    },
+    {
+      "target": {
+        "kind": "group",
+        "workspace": "child",
+        "id": "kids"
+      },
+      "share": true,
+      "base_state": "loading",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "group",
+        "workspace": "child",
+        "id": "kids"
+      },
+      "share": true,
+      "base_state": "failed",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "group",
+        "workspace": "child",
+        "id": "kids"
+      },
+      "share": true,
+      "base_state": "unavailable",
+      "base": "",
+      "frame": "",
+      "copy": false,
+      "shared": false,
+      "invite": false,
+      "href": ""
+    },
+    {
+      "target": {
+        "kind": "group",
+        "workspace": "child",
+        "id": "kids"
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "",
+      "frame": "",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://pi.test/at/w/child/g/kids"
+    },
+    {
+      "target": {
+        "kind": "group",
+        "workspace": "child",
+        "id": "kids"
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://public.test/team/at/w/child/g/kids"
+    },
+    {
+      "target": {
+        "kind": "group",
+        "workspace": "child",
+        "id": "kids"
+      },
+      "share": true,
+      "base_state": "ready",
+      "base": "https://public.test/team",
+      "frame": "https://shell.test/project",
+      "copy": true,
+      "shared": false,
+      "invite": false,
+      "href": "https://shell.test/project/at/w/child/g/kids"
+    }
+  ],
+  "offers": [
+    {
+      "kind": "workspace",
+      "roles": [
+        "viewer",
+        "participant",
+        "editor",
+        "admin"
+      ],
+      "workspace": "child",
+      "role": "viewer",
+      "unlimited": true,
+      "expires": 86400000,
+      "thing": "",
+      "path": "https://pi.test/_pi-roam/invite"
+    },
+    {
+      "kind": "workspace",
+      "roles": [
+        "viewer",
+        "participant",
+        "editor",
+        "admin"
+      ],
+      "workspace": "child",
+      "role": "participant",
+      "unlimited": true,
+      "expires": 86400000,
+      "thing": "",
+      "path": "https://pi.test/_pi-roam/invite"
+    },
+    {
+      "kind": "workspace",
+      "roles": [
+        "viewer",
+        "participant",
+        "editor",
+        "admin"
+      ],
+      "workspace": "child",
+      "role": "editor",
+      "unlimited": true,
+      "expires": 86400000,
+      "thing": "",
+      "path": "https://pi.test/_pi-roam/invite"
+    },
+    {
+      "kind": "workspace",
+      "roles": [
+        "viewer",
+        "participant",
+        "editor",
+        "admin"
+      ],
+      "workspace": "child",
+      "role": "admin",
+      "unlimited": false,
+      "expires": 86400000,
+      "thing": "",
+      "path": "https://pi.test/_pi-roam/invite"
+    },
+    {
+      "kind": "thing",
+      "roles": [
+        "viewer",
+        "participant",
+        "editor",
+        "admin"
+      ],
+      "workspace": "child",
+      "role": "viewer",
+      "unlimited": true,
+      "expires": 86400000,
+      "thing": "plan",
+      "path": "https://pi.test/_pi-roam/invite"
+    },
+    {
+      "kind": "thing",
+      "roles": [
+        "viewer",
+        "participant",
+        "editor",
+        "admin"
+      ],
+      "workspace": "child",
+      "role": "participant",
+      "unlimited": true,
+      "expires": 86400000,
+      "thing": "plan",
+      "path": "https://pi.test/_pi-roam/invite"
+    },
+    {
+      "kind": "thing",
+      "roles": [
+        "viewer",
+        "participant",
+        "editor",
+        "admin"
+      ],
+      "workspace": "child",
+      "role": "editor",
+      "unlimited": true,
+      "expires": 86400000,
+      "thing": "plan",
+      "path": "https://pi.test/_pi-roam/invite"
+    },
+    {
+      "kind": "thing",
+      "roles": [
+        "viewer",
+        "participant",
+        "editor",
+        "admin"
+      ],
+      "workspace": "child",
+      "role": "admin",
+      "unlimited": false,
+      "expires": 86400000,
+      "thing": "plan",
+      "path": "https://pi.test/_pi-roam/invite"
+    }
+  ],
+  "lists": [
+    {
+      "now": 99,
+      "thing": "",
+      "group": "",
+      "active": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "e",
+          "title": "Invite link"
+        },
+        {
+          "id": "a",
+          "title": "OTHER"
+        },
+        {
+          "id": "b",
+          "title": "Open"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        }
+      ],
+      "used": [
+        {
+          "id": "c",
+          "title": "Invite link"
+        }
+      ],
+      "next": 100
+    },
+    {
+      "now": 99,
+      "thing": "",
+      "group": "kids",
+      "active": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "a",
+          "title": "OTHER"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        }
+      ],
+      "used": [
+        {
+          "id": "c",
+          "title": "Invite link"
+        }
+      ],
+      "next": 100
+    },
+    {
+      "now": 99,
+      "thing": "plan",
+      "group": "",
+      "active": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "b",
+          "title": "Open"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        }
+      ],
+      "used": [],
+      "next": 100
+    },
+    {
+      "now": 99,
+      "thing": "plan",
+      "group": "kids",
+      "active": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        }
+      ],
+      "used": [],
+      "next": 100
+    },
+    {
+      "now": 100,
+      "thing": "",
+      "group": "",
+      "active": [
+        {
+          "id": "e",
+          "title": "Invite link"
+        },
+        {
+          "id": "a",
+          "title": "OTHER"
+        },
+        {
+          "id": "b",
+          "title": "Open"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        }
+      ],
+      "used": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "c",
+          "title": "Invite link"
+        }
+      ],
+      "next": 200
+    },
+    {
+      "now": 100,
+      "thing": "",
+      "group": "kids",
+      "active": [
+        {
+          "id": "a",
+          "title": "OTHER"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        }
+      ],
+      "used": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "c",
+          "title": "Invite link"
+        }
+      ],
+      "next": 300
+    },
+    {
+      "now": 100,
+      "thing": "plan",
+      "group": "",
+      "active": [
+        {
+          "id": "b",
+          "title": "Open"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        }
+      ],
+      "used": [
+        {
+          "id": "d",
+          "title": "Late"
+        }
+      ],
+      "next": 300
+    },
+    {
+      "now": 100,
+      "thing": "plan",
+      "group": "kids",
+      "active": [
+        {
+          "id": "z",
+          "title": "PLAN"
+        }
+      ],
+      "used": [
+        {
+          "id": "d",
+          "title": "Late"
+        }
+      ],
+      "next": 300
+    },
+    {
+      "now": 300,
+      "thing": "",
+      "group": "",
+      "active": [],
+      "used": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "e",
+          "title": "Invite link"
+        },
+        {
+          "id": "a",
+          "title": "OTHER"
+        },
+        {
+          "id": "b",
+          "title": "Open"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        },
+        {
+          "id": "c",
+          "title": "Invite link"
+        }
+      ],
+      "next": 400
+    },
+    {
+      "now": 300,
+      "thing": "",
+      "group": "kids",
+      "active": [],
+      "used": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "a",
+          "title": "OTHER"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        },
+        {
+          "id": "c",
+          "title": "Invite link"
+        }
+      ],
+      "next": 400
+    },
+    {
+      "now": 300,
+      "thing": "plan",
+      "group": "",
+      "active": [],
+      "used": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "b",
+          "title": "Open"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        }
+      ],
+      "next": 0
+    },
+    {
+      "now": 300,
+      "thing": "plan",
+      "group": "kids",
+      "active": [],
+      "used": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        }
+      ],
+      "next": 0
+    },
+    {
+      "now": 401,
+      "thing": "",
+      "group": "",
+      "active": [],
+      "used": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "e",
+          "title": "Invite link"
+        },
+        {
+          "id": "a",
+          "title": "OTHER"
+        },
+        {
+          "id": "b",
+          "title": "Open"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        },
+        {
+          "id": "c",
+          "title": "Invite link"
+        }
+      ],
+      "next": 0
+    },
+    {
+      "now": 401,
+      "thing": "",
+      "group": "kids",
+      "active": [],
+      "used": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "a",
+          "title": "OTHER"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        },
+        {
+          "id": "c",
+          "title": "Invite link"
+        }
+      ],
+      "next": 0
+    },
+    {
+      "now": 401,
+      "thing": "plan",
+      "group": "",
+      "active": [],
+      "used": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "b",
+          "title": "Open"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        }
+      ],
+      "next": 0
+    },
+    {
+      "now": 401,
+      "thing": "plan",
+      "group": "kids",
+      "active": [],
+      "used": [
+        {
+          "id": "d",
+          "title": "Late"
+        },
+        {
+          "id": "z",
+          "title": "PLAN"
+        }
+      ],
+      "next": 0
+    }
+  ],
+  "up": [
+    {
+      "kind": "workspace",
+      "from": "",
+      "present": true,
+      "app": "",
+      "parent": "pi",
+      "href": "/at/w/pi/settings"
+    },
+    {
+      "kind": "workspace",
+      "from": "",
+      "present": false,
+      "app": "",
+      "parent": "",
+      "href": ""
+    },
+    {
+      "kind": "workspace",
+      "from": "lab.app",
+      "present": true,
+      "app": "lab.app",
+      "parent": "",
+      "href": "/?app=lab.app"
+    },
+    {
+      "kind": "workspace",
+      "from": "lab.app",
+      "present": false,
+      "app": "lab.app",
+      "parent": "",
+      "href": "/?app=lab.app"
+    },
+    {
+      "kind": "workspace",
+      "from": "gone.app",
+      "present": true,
+      "app": "",
+      "parent": "pi",
+      "href": "/at/w/pi/settings"
+    },
+    {
+      "kind": "workspace",
+      "from": "gone.app",
+      "present": false,
+      "app": "",
+      "parent": "",
+      "href": ""
+    },
+    {
+      "kind": "thing",
+      "from": "",
+      "present": true,
+      "app": "",
+      "parent": "child",
+      "href": "/at/w/child/settings"
+    },
+    {
+      "kind": "thing",
+      "from": "",
+      "present": false,
+      "app": "",
+      "parent": "",
+      "href": ""
+    },
+    {
+      "kind": "thing",
+      "from": "lab.app",
+      "present": true,
+      "app": "lab.app",
+      "parent": "",
+      "href": "/?app=lab.app"
+    },
+    {
+      "kind": "thing",
+      "from": "lab.app",
+      "present": false,
+      "app": "lab.app",
+      "parent": "",
+      "href": "/?app=lab.app"
+    },
+    {
+      "kind": "thing",
+      "from": "gone.app",
+      "present": true,
+      "app": "",
+      "parent": "child",
+      "href": "/at/w/child/settings"
+    },
+    {
+      "kind": "thing",
+      "from": "gone.app",
+      "present": false,
+      "app": "",
+      "parent": "",
+      "href": ""
+    }
+  ]
+}

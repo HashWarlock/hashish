@@ -4,13 +4,38 @@ The [V registry](../../hashish/internal/chord/translations.v) and [language rend
 
 ## Browser language and appearance
 
-On a signed-in map, select the **globe** in the header to open **Preferences**. Choose **Language** to switch between English, German, Spanish, French, Japanese, Korean, Simplified Chinese and Traditional Chinese. Choose **Browser language** to follow the device again. Under **Theme**, select **System**, **Light** or **Dark**. The [dashboard tile theme](dashboard.md#choose-a-theme) and [terminal language](terminal.md#pick-a-language) are independent.
+On a signed-in map, select the **globe** in the header to open **Your settings**. Choose **Language** to switch between English, German, Spanish, French, Japanese, Korean, Simplified Chinese and Traditional Chinese. Choose **Browser language** to follow the device again. Under **Theme**, select **System**, **Light** or **Dark**. The [dashboard tile theme](dashboard.md#choose-a-theme) and [terminal language](terminal.md#pick-a-language) are independent.
+
+Under **Sign-ins**, choose **Sign out** to review the confirmation. Cancel to keep working or confirm to clear the current tab. Other signed-in tabs and saved preferences remain available.
 
 An explicit language follows your sign-ins on the same primary data directory. Without a match, V checks your browser languages in order and falls back to English. An unavailable saved language stays visible until you replace or reset it. On a conflicting save or lost reply, check the reloaded setting before trying again. The client keeps the current draft. Separate directories do not synchronize.
 
 The [V page builder](../../hashish/internal/roomlocale/page.v) receives up to 16 browser language tags. The host removes these hints before applying shared map filters. Only a permitted reader with a compatible private store can see and change the saved choices. Other views use device defaults. Language changes leave product records, conversation text and the shared index unchanged.
 
-The [catalogs](../../hashish/internal/roomlocale/catalogs.v) cover map navigation, selected product and room actions, preferences, transcript detail, search, file headings and three plugin titles. For products with code components or APIs, **Coding** opens the component list. **Map shortcuts** and its page-only storage warning are available in all eight languages. Some workspace screens, prompts and errors still use English. The [comparison and timings](quality.md#browser-language-and-appearance) cover the registered labels.
+The [catalogs](../../hashish/internal/roomlocale/catalogs.v) cover map navigation, selected product and room actions, preferences, transcript detail, search, file headings, three plugin titles and [tab controls](dashboard.md#grouped-tabs). For products with code components or APIs, **Coding** opens the component list. **Map shortcuts** and its page-only storage warning are available in all eight languages. Some workspace screens, prompts and errors still use English. The [comparison and timings](quality.md#browser-language-and-appearance) cover the registered labels.
+
+## Use the bundled plugin translations
+
+Use one [reader](../../hashish/internal/roomlocale/localized.v) per selected language. Resolve the saved preference and the device languages once when opening a view. Replace the reader when the account or language changes. Keep the namespace view for repeated renders.
+
+```v
+import hashish
+import json2
+
+fn main() {
+    reader := hashish.vroom_plugin_reader('de', ['en-US'])!
+    info := reader.description('pi.markdown-documents')!
+    println(info.title) // Markdown-Dokumente
+    page := reader.messages('pi.things.page')!
+    println(page.text('days', [json2.Any(3)])!) // 3 Tage
+    transcript := reader.messages('pi.transcript')!
+    println(transcript.cost_figure(1234)!) // 1,2 Tsd. $
+}
+```
+
+The reader supports all [41 source namespaces](quality.md#localized-plugin-messages) and the 44 built-in plugin titles and descriptions in eight languages. Its text is presentation data. A plugin name in this catalog grants no permission to install, activate or invoke a plugin. Apply the caller's authorization before showing protected data. Escape the resulting text for its destination. The browser still receives a smaller [set of page labels](#browser-language-and-appearance).
+
+The [English catalog API](plugin-testing.md#check-a-message-catalog) remains available to plugin authors who test source declarations with custom format locales. The localized reader resolves to one of the offered languages. It uses that language for numeric and calendar formats and UTC for timestamps. It keeps the English declaration as a fallback. Unknown plugins, namespaces, keys and malformed formatter calls return errors.
 
 ## Build a catalog
 
@@ -42,7 +67,10 @@ String catalogs remain literal. The [native surface host](surfaces.md) also acce
 Run from the Hashish root with Node 24 and a local Pi Git checkout containing the pinned revision.
 
 ```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
 node scripts/vroom-translations-conformance.mjs /path/to/pi --check
+node scripts/vroom-localized-messages-conformance.mjs /path/to/pi --check
+.tools/v/v -cc gcc hashish/internal/roomlocale/localized_test.v
 .tools/v/v -cc gcc hashish/internal/chord/translations_test.v
 HASHISH_TRANSLATIONS_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/translations_test.v
 ```

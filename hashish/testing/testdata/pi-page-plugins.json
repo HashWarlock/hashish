@@ -1,0 +1,376 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "file": "page-plugins-server",
+      "title": "shows an owner's report in the page's failures, logs it once however often reported, and lists it in the next apply",
+      "steps": [
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "report",
+          "shown": [
+            {
+              "plugin": "example",
+              "lines": [
+                "failed to load in a page: example: broken in the page"
+              ]
+            }
+          ],
+          "revision": 2,
+          "logged": [
+            "example"
+          ]
+        },
+        {
+          "step": "report",
+          "shown": [
+            {
+              "plugin": "example",
+              "lines": [
+                "failed to load in a page: example: broken in the page"
+              ]
+            }
+          ],
+          "revision": 2,
+          "logged": [
+            "example"
+          ]
+        },
+        {
+          "step": "apply",
+          "shown": [
+            {
+              "plugin": "example",
+              "lines": [
+                "failed to load in a page: example: broken in the page"
+              ]
+            }
+          ],
+          "revision": 2,
+          "logged": [
+            "example"
+          ]
+        }
+      ],
+      "mounts": []
+    },
+    {
+      "file": "page-plugins-server",
+      "title": "refuses the report of a person who is no owner and drops it; the owner's report of the same plugin then shows",
+      "steps": [
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "refused",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "report",
+          "shown": [
+            {
+              "plugin": "example",
+              "lines": [
+                "failed to load in a page: example: broken in the page"
+              ]
+            }
+          ],
+          "revision": 2,
+          "logged": [
+            "example"
+          ]
+        }
+      ],
+      "mounts": []
+    },
+    {
+      "file": "page-plugins-server",
+      "title": "keeps a still served script's failure behind its plugin's failed rebuild, and shows it once the file is back",
+      "steps": [
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "apply",
+          "shown": [
+            {
+              "plugin": "example",
+              "lines": [
+                "failed to build"
+              ]
+            }
+          ],
+          "revision": 2,
+          "logged": []
+        },
+        {
+          "step": "report",
+          "shown": [
+            {
+              "plugin": "example",
+              "lines": [
+                "failed to build"
+              ]
+            }
+          ],
+          "revision": 2,
+          "logged": [
+            "example"
+          ]
+        },
+        {
+          "step": "apply",
+          "shown": [
+            {
+              "plugin": "example",
+              "lines": [
+                "failed to load in a page: example: broken in the page"
+              ]
+            }
+          ],
+          "revision": 3,
+          "logged": [
+            "example"
+          ]
+        }
+      ],
+      "mounts": []
+    },
+    {
+      "file": "page-plugins-server",
+      "title": "drops a late report of a plugin removed meanwhile",
+      "steps": [
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "report",
+          "shown": [
+            {
+              "plugin": "example",
+              "lines": [
+                "failed to load in a page: example: broken in the page"
+              ]
+            }
+          ],
+          "revision": 2,
+          "logged": [
+            "example"
+          ]
+        },
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 3,
+          "logged": [
+            "example"
+          ]
+        },
+        {
+          "step": "report",
+          "shown": [],
+          "revision": 3,
+          "logged": [
+            "example"
+          ]
+        },
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 3,
+          "logged": [
+            "example"
+          ]
+        }
+      ],
+      "mounts": []
+    },
+    {
+      "file": "page-plugins",
+      "title": "tells the server of a web facet that failed to load in the owner's page",
+      "steps": [
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "mount",
+          "shown": [
+            {
+              "plugin": "web-load-failure",
+              "lines": [
+                "failed to load in a page: plugin \"web-load-failure\": web-load-failure: broken in the page"
+              ]
+            }
+          ],
+          "revision": 2,
+          "logged": [
+            "web-load-failure"
+          ]
+        }
+      ],
+      "mounts": [
+        {
+          "attempts": [
+            "web-load-failure",
+            "web-load-failure"
+          ],
+          "running": []
+        }
+      ]
+    },
+    {
+      "file": "page-plugins",
+      "title": "starts the page when a web facet throws a value that can't be shown, and reports it by its type",
+      "steps": [
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "mount",
+          "shown": [
+            {
+              "plugin": "unshown",
+              "lines": [
+                "failed to load in a page: [an unprintable object]"
+              ]
+            }
+          ],
+          "revision": 2,
+          "logged": [
+            "unshown"
+          ]
+        }
+      ],
+      "mounts": [
+        {
+          "attempts": [
+            "unshown",
+            "unshown"
+          ],
+          "running": []
+        }
+      ]
+    },
+    {
+      "file": "page-plugins",
+      "title": "reports a plugin whose new script throws in an open page after an apply",
+      "steps": [
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "mount",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "apply",
+          "shown": [],
+          "revision": 1,
+          "logged": []
+        },
+        {
+          "step": "mount",
+          "shown": [
+            {
+              "plugin": "later",
+              "lines": [
+                "failed to load in a page: later: broken after the apply"
+              ]
+            }
+          ],
+          "revision": 2,
+          "logged": [
+            "later"
+          ]
+        }
+      ],
+      "mounts": [
+        {
+          "attempts": [
+            "later"
+          ],
+          "running": [
+            "later"
+          ]
+        },
+        {
+          "attempts": [
+            "later"
+          ],
+          "running": [
+            "later"
+          ]
+        }
+      ]
+    }
+  ]
+}

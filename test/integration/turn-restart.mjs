@@ -120,6 +120,50 @@ for (const [point,remaining] of [
   });
 }
 
+const replySteps=['first','reminder','requested','proposed','applied','tool','archived'];
+for (const [point,remaining] of [
+  ['first',['first','requested','applied','tool']],
+  ['reminder',['requested','applied','tool']],
+  ['requested',['requested','applied','tool']],
+  ['proposed',['applied','tool']],
+  ['tool',['tool']],
+  ['archived',[]],
+]) {
+  test('Recover a structured reply after process loss at '+point,async()=>{
+    const root=realpathSync(mkdtempSync(join(tmpdir(),'vroom-reply-')));
+    try {
+      const kind=['structured'];
+      await stop(root,point,replySteps.slice(0,replySteps.indexOf(point)+1),kind);
+      assert.deepEqual(resume(root,kind),[...remaining,'complete']);
+      assert.deepEqual(resume(root,kind),['complete']);
+    } finally {
+      rmSync(root,{force:true,recursive:true,maxRetries:3});
+    }
+  });
+}
+
+const scriptSteps=['plan','applied','tool','finish','one','two','report'];
+for (const [point,remaining] of [
+  ['plan',scriptSteps],
+  ['tool',['tool','finish','one','two','report']],
+  ['finish',['finish','one','two','report']],
+  ['one',['two','report']],
+  ['two',['report']],
+  ['report',[]],
+]) {
+  test('Recover a multi-call child script after process loss at '+point,async()=>{
+    const root=realpathSync(mkdtempSync(join(tmpdir(),'vroom-messenger-')));
+    try {
+      const kind=['messenger'];
+      await stop(root,point,scriptSteps.slice(0,scriptSteps.indexOf(point)+1),kind);
+      assert.deepEqual(resume(root,kind),[...remaining,'complete']);
+      assert.deepEqual(resume(root,kind),['complete']);
+    } finally {
+      rmSync(root,{force:true,recursive:true,maxRetries:3});
+    }
+  });
+}
+
 const coding=['created','handed','queued','failed','landed','admitted','generate','tools','answer','follow','idle'];
 for (const [index,point] of coding.entries()) {
   test('Recover a coding session after process loss at '+point,async()=>{

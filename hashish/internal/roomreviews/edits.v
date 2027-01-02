@@ -48,9 +48,20 @@ fn (m Move) range(lo int, hi int, gone bool) !(int, int, bool) {
 // Only disjoint edits can pass an intervening change. Never substitute a
 // text search when the client's base has fallen out of the retained log.
 fn rebase(db &sqlite.Connection, p Page, rev int, start int, end int) !(int, int) {
-	if !contracts.review_base(rev, p.floor, p.rev) { return error(conflict) }
+	history := movements(db,p,rev)!
 	mut lo := start
 	mut hi := end
+	for m in history {
+		lo, hi = contracts.review_rebase(lo, hi, m.left, m.right, m.added, m.units)
+		if lo < 0 { return error(conflict) }
+	}
+	if lo < 0 || hi < lo || hi > p.units { return error(conflict) }
+	return lo, hi
+}
+
+fn movements(db &sqlite.Connection, p Page, rev int) ![]Move {
+	if !contracts.review_base(rev, p.floor, p.rev) { return error(conflict) }
+	mut history := []Move{}
 	if rev < p.rev {
 		rows := read_rows(db, 'SELECT rev,step,first_unit,last_unit,added,units FROM moves WHERE rev>? ORDER BY rev,step', [rev.str()], 12800)!
 		mut prior := rev
@@ -68,14 +79,13 @@ fn rebase(db &sqlite.Connection, p Page, rev int, start int, end int) !(int, int
 			next++
 			m := Move{number(row[2])!, number(row[3])!, number(row[4])!, number(row[5])!}
 			if length >= 0 && length != m.units { return error(conflict) }
-			lo, hi = contracts.review_rebase(lo, hi, m.left, m.right, m.added, m.units)
-			if lo < 0 { return error(conflict) }
+			if !contracts.review_change(m.left,m.right,m.added,m.units) { return error(conflict) }
+			history << m
 			length = m.after()
 		}
 		if prior != p.rev || length != p.units { return error(conflict) }
 	}
-	if lo < 0 || hi < lo || hi > p.units { return error(conflict) }
-	return lo, hi
+	return history
 }
 
 fn (w Editor) update(db &sqlite.Connection, t Ticket, p Page, body string, moves []Move, typing bool) !int {
@@ -83,6 +93,7 @@ fn (w Editor) update(db &sqlite.Connection, t Ticket, p Page, body string, moves
 		w.finish(db, t)!
 		return p.rev
 	}
+	if !typing && body.len > 2097152 && w.current(t) { return error('invalid/tooLarge') }
 	if !safe(body) || p.rev >= 2147483646 || !contracts.review_size(typing, units(body), body.len) {
 		return error(refused)
 	}
@@ -115,6 +126,7 @@ pub fn (w Editor) type_at(revision int, start int, end int, text string) !int {
 	lo, hi := rebase(db, p, revision, start, end)!
 	source := utf16.encode(p.body)
 	move := Move{lo, hi, units(text), p.units}
+	if move.after() > 2097152 && w.current(t) { return error('invalid/textTooLong') }
 	if !boundary(source, lo) || !boundary(source, hi)
 		|| !contracts.review_change(lo, hi, move.added, p.units) {
 		return error(conflict)
@@ -124,11 +136,23 @@ pub fn (w Editor) type_at(revision int, start int, end int, text string) !int {
 }
 
 pub fn (w Editor) write(revision int, markdown string) !int {
-	if markdown.len > 2097152 || !safe(markdown) { return error(refused) }
+	return w.apply_write(revision, markdown, true)
+}
+
+// The worker takes the current text and writes one changed stretch in
+// the same transaction. Human editors still supply an exact revision.
+fn (w Editor) write_current(markdown string) !int {
+	if w.scope.kind != 'agent' { return error(refused) }
+	return w.apply_write(0, markdown, false)
+}
+
+fn (w Editor) apply_write(revision int, markdown string, compare bool) !int {
+	if markdown.len > 2097152 { return error('invalid/tooLarge') }
+	if !safe(markdown) { return error(refused) }
 	mut db, t := w.begin('write')!
 	defer { db.close() }
 	p := page(db)!
-	if revision != p.rev { return error(conflict) }
+	if compare && revision != p.rev { return error(conflict) }
 	if markdown == p.body {
 		w.finish(db, t)!
 		return p.rev
@@ -148,6 +172,10 @@ pub fn (w Editor) write(revision int, markdown string) !int {
 // Exact replacements operate on the latest version while holding the
 // writer lock. No prefix of a failed batch becomes visible.
 pub fn (w Editor) edit(edits []roomfs.Edit) !int {
+	return w.apply_edits(edits, false)
+}
+
+fn (w Editor) apply_edits(edits []roomfs.Edit, detail bool) !int {
 	if !contracts.document_batch(true, edits.len) { return error(refused) }
 	mut db, t := w.begin('edit')!
 	defer { db.close() }
@@ -159,8 +187,8 @@ pub fn (w Editor) edit(edits []roomfs.Edit) !int {
 		if e.old.len == 0 || !safe(e.old) || !safe(e.new) || e.new.len > 2097152 {
 			return error(refused)
 		}
-		pos := body.index(e.old) or { return error(conflict) }
-		if _ := body.index_after(e.old, pos + 1) { return error(conflict) }
+		pos := body.index(e.old) or { return w.replacement_error(t, e.old, detail, false) }
+		if _ := body.index_after(e.old, pos + 1) { return w.replacement_error(t, e.old, detail, true) }
 		left := units(body[..pos])
 		move := Move{left, left + units(e.old), units(e.new), length}
 		if !contracts.review_change(move.left, move.right, move.added, move.units) {

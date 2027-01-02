@@ -1,0 +1,1698 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "start": 1735689600000,
+  "cases": [
+    {
+      "suite": "request-type",
+      "line": 16,
+      "title": "plugin.request qualifies the name and checks the short name",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "define",
+          "args": "{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}",
+          "answer": "{\"name\":\"test.requests.poll\",\"version\":1,\"fingerprint\":\"f8f060db28d8bc76:baa283d15d59bf94\",\"lasts\":604800000,\"tally\":\"always\",\"atLeast\":\"participant\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "inputAt",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"},\"values\":[{\"question\":\"Proceed?\"}],\"missing\":false}",
+          "answer": "{\"question\":\"Proceed?\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "define",
+          "args": "{\"plugin\":\"test.requests\",\"short\":\"poll.name\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}",
+          "answer": "null",
+          "minted": 1,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "suite": "request-type",
+      "line": 24,
+      "title": "defineRequest applies defaults, fingerprints schemas, and validates values",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "define",
+          "args": "{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"title\":\"Poll\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}",
+          "answer": "{\"name\":\"test.requests.poll\",\"version\":1,\"fingerprint\":\"f8f060db28d8bc76:baa283d15d59bf94\",\"lasts\":604800000,\"tally\":\"always\",\"atLeast\":\"participant\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "inputAt",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"title\":\"Poll\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"},\"values\":[{\"question\":\"Proceed?\"}],\"missing\":false}",
+          "answer": "{\"question\":\"Proceed?\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "describeInput",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"title\":\"Poll\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"},\"values\":[{\"question\":\"Proceed?\"}],\"missing\":false}",
+          "answer": "\"Poll\"",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "ruleFor",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"title\":\"Poll\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"},\"values\":[{\"question\":\"Proceed?\"}],\"missing\":false}",
+          "answer": "{\"kind\":\"first\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "answerAt",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"title\":\"Poll\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"},\"values\":[{}],\"missing\":false}",
+          "answer": "{}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "define",
+          "args": "{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}",
+          "answer": "{\"name\":\"test.requests.poll\",\"version\":1,\"fingerprint\":\"f8f060db28d8bc76:baa283d15d59bf94\",\"lasts\":604800000,\"tally\":\"always\",\"atLeast\":\"participant\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "define",
+          "args": "{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"vote\\\":{\\\"type\\\":\\\"boolean\\\"}},\\\"required\\\":[\\\"vote\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}",
+          "answer": "{\"name\":\"test.requests.poll\",\"version\":1,\"fingerprint\":\"f8f060db28d8bc76:f158e50c1eca7cfb\",\"lasts\":604800000,\"tally\":\"always\",\"atLeast\":\"participant\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "inputAt",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"title\":\"Poll\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"},\"values\":[{\"question\":1}],\"missing\":false}",
+          "answer": "null",
+          "minted": 1,
+          "refused": true
+        },
+        {
+          "method": "inputAt",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"title\":\"Poll\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"},\"values\":[null],\"missing\":true}",
+          "answer": "null",
+          "minted": 1,
+          "refused": true
+        },
+        {
+          "method": "answerAt",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"title\":\"Poll\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"},\"values\":[{\"vote\":true}],\"missing\":false}",
+          "answer": "null",
+          "minted": 1,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "suite": "request-type",
+      "line": 41,
+      "title": "defineRequest refuses invalid declarations",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "define",
+          "args": "{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":0,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}",
+          "answer": "null",
+          "minted": 1,
+          "refused": true
+        },
+        {
+          "method": "define",
+          "args": "{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}",
+          "answer": "null",
+          "minted": 1,
+          "refused": true
+        },
+        {
+          "method": "define",
+          "args": "{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"lasts\":0,\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}",
+          "answer": "null",
+          "minted": 1,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "suite": "request-type",
+      "line": 47,
+      "title": "a request type reads older inputs and answers and migrates a frozen majority field",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "define",
+          "args": "{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"vote\\\":{\\\"type\\\":\\\"boolean\\\"}},\\\"required\\\":[\\\"vote\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"vote\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"choice\"}",
+          "answer": "{\"name\":\"test.requests.poll\",\"version\":2,\"fingerprint\":\"f8f060db28d8bc76:f158e50c1eca7cfb\",\"lasts\":604800000,\"tally\":\"always\",\"atLeast\":\"participant\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "inputAt",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"vote\\\":{\\\"type\\\":\\\"boolean\\\"}},\\\"required\\\":[\\\"vote\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"vote\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"choice\"},\"values\":[{\"text\":\"Proceed?\"},1],\"missing\":false}",
+          "answer": "{\"question\":\"Proceed?\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "answerAt",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"vote\\\":{\\\"type\\\":\\\"boolean\\\"}},\\\"required\\\":[\\\"vote\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"vote\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"choice\"},\"values\":[{\"choice\":false},1],\"missing\":false}",
+          "answer": "{\"vote\":false}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "ruleAt",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"vote\\\":{\\\"type\\\":\\\"boolean\\\"}},\\\"required\\\":[\\\"vote\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"vote\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"choice\"},\"values\":[{\"question\":\"Proceed?\"},{\"kind\":\"majority\",\"field\":\"choice\"},1],\"missing\":false}",
+          "answer": "{\"kind\":\"majority\",\"field\":\"vote\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "ruleAt",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"vote\\\":{\\\"type\\\":\\\"boolean\\\"}},\\\"required\\\":[\\\"vote\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"vote\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"choice\"},\"values\":[{\"question\":\"Proceed?\"},{\"kind\":\"first\"},1],\"missing\":false}",
+          "answer": "{\"kind\":\"first\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "inputAt",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"vote\\\":{\\\"type\\\":\\\"boolean\\\"}},\\\"required\\\":[\\\"vote\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"vote\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"choice\"},\"values\":[{\"question\":\"Proceed?\"},3],\"missing\":false}",
+          "answer": "null",
+          "minted": 1,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "suite": "request-type",
+      "line": 67,
+      "title": "a custom rule stores only its tag and checks the callback's result",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "define",
+          "args": "{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"custom\\\"}\",\"result_schema\":\"{\\\"type\\\":\\\"integer\\\",\\\"minimum\\\":1}\",\"custom\":\"zero\",\"describe\":\"\",\"migration\":\"\"}",
+          "answer": "{\"name\":\"test.requests.poll\",\"version\":1,\"fingerprint\":\"f8f060db28d8bc76:baa283d15d59bf94\",\"lasts\":604800000,\"tally\":\"always\",\"atLeast\":\"participant\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "inputAt",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"custom\\\"}\",\"result_schema\":\"{\\\"type\\\":\\\"integer\\\",\\\"minimum\\\":1}\",\"custom\":\"zero\",\"describe\":\"\",\"migration\":\"\"},\"values\":[{\"question\":\"Proceed?\"}],\"missing\":false}",
+          "answer": "{\"question\":\"Proceed?\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "ruleFor",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"custom\\\"}\",\"result_schema\":\"{\\\"type\\\":\\\"integer\\\",\\\"minimum\\\":1}\",\"custom\":\"zero\",\"describe\":\"\",\"migration\":\"\"},\"values\":[{\"question\":\"Proceed?\"}],\"missing\":false}",
+          "answer": "{\"kind\":\"custom\"}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "decide",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"custom\\\"}\",\"result_schema\":\"{\\\"type\\\":\\\"integer\\\",\\\"minimum\\\":1}\",\"custom\":\"zero\",\"describe\":\"\",\"migration\":\"\"},\"values\":[{\"question\":\"Proceed?\"},{\"kind\":\"custom\"},{\"addressees\":[],\"responses\":[],\"expired\":false}],\"missing\":false}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "decide",
+          "args": "{\"spec\":{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"custom\\\"}\",\"result_schema\":\"{\\\"type\\\":\\\"integer\\\",\\\"minimum\\\":1}\",\"custom\":\"zero\",\"describe\":\"\",\"migration\":\"\"},\"values\":[{\"question\":\"Proceed?\"},{\"kind\":\"custom\"},{\"addressees\":[],\"responses\":[],\"expired\":true}],\"missing\":false}",
+          "answer": "null",
+          "minted": 1,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "suite": "request-server",
+      "line": 46,
+      "title": "a plugin declares and contributes a majority request using only public imports",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"roam-test-request-poll\",\"entries\":[{\"plugin\":\"roam-test-request-poll\",\"short\":\"release\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"vote\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"vote\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"vote\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"roam-test-request-poll.release\",\"version\":1,\"fingerprint\":\"f8f060db28d8bc76:1a4d6f979451838a\"}]}",
+          "minted": 1,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "suite": "request-server",
+      "line": 56,
+      "title": "the Things registry finds contributed types by qualified name, and records the same form only once",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.requests\",\"entries\":[{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.requests.poll\",\"version\":1,\"fingerprint\":\"f8f060db28d8bc76:baa283d15d59bf94\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.requests\",\"entries\":[{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"},{\"plugin\":\"test.requests\",\"short\":\"draft\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.requests.poll\",\"version\":1,\"fingerprint\":\"f8f060db28d8bc76:baa283d15d59bf94\"},{\"type\":\"test.requests.draft\",\"version\":1,\"fingerprint\":\"f8f060db28d8bc76:baa283d15d59bf94\"}]}",
+          "minted": 1,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "suite": "request-server",
+      "line": 79,
+      "title": "the stored form survives a restart and refuses changed schemas and downgrades",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001"
+      ],
+      "steps": [
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.requests\",\"entries\":[{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.requests.poll\",\"version\":1,\"fingerprint\":\"f8f060db28d8bc76:baa283d15d59bf94\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "restart",
+          "args": "{}",
+          "answer": "null",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.requests\",\"entries\":[{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"},\\\"detail\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[\"test.requests.poll\"],\"forms\":[{\"type\":\"test.requests.poll\",\"version\":1,\"fingerprint\":\"f8f060db28d8bc76:baa283d15d59bf94\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.requests\",\"entries\":[{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"},\\\"detail\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"copy\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.requests.poll\",\"version\":2,\"fingerprint\":\"394e3565f94675ca:baa283d15d59bf94\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.requests\",\"entries\":[{\"plugin\":\"test.requests\",\"short\":\"poll\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"},\\\"detail\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[\"test.requests.poll\"],\"forms\":[{\"type\":\"test.requests.poll\",\"version\":2,\"fingerprint\":\"394e3565f94675ca:baa283d15d59bf94\"}]}",
+          "minted": 1,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "suite": "request-inbox",
+      "line": 252,
+      "title": "Inbox pages only the signed-in person's memberships; count is unanswered and actionable",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ana\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Cy\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "seed",
+          "args": "{\"rows\":[{\"request\":\"6\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"6\",\"notice\":true},{\"request\":\"5\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"5\",\"notice\":true},{\"request\":\"4\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"4\",\"notice\":true},{\"request\":\"3\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"byKey\":\"person/00000000-0000-7000-8000-000000000003\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"3\",\"notice\":true},{\"request\":\"2\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735689660000,\"closedAt\":0,\"outcome\":null,\"revision\":\"2\",\"notice\":true},{\"request\":\"1\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":1735689600000,\"outcome\":{\"request\":\"1\",\"at\":1735689600000,\"kind\":\"declined\",\"by\":\"00000000-0000-7000-8000-000000000004\",\"why\":\"Not ready\"},\"revision\":\"1\",\"notice\":true}],\"members\":[{\"request\":\"6\",\"closed\":false,\"revision\":\"6\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000004\"},{\"request\":\"5\",\"closed\":false,\"revision\":\"5\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"},{\"request\":\"5\",\"closed\":false,\"revision\":\"5\",\"eligible\":true,\"reply\":{\"kind\":\"answer\",\"version\":1,\"value\":{\"text\":\"Yes\"}},\"person\":\"00000000-0000-7000-8000-000000000004\",\"respondedAt\":1735689600000},{\"request\":\"5\",\"closed\":false,\"revision\":\"5\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000005\"},{\"request\":\"4\",\"closed\":false,\"revision\":\"4\",\"eligible\":true,\"reply\":{\"kind\":\"answer\",\"version\":1,\"value\":{\"text\":\"Yes\"}},\"person\":\"00000000-0000-7000-8000-000000000003\",\"respondedAt\":1735689600000},{\"request\":\"4\",\"closed\":false,\"revision\":\"4\",\"eligible\":true,\"reply\":{\"kind\":\"decline\",\"why\":\"Not ready\"},\"person\":\"00000000-0000-7000-8000-000000000004\",\"respondedAt\":1735689600000},{\"request\":\"4\",\"closed\":false,\"revision\":\"4\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000005\"},{\"request\":\"3\",\"closed\":false,\"revision\":\"3\",\"eligible\":false,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"},{\"request\":\"3\",\"closed\":false,\"revision\":\"3\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000004\"},{\"request\":\"2\",\"closed\":false,\"revision\":\"2\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"},{\"request\":\"1\",\"closed\":true,\"revision\":\"1\",\"eligible\":false,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"},{\"request\":\"1\",\"closed\":true,\"revision\":\"1\",\"eligible\":true,\"reply\":{\"kind\":\"decline\",\"why\":\"Not ready\"},\"person\":\"00000000-0000-7000-8000-000000000004\",\"respondedAt\":1735689600000}],\"transcripts\":{}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "restart",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "beginRestore",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "clock",
+          "args": "{\"now\":1735689660000}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"closed\":false,\"limit\":2}}",
+          "answer": "{\"rows\":[{\"request\":\"5\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":3,\"answered\":1,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false},{\"request\":\"4\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":3,\"answered\":1,\"declined\":1,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":true,\"youDeclined\":false,\"yourAnswer\":{\"text\":\"Yes\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Ana\",\"at\":1735689600000,\"answer\":{\"text\":\"Yes\"}},{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Bo\",\"at\":1735689600000,\"answer\":null}]}],\"next\":\"4\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{},\"reads\":4}",
+          "answer": "1",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"closed\":false,\"limit\":2,\"after\":\"4\"}}",
+          "answer": "{\"rows\":[{\"request\":\"3\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Ana\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":true,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]},{\"request\":\"2\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735689660000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{},\"reads\":4}",
+          "answer": "1",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"closed\":true,\"limit\":100}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":1,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":{\"request\":\"1\",\"at\":1735689600000,\"kind\":\"declined\"},\"available\":true,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{},\"reads\":4}",
+          "answer": "1",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"closed\":true,\"limit\":100}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":1,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":{\"request\":\"1\",\"at\":1735689600000,\"kind\":\"declined\",\"by\":\"00000000-0000-7000-8000-000000000004\",\"why\":\"Not ready\"},\"available\":true,\"youAnswered\":true,\"youDeclined\":true,\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Bo\",\"at\":1735689600000,\"answer\":null}]}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{},\"reads\":4}",
+          "answer": "2",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"closed\":false,\"limit\":1}}",
+          "answer": "{\"rows\":[{\"request\":\"6\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false}],\"next\":\"6\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{},\"reads\":4}",
+          "answer": "2",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"no-memberships\",\"args\":{\"closed\":false,\"limit\":100}}",
+          "answer": "{\"rows\":[]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"no-memberships\",\"args\":{},\"reads\":0}",
+          "answer": "0",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "denied",
+          "args": "{\"kind\":\"server\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "denied",
+          "args": "{\"kind\":\"worker\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "suite": "request-inbox",
+      "line": 348,
+      "title": "shows a reader their own answer of an open ballot whose tally shows once it closes",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ana\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Cy\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "seed",
+          "args": "{\"rows\":[{\"request\":\"7\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"when-closed\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"7\",\"notice\":true}],\"members\":[{\"request\":\"7\",\"closed\":false,\"revision\":\"7\",\"eligible\":true,\"reply\":{\"kind\":\"answer\",\"version\":1,\"value\":{\"text\":\"Yes\"}},\"person\":\"00000000-0000-7000-8000-000000000003\",\"respondedAt\":1735689600000},{\"request\":\"7\",\"closed\":false,\"revision\":\"7\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000004\"}],\"transcripts\":{}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "restart",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"closed\":false,\"limit\":100}}",
+          "answer": "{\"rows\":[{\"request\":\"7\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":2,\"answered\":1,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":true,\"youDeclined\":false,\"yourAnswer\":{\"text\":\"Yes\"}}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{},\"reads\":1}",
+          "answer": "0",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "suite": "request-inbox",
+      "line": 356,
+      "title": "the actionable cursor skips newer ineligible memberships and walks exactly the count",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ana\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Cy\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "seed",
+          "args": "{\"rows\":[{\"request\":\"9\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"9\",\"notice\":true},{\"request\":\"8\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"8\",\"notice\":true},{\"request\":\"7\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"7\",\"notice\":true},{\"request\":\"6\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.missing\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"6\",\"notice\":true},{\"request\":\"5\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735689660000,\"closedAt\":0,\"outcome\":null,\"revision\":\"5\",\"notice\":true},{\"request\":\"4\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"4\",\"notice\":true},{\"request\":\"3\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"invalid\":\"unreadable\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"3\",\"notice\":true},{\"request\":\"2\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"2\",\"notice\":true},{\"request\":\"1\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"1\",\"notice\":true},{\"request\":\"0\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"0\",\"notice\":true}],\"members\":[{\"request\":\"9\",\"closed\":false,\"revision\":\"9\",\"eligible\":false,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"},{\"request\":\"8\",\"closed\":false,\"revision\":\"8\",\"eligible\":true,\"reply\":{\"kind\":\"answer\",\"version\":1,\"value\":{\"text\":\"Yes\"}},\"person\":\"00000000-0000-7000-8000-000000000003\",\"respondedAt\":1735689600000},{\"request\":\"8\",\"closed\":false,\"revision\":\"8\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000004\"},{\"request\":\"7\",\"closed\":false,\"revision\":\"7\",\"eligible\":true,\"reply\":{\"kind\":\"decline\"},\"person\":\"00000000-0000-7000-8000-000000000003\",\"respondedAt\":1735689600000},{\"request\":\"7\",\"closed\":false,\"revision\":\"7\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000004\"},{\"request\":\"6\",\"closed\":false,\"revision\":\"6\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"},{\"request\":\"5\",\"closed\":false,\"revision\":\"5\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"},{\"request\":\"4\",\"closed\":false,\"revision\":\"4\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"},{\"request\":\"3\",\"closed\":false,\"revision\":\"3\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"},{\"request\":\"2\",\"closed\":false,\"revision\":\"2\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"},{\"request\":\"1\",\"closed\":false,\"revision\":\"1\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"},{\"request\":\"0\",\"closed\":false,\"revision\":\"0\",\"eligible\":false,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"}],\"transcripts\":{}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "restart",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "beginRestore",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "clock",
+          "args": "{\"now\":1735689660000}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "actionablePage",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"limit\":1}}",
+          "answer": "{\"rows\":[{\"request\":\"4\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false}],\"next\":\"4\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "actionablePage",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"limit\":1,\"after\":\"4\"}}",
+          "answer": "{\"rows\":[{\"request\":\"2\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false}],\"next\":\"2\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "actionablePage",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"limit\":1,\"after\":\"2\"}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{},\"reads\":10}",
+          "answer": "3",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "actionablePage",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"limit\":1,\"after\":\"1\"}}",
+          "answer": "{\"rows\":[]}",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "suite": "request-inbox",
+      "line": 395,
+      "title": "losing only transcript read hides the Inbox link; demotion in the asking place changes count",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ana\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Cy\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.session\",\"name\":\"Ship\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.board\",\"name\":\"Transcript\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"viewer\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "seed",
+          "args": "{\"rows\":[{\"request\":\"1\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"00000000-0000-7000-8000-000000000006\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000006\"},\"byKey\":\"agent/00000000-0000-7000-8000-000000000006\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"1\",\"notice\":true,\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call-2\",\"task\":\"3\"},\"entry\":\"4\",\"ancestors\":[\"1\"]}],\"members\":[{\"request\":\"1\",\"closed\":false,\"revision\":\"1\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000003\"}],\"transcripts\":{\"00000000-0000-7000-8000-000000000006\":\"00000000-0000-7000-8000-000000000007\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "restart",
+          "args": "{}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "revision",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"5\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"closed\":false,\"limit\":10}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Ship's agent\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"conversation\":{\"session\":\"00000000-0000-7000-8000-000000000006\",\"key\":\"2\",\"toolCall\":\"call-2\",\"entry\":\"4\",\"ancestors\":[\"1\"]}}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"request\":\"1\"}",
+          "answer": "{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Ship's agent\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"conversation\":{\"session\":\"00000000-0000-7000-8000-000000000006\",\"key\":\"2\",\"toolCall\":\"call-2\",\"entry\":\"4\",\"ancestors\":[\"1\"]}}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"closed\":false,\"limit\":10}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Ship's agent\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"conversation\":{\"session\":\"00000000-0000-7000-8000-000000000006\",\"key\":\"2\",\"toolCall\":\"call-2\",\"entry\":\"4\",\"ancestors\":[\"1\"]}}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{},\"reads\":1}",
+          "answer": "1",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "actionablePage",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"limit\":10}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Ship's agent\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"conversation\":{\"session\":\"00000000-0000-7000-8000-000000000006\",\"key\":\"2\",\"toolCall\":\"call-2\",\"entry\":\"4\",\"ancestors\":[\"1\"]}}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"closed\":false,\"limit\":10}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Ship's agent\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"conversation\":{\"session\":\"00000000-0000-7000-8000-000000000006\",\"key\":\"2\",\"toolCall\":\"call-2\",\"entry\":\"4\",\"ancestors\":[\"1\"]}}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"thing\":\"00000000-0000-7000-8000-000000000007\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"none\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "revision",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"6\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"closed\":false,\"limit\":10}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Agent\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"request\":\"1\"}",
+          "answer": "{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Agent\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{},\"reads\":1}",
+          "answer": "1",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "actionablePage",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"limit\":10}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Agent\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"viewer\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "revision",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"7\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"closed\":false,\"limit\":10}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Agent\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{},\"reads\":1}",
+          "answer": "0",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "actionablePage",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"limit\":10}}",
+          "answer": "{\"rows\":[]}",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "suite": "request-inbox",
+      "line": 467,
+      "title": "Inbox reads migrate older inputs, replies and majority fields without rewriting storage",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ana\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Cy\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "seed",
+          "args": "{\"rows\":[{\"request\":\"1\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"session\":\"\",\"attentionAt\":\"00000000-0000-7000-8000-000000000002\",\"type\":\"test.inbox.question\",\"version\":1,\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"byKey\":\"plugin/test.inbox\",\"key\":\"\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"tally\":\"after-answer\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"closedAt\":0,\"outcome\":null,\"revision\":\"1\",\"notice\":true}],\"members\":[{\"request\":\"1\",\"closed\":false,\"revision\":\"1\",\"eligible\":true,\"reply\":{\"kind\":\"answer\",\"version\":1,\"value\":{\"text\":\"Yes\"}},\"person\":\"00000000-0000-7000-8000-000000000003\",\"respondedAt\":1735689600000},{\"request\":\"1\",\"closed\":false,\"revision\":\"1\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000004\"},{\"request\":\"1\",\"closed\":false,\"revision\":\"1\",\"eligible\":true,\"reply\":null,\"person\":\"00000000-0000-7000-8000-000000000005\"}],\"transcripts\":{}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "restart",
+          "args": "{}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"vote\\\":{\\\"anyOf\\\":[{\\\"type\\\":\\\"string\\\",\\\"const\\\":\\\"Approve\\\"},{\\\"type\\\":\\\"string\\\",\\\"const\\\":\\\"Reject\\\"}]}},\\\"required\\\":[\\\"vote\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"vote\\\"}\",\"custom\":\"\",\"describe\":\"current\",\"migration\":\"vote\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":2,\"fingerprint\":\"f8f060db28d8bc76:14856c038303cad8\"}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"closed\":false,\"limit\":100}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"question\":\"Ship this release?\"},\"description\":\"Current: Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"vote\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":3,\"answered\":1,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":true,\"youDeclined\":false,\"yourAnswer\":{\"vote\":\"Approve\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Ana\",\"at\":1735689600000,\"answer\":{\"vote\":\"Approve\"}}]}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{},\"reads\":1}",
+          "answer": "0",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"closed\":false,\"limit\":100}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"question\":\"Ship this release?\"},\"description\":\"Current: Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"vote\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":3,\"answered\":1,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{},\"reads\":2}",
+          "answer": "1",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"forbidden\"}]}",
+          "answer": "{\"refused\":[\"test.inbox.question\"],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":2,\"fingerprint\":\"f8f060db28d8bc76:14856c038303cad8\"}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"closed\":false,\"limit\":100}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"test.inbox.question\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":3,\"answered\":1,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":null,\"available\":false,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{},\"reads\":1}",
+          "answer": "0",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[\"test.inbox.question\"],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":2,\"fingerprint\":\"f8f060db28d8bc76:14856c038303cad8\"}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"closed\":false,\"limit\":100}}",
+          "answer": "{\"rows\":[{\"request\":\"1\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"test.inbox.question\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689540000,\"expiresAt\":1735693200000,\"eligible\":3,\"answered\":1,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":null,\"available\":false,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{},\"reads\":1}",
+          "answer": "0",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "suite": "request-inbox",
+      "line": 521,
+      "title": "Inbox migrates individual answers in a settled outcome without changing the historical result",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ana\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Cy\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseAsServer",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"to\":[\"00000000-0000-7000-8000-000000000003\"],\"type\":\"test.inbox.question\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"text\":\"Yes\"}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"value\":\"Yes\",\"count\":1},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Ana\",\"at\":1735689600000,\"answer\":{\"text\":\"Yes\"}}]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"vote\\\":{\\\"anyOf\\\":[{\\\"type\\\":\\\"string\\\",\\\"const\\\":\\\"Approve\\\"},{\\\"type\\\":\\\"string\\\",\\\"const\\\":\\\"Reject\\\"}]}},\\\"required\\\":[\\\"vote\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"vote\\\"}\",\"custom\":\"\",\"describe\":\"current\",\"migration\":\"vote\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":2,\"fingerprint\":\"f8f060db28d8bc76:14856c038303cad8\"}]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"closed\":true,\"limit\":100}}",
+          "answer": "{\"rows\":[{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"question\":\"Ship this release?\"},\"description\":\"Current: Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"vote\"},\"atLeast\":\"participant\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":1,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":{\"request\":\"00000000-0000-7000-8000-000000000006\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"value\":\"Yes\",\"count\":1},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Ana\",\"at\":1735689600000,\"answer\":{\"vote\":\"Approve\"}}]},\"available\":true,\"youAnswered\":true,\"youDeclined\":false,\"yourAnswer\":{\"vote\":\"Approve\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Ana\",\"at\":1735689600000,\"answer\":{\"vote\":\"Approve\"}}]}]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{},\"reads\":0}",
+          "answer": "0",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"question\":\"Ship this release?\"},\"description\":\"Current: Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"vote\"},\"atLeast\":\"participant\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":1,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":{\"request\":\"00000000-0000-7000-8000-000000000006\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"value\":\"Yes\",\"count\":1},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Ana\",\"at\":1735689600000,\"answer\":{\"vote\":\"Approve\"}}]},\"available\":true,\"youAnswered\":true,\"youDeclined\":false,\"yourAnswer\":{\"vote\":\"Approve\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Ana\",\"at\":1735689600000,\"answer\":{\"vote\":\"Approve\"}}]}",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "suite": "request-inbox",
+      "line": 555,
+      "title": "Inbox does not count an open request with an unmigratable saved response as actionable",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ana\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Cy\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseAsServer",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"type\":\"test.inbox.question\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "raiseAsServer",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"type\":\"test.inbox.question\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"status\":\"open\"}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"text\":\"Abstain\"}}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"closed\":false,\"limit\":100}}",
+          "answer": "{\"rows\":[{\"request\":\"00000000-0000-7000-8000-000000000007\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":3,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false},{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":3,\"answered\":1,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{},\"reads\":2}",
+          "answer": "2",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"vote\\\":{\\\"anyOf\\\":[{\\\"type\\\":\\\"string\\\",\\\"const\\\":\\\"Approve\\\"},{\\\"type\\\":\\\"string\\\",\\\"const\\\":\\\"Reject\\\"}]}},\\\"required\\\":[\\\"vote\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"vote\\\"}\",\"custom\":\"\",\"describe\":\"current\",\"migration\":\"vote\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":2,\"fingerprint\":\"f8f060db28d8bc76:14856c038303cad8\"}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"closed\":false,\"limit\":100}}",
+          "answer": "{\"rows\":[{\"request\":\"00000000-0000-7000-8000-000000000007\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"question\":\"Ship this release?\"},\"description\":\"Current: Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"vote\"},\"atLeast\":\"participant\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":3,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false},{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"text\":\"Ship this release?\"},\"description\":\"test.inbox.question\",\"rule\":{\"kind\":\"majority\",\"field\":\"text\"},\"atLeast\":\"participant\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":3,\"answered\":1,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":null,\"available\":false,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{},\"reads\":3}",
+          "answer": "1",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "actionablePage",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"limit\":1}}",
+          "answer": "{\"rows\":[{\"request\":\"00000000-0000-7000-8000-000000000007\",\"type\":\"test.inbox.question\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Ready to ship\",\"input\":{\"question\":\"Ship this release?\"},\"description\":\"Current: Ship this release?\",\"rule\":{\"kind\":\"majority\",\"field\":\"vote\"},\"atLeast\":\"participant\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":3,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "suite": "request-inbox",
+      "line": 589,
+      "title": "an open custom request leaves the actionable Inbox when an upgrade removes its resolver",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008"
+      ],
+      "steps": [
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"custom-review\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"custom\\\"}\",\"result_schema\":\"{\\\"type\\\":\\\"boolean\\\"}\",\"custom\":\"yes\",\"describe\":\"\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.custom-review\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ana\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Cy\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseAsServer",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"why\":\"Release review\",\"input\":{\"text\":\"Already reviewed\"},\"to\":[\"00000000-0000-7000-8000-000000000003\"],\"type\":\"test.inbox.custom-review\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"text\":\"Yes\"}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":true,\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Ana\",\"at\":1735689600000,\"answer\":{\"text\":\"Yes\"}}]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "raiseAsServer",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"why\":\"Release review\",\"input\":{\"text\":\"Review the changes\"},\"to\":[\"00000000-0000-7000-8000-000000000003\"],\"type\":\"test.inbox.custom-review\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"status\":\"open\"}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{},\"reads\":1}",
+          "answer": "1",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "actionablePage",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"limit\":1}}",
+          "answer": "{\"rows\":[{\"request\":\"00000000-0000-7000-8000-000000000007\",\"type\":\"test.inbox.custom-review\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Release review\",\"input\":{\"text\":\"Review the changes\"},\"description\":\"test.inbox.custom-review\",\"rule\":{\"kind\":\"custom\"},\"atLeast\":\"participant\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"custom-review\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"first\\\"}\",\"custom\":\"\",\"describe\":\"\",\"migration\":\"copy\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.custom-review\",\"version\":2,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "raiseAsServer",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"why\":\"Release review\",\"input\":{\"text\":\"Review the next change\"},\"to\":[\"00000000-0000-7000-8000-000000000003\"],\"type\":\"test.inbox.custom-review\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"status\":\"open\"}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{},\"reads\":2}",
+          "answer": "1",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "actionablePage",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"limit\":1}}",
+          "answer": "{\"rows\":[{\"request\":\"00000000-0000-7000-8000-000000000008\",\"type\":\"test.inbox.custom-review\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Release review\",\"input\":{\"text\":\"Review the next change\"},\"description\":\"test.inbox.custom-review\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"participant\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}]}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"request\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"type\":\"test.inbox.custom-review\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Release review\",\"input\":{\"text\":\"Review the changes\"},\"description\":\"test.inbox.custom-review\",\"rule\":{\"kind\":\"custom\"},\"atLeast\":\"participant\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":null,\"available\":false,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"args\":{\"closed\":true,\"limit\":1}}",
+          "answer": "{\"rows\":[{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"test.inbox.custom-review\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Release\",\"asker\":\"Plugin\",\"why\":\"Release review\",\"input\":{\"text\":\"Already reviewed\"},\"description\":\"test.inbox.custom-review\",\"rule\":{\"kind\":\"custom\"},\"atLeast\":\"participant\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":1,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":{\"request\":\"00000000-0000-7000-8000-000000000006\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":true,\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Ana\",\"at\":1735689600000,\"answer\":{\"text\":\"Yes\"}}]},\"available\":true,\"youAnswered\":true,\"youDeclined\":false,\"yourAnswer\":{\"text\":\"Yes\"},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Ana\",\"at\":1735689600000,\"answer\":{\"text\":\"Yes\"}}]}]}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"request\":\"00000000-0000-7000-8000-000000000007\",\"args\":{\"answer\":{\"text\":\"Yes\"}}}",
+          "answer": "\"invalid/requestNotReadable\"",
+          "minted": 8,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "suite": "request-inbox",
+      "line": 650,
+      "title": "Inbox count reads only the caller's membership at the current version and saved replies when it must migrate",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":1,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"text\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"text\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"text\\\"}\",\"tally\":\"after-answer\",\"custom\":\"\",\"describe\":\"text\",\"migration\":\"\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":1,\"fingerprint\":\"1b4b4b07b71bd6ca:1b4b4b07b71bd6ca\"}]}",
+          "minted": 1,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ana\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Cy\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseAsServer",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.inbox\"},\"input\":{\"text\":\"Ship this release?\"},\"why\":\"Ready to ship\",\"type\":\"test.inbox.question\"}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{},\"reads\":1}",
+          "answer": "1",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"text\":\"Yes\"}}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{},\"reads\":1}",
+          "answer": "1",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "install",
+          "args": "{\"plugin\":\"test.inbox\",\"entries\":[{\"plugin\":\"test.inbox\",\"short\":\"question\",\"version\":2,\"input_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"question\\\":{\\\"type\\\":\\\"string\\\"}},\\\"required\\\":[\\\"question\\\"],\\\"additionalProperties\\\":false}\",\"answer_schema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"vote\\\":{\\\"anyOf\\\":[{\\\"type\\\":\\\"string\\\",\\\"const\\\":\\\"Approve\\\"},{\\\"type\\\":\\\"string\\\",\\\"const\\\":\\\"Reject\\\"}]}},\\\"required\\\":[\\\"vote\\\"],\\\"additionalProperties\\\":false}\",\"rule\":\"{\\\"kind\\\":\\\"majority\\\",\\\"field\\\":\\\"vote\\\"}\",\"custom\":\"\",\"describe\":\"current\",\"migration\":\"vote\"}]}",
+          "answer": "{\"refused\":[],\"forms\":[{\"type\":\"test.inbox.question\",\"version\":2,\"fingerprint\":\"f8f060db28d8bc76:14856c038303cad8\"}]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "count",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"args\":{},\"reads\":2}",
+          "answer": "1",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    }
+  ]
+}

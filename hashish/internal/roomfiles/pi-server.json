@@ -1,0 +1,791 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    210,
+    233,
+    250,
+    261,
+    267,
+    275,
+    285,
+    290,
+    298,
+    325,
+    345,
+    360,
+    373,
+    388,
+    407,
+    418,
+    425,
+    435,
+    444,
+    453,
+    482,
+    501,
+    533,
+    565,
+    585,
+    602,
+    613,
+    630,
+    643,
+    657,
+    679,
+    689,
+    701,
+    716,
+    726,
+    734,
+    755,
+    766,
+    817,
+    838,
+    877,
+    903,
+    920,
+    929,
+    945,
+    961
+  ],
+  "rows": [
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 10
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=2-4",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 206,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "3",
+        "content-range": "bytes 2-4/10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 2,
+          "length": 3
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=0-",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 206,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "10",
+        "content-range": "bytes 0-9/10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 10
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=9-45",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 206,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "1",
+        "content-range": "bytes 9-9/10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 9,
+          "length": 1
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=10-",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 416,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "0",
+        "content-range": "bytes */10",
+        "content-type": "text/plain"
+      },
+      "chunks": []
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=-0",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 416,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "0",
+        "content-range": "bytes */10",
+        "content-type": "text/plain"
+      },
+      "chunks": []
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=-3",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 206,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "3",
+        "content-range": "bytes 7-9/10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 7,
+          "length": 3
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=-15",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 206,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "10",
+        "content-range": "bytes 0-9/10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 10
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=5-1",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 10
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=-",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 10
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=1-3,4-6",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 10
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "Bytes=1-3",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 10
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": " bytes=1-3 ",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 206,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "3",
+        "content-range": "bytes 1-3/10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 1,
+          "length": 3
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=+1-2",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 10
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=0--2",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 10
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=2-a",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 10
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=00-000",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 206,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "1",
+        "content-range": "bytes 0-0/10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 1
+        }
+      ]
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=99999999999999999999999-",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 416,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "0",
+        "content-range": "bytes */10",
+        "content-type": "text/plain"
+      },
+      "chunks": []
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=-99999999999999999999999",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 206,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "10",
+        "content-range": "bytes 0-9/10",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 10
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "size": 0,
+      "header": "",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/empty",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"empty\"; filename*=UTF-8''empty",
+        "content-length": "0",
+        "content-type": "application/octet-stream"
+      },
+      "chunks": []
+    },
+    {
+      "name": "empty",
+      "size": 0,
+      "header": "bytes=-1",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/empty",
+      "status": 416,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"empty\"; filename*=UTF-8''empty",
+        "content-length": "0",
+        "content-range": "bytes */0",
+        "content-type": "application/octet-stream"
+      },
+      "chunks": []
+    },
+    {
+      "name": "empty",
+      "size": 0,
+      "header": "bytes=0-0",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/empty",
+      "status": 416,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"empty\"; filename*=UTF-8''empty",
+        "content-length": "0",
+        "content-range": "bytes */0",
+        "content-type": "application/octet-stream"
+      },
+      "chunks": []
+    },
+    {
+      "name": "beep.wav",
+      "size": 4,
+      "header": "",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/beep.wav",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"beep.wav\"; filename*=UTF-8''beep.wav",
+        "content-length": "4",
+        "content-type": "audio/wav"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 4
+        }
+      ]
+    },
+    {
+      "name": "x.svg",
+      "size": 4,
+      "header": "",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/x.svg",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"x.svg\"; filename*=UTF-8''x.svg",
+        "content-length": "4",
+        "content-type": "image/svg+xml"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 4
+        }
+      ]
+    },
+    {
+      "name": "blob.more",
+      "size": 4,
+      "header": "",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/blob.more",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"blob.more\"; filename*=UTF-8''blob.more",
+        "content-length": "4",
+        "content-type": "application/octet-stream"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 4
+        }
+      ]
+    },
+    {
+      "name": "résumé #4 (final)!.txt",
+      "size": 4,
+      "header": "",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/r%C3%A9sum%C3%A9%20%234%20(final)!.txt",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"r_sum_ #4 (final)!.txt\"; filename*=UTF-8''r%C3%A9sum%C3%A9%20%234%20%28final%29!.txt",
+        "content-length": "4",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 4
+        }
+      ]
+    },
+    {
+      "name": "a'雪💡.txt",
+      "size": 4,
+      "header": "",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a'%E9%9B%AA%F0%9F%92%A1.txt",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a'___.txt\"; filename*=UTF-8''a%27%E9%9B%AA%F0%9F%92%A1.txt",
+        "content-length": "4",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 4
+        }
+      ]
+    },
+    {
+      "name": "a‮htm.txt",
+      "size": 4,
+      "header": "",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/a%E2%80%AEhtm.txt",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"ahtm.txt\"; filename*=UTF-8''ahtm.txt",
+        "content-length": "4",
+        "content-type": "text/plain"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 4
+        }
+      ]
+    },
+    {
+      "name": "page.HTML",
+      "size": 9,
+      "header": "",
+      "page": true,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/page/room/docs/review/page.HTML",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "inline; filename=\"page.HTML\"; filename*=UTF-8''page.HTML",
+        "content-length": "9",
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox",
+        "content-type": "text/html",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 9
+        }
+      ]
+    },
+    {
+      "name": "page.HTML",
+      "size": 9,
+      "header": "",
+      "page": true,
+      "relay": "https://relay.example:7443",
+      "method": "GET",
+      "address": "/x/pi.files/page/room/docs/review/page.HTML",
+      "status": 200,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "inline; filename=\"page.HTML\"; filename*=UTF-8''page.HTML",
+        "content-length": "9",
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://relay.example:7443; sandbox",
+        "content-type": "text/html"
+      },
+      "chunks": [
+        {
+          "offset": 0,
+          "length": 9
+        }
+      ]
+    },
+    {
+      "name": "page.htm",
+      "size": 100,
+      "header": "bytes=2-5",
+      "page": true,
+      "relay": "",
+      "method": "HEAD",
+      "address": "/x/pi.files/page/room/docs/review/page.htm",
+      "status": 206,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "inline; filename=\"page.htm\"; filename*=UTF-8''page.htm",
+        "content-length": "4",
+        "content-range": "bytes 2-5/100",
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox",
+        "content-type": "text/html",
+        "x-frame-options": "SAMEORIGIN"
+      },
+      "chunks": []
+    },
+    {
+      "name": "a.txt",
+      "size": 10,
+      "header": "bytes=2-4",
+      "page": false,
+      "relay": "",
+      "method": "HEAD",
+      "address": "/x/pi.files/download/room/docs/review/a.txt",
+      "status": 206,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt",
+        "content-length": "3",
+        "content-range": "bytes 2-4/10",
+        "content-type": "text/plain"
+      },
+      "chunks": []
+    },
+    {
+      "name": "big.bin",
+      "size": 524303,
+      "header": "bytes=5-",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/big.bin",
+      "status": 206,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"big.bin\"; filename*=UTF-8''big.bin",
+        "content-length": "524298",
+        "content-range": "bytes 5-524302/524303",
+        "content-type": "application/octet-stream"
+      },
+      "chunks": [
+        {
+          "offset": 5,
+          "length": 262144
+        },
+        {
+          "offset": 262149,
+          "length": 262144
+        },
+        {
+          "offset": 524293,
+          "length": 10
+        }
+      ]
+    },
+    {
+      "name": "large.bin",
+      "size": 4294967305,
+      "header": "bytes=4294967296-",
+      "page": false,
+      "relay": "",
+      "method": "GET",
+      "address": "/x/pi.files/download/room/docs/review/large.bin",
+      "status": 206,
+      "headers": {
+        "accept-ranges": "bytes",
+        "content-disposition": "attachment; filename=\"large.bin\"; filename*=UTF-8''large.bin",
+        "content-length": "9",
+        "content-range": "bytes 4294967296-4294967304/4294967305",
+        "content-type": "application/octet-stream"
+      },
+      "chunks": [
+        {
+          "offset": 4294967296,
+          "length": 9
+        }
+      ]
+    }
+  ]
+}

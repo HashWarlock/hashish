@@ -24,6 +24,27 @@ struct SubEvent {
 	phase    int
 	observed []int
 	prior    string
+	// Omit this field for legacy journals and explicitly selected models.
+	captured string @[omitempty]
+	reply_schema string @[omitempty]
+}
+
+fn (e SubEvent) request_digest() string {
+	// The caller did not supply the host's resolution. Retrying the same
+	// request after a model change must find the original receipt.
+	return model.sha(json2.encode(SubEvent{...e, captured: ''}))
+}
+
+fn (e SubEvent) selected_model(host SubagentHost) !string {
+	choice := if e.model != '' { e.model } else if e.captured != '' {
+		e.captured
+	} else {
+		host.models[0]
+	}
+	if contracts.sub_model_choice(e.model != '', e.captured != '', choice in host.models) == 0 {
+		return error(sub_unavailable)
+	}
+	return choice
 }
 
 struct SubChild {
@@ -37,15 +58,19 @@ mut:
 	archived bool
 	activity int
 	last     SubagentResult
+	waiting  string
+	reminder string
 }
 
 fn (child SubChild) view() SubagentView {
 	state := if child.turn.run != 0 { 'working' } else { child.last.state }
-	return SubagentView{child.scope.address, state, sub_tools(child.scope.tools), child.archived, child.activity}
+	mut tools := sub_tools(child.scope.tools)
+	if child.scope.reply != none { tools << 'reply' }
+	return SubagentView{child.scope.address, state, tools, child.archived, child.activity}
 }
 
 fn (child SubChild) answer() SubagentResult {
-	if child.turn.run != 0 { return SubagentResult{child.scope.address, 'working', ''} }
+	if child.turn.run != 0 { return SubagentResult{agent: child.scope.address, state: 'working'} }
 	return child.last
 }
 
@@ -116,18 +141,23 @@ fn (mut s SubState) report(sender SubagentAddress, to int, state string, text st
 
 // Settle all submissions placed in this run. Only a single report goes
 // to each sender, even if the same sender steered the run repeatedly.
-fn (mut s SubState) settle(mut ch SubChild, quiet bool, failed bool) ! {
+fn (mut s SubState) settle(mut ch SubChild, binding TurnBindings, quiet bool, failed bool) ! {
 	mut waited := map[int]bool{}
 	mut sent := map[int]bool{}
 	mut completed := []string{}
 	for input in ch.turn.requests {
 		if input.key in s.results || (input.answer == 0 && input.reason == '') { continue }
+		if ch.reminder != '' && input.key == ch.waiting { continue }
 		carrier := s.inputs[input.key] or { return error(sub_unavailable) }
 		completed << input.key
 		if carrier.wait { waited[carrier.from] = true }
 	}
 	for key in completed {
 		carrier := s.inputs[key]!
+		if key == ch.waiting || key == ch.reminder {
+			s.finish_wait(mut ch, binding, key)!
+			continue
+		}
 		s.results[key] = ch.last
 		if contracts.sub_report(true, carrier.from in waited, quiet, failed, carrier.from in sent) {
 			state := if ch.last.state == 'idle' { 'answered' } else { ch.last.state }
@@ -150,6 +180,10 @@ fn (mut s SubState) submit(mut ch SubChild, binding TurnBindings, e SubEvent) ! 
 }
 
 fn (mut s SubState) apply_event(b SubBinding, e SubEvent) !int {
+	if (e.captured != '' && e.op !in ['spawn', 'update']) || (e.person && e.op != 'stop')
+		|| (e.op != 'spawn' && (e.reply_schema != '' || e.once)) {
+		return error(sub_unavailable)
+	}
 	if s.rev == 1 {
 		if e.op != 'open' || e.text != b.manifest { return error(sub_unavailable) }
 		return 0
@@ -187,15 +221,16 @@ fn (mut s SubState) apply_event(b SubBinding, e SubEvent) !int {
 		return e.id
 	}
 	if e.op == 'spawn' {
-		model_id := if e.model == '' { b.host.models[0] } else { e.model }
+		model_id := e.selected_model(b.host)!
 		holder := s.find(e.name)
 		if !contracts.sub_register(sub_name(e.name), e.name == 'main',
 			holder > 0 && !s.children[holder - 1].archived, model_id in b.host.models, s.children.len) {
 			return error(sub_unavailable)
 		}
 		id := s.children.len + 1
-		scope := b.scope(SubagentAddress{id, e.name, model_id}, e.inherit, e.tools)!
+		scope := b.scope(SubagentAddress{id, e.name, model_id}, e.inherit, e.tools)!.with_reply(e)!
 		mut ch := SubChild{ scope: scope, turn: TurnState{ queue: inbox_snapshot(1, [])! }, once: e.once, activity: s.rev }
+		if scope.reply != none { ch.waiting = e.request }
 		if e.prior != '' {
 			ch.turn.messages = sub_prior(e.prior, scope)!
 			ch.fork = model.sha(e.prior)
@@ -229,10 +264,14 @@ fn (mut s SubState) apply_event(b SubBinding, e SubEvent) !int {
 			if ch.turn.run != 0 || ch.archived || ch.history.len >= 32 {
 				return error(sub_unavailable)
 			}
-			model_id := if e.model == '' { b.host.models[0] } else { e.model }
+			model_id := e.selected_model(b.host)!
 			ch.history = ch.history.clone()
 			ch.history << ch.scope
-			ch.scope = b.scope(SubagentAddress{ ...address, model: model_id }, e.inherit, e.tools)!
+			selected := b.scope(SubagentAddress{ ...address, model: model_id }, e.inherit, e.tools)!
+			ch.scope = SubScope{...selected, reply: ch.scope.reply}
+			// A schema keeps the reply slot reserved for the child's lifetime.
+			// Never publish a configuration that cannot issue its next turn.
+			b.child_turn(ch.scope, none)!
 		}
 		'stop', 'failure' {
 			failed := e.op == 'failure'
@@ -242,11 +281,11 @@ fn (mut s SubState) apply_event(b SubBinding, e SubEvent) !int {
 			if ch.turn.run > 0 {
 				ch.turn = binding.reduce(ch.turn, 'abort', ch.turn.run)!.state
 				ch.last = if failed {
-					SubagentResult{address, 'failed', 'Failed: model_error.'}
+					SubagentResult{agent: address, state: 'failed', text: 'Failed: model_error.'}
 				} else {
-					SubagentResult{address, 'stopped', 'The user stopped this subagent.'}
+					SubagentResult{agent: address, state: 'stopped', text: 'The user stopped this subagent.'}
 				}
-				s.settle(mut ch, !failed && !e.person, failed)!
+				s.settle(mut ch, binding, !failed && !e.person, failed)!
 			}
 			ch.archived = contracts.sub_archive(ch.archived, e.archive, false, false)
 		}
@@ -258,10 +297,12 @@ fn (mut s SubState) apply_event(b SubBinding, e SubEvent) !int {
 			for id in e.observed { s.get(id)! }
 			ch.remember(e.observed)
 			value := model.parse_json(e.text)!
-			ch.turn = binding.reduce(ch.turn, e.op, value)!.state
-			if e.op == 'model' && 'answer' in value.as_map() {
-				ch.last = SubagentResult{address, 'idle', model.str_field(value.as_map(), 'answer')}
-				s.settle(mut ch, false, false)!
+			draft := binding.reduce(ch.turn, e.op, value)!
+			ch.turn = draft.state
+			if draft.reply != '' || (e.op == 'model' && 'answer' in value.as_map()) {
+				text := if draft.reply != '' { sub_no_closing } else { model.str_field(value.as_map(), 'answer') }
+				ch.last = SubagentResult{agent: address, state: 'idle', text: text, reply: draft.reply}
+				s.settle(mut ch, binding, false, false)!
 			}
 		}
 		else { return error(sub_unavailable) }
@@ -287,7 +328,7 @@ fn (s SubState) reduce(b SubBinding, e SubEvent) !(SubState, int) {
 	id := next.apply_event(b, e)!
 	if e.request != '' {
 		if !task_label(e.request) || e.request in s.receipts { return error(sub_unavailable) }
-		next.receipts[e.request] = SubReceipt{model.sha(json2.encode(e)), id}
+		next.receipts[e.request] = SubReceipt{e.request_digest(), id}
 	}
 	return next, id
 }

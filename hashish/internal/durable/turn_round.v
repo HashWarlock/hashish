@@ -67,18 +67,22 @@ fn (mut d TurnDraft) outcomes(b TurnBindings, raw json2.Any) ! {
 		value := field(row.as_map(),'result')
 		checked := tool.result(id,value)!
 		store_same(row,checked)!
-		entry := d.append_message('pi.tool-result',{
+		mut message := {
 			'role': json2.Any('toolResult')
 			'toolCallId': id
 			'toolName': call.name
 			'content': [turn_block(str_field(value.as_map(),'text'))]
 			'isError': false
 			'timestamp': d.state.seq
-		})
+		}
+		if rule := b.reply {
+			if call.name == 'reply' { d.record_reply(rule, call, value, mut message)! }
+		}
+		entry := d.append_message('pi.tool-result', message)
 		ordered[index] = json2.Any({'id': json2.Any(id), 'entry': entry, 'result': field(checked.as_map(),'result')})
 	}
 	d.state.results = ordered
-	if b.host.after_tools == none { d.end_round(b.host,false)! }
+	if b.host.after_tools == none { d.end_round(b.host,d.reply != '')! }
 }
 
 fn (mut d TurnDraft) end_round(host TurnHost, terminate bool) ! {

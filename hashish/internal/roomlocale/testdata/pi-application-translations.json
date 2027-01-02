@@ -227,8 +227,8 @@
     {
       "locale": "de",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "de",
@@ -261,6 +261,18 @@
       "text": "Files"
     },
     {
+      "locale": "de",
+      "namespace": "pi.git",
+      "key": "badRevision",
+      "text": "This range isn't part of the repository's revisions now: refresh."
+    },
+    {
+      "locale": "de",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
+    },
+    {
       "locale": "es",
       "namespace": "vroom",
       "key": "map",
@@ -275,8 +287,8 @@
     {
       "locale": "es",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "es",
@@ -309,6 +321,18 @@
       "text": "Files"
     },
     {
+      "locale": "es",
+      "namespace": "pi.git",
+      "key": "badRevision",
+      "text": "This range isn't part of the repository's revisions now: refresh."
+    },
+    {
+      "locale": "es",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
+    },
+    {
       "locale": "fr",
       "namespace": "vroom",
       "key": "map",
@@ -323,8 +347,8 @@
     {
       "locale": "fr",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "fr",
@@ -357,6 +381,18 @@
       "text": "Files"
     },
     {
+      "locale": "fr",
+      "namespace": "pi.git",
+      "key": "badRevision",
+      "text": "This range isn't part of the repository's revisions now: refresh."
+    },
+    {
+      "locale": "fr",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
+    },
+    {
       "locale": "ja",
       "namespace": "vroom",
       "key": "map",
@@ -371,8 +407,8 @@
     {
       "locale": "ja",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "ja",
@@ -405,6 +441,18 @@
       "text": "Files"
     },
     {
+      "locale": "ja",
+      "namespace": "pi.git",
+      "key": "badRevision",
+      "text": "This range isn't part of the repository's revisions now: refresh."
+    },
+    {
+      "locale": "ja",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
+    },
+    {
       "locale": "ko",
       "namespace": "vroom",
       "key": "map",
@@ -419,8 +467,8 @@
     {
       "locale": "ko",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "ko",
@@ -453,6 +501,18 @@
       "text": "Files"
     },
     {
+      "locale": "ko",
+      "namespace": "pi.git",
+      "key": "badRevision",
+      "text": "This range isn't part of the repository's revisions now: refresh."
+    },
+    {
+      "locale": "ko",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
+    },
+    {
       "locale": "zh-Hans",
       "namespace": "vroom",
       "key": "map",
@@ -467,8 +527,8 @@
     {
       "locale": "zh-Hans",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "zh-Hans",
@@ -501,6 +561,18 @@
       "text": "Files"
     },
     {
+      "locale": "zh-Hans",
+      "namespace": "pi.git",
+      "key": "badRevision",
+      "text": "This range isn't part of the repository's revisions now: refresh."
+    },
+    {
+      "locale": "zh-Hans",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
+    },
+    {
       "locale": "zh-Hant",
       "namespace": "vroom",
       "key": "map",
@@ -515,8 +587,8 @@
     {
       "locale": "zh-Hant",
       "namespace": "pi.chrome",
-      "key": "preferences",
-      "text": "Preferences"
+      "key": "me",
+      "text": "Your settings"
     },
     {
       "locale": "zh-Hant",
@@ -547,6 +619,18 @@
       "namespace": "pi.files",
       "key": "title",
       "text": "Files"
+    },
+    {
+      "locale": "zh-Hant",
+      "namespace": "pi.git",
+      "key": "badRevision",
+      "text": "This range isn't part of the repository's revisions now: refresh."
+    },
+    {
+      "locale": "zh-Hant",
+      "namespace": "pi.layout",
+      "key": "resize",
+      "text": "Resize"
     }
   ]
 }

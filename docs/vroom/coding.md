@@ -38,6 +38,33 @@ Declare files with `hashish.vroom_coding_attachment(name, bytes)`. The caller re
 
 Choose a unique request ID for each operation within the project. Retry with the identical input after a lost receipt. A retry returns the current state without repeating the operation. Reopening validates the original declaration, contiguous revisions, individual receipts and each state transition. It does not invoke the provider. A provider call interrupted before its reply commits can run again. Hosts must tolerate replay.
 
+## Session layouts
+
+A native host can save the transcript, splits, active tabs and zoom separately for each session and conversation. Use the empty string for the main conversation and a canonical positive decimal ID for a branch. The selected address and browser history belong to the caller.
+
+```v
+page := workspace.area('session', '')!
+change := json2.decode[json2.Any]('{"kind":"navigate","focused":"transcript","narrow":true,"action":{"kind":"open","focus":true,"view":{"kind":"part","part":"files","piece":[]}}}')!
+saved := workspace.edit_area('session', '', page.revision, change)!
+```
+
+Render `saved.layout` at `saved.revision`. Apply `saved.focus` and the route segments in `saved.route` only when the edit succeeds. An empty `history` leaves the address alone. On a narrow screen, opening the first side panel from chat uses `push`. Switching side panels uses `replace` so Back returns to chat. Closing the active file restores the previous selection when available. Reload on a conflict or uncertain write.
+
+The host grants `area` and `edit_area` against the conversation ID. Editing also requires the edit role. Check `area_view` against the canonical JSON pair of conversation and complete view, including each path segment. For example, the files panel above requests `{"conversation":"","view":{"kind":"part","part":"files","piece":[],"tabs":"one"}}`. Reads hide denied views. A partial layout cannot overwrite the original. The writer checks both sets of views again under the commit lock and before returning the result.
+
+The private Chord store keys each layout by the bound workspace, session and conversation. It checks the saved revision and content receipt on load. A layout is limited to 48 panes, 95 tree nodes, depth 24 and 64 KiB. Changes leave the session's model turn and event budget alone. Keep the store private because view addresses can contain filenames.
+
+The [grid replay](../../scripts/vroom-coding-area-conformance.mjs) covers 33 pinned tests with 114 recorded steps and nine additional boundary steps. The [React replay](../../scripts/vroom-coding-moves-conformance.mjs) runs five pinned tests in Chromium and records 11 committed actions with a local route and viewport. The [V suite](../../hashish/internal/dashboard/session_area_test.v) checks the results. The [workspace suite](../../hashish/internal/roomcoding/workspace_test.v) checks recovery, stale revisions, access changes and receipt mismatches. On Linux x64, six layout and 18 workspace tests passed. Loading, focusing and encoding a 16-tab layout took 0.84 ms at the median and 4.24 ms at p95 over 101 warm samples on a shared host. These timings exclude disk and browser work.
+
+The [decision functions](../../hashish/internal/contracts/coding_area.v) and [sequences](../../test/verification/coding_area_steps.v) passed 222 uncached proof obligations across 21 functions. These proofs cover bounded decisions such as placement, history and commit eligibility. The browser dashboard still needs to connect to the native host. The narrow-screen replay uses a synthetic viewport.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts
+node scripts/vroom-coding-area-conformance.mjs ../pi --check
+CHROMIUM_PATH="$(command -v chromium)" node scripts/vroom-coding-moves-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/dashboard/session_area_test.v
+```
+
 ## Access checks
 
 The authorization callback must be thread safe and fast. It can run under the journal writer lock and must never reenter the project. Resolve membership, a live reference, approval for the exact operation, a positive grant generation and an expiry in Unix milliseconds. A changed generation, expired grant or clock rollback invalidates the handle. The current and original expiry both apply. The machine callback independently checks Work, the selected folder and the exact file. A new machine generation or replaced folder invalidates the saved placement, including after a restart.

@@ -25,7 +25,7 @@ bash scripts/bootstrap-v.sh
 ./bin/hashish rules inspect result
 ```
 
-After building, run `node --test test/integration/oauth.test.mjs` with Node.js 24, OpenSSL, curl, `dbus-daemon` and `gnome-keyring`. This Linux test starts an isolated D-Bus session, keyring and loopback HTTPS provider, verifies the user's workflow trace, then revokes the session while MCP is running. It needs no company account or npm packages.
+After building, run `node --test test/integration/oauth.test.mjs` with Node.js 24, OpenSSL, curl, `dbus-daemon` and `gnome-keyring`. This Linux test starts an isolated D-Bus session, keyring and loopback HTTPS provider, verifies the user's workflow trace, then revokes the session while MCP is running. It needs no company account or npm packages. To run one [signed-in check](vroom/quality.md#signed-in-checks), use a test name filter. For example, `node --test --test-name-pattern='signed-in recovery' test/integration/oauth.test.mjs` runs interrupted provider and tool recovery with real leases.
 
 ## macOS
 

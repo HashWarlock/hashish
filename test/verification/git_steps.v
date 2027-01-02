@@ -93,3 +93,18 @@ fn git_child_level_step(base int) int
 	if base < 0 || base >= 63 { return 0 }
 	return git_folder_level(base + 1, base)
 }
+
+fn git_preview_step(full bool, prefix bool, counted bool, matched bool) bool
+	ensures
+		result == (full && prefix && counted && matched)
+{
+	selected := git_revision_source(full, true, prefix)
+	return selected && git_count_source(counted, matched)
+}
+
+fn git_partial_step(short bool, prefix bool, previous bool) bool
+	ensures
+		!result
+{
+	return git_revision_source(false, short, prefix) || git_count_source(false, previous)
+}

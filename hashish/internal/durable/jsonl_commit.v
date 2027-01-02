@@ -75,8 +75,11 @@ fn check_record_numbers(text string, write_depth int, chord_rows bool) ! {
 }
 
 fn commit_request(text string) !map[string]json2.Any {
-	if text.len > jsonl_request_bytes { return error(invalid_commit) }
-	count := jsonl_members(text, true) or { return error(invalid_commit) }
+	return bounded_commit_request(text, jsonl_request_bytes)
+}
+
+fn bounded_commit_request(text string, limit int) !map[string]json2.Any {
+	count := json_members_bounded(text, true, limit) or { return error(invalid_commit) }
 	data := parse_json(text) or { return error(invalid_commit) }
 	if data !is map[string]json2.Any { return error(invalid_commit) }
 	request := data.as_map()
@@ -84,7 +87,7 @@ fn commit_request(text string) !map[string]json2.Any {
 		|| field(request, 'batches') !is []json2.Any {
 		return error(invalid_commit)
 	}
-	mut budget := JsonlBudget{ bytes: jsonl_request_bytes }
+	mut budget := JsonlBudget{ bytes: limit }
 	if !budget.accepts(data, 0) || budget.members != count { return error(invalid_commit) }
 	check_commit_numbers(text, 4)!
 	return request

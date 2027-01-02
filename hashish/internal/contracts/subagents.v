@@ -1,5 +1,109 @@
 module contracts
 
+// List groups in display order. A registered, unobserved child is
+// starting. Only a stop or a reported idle can qualify for Archive all.
+pub fn sub_list_group(failed bool, busy bool, idle bool, observed bool) int
+	ensures
+		(result == 1) == failed
+		(result == 2) == (!failed && (busy || (idle && !observed)))
+		(result == 3) == (!failed && !busy && (!idle || observed))
+		result >= 1 && result <= 3
+{
+	if failed { return 1 }
+	if busy || (idle && !observed) { return 2 }
+	return 3
+}
+
+pub fn sub_list_authority(bound bool, held i64, current i64, read bool, write bool, archive bool) bool
+	ensures
+		result == (bound && held > 0 && current == held && read && (!write || archive))
+		!result || (read && current > 0 && bound)
+		!result || archive || !write
+{
+	if !bound || held <= 0 || held != current || !read { return false }
+	return !write || archive
+}
+
+pub fn sub_list_bulk(archive bool, filtered bool, done int) bool
+	ensures
+		result == (archive && !filtered && done >= 2)
+{
+	return archive && !filtered && done >= 2
+}
+
+// Each pending item must still match the registered conversation and
+// the requested transition. Only an explicit row action may hide a run.
+pub fn sub_list_write(allowed bool, same bool, hidden bool, hide bool, bulk bool, group int) bool
+	ensures
+		result == (allowed && same && hidden != hide && (!bulk || (hide && group == 3)))
+		!result || (allowed && same && hidden != hide)
+		!result || !bulk || (!hidden && group == 3)
+{
+	if !allowed || !same || hidden == hide { return false }
+	return !bulk || (hide && group == 3)
+}
+
+// An explicit model wins. A choice captured at admission wins over
+// the legacy default. A recorded choice must be in the pinned manifest.
+pub fn sub_model_choice(explicit bool, captured bool, offered bool) int
+	ensures
+		(result == 0) == (!offered || (explicit && captured))
+		(result == 1) == (offered && explicit && !captured)
+		(result == 2) == (offered && !explicit && captured)
+		(result == 3) == (offered && !explicit && !captured)
+{
+	if !offered || (explicit && captured) { return 0 }
+	if explicit { return 1 }
+	if captured { return 2 }
+	return 3
+}
+
+// A person can interrupt a child with its own Stop grant. The
+// delegation switch only controls agent calls. Both need Stop approval.
+pub fn sub_stop_allowed(person bool, stop_grant bool, person_grant bool, enabled bool) bool
+	ensures
+		result == (stop_grant && ((person && person_grant) || (!person && enabled)))
+		!result || stop_grant
+		!result || enabled || (person && person_grant)
+{
+	return stop_grant && if person { person_grant } else { enabled }
+}
+
+// 1 = main controls, 2 = send/answer/list, 3 = settings. A management
+// grant never implies permission to start work, or the reverse.
+pub fn sub_switch_access(allowed bool, main bool, namespace bool, group int, enabled bool, manage bool) bool
+	ensures
+		result == (allowed && ((group == 1 && main && enabled) || (group == 2 && enabled)
+			|| (group == 3 && (main || namespace) && manage)))
+		!result || main || (group == 2 && enabled) || (group == 3 && namespace && manage)
+		!result || group == 3 || enabled
+		!result || group != 3 || manage
+{
+	if !allowed { return false }
+	if group == 3 { return (main || namespace) && manage }
+	return enabled && (group == 2 || (group == 1 && main))
+}
+
+// Read both the origin and destination inside the write transaction.
+// A change to manage on the target may turn itself off.
+pub fn sub_switch_origin(same_session bool, present bool, held int, current int, granted bool,
+	managed bool) bool
+	ensures
+		result == (same_session && present && held > 0 && current == held && granted && managed)
+		!result || (present && managed && held == current && held > 0)
+{
+	return same_session && present && held > 0 && held == current && granted && managed
+}
+
+// A host-supplied main-only flag can restrict additional tools. It can
+// never widen the scope of an agent-to-agent name or namespace.
+pub fn sub_main_only(declared bool, mail_name bool, mail_namespace bool) bool
+	ensures
+		result == (declared || mail_name || mail_namespace)
+{
+	return declared || mail_name || mail_namespace
+}
+
 // A reference that is loading has no usable cached grant. A switch can
 // stop new agent calls without dropping accepted work. Membership, live
 // authority and the operation grant are mandatory for every delivery.

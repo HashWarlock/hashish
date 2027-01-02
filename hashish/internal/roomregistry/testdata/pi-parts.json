@@ -1,0 +1,478 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "checks": [
+    "are every contribution's parts in plugin order",
+    "keep the first of a part contributed twice and report it, across plugins and in one contribution",
+    "make a side entry that hosts its component over its piece, parsed by its own shape, for the view's conversation",
+    "keep one value type from the token to the entry, its host and its opener (types only)",
+    "merge entries whose triggers match the same text, Elanor's defaults filled in",
+    "report an entry that matches otherwise, naming both plugins, and leave it out",
+    "gives no header items and no side entries with no entry",
+    "takes every header item and every side entry, each in plugin order",
+    "leaves a side entry only `open` opens out of the + menu",
+    "reads a piece's own segments and leaves the rest as inner",
+    "gives a malformed piece the start, to be replaced by the start's segments",
+    "gives a view with no shape no segments, replacing any it is given",
+    "compares segment by segment"
+  ],
+  "cases": [
+    {
+      "kind": "session_parts",
+      "rows": [
+        {
+          "plugin": "a",
+          "key": "a.chip",
+          "control": {
+            "slot": "header",
+            "spaces": 0
+          }
+        },
+        {
+          "plugin": "b",
+          "key": "b.pane",
+          "control": {
+            "slot": "side",
+            "placement": "beside",
+            "opens": "menu",
+            "tabs": "one",
+            "keep_mounted": false,
+            "spaces": 0
+          }
+        },
+        {
+          "plugin": "c",
+          "key": "c.chip",
+          "control": {
+            "slot": "header",
+            "spaces": 0
+          }
+        }
+      ],
+      "kept": [
+        "a.chip",
+        "b.pane",
+        "c.chip"
+      ],
+      "header": [
+        "a.chip",
+        "c.chip"
+      ],
+      "side": [
+        "b.pane"
+      ],
+      "menu": [
+        "b.pane"
+      ],
+      "conflicts": []
+    },
+    {
+      "kind": "session_parts",
+      "rows": [
+        {
+          "plugin": "a",
+          "key": "x.chip",
+          "control": {
+            "slot": "header",
+            "spaces": 0
+          }
+        },
+        {
+          "plugin": "b",
+          "key": "x.chip",
+          "control": {
+            "slot": "header",
+            "spaces": 0
+          }
+        },
+        {
+          "plugin": "b",
+          "key": "b.chip",
+          "control": {
+            "slot": "header",
+            "spaces": 0
+          }
+        },
+        {
+          "plugin": "b",
+          "key": "b.chip",
+          "control": {
+            "slot": "header",
+            "spaces": 0
+          }
+        }
+      ],
+      "kept": [
+        "x.chip",
+        "b.chip"
+      ],
+      "header": [
+        "x.chip",
+        "b.chip"
+      ],
+      "side": [],
+      "menu": [],
+      "conflicts": [
+        {
+          "message": "\"x.chip\" is contributed twice",
+          "plugins": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "message": "\"b.chip\" is contributed twice",
+          "plugins": [
+            "b",
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "composer_parts",
+      "rows": [
+        {
+          "plugin": "a",
+          "key": "a.at",
+          "control": {
+            "slot": "suggestions",
+            "character": "@",
+            "spaces": 0
+          }
+        },
+        {
+          "plugin": "b",
+          "key": "b.at",
+          "control": {
+            "slot": "suggestions",
+            "character": "@",
+            "position": "word-start",
+            "spaces": 0
+          }
+        },
+        {
+          "plugin": "c",
+          "key": "c.at",
+          "control": {
+            "slot": "suggestions",
+            "character": "@",
+            "spaces": 0
+          }
+        }
+      ],
+      "kept": [
+        "a.at",
+        "b.at",
+        "c.at"
+      ],
+      "header": [],
+      "side": [],
+      "menu": [],
+      "conflicts": []
+    },
+    {
+      "kind": "composer_parts",
+      "rows": [
+        {
+          "plugin": "a",
+          "key": "a.slash",
+          "control": {
+            "slot": "suggestions",
+            "character": "/",
+            "position": "start",
+            "spaces": 0
+          }
+        },
+        {
+          "plugin": "b",
+          "key": "b.slash",
+          "control": {
+            "slot": "suggestions",
+            "character": "/",
+            "spaces": 0
+          }
+        }
+      ],
+      "kept": [
+        "a.slash"
+      ],
+      "header": [],
+      "side": [],
+      "menu": [],
+      "conflicts": [
+        {
+          "message": "composer part b.slash triggers on \"/\" as a.slash does, otherwise",
+          "plugins": [
+            "a",
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "session_parts",
+      "rows": [],
+      "kept": [],
+      "header": [],
+      "side": [],
+      "menu": [],
+      "conflicts": []
+    },
+    {
+      "kind": "session_parts",
+      "rows": [
+        {
+          "plugin": "a",
+          "key": "a.chip",
+          "control": {
+            "slot": "header",
+            "spaces": 0
+          }
+        },
+        {
+          "plugin": "a",
+          "key": "a.pane",
+          "control": {
+            "slot": "side",
+            "placement": "beside",
+            "opens": "menu",
+            "tabs": "one",
+            "keep_mounted": false,
+            "spaces": 0
+          }
+        },
+        {
+          "plugin": "b",
+          "key": "b.chip",
+          "control": {
+            "slot": "header",
+            "spaces": 0
+          }
+        },
+        {
+          "plugin": "b",
+          "key": "b.pane",
+          "control": {
+            "slot": "side",
+            "placement": "beside",
+            "opens": "menu",
+            "tabs": "one",
+            "keep_mounted": false,
+            "spaces": 0
+          }
+        }
+      ],
+      "kept": [
+        "a.chip",
+        "a.pane",
+        "b.chip",
+        "b.pane"
+      ],
+      "header": [
+        "a.chip",
+        "b.chip"
+      ],
+      "side": [
+        "a.pane",
+        "b.pane"
+      ],
+      "menu": [
+        "a.pane",
+        "b.pane"
+      ],
+      "conflicts": []
+    },
+    {
+      "kind": "session_parts",
+      "rows": [
+        {
+          "plugin": "a",
+          "key": "a.pane",
+          "control": {
+            "slot": "side",
+            "placement": "beside",
+            "opens": "menu",
+            "tabs": "one",
+            "keep_mounted": false,
+            "spaces": 0
+          }
+        },
+        {
+          "plugin": "a",
+          "key": "a.file",
+          "control": {
+            "slot": "side",
+            "placement": "beside",
+            "opens": "open",
+            "tabs": "one",
+            "keep_mounted": false,
+            "spaces": 0
+          }
+        }
+      ],
+      "kept": [
+        "a.pane",
+        "a.file"
+      ],
+      "header": [],
+      "side": [
+        "a.pane",
+        "a.file"
+      ],
+      "menu": [
+        "a.pane"
+      ],
+      "conflicts": []
+    },
+    {
+      "kind": "composer_parts",
+      "rows": [
+        {
+          "plugin": "a",
+          "key": "a.tag",
+          "control": {
+            "slot": "suggestions",
+            "character": "#",
+            "spaces": -1
+          }
+        },
+        {
+          "plugin": "b",
+          "key": "b.tag",
+          "control": {
+            "slot": "suggestions",
+            "character": "#",
+            "spaces": 1
+          }
+        },
+        {
+          "plugin": "b",
+          "key": "c.tag",
+          "control": {
+            "slot": "suggestions",
+            "character": "#",
+            "spaces": -1
+          }
+        },
+        {
+          "plugin": "c",
+          "key": "b.tag",
+          "control": {
+            "slot": "suggestions",
+            "character": "#",
+            "spaces": -1
+          }
+        }
+      ],
+      "kept": [
+        "a.tag",
+        "c.tag"
+      ],
+      "header": [],
+      "side": [],
+      "menu": [],
+      "conflicts": [
+        {
+          "message": "\"b.tag\" is contributed twice",
+          "plugins": [
+            "b",
+            "c"
+          ]
+        },
+        {
+          "message": "composer part b.tag triggers on \"#\" as a.tag does, otherwise",
+          "plugins": [
+            "a",
+            "b"
+          ]
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "shaped": true,
+      "piece": [
+        "t1",
+        "item",
+        "x"
+      ],
+      "value": "t1",
+      "inner": [
+        "item",
+        "x"
+      ],
+      "replace": false,
+      "replacement": []
+    },
+    {
+      "shaped": true,
+      "piece": [],
+      "value": "",
+      "inner": [],
+      "replace": false,
+      "replacement": []
+    },
+    {
+      "shaped": true,
+      "piece": [
+        "nope"
+      ],
+      "value": "",
+      "inner": [],
+      "replace": true,
+      "replacement": []
+    },
+    {
+      "shaped": false,
+      "piece": [],
+      "value": "",
+      "inner": [],
+      "replace": false,
+      "replacement": []
+    },
+    {
+      "shaped": false,
+      "piece": [
+        "stray"
+      ],
+      "value": "",
+      "inner": [],
+      "replace": true,
+      "replacement": []
+    }
+  ],
+  "segments": [
+    {
+      "a": [
+        "a",
+        "b"
+      ],
+      "b": [
+        "a",
+        "b"
+      ],
+      "equal": true
+    },
+    {
+      "a": [
+        "a",
+        "b"
+      ],
+      "b": [
+        "a"
+      ],
+      "equal": false
+    },
+    {
+      "a": [
+        "a/b"
+      ],
+      "b": [
+        "a",
+        "b"
+      ],
+      "equal": false
+    }
+  ]
+}

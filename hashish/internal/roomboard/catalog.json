@@ -1,0 +1,284 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "labels": {
+    "kindTitle": {
+      "type": "label",
+      "format": "Board"
+    },
+    "tickRead": {
+      "type": "label",
+      "format": "Look"
+    },
+    "tickDraw": {
+      "type": "label",
+      "format": "Draw"
+    },
+    "tickWipe": {
+      "type": "label",
+      "format": "Clear the board"
+    },
+    "fullItems": {
+      "type": "count",
+      "format": "This board is full: it holds {value} items at most. Erase some items to add more."
+    },
+    "fullPoints": {
+      "type": "count",
+      "format": "This board holds no more pencil strokes: its strokes have {value} points at most together. Erase some strokes to draw more."
+    },
+    "fullText": {
+      "type": "count",
+      "format": "This board holds no more text: its texts have {value} characters at most together. Shorten or erase some texts first."
+    },
+    "textTooLong": {
+      "type": "count",
+      "format": "A text holds {value} characters at most."
+    },
+    "notText": {
+      "type": "label",
+      "format": "Only a text's words can be changed."
+    },
+    "view": {
+      "type": "label",
+      "format": "Board"
+    },
+    "board": {
+      "type": "label",
+      "format": "Board"
+    },
+    "tools": {
+      "type": "label",
+      "format": "Tools"
+    },
+    "toolPen": {
+      "type": "label",
+      "format": "Pen"
+    },
+    "toolText": {
+      "type": "label",
+      "format": "Text"
+    },
+    "toolEraser": {
+      "type": "label",
+      "format": "Eraser"
+    },
+    "colour": {
+      "type": "label",
+      "format": "Color"
+    },
+    "ink": {
+      "type": "label",
+      "format": "Ink"
+    },
+    "gray": {
+      "type": "label",
+      "format": "Gray"
+    },
+    "red": {
+      "type": "label",
+      "format": "Red"
+    },
+    "orange": {
+      "type": "label",
+      "format": "Orange"
+    },
+    "yellow": {
+      "type": "label",
+      "format": "Yellow"
+    },
+    "green": {
+      "type": "label",
+      "format": "Green"
+    },
+    "blue": {
+      "type": "label",
+      "format": "Blue"
+    },
+    "violet": {
+      "type": "label",
+      "format": "Violet"
+    },
+    "stroke": {
+      "type": "label",
+      "format": "Width"
+    },
+    "thin": {
+      "type": "label",
+      "format": "Thin"
+    },
+    "medium": {
+      "type": "label",
+      "format": "Medium"
+    },
+    "thick": {
+      "type": "label",
+      "format": "Thick"
+    },
+    "undo": {
+      "type": "label",
+      "format": "Undo"
+    },
+    "redo": {
+      "type": "label",
+      "format": "Redo"
+    },
+    "fit": {
+      "type": "label",
+      "format": "Fit"
+    },
+    "zoomIn": {
+      "type": "label",
+      "format": "Zoom in"
+    },
+    "zoomOut": {
+      "type": "label",
+      "format": "Zoom out"
+    },
+    "zoomReset": {
+      "type": "label",
+      "format": "Zoom to 100%"
+    },
+    "here": {
+      "type": "label",
+      "format": "Here now"
+    },
+    "you": {
+      "type": "name",
+      "format": "{value} (you)"
+    },
+    "agent": {
+      "type": "label",
+      "format": "Agent"
+    },
+    "sendToAgent": {
+      "type": "label",
+      "format": "Send to agent"
+    },
+    "noteLabel": {
+      "type": "label",
+      "format": "Note for the agent"
+    },
+    "noteHint": {
+      "type": "label",
+      "format": "What should the agent look at? (optional)"
+    },
+    "send": {
+      "type": "label",
+      "format": "Send"
+    },
+    "sentRegion": {
+      "type": "label",
+      "format": "What the view showed"
+    },
+    "sentItems": {
+      "type": "count",
+      "format": "{value} items",
+      "one": "1 item"
+    },
+    "follow": {
+      "type": "name",
+      "format": "Follow {value}'s view"
+    },
+    "stopFollowing": {
+      "type": "name",
+      "format": "Stop following {value}"
+    },
+    "following": {
+      "type": "name",
+      "format": "Following {value}"
+    },
+    "cardMade": {
+      "type": "label",
+      "format": "Made a board"
+    },
+    "cardMaking": {
+      "type": "label",
+      "format": "Making a board"
+    },
+    "cardViewed": {
+      "type": "label",
+      "format": "Looked at the board"
+    },
+    "cardViewing": {
+      "type": "label",
+      "format": "Looking at the board"
+    },
+    "cardRead": {
+      "type": "label",
+      "format": "Read the board"
+    },
+    "cardReading": {
+      "type": "label",
+      "format": "Reading the board"
+    },
+    "cardDrew": {
+      "type": "label",
+      "format": "Drew on the board"
+    },
+    "cardDrawing": {
+      "type": "label",
+      "format": "Drawing on the board"
+    },
+    "cardChanged": {
+      "type": "label",
+      "format": "Changed the board"
+    },
+    "cardChanging": {
+      "type": "label",
+      "format": "Changing the board"
+    },
+    "cardErased": {
+      "type": "label",
+      "format": "Erased from the board"
+    },
+    "cardErasing": {
+      "type": "label",
+      "format": "Erasing from the board"
+    },
+    "cardItems": {
+      "type": "count",
+      "format": "{value} items",
+      "one": "1 item"
+    },
+    "cardBoardSteps": {
+      "type": "count",
+      "format": "{value} board steps",
+      "one": "1 board step"
+    },
+    "itemMade": {
+      "type": "label",
+      "format": "Made"
+    },
+    "cardMadeSomething": {
+      "type": "label",
+      "format": "Made something"
+    },
+    "clearTitle": {
+      "type": "label",
+      "format": "Clear this board?"
+    },
+    "clearText": {
+      "type": "label",
+      "format": "Every item on it goes, for everyone."
+    },
+    "clearAct": {
+      "type": "label",
+      "format": "Clear"
+    },
+    "empty": {
+      "type": "label",
+      "format": "Draw with the pen, or write a text."
+    },
+    "viewOnly": {
+      "type": "label",
+      "format": "You can look at this board, not draw on it."
+    },
+    "noSession": {
+      "type": "label",
+      "format": "A board's selection goes to the agent of the session the board is in: this one is in none."
+    },
+    "mayNotSend": {
+      "type": "label",
+      "format": "You may not send messages to this session's agent."
+    }
+  }
+}

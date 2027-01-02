@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {registerHooks,stripTypeScriptTypes} from 'node:module';
 
-export async function storeReference(repo,{migration=false,documents=false,registries=false,jobs=false,persistence=false,entries=false,telemetry=false}={}) {
+export async function storeReference(repo,{migration=false,documents=false,registries=false,jobs=false,persistence=false,entries=false,telemetry=false,board=false}={}) {
   const {revision}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
   assert.equal(revision,'24110871cb139a4a4cfb77fcec32cc6ceb147708');
   const native=new Set(['node:sqlite','node:path','node:fs/promises']);
@@ -32,6 +32,15 @@ export async function storeReference(repo,{migration=false,documents=false,regis
     },
   });
   try {
+    if(board){
+      const store=await import('pin:/chord/src/store-exports.ts');
+      const {invalid}=await import('pin:/chord/src/data/errors.ts');
+      const {BACKGROUND_CONTEXT:context}=await import('pin:/chord/src/context/index.ts');
+      const {createHost,defineFacet}=await import('pin:/chord/src/host/index.ts');
+      const {NodeSqliteDatabase}=await import('pin:/chord/src/sqlite/node.ts');
+      const {nullable,compile}=await import('pin:/schema/src/index.ts');
+      return {...store,invalid,nullable,compile,context,createHost,defineFacet,NodeSqliteDatabase};
+    }
     if(telemetry){
       const {textCodec}=await import('pin:/chord/src/link/text.ts');
       const {TelemetryRecorder}=await import('pin:/chord/src/telemetry-ingest/recorder.ts');

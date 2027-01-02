@@ -12,7 +12,17 @@ import json2
 fn (h Harness) viewer_rooms(host Host, rooms []json2.Any) []json2.Any {
 	if rooms.len == 0 { return rooms }
 	product := h.broker.product_id
-	marks := readmarks.read(h.root, product, host.user) or { return rooms }
+	marks := readmarks.read(h.root, product, host.user) or {
+		// Distinguish lost access to personal marks from a first visit.
+		// Never serialize the store's error, local path or viewer scope.
+		mut unavailable := []json2.Any{cap: rooms.len}
+		for value in rooms {
+			mut room := value.as_map().clone()
+			room['readStatusUnavailable'] = true
+			unavailable << json2.Any(room)
+		}
+		return unavailable
+	}
 	mut result := []json2.Any{cap: rooms.len}
 	for value in rooms {
 		mut room := value.as_map().clone()

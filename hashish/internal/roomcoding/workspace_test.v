@@ -25,6 +25,8 @@ mut:
 	deny               string
 	target             string
 	revoking           bool
+	area_edits         int
+	decline_area_edit  int
 	spy                []string
 	seen               []Address
 	next               []json2.Any
@@ -54,6 +56,10 @@ fn (mut site Site) host() Host {
 		version:   1
 		inherited: Defaults{ model: 'review', shared: true, opens_with: 'pi.transcript.session' }
 		authorize: fn [mut site] (q Check) Grant {
+			if q.action == 'edit_area' {
+				site.area_edits++
+				if site.area_edits == site.decline_area_edit { return Grant{} }
+			}
 			return Grant{
 				member:     site.member && q.product == 'billing' && q.address.project == 'ledger'
 				live:       site.live
@@ -725,4 +731,140 @@ fn test_coding_cost_samples() ! {
 	}
 	println(json2.encode(samples))
 	println('Coding workspace timings recorded')
+}
+
+fn area_command(part string) json2.Any {
+	return {
+		'kind': json2.Any('focus')
+		'view': json2.Any({
+			'kind': json2.Any('part')
+			'part': json2.Any(part)
+			'tabs': json2.Any('one')
+			'piece': json2.Any([json2.Any('design')])
+		})
+	}
+}
+
+fn test_coding_area_restart_namespaces_and_stale_writes() ! {
+	mut site := setup()!
+	defer { os.rmdir_all(site.base) or {} }
+	p := site.create()!
+	initial := p.start('primary', first())!
+	p.start('other', first())!
+	assert p.area('primary', '')!.revision == 0
+	first_layout := p.edit_area('primary', '', 0, area_command('files'))!
+	assert first_layout.revision == 1
+	assert model.encode(first_layout.layout).contains('side:files')
+	assert p.edit_area('primary', '', 1, area_command('files'))!.revision == 1
+	if _ := p.edit_area('primary', '', 0, area_command('old')) { assert false }
+	assert p.area('primary', '2')!.revision == 0
+	assert p.area('other', '')!.revision == 0
+	assert p.edit_area('primary', '2', 0, area_command('changes'))!.revision == 1
+	if _ := p.area('primary', '02') { assert false }
+	if _ := p.area('missing', '') { assert false }
+	assert p.view('primary')! == initial
+	p.close()
+	if _ := p.area('primary', '') { assert false }
+	q := site.reopen()!
+	defer { q.close() }
+	recovered := q.area('primary', '')!
+	assert model.digest(recovered.layout) == model.digest(first_layout.layout)
+	assert recovered.revision == 1
+	branch := model.encode(q.area('primary', '2')!.layout)
+	assert branch.contains('side:changes') && !branch.contains('side:files')
+	assert q.view('primary')! == initial
+	assert site.spy.len == 0
+}
+
+fn test_coding_area_private_routes_and_editor_revocation() ! {
+	mut site := setup()!
+	defer { os.rmdir_all(site.base) or {} }
+	p := site.create()!
+	defer { p.close() }
+	p.start('a', first())!
+	p.edit_area('a', '', 0, area_command('files'))!
+	full := p.edit_area('a', '', 1, area_command('restricted'))!
+	site.target = model.render(json2.Any({
+		'conversation': json2.Any('')
+		'view': model.field(area_command('restricted').as_map(), 'view')
+	}), .canonical)
+	partial := p.area('a', '')!
+	body := model.encode(partial.layout)
+	assert !body.contains('restricted') && body.contains('side:files')
+	if _ := p.edit_area('a', '', 2, area_command('other')) { assert false }
+	site.target = ''
+	assert model.digest(p.area('a', '')!.layout) == model.digest(full.layout)
+	site.edit = false
+	assert p.area('a', '')!.revision == 2
+	if _ := p.edit_area('a', '', 2, area_command('other')) { assert false }
+	site.edit = true
+	site.deny = 'area_view'
+	assert !model.encode(p.area('a', '')!.layout).contains('design')
+	site.deny = 'area'
+	if _ := p.area('a', '') { assert false }
+	site.deny = ''
+	site.generation++
+	if _ := p.area('a', '') { assert false }
+}
+
+fn test_coding_area_writer_rollback_and_close_focus() ! {
+	mut site := setup()!
+	defer { os.rmdir_all(site.base) or {} }
+	p := site.create()!
+	p.start('a', first())!
+	site.decline_area_edit = 2
+	if _ := p.edit_area('a', '', 0, area_command('rejected')) { assert false }
+	assert site.area_edits == 2
+	assert p.area('a', '')!.revision == 0
+	assert p.edit_area('a', '', 0, area_command('files'))!.revision == 1
+	p.edit_area('a', '', 1, area_command('history'))!
+	cmd := model.parse_json('{"kind":"close","focused":"side:history","closed":["side:history","transcript"]}')!
+	closed := p.edit_area('a', '', 2, cmd)!
+	assert closed.focus == 'side:files' && closed.revision == 3
+	assert model.encode(closed.layout).contains('transcript')
+	p.close()
+	q := site.reopen()!
+	defer { q.close() }
+	assert q.area('a', '')!.revision == 3
+	assert !model.encode(q.area('a', '')!.layout).contains('rejected')
+}
+
+fn test_coding_area_rejects_unmatched_chord_receipt() ! {
+	mut site := setup()!
+	defer { os.rmdir_all(site.base) or {} }
+	p := site.create()!
+	defer { p.close() }
+	p.start('a', first())!
+	id := model.sha(json2.encode([p.owner.key, 'a', '']))
+	text := model.encode(p.area('a', '')!.layout)
+	chord.commit(site.base, area_scope, id, 0, '1', model.sha('another layout'), {
+		'layout': json2.Any(text)
+	}, [])!
+	if _ := p.area('a', '') { assert false }
+}
+
+fn test_coding_phone_history_tracks_committed_tabs_across_restart() ! {
+	mut site := setup()!
+	defer { os.rmdir_all(site.base) or {} }
+	p := site.create()!
+	p.start('session', first())!
+	files := model.parse_json('{"kind":"navigate","focused":"transcript","narrow":true,"action":{"kind":"open","focus":true,"view":{"kind":"part","part":"files","piece":[]}}}')!
+	file := model.parse_json('{"kind":"navigate","focused":"side:files","narrow":true,"action":{"kind":"open","focus":true,"placement":"grouped","tab":"pending","view":{"kind":"part","part":"file","tabs":"each","piece":["src/main.v"]}}}')!
+	first_step := p.edit_area('session', '', 0, files)!
+	assert first_step.history == 'push' && first_step.route == ['~side', 'files']
+	preview := p.edit_area('session', '', 1, file)!
+	assert preview.history == 'replace' && preview.route == ['~side', 'file', 'src/main.v']
+	assert preview.focus == 'side:file/src%2Fmain.v'
+	shown := route(preview.route) or { return error('missing file route') }
+	assert shown.inner == ['src/main.v']
+	p.close()
+	q := site.reopen()!
+	defer { q.close() }
+	resumed := q.area('session', '')!
+	assert resumed.history == '' && resumed.route.len == 0
+	assert model.digest(resumed.layout) == model.digest(preview.layout)
+	close := model.parse_json('{"kind":"navigate","focused":"side:file/src%2Fmain.v","narrow":true,"action":{"kind":"close","closed":["side:file/src%2Fmain.v"]}}')!
+	back := q.edit_area('session', '', resumed.revision, close)!
+	assert back.history == 'replace' && back.focus == 'side:files'
+	assert back.route == ['~side', 'files'] && back.revision == 3
 }

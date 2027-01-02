@@ -43,21 +43,9 @@ fn folder(rows []Entry, path string) Expanded {
 }
 
 fn document(markdown string, bytes int, lines int) Expanded {
-	head := 'Text now:'
-	source := markdown.split('\n')
-	mut kept := 0
-	mut left := bytes - head.len
-	for line in source {
-		if !contracts.workspace_line(left, lines - 1 - kept, line.len) { break }
-		left -= line.len + 1
-		kept++
-	}
-	cut := if kept == source.len {
-		''
-	} else {
-		'${source.len - kept} more lines; pi__markdown_documents__document__read gives the whole document'
-	}
-	return Expanded{ text: head + '\n' + source[..kept].join('\n'), cut: cut }
+	// The packet layer clips the header itself if it is all that fits.
+	summary := roomfs.document_summary(markdown, bytes, lines)
+	return Expanded{ text: summary.text, cut: summary.cut }
 }
 
 fn (w Workspace) expand(lease Lease, bytes int, lines int, images int) !Expanded {

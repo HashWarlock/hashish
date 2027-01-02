@@ -79,9 +79,8 @@ fn numstat(text string) !map[string]Counts {
 	return counts
 }
 
-fn tracked(status string, stats string) ![]Change {
+fn name_status(status string) ![]Change {
 	fields := records(status)!
-	counts := numstat(stats)!
 	mut rows := []Change{}
 	mut seen := map[string]bool{}
 	for i := 0; i < fields.len; {
@@ -108,12 +107,26 @@ fn tracked(status string, stats string) ![]Change {
 		}
 		path := fields[i]
 		i++
-		count := counts[path] or { return error(unavailable) }
-		if path in seen || count.old != previous { return error(unavailable) }
+		if path in seen { return error(unavailable) }
 		seen[path] = true
-		rows << Change{path, kind, previous, count.plus, count.minus, count.binary}
+		rows << Change{path: path, status: kind, previous: previous}
 	}
+	return rows
+}
+
+fn (row Change) measured(count Counts) Change {
+	return Change{...row, additions: count.plus, deletions: count.minus, binary: count.binary}
+}
+
+fn tracked(status string, stats string) ![]Change {
+	mut rows := name_status(status)!
+	counts := numstat(stats)!
 	if rows.len != counts.len { return error(unavailable) }
+	for i, row in rows {
+		count := counts[row.path]
+		if !contracts.git_count_source(row.path in counts, count.old == row.previous) { return error(unavailable) }
+		rows[i] = row.measured(count)
+	}
 	return rows
 }
 

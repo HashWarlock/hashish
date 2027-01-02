@@ -4,7 +4,7 @@ module durable
 // derived records. Live admission and recovery use the same pure reducer.
 // Only new slices are changed. The prior snapshot may be in a callback.
 import hashish.internal.contracts
-import hashish.internal.model { encode, field, str_field }
+import hashish.internal.model { digest, encode, field, str_field }
 import json2
 
 struct TurnInput {
@@ -12,6 +12,7 @@ struct TurnInput {
 	key     string
 	kind    string = 'input'
 	content string
+	drawn   bool
 	trace   string
 	mode    string
 	run     i64
@@ -104,6 +105,7 @@ struct TurnDraft {
 mut:
 	state  TurnState
 	writes []json2.Any
+	reply  string
 }
 
 fn (mut d TurnDraft) emit(kind string, value json2.Any) {
@@ -153,7 +155,7 @@ fn (mut d TurnDraft) place(plan InboxPlan) ! {
 fn (mut d TurnDraft) input(host TurnHost, kind string, raw json2.Any) ! {
 	if raw !is map[string]json2.Any { return error(turn_invalid) }
 	event := raw.as_map()
-	query_keys(event, ['requestId','content','mode','trace'])!
+	query_keys(event, ['requestId','content','mode','trace','drawn'])!
 	trace := str_field(event,'trace')
 	if 'trace' in event && !turn_trace_id(trace) { return error(turn_invalid) }
 	key := str_field(event,'requestId')
@@ -164,15 +166,24 @@ fn (mut d TurnDraft) input(host TurnHost, kind string, raw json2.Any) ! {
 	}
 	id := d.allocate()
 	mut proposal := {'type':json2.Any(kind),'requestId':key}
-	if kind == 'input' {
+	drawn := 'drawn' in event
+	if drawn {
+		raw_draft := field(event,'drawn')
+		draft := drawn_proposal(raw_draft,key)!
+		if kind != 'input' || mode != 'followUp' || digest(raw_draft) != content {
+			return error(turn_invalid)
+		}
+		for k in ['entry','content','onAbort'] { proposal[k] = field(draft,k) }
+		proposal['whenBusy'] = mode
+	} else if kind == 'input' {
 		proposal['content'] = content
 		proposal['whenBusy'] = mode
 	} else if kind == 'write' {
 		proposal['entry'] = {'kind':json2.Any('app.note'),'data':content}
 	}
 	admitted := d.state.queue.admit_submission(proposal, InboxAdmissionState{next_id:id,
-		busy:d.state.run != 0,boundary:d.boundary(host,'final',d.state.next,1)})!
-	item := TurnInput{id:id,key:key,kind:kind,content:content,mode:mode,trace:trace}
+		busy:d.state.run != 0,boundary:d.boundary(host,'final',d.state.next,d.state.queue.rows.len + 1)})!
+	item := TurnInput{id:id,key:key,kind:kind,content:content,mode:mode,trace:trace,drawn:drawn}
 	if kind == 'write' {
 		// A private display note is never part of the model context.
 		if admitted.status != 'done' || admitted.plan.entries.len != 1
@@ -183,9 +194,10 @@ fn (mut d TurnDraft) input(host TurnHost, kind string, raw json2.Any) ! {
 		return
 	}
 	if kind == 'continue' {
-		if admitted.status != 'placed' || admitted.plan.entries.len != 0 { return error(turn_invalid) }
-		d.state.run = id
-		d.state.requests << TurnInput{...item,run:id}
+		if admitted.status != 'placed' { return error(turn_invalid) }
+		if admitted.plan.entries.len > 0 { d.place(admitted.plan)! }
+		if d.state.run == 0 { d.state.run = id }
+		d.state.requests << TurnInput{...item,run:d.state.run}
 		d.emit('submission',admitted.created)
 		return
 	}

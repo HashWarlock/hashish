@@ -11,6 +11,7 @@ pub type WorkerAction = fn (string, json2.Any) !json2.Any
 pub type WorkerFactory = fn (Runtime) !WorkerFacet
 
 pub struct WorkerFacet {
+	mark ?&contracts.GenerationMark
 pub:
 	actions  map[string]WorkerAction
 	sections map[string]string
@@ -69,16 +70,20 @@ pub fn (h Host) apply_workers(expected int, edits []WorkerEdit) !int {
 	s.gate.lock()
 	defer { s.gate.unlock() }
 	if edits.len > 64 { return error(unavailable) }
+	// The checkout callback can run between validation and publication.
+	batch := edits.clone()
 	mut names := map[string]bool{}
 	mut valid := true
-	for edit in edits {
+	for edit in batch {
 		if !label(edit.plugin) || edit.plugin !in s.sources { valid = false }
 		names[edit.plugin] = true
 	}
 	next := contracts.fixture_worker_revision(s.active && s.plan.tier == 3, expected, s.revision,
-		edits.len, valid, names.len == edits.len)
+		batch.len, valid, names.len == batch.len)
 	if next == 0 { return error(unavailable) }
-	for edit in edits { s.sources[edit.plugin] = Source{edit.plugin, next, edit.load} }
+	review := s.inspect_bases()!
+	if !contracts.fixture_base_publish(next, s.active && expected == s.revision, review.changed.len) { return error(unavailable) }
+	for edit in batch { s.sources[edit.plugin] = Source{edit.plugin, next, edit.load} }
 	s.revision = next
 	return next
 }
@@ -236,7 +241,7 @@ fn (mut w Worker) load_workers(turn durable.TurnSession, opening bool) ! {
 
 fn (mut w Worker) retire_workers() ! {
 	old := w.objects.clone()
-	w.objects.clear()
+	w.objects = []Object{}
 	retire(old) or {
 		w.cleanup_failed = true
 		return error(failed_stop)

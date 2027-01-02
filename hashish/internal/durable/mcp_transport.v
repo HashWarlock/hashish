@@ -42,6 +42,11 @@ fn (mut c McpClient) admitted(index int, action int, raw string) bool {
 // A call has exactly one transport attempt. A response racing revocation,
 // closure or a listing change cannot be used to resume or publish a result.
 fn (mut c McpClient) exchange(index int, action int, params map[string]json2.Any) !(map[string]json2.Any, int) {
+	return c.exchange_when(index, action, params, fn () bool { return true })!
+}
+
+fn (mut c McpClient) exchange_when(index int, action int, params map[string]json2.Any,
+	script fn () bool) !(map[string]json2.Any, int) {
 	method := match action {
 		1 { 'initialize' }
 		2 { 'notifications/initialized' }
@@ -60,10 +65,10 @@ fn (mut c McpClient) exchange(index int, action int, params map[string]json2.Any
 	}
 	name := str_field(params, 'name')
 	request := encode(message)
-	if !c.admitted(index, action, name) { return error(mcp_unavailable) }
+	if !c.admitted(index, action, name) || (action == 4 && (!script() || !c.current())) { return error(mcp_unavailable) }
 	server := c.servers[index]
 	wire := server.exchange(request) or { return error(mcp_unavailable) }
-	if !c.admitted(index, action, name) { return error(mcp_unavailable) }
+	if !c.admitted(index, action, name) || (action == 4 && (!script() || !c.current())) { return error(mcp_unavailable) }
 	if action == 2 {
 		if wire != '' { return error(mcp_unavailable) }
 		return map[string]json2.Any{}, 0
@@ -84,7 +89,7 @@ pub fn mcp_response(wire string, id string) !map[string]json2.Any {
 }
 
 fn (mut c McpClient) connect(index int) ! {
-	if c.peers[index].stage == 2 { return }
+	if c.peers[index].stage in [2, 3] { return }
 	result, _ := c.exchange(index, 1, {
 		'protocolVersion': json2.Any(mcp_versions[0])
 		'clientInfo':      {
@@ -95,9 +100,13 @@ fn (mut c McpClient) connect(index int) ! {
 	})!
 	info := query_object(result, 'serverInfo')!
 	caps := query_object(result, 'capabilities')!
+	tools := field(caps, 'tools')
+	options := if tools is map[string]json2.Any { tools } else { map[string]json2.Any{} }
+	stage := contracts.mcp_tool_stage('tools' in caps, tools is map[string]json2.Any,
+		'listChanged' in options, field(options, 'listChanged') is bool)
 	instructions := str_field(result, 'instructions')
 	if !mcp_version_supported(str_field(result, 'protocolVersion')) || str_field(info, 'name') == ''
-		|| str_field(info, 'version') == '' || field(caps, 'tools') !is map[string]json2.Any
+		|| str_field(info, 'version') == '' || stage == 0
 		|| ('instructions' in result && field(result, 'instructions') !is string)
 		|| instructions.len > 8192 || !outcome_matches('noCredentials', json2.null, instructions) {
 		return error(mcp_unavailable)
@@ -107,13 +116,16 @@ fn (mut c McpClient) connect(index int) ! {
 		c.peers[index] = McpPeer{}
 		return error(mcp_unavailable)
 	}
-	c.peers[index] = McpPeer{2, instructions}
+	c.peers[index] = McpPeer{stage, instructions}
 }
 
 // A partial server list cannot silently transfer a plain name to another
 // server. Duplicate raw names are refused even across separate pages.
 fn (mut c McpClient) list(index int, part string, mut listing McpListing) ! {
 	c.connect(index)!
+	// Match Pi's followTools. A prompts-only or resources-only peer
+	// completes initialization but never receives a tools/list request.
+	if c.peers[index].stage == 3 { return }
 	server := c.servers[index]
 	ns := mcp_namespace(part, server.name, c.peers[index].instructions)
 	mut names := map[string]bool{}
@@ -172,11 +184,11 @@ fn mcp_arguments(item McpTool, wire string) !map[string]json2.Any {
 	return args
 }
 
-fn (mut c McpClient) invoke(item McpTool, args map[string]json2.Any) !json2.Any {
-	result, _ := c.exchange(item.index, 4, {
+fn (mut c McpClient) invoke(item McpTool, args map[string]json2.Any, script fn () bool) !json2.Any {
+	result, _ := c.exchange_when(item.index, 4, {
 		'name':      json2.Any(item.raw)
 		'arguments': args
-	})!
+	}, script)!
 	blocks := field(result, 'content')
 	if blocks !is []json2.Any || ('isError' in result && field(result, 'isError') !is bool) {
 		return error(mcp_unavailable)

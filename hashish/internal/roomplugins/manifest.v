@@ -126,6 +126,15 @@ fn reserved_name(name string) bool {
 	return name.all_before('.') in ['pi', 'earendil']
 }
 
+// A declaration belongs to its plugin and appends one kebab-case part.
+pub fn plugin_member(plugin string, short string) !string {
+	if !valid_plugin_name(plugin) || short == '' || short.contains('.') || !dotted_identifier(short)
+		|| plugin.len + short.len + 1 > 256 {
+		return error('invalid/pluginMember')
+	}
+	return plugin + '.' + short
+}
+
 fn valid_plugin_name(name string) bool {
 	if name.len == 0 || name.len > 128 || name == 'pi' || name.all_before('.') == 'mcp' {
 		return false

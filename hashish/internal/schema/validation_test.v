@@ -92,6 +92,13 @@ fn schema_issues(spec json2.Any, value json2.Any) ![]string {
 }
 
 fn test_schema_type_and_exact_integer_limits() ! {
+	for invalid in [json2.Any(math.inf(1)), math.inf(-1), math.nan(), true, '1', json2.null] {
+		assert !schema_type(invalid, 'number')
+	}
+	for number in [json2.Any(-4), 0.25, 3.0, max_u64] {
+		assert schema_type(number, 'number')
+	}
+	assert schema_issues(parse_json('{"type":"number"}')!, 3.5)!.len == 0
 	for invalid in [json2.Any(math.inf(1)), math.inf(-1), math.nan(), 0.25, true, '1', json2.null] {
 		assert !schema_type(invalid, 'integer')
 	}

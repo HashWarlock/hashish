@@ -1,0 +1,950 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "checks": [
+    "says hello at once, and answers ready only once the first content was on screen, with the hello's number",
+    "answers two frames after the hello, not before, on a page rendered long ago",
+    "gives hellos close together one ready, for the latest",
+    "holds an owed ready two frames after values applied, not after values the bridge does not apply",
+    "reports only the latest preference when answered and greets with it on restore",
+    "counts values before its hello for nothing",
+    "hands the bridge only values newer than the page's, and ready says the latest number",
+    "hands the bridge the latest hello though its values are stale, and ready keeps the newer number",
+    "hands the bridge newer values before the hello that brings them",
+    "hands the bridge a capability's message only while answered",
+    "ends when the document is hidden, its owed ready dropped; restored, says hello again and keeps the highest number",
+    "says bye, drops the owed ready and takes nothing more"
+  ],
+  "sessions": [
+    {
+      "label": "says hello at once, and answers ready only once the first content was on screen, with the hello's number",
+      "painted": false,
+      "metrics": true,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "paint"
+        },
+        {
+          "kind": "frame"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        },
+        {
+          "step": 7,
+          "kind": "ready",
+          "version": 1,
+          "sequence": 1
+        }
+      ],
+      "heard": [
+        {
+          "step": 2,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 2,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        }
+      ]
+    },
+    {
+      "label": "answers two frames after the hello, not before, on a page rendered long ago",
+      "painted": false,
+      "metrics": true,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "paint"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        },
+        {
+          "step": 6,
+          "kind": "ready",
+          "version": 1,
+          "sequence": 1
+        }
+      ],
+      "heard": [
+        {
+          "step": 4,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 4,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        }
+      ]
+    },
+    {
+      "label": "gives hellos close together one ready, for the latest",
+      "painted": false,
+      "metrics": true,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "paint"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":2,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        },
+        {
+          "step": 8,
+          "kind": "ready",
+          "version": 1,
+          "sequence": 2
+        }
+      ],
+      "heard": [
+        {
+          "step": 4,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 4,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 6,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 2
+        },
+        {
+          "step": 6,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 2
+        }
+      ]
+    },
+    {
+      "label": "holds an owed ready two frames after values applied, not after values the bridge does not apply",
+      "painted": false,
+      "metrics": true,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "paint"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"values\",\"sequence\":2,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]}}}"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "stop"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        },
+        {
+          "step": 8,
+          "kind": "ready",
+          "version": 1,
+          "sequence": 2
+        },
+        {
+          "step": 9,
+          "kind": "bye",
+          "version": 1
+        }
+      ],
+      "heard": [
+        {
+          "step": 4,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 4,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 6,
+          "hook": "values",
+          "kind": "values",
+          "sequence": 2
+        },
+        {
+          "step": 9,
+          "hook": "ended",
+          "kind": "",
+          "sequence": 0
+        }
+      ]
+    },
+    {
+      "label": "holds an owed ready two frames after values applied, not after values the bridge does not apply",
+      "painted": true,
+      "metrics": false,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":3,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"values\",\"sequence\":4,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]}}}"
+        },
+        {
+          "kind": "frame"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        },
+        {
+          "step": 5,
+          "kind": "ready",
+          "version": 1,
+          "sequence": 4
+        }
+      ],
+      "heard": [
+        {
+          "step": 2,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 3
+        }
+      ]
+    },
+    {
+      "label": "reports only the latest preference when answered and greets with it on restore",
+      "painted": false,
+      "metrics": true,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "appearance",
+          "value": "light"
+        },
+        {
+          "kind": "appearance",
+          "value": "dark"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "appearance",
+          "value": "dark"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":2,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "hide"
+        },
+        {
+          "kind": "appearance",
+          "value": "light"
+        },
+        {
+          "kind": "restore"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":3,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "stop"
+        },
+        {
+          "kind": "appearance",
+          "value": "system"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        },
+        {
+          "step": 4,
+          "kind": "appearance",
+          "version": 1,
+          "preference": "dark"
+        },
+        {
+          "step": 9,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "light"
+        },
+        {
+          "step": 11,
+          "kind": "bye",
+          "version": 1
+        }
+      ],
+      "heard": [
+        {
+          "step": 4,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 4,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 6,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 2
+        },
+        {
+          "step": 6,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 2
+        },
+        {
+          "step": 7,
+          "hook": "ended",
+          "kind": "",
+          "sequence": 0
+        },
+        {
+          "step": 10,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 3
+        },
+        {
+          "step": 10,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 3
+        },
+        {
+          "step": 11,
+          "hook": "ended",
+          "kind": "",
+          "sequence": 0
+        }
+      ]
+    },
+    {
+      "label": "counts values before its hello for nothing",
+      "painted": false,
+      "metrics": true,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "paint"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"values\",\"sequence\":5,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]}}}"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        },
+        {
+          "step": 7,
+          "kind": "ready",
+          "version": 1,
+          "sequence": 1
+        }
+      ],
+      "heard": [
+        {
+          "step": 5,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 5,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        }
+      ]
+    },
+    {
+      "label": "hands the bridge only values newer than the page's, and ready says the latest number",
+      "painted": false,
+      "metrics": true,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "paint"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"values\",\"sequence\":3,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]}}}"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"values\",\"sequence\":2,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]}}}"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        },
+        {
+          "step": 8,
+          "kind": "ready",
+          "version": 1,
+          "sequence": 3
+        }
+      ],
+      "heard": [
+        {
+          "step": 4,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 4,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 5,
+          "hook": "values",
+          "kind": "values",
+          "sequence": 3
+        }
+      ]
+    },
+    {
+      "label": "hands the bridge the latest hello though its values are stale, and ready keeps the newer number",
+      "painted": false,
+      "metrics": true,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "paint"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"values\",\"sequence\":5,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]}}}"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":2,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        },
+        {
+          "step": 8,
+          "kind": "ready",
+          "version": 1,
+          "sequence": 5
+        }
+      ],
+      "heard": [
+        {
+          "step": 4,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 4,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 5,
+          "hook": "values",
+          "kind": "values",
+          "sequence": 5
+        },
+        {
+          "step": 6,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 2
+        }
+      ]
+    },
+    {
+      "label": "hands the bridge newer values before the hello that brings them",
+      "painted": false,
+      "metrics": true,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        }
+      ],
+      "heard": [
+        {
+          "step": 2,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 2,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 3,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        }
+      ]
+    },
+    {
+      "label": "hands the bridge a capability's message only while answered",
+      "painted": false,
+      "metrics": true,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"pointer\",\"version\":1,\"ask\":1,\"at\":{\"x\":10,\"y\":20}}}"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"pointer\",\"version\":1,\"ask\":1,\"at\":{\"x\":10,\"y\":20}}}"
+        },
+        {
+          "kind": "hide"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"pointer\",\"version\":1,\"ask\":1,\"at\":{\"x\":10,\"y\":20}}}"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        }
+      ],
+      "heard": [
+        {
+          "step": 3,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 3,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 4,
+          "hook": "capability",
+          "kind": "pointer",
+          "sequence": 0
+        },
+        {
+          "step": 5,
+          "hook": "ended",
+          "kind": "",
+          "sequence": 0
+        }
+      ]
+    },
+    {
+      "label": "ends when the document is hidden, its owed ready dropped; restored, says hello again and keeps the highest number",
+      "painted": false,
+      "metrics": true,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "paint"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"values\",\"sequence\":7,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]}}}"
+        },
+        {
+          "kind": "hide"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "restore"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":3,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        },
+        {
+          "step": 10,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        },
+        {
+          "step": 16,
+          "kind": "ready",
+          "version": 1,
+          "sequence": 7
+        }
+      ],
+      "heard": [
+        {
+          "step": 4,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 4,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 5,
+          "hook": "values",
+          "kind": "values",
+          "sequence": 7
+        },
+        {
+          "step": 6,
+          "hook": "ended",
+          "kind": "",
+          "sequence": 0
+        },
+        {
+          "step": 14,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 3
+        }
+      ]
+    },
+    {
+      "label": "says bye, drops the owed ready and takes nothing more",
+      "painted": false,
+      "metrics": true,
+      "events": [
+        {
+          "kind": "arrive"
+        },
+        {
+          "kind": "paint"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":1,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        },
+        {
+          "kind": "stop"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "frame"
+        },
+        {
+          "kind": "message",
+          "wire": "{\"channel\":\"pi-host\",\"message\":{\"kind\":\"hello\",\"sequence\":2,\"version\":1,\"values\":{\"insets\":{\"top\":52,\"right\":0,\"bottom\":0,\"left\":0},\"titlebarArea\":{\"x\":80,\"y\":0,\"width\":920,\"height\":52},\"regions\":[]},\"capabilities\":[\"route\"]}}"
+        }
+      ],
+      "answers": [
+        {
+          "step": 1,
+          "kind": "hello",
+          "version": 1,
+          "appearance": "system"
+        },
+        {
+          "step": 5,
+          "kind": "bye",
+          "version": 1
+        }
+      ],
+      "heard": [
+        {
+          "step": 4,
+          "hook": "values",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 4,
+          "hook": "hello",
+          "kind": "hello",
+          "sequence": 1
+        },
+        {
+          "step": 5,
+          "hook": "ended",
+          "kind": "",
+          "sequence": 0
+        }
+      ]
+    }
+  ]
+}

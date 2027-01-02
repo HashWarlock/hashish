@@ -1,0 +1,488 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "initial": {
+    "machineFile": true,
+    "projectFile": false
+  },
+  "writes": [
+    {
+      "patch": "{\"projectFile\":true}",
+      "machineFile": true,
+      "projectFile": true
+    },
+    {
+      "patch": "{\"machineFile\":false}",
+      "machineFile": false,
+      "projectFile": true
+    },
+    {
+      "patch": "{\"projectFile\":false}",
+      "machineFile": false,
+      "projectFile": false
+    },
+    {
+      "patch": "{\"machineFile\":true}",
+      "machineFile": true,
+      "projectFile": false
+    },
+    {
+      "patch": "{\"machineFile\":false,\"projectFile\":true}",
+      "machineFile": false,
+      "projectFile": true
+    }
+  ],
+  "rows": [
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\"}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"enabled\":false},\"tasks\":{\"command\":\"ext.tasks\"}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "web",
+        "tasks"
+      ],
+      "rejected": 0
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\"}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"enabled\":false},\"tasks\":{\"command\":\"ext.tasks\"}}}",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [
+        "fake",
+        "web"
+      ],
+      "rejected": 0
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\"}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"enabled\":false},\"tasks\":{\"command\":\"ext.tasks\"}}}",
+      "machineFile": false,
+      "projectFile": true,
+      "names": [
+        "tasks"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\"}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"enabled\":false},\"tasks\":{\"command\":\"ext.tasks\"}}}",
+      "machineFile": false,
+      "projectFile": false,
+      "names": [],
+      "rejected": 0
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\",\"enabled\":true}}}",
+      "project": "{\"mcpServers\":{\"fake\":{},\"tasks\":{\"command\":\"ext.tasks\"}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "fake",
+        "tasks"
+      ],
+      "rejected": 0
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\",\"enabled\":true}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"enabled\":true},\"tasks\":{\"command\":\"ext.tasks\"}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "fake",
+        "tasks"
+      ],
+      "rejected": 0
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\",\"enabled\":true}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"enabled\":false},\"tasks\":{\"command\":\"ext.tasks\"}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "tasks"
+      ],
+      "rejected": 0
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\",\"enabled\":false}}}",
+      "project": "{\"mcpServers\":{\"fake\":{},\"tasks\":{\"command\":\"ext.tasks\"}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "tasks"
+      ],
+      "rejected": 0
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\",\"enabled\":false}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"enabled\":true},\"tasks\":{\"command\":\"ext.tasks\"}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "fake",
+        "tasks"
+      ],
+      "rejected": 0
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\",\"enabled\":false}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"enabled\":false},\"tasks\":{\"command\":\"ext.tasks\"}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "tasks"
+      ],
+      "rejected": 0
+    },
+    {
+      "machine": "",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [],
+      "rejected": 0
+    },
+    {
+      "machine": "   ",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [],
+      "rejected": 0
+    },
+    {
+      "machine": "﻿{}",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [],
+      "rejected": 0
+    },
+    {
+      "machine": "{no",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [],
+      "rejected": 1
+    },
+    {
+      "machine": "[]",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":[]}",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"web\":{\"url\":\"https://tools.example.org/mcp\",\"type\":\"http\"}}}",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [
+        "web"
+      ],
+      "rejected": 0
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\",\"type\":\"stdio\",\"args\":[],\"description\":\"Review\"},\"web\":{\"url\":\"https://tools.example.org/mcp\",\"enabled\":false}}}",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [
+        "fake"
+      ],
+      "rejected": 0
+    },
+    {
+      "machine": "{\"mcpServers\":{\"a-b\":{\"command\":\"ext.left\"},\"a_b\":{\"command\":\"ext.right\"}}}",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [
+        "a-b"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\",\"auth\":{}}}}",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [
+        "fake"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\",\"oauth\":{}}}}",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [
+        "fake"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\",\"headers\":{}}}}",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [
+        "fake"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\",\"shared\":true}}}",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [
+        "fake"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\",\"runOn\":\"remote\"}}}",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [
+        "fake"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\",\"enabled\":1}}}",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [
+        "fake"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\",\"type\":\"sse\"}}}",
+      "project": "",
+      "machineFile": true,
+      "projectFile": false,
+      "names": [
+        "fake"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\"}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "fake",
+        "web"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\"}}}",
+      "project": "{\"mcpServers\":{\"web\":{\"enabled\":false,\"type\":\"http\"}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "fake",
+        "web"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\"}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"enabled\":false,\"other\":true}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "fake",
+        "web"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\"}}}",
+      "project": "{\"mcpServers\":{\"missing\":{\"enabled\":false}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "fake",
+        "web"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\"}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"enabled\":1}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "fake",
+        "web"
+      ],
+      "rejected": 1
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\"}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"enabled\":false},\"web\":{\"enabled\":false}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [],
+      "rejected": 0
+    },
+    {
+      "machine": "{\"mcpServers\":{\"fake\":{\"command\":\"ext.mcp-files\"},\"web\":{\"url\":\"https://tools.example.org/mcp\"}}}",
+      "project": "{\"mcpServers\":{\"fake\":{\"enabled\":false},\"tasks\":{\"command\":\"ext.tasks\",\"enabled\":false}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "web"
+      ],
+      "rejected": 0
+    },
+    {
+      "machine": "{\"mcpServers\":{\"a-b\":{\"command\":\"ext.left\"}}}",
+      "project": "{\"mcpServers\":{\"a_b\":{\"command\":\"ext.right\"}}}",
+      "machineFile": true,
+      "projectFile": true,
+      "names": [
+        "a-b"
+      ],
+      "rejected": 1
+    }
+  ],
+  "admissions": [
+    {
+      "kind": "server",
+      "here": true,
+      "read": true,
+      "write": false
+    },
+    {
+      "kind": "person",
+      "here": true,
+      "read": true,
+      "write": false
+    },
+    {
+      "kind": "person",
+      "here": false,
+      "read": false,
+      "write": false
+    },
+    {
+      "kind": "worker",
+      "here": true,
+      "read": false,
+      "write": true
+    },
+    {
+      "kind": "worker",
+      "here": false,
+      "read": false,
+      "write": false
+    }
+  ],
+  "state": [
+    {
+      "op": "bind",
+      "session": "one",
+      "who": "a",
+      "one": "missing",
+      "two": "missing"
+    },
+    {
+      "op": "report",
+      "session": "one",
+      "who": "a",
+      "one": "known",
+      "two": "missing"
+    },
+    {
+      "op": "bind",
+      "session": "one",
+      "who": "b",
+      "one": "known",
+      "two": "missing"
+    },
+    {
+      "op": "close",
+      "session": "one",
+      "who": "a",
+      "one": "missing",
+      "two": "missing"
+    },
+    {
+      "op": "report",
+      "session": "one",
+      "who": "b",
+      "one": "known",
+      "two": "missing"
+    },
+    {
+      "op": "bind",
+      "session": "two",
+      "who": "c",
+      "one": "known",
+      "two": "missing"
+    },
+    {
+      "op": "report",
+      "session": "two",
+      "who": "c",
+      "one": "known",
+      "two": "known"
+    },
+    {
+      "op": "reset",
+      "session": "one",
+      "who": "b",
+      "one": "missing",
+      "two": "missing"
+    },
+    {
+      "op": "report",
+      "session": "two",
+      "who": "c",
+      "one": "missing",
+      "two": "known"
+    },
+    {
+      "op": "report",
+      "session": "one",
+      "who": "b",
+      "one": "known",
+      "two": "known"
+    },
+    {
+      "op": "close",
+      "session": "one",
+      "who": "b",
+      "one": "missing",
+      "two": "known"
+    },
+    {
+      "op": "close",
+      "session": "two",
+      "who": "c",
+      "one": "missing",
+      "two": "missing"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    "first distinguishes a No answer from declining the request",
+    "everyone counts a decline as a response, but quorum counts only answers",
+    "a No vote and an abstention leave a majority possible until the third person responds",
+    "removing an original recipient does not lower the majority threshold"
+  ],
+  "calls": [
+    {
+      "rule": "{\"kind\":\"first\"}",
+      "tally": "{\"addressees\":[\"alice\",\"bob\",\"chris\"],\"responses\":[],\"expired\":false}",
+      "result": "null"
+    },
+    {
+      "rule": "{\"kind\":\"first\"}",
+      "tally": "{\"addressees\":[\"alice\",\"bob\",\"chris\"],\"responses\":[{\"kind\":\"answer\",\"person\":\"alice\",\"answer\":{\"vote\":false}}],\"expired\":false}",
+      "result": "{\"kind\":\"resolved\",\"result\":{\"vote\":false}}"
+    },
+    {
+      "rule": "{\"kind\":\"first\"}",
+      "tally": "{\"addressees\":[\"alice\",\"bob\",\"chris\"],\"responses\":[{\"kind\":\"decline\",\"person\":\"bob\",\"why\":\"Not mine to decide\"}],\"expired\":false}",
+      "result": "{\"kind\":\"declined\",\"by\":\"bob\",\"why\":\"Not mine to decide\"}"
+    },
+    {
+      "rule": "{\"kind\":\"quorum\",\"needs\":2}",
+      "tally": "{\"addressees\":[\"alice\",\"bob\"],\"responses\":[{\"kind\":\"answer\",\"person\":\"alice\",\"answer\":{\"vote\":false}},{\"kind\":\"decline\",\"person\":\"bob\"}],\"expired\":false}",
+      "result": "null"
+    },
+    {
+      "rule": "{\"kind\":\"quorum\",\"needs\":1}",
+      "tally": "{\"addressees\":[\"alice\",\"bob\"],\"responses\":[{\"kind\":\"answer\",\"person\":\"alice\",\"answer\":{\"vote\":false}},{\"kind\":\"decline\",\"person\":\"bob\"}],\"expired\":false}",
+      "result": "{\"kind\":\"resolved\",\"result\":{\"answered\":1}}"
+    },
+    {
+      "rule": "{\"kind\":\"everyone\"}",
+      "tally": "{\"addressees\":[\"alice\",\"bob\"],\"responses\":[{\"kind\":\"answer\",\"person\":\"alice\",\"answer\":{\"vote\":false}},{\"kind\":\"decline\",\"person\":\"bob\"}],\"expired\":false}",
+      "result": "{\"kind\":\"resolved\",\"result\":{\"answered\":1}}"
+    },
+    {
+      "rule": "{\"kind\":\"majority\",\"field\":\"vote\"}",
+      "tally": "{\"addressees\":[\"alice\",\"bob\",\"chris\"],\"responses\":[{\"kind\":\"answer\",\"person\":\"alice\",\"answer\":{\"vote\":false}},{\"kind\":\"decline\",\"person\":\"bob\"}],\"expired\":false}",
+      "result": "null"
+    },
+    {
+      "rule": "{\"kind\":\"majority\",\"field\":\"vote\"}",
+      "tally": "{\"addressees\":[\"alice\",\"bob\",\"chris\"],\"responses\":[{\"kind\":\"answer\",\"person\":\"alice\",\"answer\":{\"vote\":false}},{\"kind\":\"decline\",\"person\":\"bob\"},{\"kind\":\"answer\",\"person\":\"chris\",\"answer\":{\"vote\":false}}],\"expired\":false}",
+      "result": "{\"kind\":\"resolved\",\"result\":{\"value\":false,\"count\":2}}"
+    },
+    {
+      "rule": "{\"kind\":\"majority\",\"field\":\"vote\"}",
+      "tally": "{\"addressees\":[\"alice\",\"bob\",\"chris\"],\"responses\":[{\"kind\":\"answer\",\"person\":\"alice\",\"answer\":{\"vote\":false}},{\"kind\":\"decline\",\"person\":\"bob\"},{\"kind\":\"answer\",\"person\":\"chris\",\"answer\":{\"vote\":true}}],\"expired\":false}",
+      "result": "{\"kind\":\"resolved\",\"result\":{\"value\":null}}"
+    },
+    {
+      "rule": "{\"kind\":\"majority\",\"field\":\"vote\"}",
+      "tally": "{\"addressees\":[\"alice\",\"bob\",\"chris\"],\"responses\":[{\"kind\":\"answer\",\"person\":\"alice\",\"answer\":{\"vote\":false}},{\"kind\":\"answer\",\"person\":\"bob\",\"answer\":{\"vote\":false}}],\"expired\":false,\"removed\":1}",
+      "result": "null"
+    },
+    {
+      "rule": "{\"kind\":\"majority\",\"field\":\"vote\"}",
+      "tally": "{\"addressees\":[\"alice\",\"bob\",\"chris\"],\"responses\":[{\"kind\":\"answer\",\"person\":\"alice\",\"answer\":{\"vote\":false}},{\"kind\":\"answer\",\"person\":\"bob\",\"answer\":{\"vote\":false}},{\"kind\":\"answer\",\"person\":\"chris\",\"answer\":{\"vote\":false}}],\"expired\":false,\"removed\":1}",
+      "result": "{\"kind\":\"resolved\",\"result\":{\"value\":false,\"count\":3}}"
+    }
+  ],
+  "probes": 56172,
+  "grid": "sha256:71f8b7998b1f78c017bf0cd9193fd6e945b5e4489de28fdefbd84e04c1af96f7"
+}

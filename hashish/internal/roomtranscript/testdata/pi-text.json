@@ -1,0 +1,1303 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "checks": [
+    "are its quotes and its own words, in order; a blank line ends a quote",
+    "start each run of the message's own words where it is in the text, past blank lines and indents",
+    "give each quote's lines as runs of the text without their `>`",
+    "keep a `>` inside the message's own fenced code as code",
+    "are the whole text when nothing is quoted",
+    "drops the markers of emphasis, code, links, headings and lists, on one line",
+    "drops fences and keeps the code's words",
+    "a fence right after a quote opens the message's own code, `>` lines included",
+    "a fence left open in the message's own words runs to the end",
+    "a fence closes only on its own character, at least as long",
+    "a code span keeps its words verbatim",
+    "nested quotes lose every marker; the last line may be an empty quote line",
+    "shows its label, a code span in it verbatim",
+    "keeps emphasis around a link from showing; a code span's words stay as written",
+    "keeps a link written inside a code span as code",
+    "brings every span back in its place, past thirty of them",
+    "reads a label of code spans that never closes, and emphasis that never closes, in one pass",
+    "closes a code span only with a run of backticks as long as its opener",
+    "keeps U+FDD0 and U+FDD1 in the text, beside a link around a code span",
+    "keeps the whole U+FDD0 to U+FDEF range in text without code spans",
+    "takes out Markdown's markers and blank lines, keeping single line breaks",
+    "never shows the marker of a span still open as it streams",
+    "keeps words that only look like markers: a name's underscores, a lone star",
+    "parses a run and its opened step, and formats them back",
+    "no segments: the view without a run",
+    "refuses a conversation that is no conversation's key, an empty run or step, and a segment past the step"
+  ],
+  "parts": [
+    {
+      "text": "> first quote\n> its second line\n\nmy words\n\n> second quote\n\nmore words",
+      "result": [
+        {
+          "kind": "quote",
+          "text": "first quote\nits second line",
+          "lines": [
+            {
+              "text": "first quote",
+              "at": 2
+            },
+            {
+              "text": "its second line",
+              "at": 16
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "my words",
+          "at": 33
+        },
+        {
+          "kind": "quote",
+          "text": "second quote",
+          "lines": [
+            {
+              "text": "second quote",
+              "at": 45
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "more words",
+          "at": 59
+        }
+      ]
+    },
+    {
+      "text": "> quoted\n\n   @Leo look\nhere\n> again\n\nlast",
+      "result": [
+        {
+          "kind": "quote",
+          "text": "quoted",
+          "lines": [
+            {
+              "text": "quoted",
+              "at": 2
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "@Leo look\nhere",
+          "at": 13
+        },
+        {
+          "kind": "quote",
+          "text": "again",
+          "lines": [
+            {
+              "text": "again",
+              "at": 30
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "last",
+          "at": 37
+        }
+      ]
+    },
+    {
+      "text": "> quoted\n\n   @Leo look\nhere\n> again\n\nlast",
+      "result": [
+        {
+          "kind": "quote",
+          "text": "quoted",
+          "lines": [
+            {
+              "text": "quoted",
+              "at": 2
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "@Leo look\nhere",
+          "at": 13
+        },
+        {
+          "kind": "quote",
+          "text": "again",
+          "lines": [
+            {
+              "text": "again",
+              "at": 30
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "last",
+          "at": 37
+        }
+      ]
+    },
+    {
+      "text": "> @Plan first\n>   second\n\nmine",
+      "result": [
+        {
+          "kind": "quote",
+          "text": "@Plan first\n  second",
+          "lines": [
+            {
+              "text": "@Plan first",
+              "at": 2
+            },
+            {
+              "text": "  second",
+              "at": 16
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "mine",
+          "at": 26
+        }
+      ]
+    },
+    {
+      "text": "look:\n```\n> not a quote\n```",
+      "result": [
+        {
+          "kind": "text",
+          "text": "look:\n```\n> not a quote\n```",
+          "at": 0
+        }
+      ]
+    },
+    {
+      "text": "just words\n\nin two paragraphs",
+      "result": [
+        {
+          "kind": "text",
+          "text": "just words\n\nin two paragraphs",
+          "at": 0
+        }
+      ]
+    },
+    {
+      "text": "> earlier\n```text\n> this is code, not a quotation\n```",
+      "result": [
+        {
+          "kind": "quote",
+          "text": "earlier",
+          "lines": [
+            {
+              "text": "earlier",
+              "at": 2
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "```text\n> this is code, not a quotation\n```",
+          "at": 10
+        }
+      ]
+    },
+    {
+      "text": "example\n```text\n> still code",
+      "result": [
+        {
+          "kind": "text",
+          "text": "example\n```text\n> still code",
+          "at": 0
+        }
+      ]
+    },
+    {
+      "text": "````\n```\n> code\n````\n> quoted",
+      "result": [
+        {
+          "kind": "text",
+          "text": "````\n```\n> code\n````",
+          "at": 0
+        },
+        {
+          "kind": "quote",
+          "text": "quoted",
+          "lines": [
+            {
+              "text": "quoted",
+              "at": 23
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "reply 🚀\n\n> outer 👩🏽‍💻\n> > inner 🧪\n>",
+      "result": [
+        {
+          "kind": "text",
+          "text": "reply 🚀",
+          "at": 0
+        },
+        {
+          "kind": "quote",
+          "text": "outer 👩🏽‍💻\n> inner 🧪",
+          "lines": [
+            {
+              "text": "outer 👩🏽‍💻",
+              "at": 12
+            },
+            {
+              "text": "> inner 🧪",
+              "at": 28
+            },
+            {
+              "text": "",
+              "at": 40
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "> outer\n> > inner\n> > > deepest",
+      "result": [
+        {
+          "kind": "quote",
+          "text": "outer\n> inner\n> > deepest",
+          "lines": [
+            {
+              "text": "outer",
+              "at": 2
+            },
+            {
+              "text": "> inner",
+              "at": 10
+            },
+            {
+              "text": "> > deepest",
+              "at": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "🚀 👩🏽‍💻\n > 🧪 @billing\n\n  check",
+      "result": [
+        {
+          "kind": "text",
+          "text": "🚀 👩🏽‍💻",
+          "at": 0
+        },
+        {
+          "kind": "quote",
+          "text": "🧪 @billing",
+          "lines": [
+            {
+              "text": "🧪 @billing",
+              "at": 14
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "check",
+          "at": 29
+        }
+      ]
+    },
+    {
+      "text": "﻿heading\n\n~~~lang\n> code\n~~~~\n> quote",
+      "result": [
+        {
+          "kind": "text",
+          "text": "heading\n\n~~~lang\n> code\n~~~~",
+          "at": 1
+        },
+        {
+          "kind": "quote",
+          "text": "quote",
+          "lines": [
+            {
+              "text": "quote",
+              "at": 32
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "\t> literal\r\n   >   text",
+      "result": [
+        {
+          "kind": "text",
+          "text": "> literal",
+          "at": 1
+        },
+        {
+          "kind": "quote",
+          "text": "text",
+          "lines": [
+            {
+              "text": "  text",
+              "at": 17
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "   >\n> \n > end\n# list",
+      "result": [
+        {
+          "kind": "quote",
+          "text": "end",
+          "lines": [
+            {
+              "text": "",
+              "at": 4
+            },
+            {
+              "text": "",
+              "at": 7
+            },
+            {
+              "text": "end",
+              "at": 11
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "# list",
+          "at": 15
+        }
+      ]
+    },
+    {
+      "text": " \n  > @x\n\n🤖 sign off",
+      "result": [
+        {
+          "kind": "quote",
+          "text": "@x",
+          "lines": [
+            {
+              "text": "@x",
+              "at": 6
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "🤖 sign off",
+          "at": 10
+        }
+      ]
+    },
+    {
+      "text": ">\n\n> b\n   >   ",
+      "result": [
+        {
+          "kind": "quote",
+          "text": "b",
+          "lines": [
+            {
+              "text": "b",
+              "at": 5
+            },
+            {
+              "text": "  ",
+              "at": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "````\n> a\n```\n> b\n````\n> c",
+      "result": [
+        {
+          "kind": "text",
+          "text": "````\n> a\n```\n> b\n````",
+          "at": 0
+        },
+        {
+          "kind": "quote",
+          "text": "c",
+          "lines": [
+            {
+              "text": "c",
+              "at": 24
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "plain": [
+    {
+      "text": "# Title\n- **bold** and _italic_\n- `code` and [a link](https://example.com)",
+      "result": "Title bold and italic code and a link"
+    },
+    {
+      "text": "```ts\nconst a = 1;\n```",
+      "result": "const a = 1;"
+    },
+    {
+      "text": "Call `__init__` first, not __this__.",
+      "result": "Call __init__ first, not this."
+    },
+    {
+      "text": "outer 👩🏽‍💻\n> inner 🧪",
+      "result": "outer 👩🏽‍💻 inner 🧪"
+    },
+    {
+      "text": "outer\n> inner\n> > deepest",
+      "result": "outer inner deepest"
+    },
+    {
+      "text": "See [`readFile`](https://example.org/api).",
+      "result": "See readFile."
+    },
+    {
+      "text": "Call [`__init__` first](https://example.org).",
+      "result": "Call __init__ first."
+    },
+    {
+      "text": "**[the docs](https://example.org)** and `x_y` here",
+      "result": "the docs and x_y here"
+    },
+    {
+      "text": "Write `[a](b)` for a link.",
+      "result": "Write [a](b) for a link."
+    },
+    {
+      "text": "`w_0_` `w_1_` `w_2_` `w_3_` `w_4_` `w_5_` `w_6_` `w_7_` `w_8_` `w_9_` `w_10_` `w_11_` `w_12_` `w_13_` `w_14_` `w_15_` `w_16_` `w_17_` `w_18_` `w_19_` `w_20_` `w_21_` `w_22_` `w_23_` `w_24_` `w_25_` `w_26_` `w_27_` `w_28_` `w_29_` `w_30_` `w_31_` `w_32_` `w_33_` `w_34_` `w_35_` `w_36_` `w_37_` `w_38_` `w_39_`",
+      "result": "w_0_ w_1_ w_2_ w_3_ w_4_ w_5_ w_6_ w_7_ w_8_ w_9_ w_10_ w_11_ w_12_ w_13_ w_14_ w_15_ w_16_ w_17_ w_18_ w_19_ w_20_ w_21_ w_22_ w_23_ w_24_ w_25_ w_26_ w_27_ w_28_ w_29_ w_30_ w_31_ w_32_ w_33_ w_34_ w_35_ w_36_ w_37_ w_38_ w_39_"
+    },
+    {
+      "text": "a `` b",
+      "result": "a `` b"
+    },
+    {
+      "text": "`a``b`",
+      "result": "a``b"
+    },
+    {
+      "text": "``a ` b``",
+      "result": "a ` b"
+    },
+    {
+      "text": "[``x`](y)",
+      "result": "[``x`](y)"
+    },
+    {
+      "text": "Literal ﷐﷑; see [`readFile`](doc).",
+      "result": "Literal ﷐﷑; see readFile."
+    },
+    {
+      "text": "Before ﷐﷑﷒﷓﷔﷕﷖﷗﷘﷙﷚﷛﷜﷝﷞﷟﷠﷡﷢﷣﷤﷥﷦﷧﷨﷩﷪﷫﷬﷭﷮﷯ after",
+      "result": "Before ﷐﷑﷒﷓﷔﷕﷖﷗﷘﷙﷚﷛﷜﷝﷞﷟﷠﷡﷢﷣﷤﷥﷦﷧﷨﷩﷪﷫﷬﷭﷮﷯ after"
+    },
+    {
+      "text": "## 12) [x] > **done**",
+      "result": "done"
+    },
+    {
+      "text": "![_img_](a) [_raw_](link)",
+      "result": "img raw"
+    },
+    {
+      "text": "a b﻿cd",
+      "result": "a b cd"
+    },
+    {
+      "text": "`inline` [`]`](url) and __word__",
+      "result": "inline ] and word"
+    },
+    {
+      "text": "***bold***\r**next**",
+      "result": "bold next"
+    },
+    {
+      "text": "~~~~\n~~~\n> example\n~~~~",
+      "result": "example"
+    },
+    {
+      "text": "[a ~~> *🧪 >`~~x[**x``_**\t\r())x",
+      "result": "[a > 🧪 >`x[x`` ())x"
+    },
+    {
+      "text": ")]>\n``\r>x_ *>\t(_)\r\r! *\t**\t>**",
+      "result": ")]> `` >x_ > () ! * >"
+    },
+    {
+      "text": "!🧪>`_~~\n** *~~🧪\t((\n_~~[_([``\t\t",
+      "result": "!🧪>`_ * *🧪 (( _~~[([``"
+    },
+    {
+      "text": "\r!a`x> *x _\ra>[x *` *``]]~~)(",
+      "result": "!ax> *x _ a>[x * *``]]~~)("
+    },
+    {
+      "text": "]]\t```\t**\t)``\rxx)\n\n *`(]``!",
+      "result": "]] ``` ** ) xx) *`(]!"
+    },
+    {
+      "text": "\r(_`` 🧪[🧪(([(\t\t]_`]x *a\r\n ",
+      "result": "(`` 🧪[🧪(([( ]`]x *a"
+    },
+    {
+      "text": "(``))~~a`)`` ****\rxa`  * *__**🧪a",
+      "result": "())~~a`) ** xa` * __*🧪a"
+    },
+    {
+      "text": "\n\r\n\n\t_)_**[a[] >\n🧪`~~``_( *x",
+      "result": ")_*[a[] > 🧪`~~``_( *x"
+    },
+    {
+      "text": "x>(\n~~ *>x**\r)a>\t``~~  (``(![~~",
+      "result": "x>( ~~ >x* )a> ~~ ((![~~"
+    },
+    {
+      "text": " * ~~ *> *\t_**~~`` *\t *[```` *(``]**_",
+      "result": "> * _* * *[```` *(]*"
+    },
+    {
+      "text": "x``)**>\n_)~~~~](\r~~_x\r(]\r *🧪 >",
+      "result": "x``)**> _)~~~~]( ~~_x (] *🧪 >"
+    },
+    {
+      "text": "!🧪\r\n\n_xx!\n *a\r ~~**_x_)`)x]",
+      "result": "!🧪 _xx! *a ~~*_x)`)x]"
+    },
+    {
+      "text": "_\t\txx)][🧪~~\r~~🧪>x~~!a>)`a \n",
+      "result": "_ xx)][🧪~~ 🧪>x!a>)`a"
+    },
+    {
+      "text": ")**~~🧪(\t(\n```**>a(**``🧪 *\t[_**~~\r",
+      "result": ")**~~🧪( ("
+    },
+    {
+      "text": " *_ *[~~_~~>_\n>```>🧪x\t * *(````(_",
+      "result": "_ *[>_ ```>🧪x * (````("
+    },
+    {
+      "text": " ~~\n \n**)`**)((!()!🧪 \r_)~~x[",
+      "result": "~~ )`)((!()!🧪 _)~~x["
+    },
+    {
+      "text": "__\t]a(x\ta\n_🧪\t**!a)``>🧪axaa",
+      "result": "_ ]a(x a _🧪 *!a)``>🧪axaa"
+    },
+    {
+      "text": "\n((x[_ *_`~~_~~[[\r * *a]>>\t**[",
+      "result": "((x[_ _`[[ * a]>> *["
+    },
+    {
+      "text": "**[**_a *]!]([🧪 *\t>`)`\n__(🧪_",
+      "result": "[_a *]!]([🧪 * >) _(🧪"
+    },
+    {
+      "text": "~~__)`\r~~!~~[!x`[(\r)_[a>[` ",
+      "result": "~~__) ~~!~~[!x[( )_[a>[`"
+    },
+    {
+      "text": "x~~_\n🧪(`` )_ )]>\n)x\t>a(\r`\n",
+      "result": "x~~_ 🧪(`` )_ )]> )x >a( `"
+    },
+    {
+      "text": "**!`()```][_``(x**🧪** * !`)~~![",
+      "result": "**!()```][_``(x**🧪** * !)~~!["
+    },
+    {
+      "text": ")\n🧪 *~~~~**a[ *``\rx_x🧪🧪\t_a`[\n!",
+      "result": ") 🧪 *~~~~**a[ *`` x_x🧪🧪 _a`[ !"
+    },
+    {
+      "text": "\r!!a_******\n🧪~~~~~~\na**a~~\r_~~>a``",
+      "result": "!!a_** 🧪~~ a**a~~ _~~>a``"
+    },
+    {
+      "text": "_`[!x)][``x \t``_]🧪~~_]\n_))>",
+      "result": "_`[!x)][x ]🧪~~] _))>"
+    },
+    {
+      "text": "]``x_)\r🧪~~_\t_\txx`_a!]~~(🧪!(",
+      "result": "]``x_) 🧪_ _ xx`_a!](🧪!("
+    },
+    {
+      "text": "x!a`` \n *🧪>🧪)a!\r)\t)🧪a\r)**~~ *",
+      "result": "x!a`` *🧪>🧪)a! ) )🧪a )**~~ *"
+    },
+    {
+      "text": "[\t\r(\r(****) * *>>`x🧪 *[][! *~~x",
+      "result": "[ ( (**) * *>>`x🧪 *[][! *~~x"
+    },
+    {
+      "text": "\t~~_!````🧪]!\r `x\r**``[[  *\r_x_",
+      "result": "~~_!````🧪]! `x **``[[ * x"
+    },
+    {
+      "text": "\n`x\n``\r[🧪>\r`>\r**[_`>])!x~~ *",
+      "result": "x `` [🧪> > *[`>])!x~~ *"
+    },
+    {
+      "text": "\t>>a\t~~[ _ __)**\ra>\t\n_\n!!\r",
+      "result": "a ~~[ _ _)* a> _ !!"
+    },
+    {
+      "text": "]`x\n`**)~~>\t~~ \n *_(_])!_** *a",
+      "result": "]x )~~> ~~ _(])!_ *a"
+    },
+    {
+      "text": "``_(]>\rx!**a_ ( a_**\n\n __ 🧪",
+      "result": "``_(]> x!a_ ( a_ __ 🧪"
+    },
+    {
+      "text": "🧪x [\n~~)>x~~x\t(~~~~)!]aa *🧪**\r",
+      "result": "🧪x [ )>xx (~~~~)!]aa 🧪*"
+    },
+    {
+      "text": "[🧪([_]\r🧪`)🧪**\r**a\n_[\r]\r[x\r",
+      "result": "[🧪([_] 🧪`)🧪** **a _[ ] [x"
+    },
+    {
+      "text": "x\t🧪_] *`x *_🧪 *[\r\t>!**((\n\na(",
+      "result": "x 🧪] *`x *🧪 *[ >!**(( a("
+    },
+    {
+      "text": "_ ***)> _🧪\r``>(_]!` x!\r(>!a",
+      "result": "_ *)> _🧪 ``>(_]!` x! (>!a"
+    },
+    {
+      "text": "![_)ax**!**🧪**a] a\t()x!`_a~~",
+      "result": "![_)ax!🧪**a] a ()x!`_a~~"
+    },
+    {
+      "text": "\n *``!``\t *``!\nx\t_>``\t``]x(__```",
+      "result": "*! *! x _> ``]x(__```"
+    },
+    {
+      "text": "__)``!!\n\n>> x])]_]_() !`x",
+      "result": "_)``!! x])]]_() !`x"
+    },
+    {
+      "text": "  ]**~~[_]🧪🧪>>(a _\t` *\t🧪a_)",
+      "result": "]*~~[]🧪🧪>>(a _ ` * 🧪a_)"
+    },
+    {
+      "text": " 🧪``x(🧪>![ *>]]` *\n**x_>x_!_",
+      "result": "🧪``x(🧪>![ >]]` * **x>x_!_"
+    },
+    {
+      "text": "\r]🧪**\r(**_`\n``)_**```\ta\n\n``]~~(",
+      "result": "]🧪** (*` )_**``` a ]~~("
+    },
+    {
+      "text": "( ~~`` *)_)!! _\r)_``~~a\n *_ \n *",
+      "result": "( ~~ *)_)!! _ )_~~a *_ *"
+    },
+    {
+      "text": "\n`` x!__🧪``x\r!\r``)_\r🧪!🧪>a_🧪",
+      "result": "x!__🧪x ! ``)_ 🧪!🧪>a_🧪"
+    },
+    {
+      "text": "_] *\n 🧪_>_>]>_\t]**]!\t(>> ]",
+      "result": "] * 🧪>>]> ]**]! (>> ]"
+    },
+    {
+      "text": "_(**[\t\t)\n``\t])a🧪a>🧪 *`_]]\r\t",
+      "result": "(*[ ) `` ])a🧪a>🧪 `]]"
+    },
+    {
+      "text": "_`!(~~>**] \n>_x\t[(~~_``>]🧪!]",
+      "result": "`!(>*] x [(``>]🧪!]"
+    },
+    {
+      "text": "x_[]_]`\r]~~_**!``_a  *a\t🧪_\n]",
+      "result": "x_[]_]` ]~~*!``a *a 🧪 ]"
+    },
+    {
+      "text": "_]_\t_! *a``\t `>x~~[ [_ *((x>",
+      "result": "] ! *a`` `>x~~[ [ *((x>"
+    },
+    {
+      "text": "  ~~a_`x * \r *`\n🧪`\t[[a~~a_[ *",
+      "result": "~~a_x * * 🧪` [[a~~a_[ *"
+    },
+    {
+      "text": " \rx`_ *` _>]x **>x_\r`\n(~~\r]",
+      "result": "x_ * >]x *>x_ ` (~~ ]"
+    },
+    {
+      "text": "\r] !_~~**x_~~ *[**``\n\r`\t_\t_)] *",
+      "result": "] !**x [*`` ` _ _)] *"
+    },
+    {
+      "text": "_\t\r[\ta``~~ *_`🧪x🧪!🧪\r_x(]_(]",
+      "result": "_ [ a``~~ *_`🧪x🧪!🧪 x(](]"
+    },
+    {
+      "text": " )~~]] *\r``\n\r_\t~~x)))~~ *_\r!`a",
+      "result": ")~~]] * `` _ x))) *_ !`a"
+    },
+    {
+      "text": "**\t**>x\r)**[_\r\t\t!`~~ *\n>[x]🧪🧪",
+      "result": ">x )*[ !`~~ * [x]🧪🧪"
+    },
+    {
+      "text": "_>🧪xx_a!`\t>**!x[(a🧪[(_🧪\r**",
+      "result": ">🧪xx_a!` >*!x[(a🧪[(_🧪 **"
+    },
+    {
+      "text": ">x** ~~\t( *! * *[!_🧪~~``__! )\n**",
+      "result": "x ~~ ( ! * *[!🧪~~``__! )"
+    },
+    {
+      "text": "[**``\t 🧪_\t\n[[[~~~~\n_`_\rx!🧪_\r",
+      "result": "[*`` 🧪 [[[~~~~ ` x!🧪_"
+    },
+    {
+      "text": "x\n][a\ra>\r ***`\nx````>x``a\ta\t`",
+      "result": "x ][a a> * x````>x``a a"
+    },
+    {
+      "text": "_`` *x\t\r\n>__~~_\ta\n_>[_  \t````",
+      "result": "_`` *x _~~ a >[ ````"
+    },
+    {
+      "text": "_(\n ( *\r)```\n>`\n]]!_ * *]`[~~",
+      "result": "_( ( * )``` ]]!_ * *][~~"
+    },
+    {
+      "text": "a>_a\t```a~~ax\r *``_~~ *](xa~~!",
+      "result": "a>_a ```a~~ax `` *](xa!"
+    },
+    {
+      "text": "`))\t_\r🧪 *]]**[)>!`` !!   *``)",
+      "result": "`)) _ 🧪 ]]*[)>! !! *)"
+    },
+    {
+      "text": "🧪_~~ `\n]``a _🧪 ]🧪**[ \t)(__>",
+      "result": "🧪~~ ` ]``a _🧪 ]🧪*[ )(__>"
+    },
+    {
+      "text": " *_\r( *_x``````` _ *a *ax_[xx(~~",
+      "result": "*_ ( _x``````` _ *a *ax[xx(~~"
+    },
+    {
+      "text": "~~!``\r_ _``)\t** *🧪`🧪)! **\t>**\r_",
+      "result": "~~! _ _) 🧪`🧪)! >* _"
+    },
+    {
+      "text": "_xx!)_\r _!~~~~)x(_a~~_\r~~>_\n",
+      "result": "xx!) !~~)x(_a ~~>_"
+    },
+    {
+      "text": ")](!>**>\r** ~~x\r🧪a\r```_**(! ]",
+      "result": ")](!>**> ** ~~x 🧪a ```*(! ]"
+    },
+    {
+      "text": "__)`` >a[\ra\t_]** !\t\t[>a)a~~",
+      "result": "__)`` >a[ a ]* ! [>a)a~~"
+    },
+    {
+      "text": "\ra>x``[x`(``[_>a`~~_\ta(_] *\n",
+      "result": "a>x[x`([>a`~~ a(_] *"
+    },
+    {
+      "text": "]\r)(\r\t🧪 ]\t)\n *a_~~\r`_``(\r\n>",
+      "result": "] )( 🧪 ] ) a~~ `_``("
+    },
+    {
+      "text": "\t`x_]`** ]  _[**[x(``x`_``)🧪",
+      "result": "x_] ] _[[x(x`_)🧪"
+    },
+    {
+      "text": "\n`🧪 `xx\r~~``_  *x(🧪🧪~~a( *\n(**",
+      "result": "🧪 xx ``_ x(🧪🧪a( * (*"
+    },
+    {
+      "text": "]🧪[** a~~>) *a\t>` \ra_🧪\n *\r)\t",
+      "result": "]🧪[** a~~>) *a >` a_🧪 )"
+    },
+    {
+      "text": "]_``x)`_\r\r\r__**** [\r>!\n>``(_",
+      "result": "]_x)`_ __**** [ >! (_"
+    },
+    {
+      "text": ">]🧪!)_>``[ * *~~🧪__(~~) *🧪>]**[",
+      "result": "]🧪!)>``[ * *🧪_() 🧪>]*["
+    },
+    {
+      "text": "\tx(``]x````x[>[(\r_🧪> *(>_ * _",
+      "result": "x(``]x````x[>[( 🧪> *(> * _"
+    },
+    {
+      "text": "_)])]\r _>x *] )]``\n``_(]\r``>",
+      "result": "_)])] _>x *] )] _(] ``>"
+    },
+    {
+      "text": "\ta `!~~🧪a~~[)a)>_\r   *])\n🧪~~",
+      "result": "a `!🧪a[)a)>_ *]) 🧪~~"
+    },
+    {
+      "text": "\r__ _ _\n\r`🧪 * *(🧪x *_]\t(\t~~[",
+      "result": "__ _ _ `🧪 * (🧪x *] ( ~~["
+    },
+    {
+      "text": "\t**xx` *[x_\tx``_\n\nxa_)>\ra~~",
+      "result": "*xx` *[x x``_ xa_)> a~~"
+    },
+    {
+      "text": "]]>\t_)`>)🧪] *~~\n**🧪``>\r *(]``\r",
+      "result": "]]> )`>)🧪] *~~ *🧪> *(]"
+    },
+    {
+      "text": ")a)🧪>x  \n *>)!🧪 *_``🧪[`` a**~~",
+      "result": ")a)🧪>x >)!🧪 *🧪[ a**~~"
+    },
+    {
+      "text": "`` *!)_\r`🧪 *\n\ta~~a(]``🧪\t\ta!\n[",
+      "result": "*!)_ `🧪 * a~~a(]🧪 a! ["
+    },
+    {
+      "text": " *` *(x!>aa**(a**~~ ``)``>\n\n\n_a",
+      "result": "*` *(x!>aa(a~~ )> _a"
+    },
+    {
+      "text": "~~[x>~~` ***a__!\n\r🧪\r>]\n *>\n(]",
+      "result": "[x>` **a_! 🧪 >] *> (]"
+    },
+    {
+      "text": "(**[~~`` *a`]**(] *_~~[ \t 🧪~~** *a",
+      "result": "([~~`` a`](] *[ 🧪** *a"
+    },
+    {
+      "text": "x````a**```~~ax >~~\r>x\n)__(``a``",
+      "result": "x````a**```ax > >x )__(a"
+    },
+    {
+      "text": "_`` ``**( *_\n]\n>) *)\n` _`a>_!",
+      "result": "_ *( * ] ) *) _a>_!"
+    },
+    {
+      "text": "] x >``[[a!`_**a_) xx**)_**(",
+      "result": "] x >``[[a!`a) xx)*("
+    },
+    {
+      "text": "(_]_\r``~~~~ *a\t`x_(\n!``~~)** [\r",
+      "result": "(] ~~~~ *a `x_( !~~)** ["
+    },
+    {
+      "text": "\n``****\t)~~_~~`]`))_\n *``\t``\ra\r",
+      "result": "**** )~~_~~`]`))_ * `` a"
+    },
+    {
+      "text": "~~`\r_[_**)(``]> _x**🧪 (!x_**(",
+      "result": "~~` [)(``]> x🧪 (!x_*("
+    },
+    {
+      "text": "x *~~\t *!x\t[\r!a)]\n\n(\t\r\tx~~_``",
+      "result": "x *~~ *!x [ !a)] ( x~~_``"
+    },
+    {
+      "text": ")\t **>🧪🧪🧪\t__ x```[!_\r(a🧪``",
+      "result": ") *>🧪🧪🧪 _ x```[!_ (a🧪``"
+    },
+    {
+      "text": "\n)**[\r🧪a`\tx)\r_a]** *\r>!_ ***x",
+      "result": ")**[ 🧪a` x) a]* * >!_ ***x"
+    },
+    {
+      "text": "[` * ****a``] *\r>(>`[\r]__ *`🧪\t",
+      "result": "[ * ****a``] * >(>[ ]__ *`🧪"
+    },
+    {
+      "text": "🧪)))_xx\n_!\na>_``[[] *``[_a\t",
+      "result": "🧪)))xx _! a>[[] *[_a"
+    },
+    {
+      "text": "]~~**\t\t****~~!**\n *\n(  *``!\n_a```` ",
+      "result": "]* ***!** * ( *``! _a````"
+    },
+    {
+      "text": ">~~\r![🧪 *\n🧪a\t``🧪)🧪``_\r\rx__ *)",
+      "result": "~~ ![🧪 * 🧪a 🧪)🧪_ x__ *)"
+    },
+    {
+      "text": "``~~)_(\ta[``!```~~x]_`>\r_)`~~_",
+      "result": "~~)_( a[!```~~x]_> _)~~_"
+    },
+    {
+      "text": "~~🧪_a~~!`\n``)` 🧪\n`a\n]>\t_[a(",
+      "result": "🧪_a! ``) 🧪 `a ]> _[a("
+    },
+    {
+      "text": "\ra`\r(🧪_`a * *)``\t`**\n🧪!![``) *",
+      "result": "a (🧪_a * *) `** 🧪!![) *"
+    },
+    {
+      "text": "_ *__\t**\t) (~~x_~~\n!!~~`` 🧪]``\t",
+      "result": "_ _ * ) (x !!~~ 🧪]"
+    },
+    {
+      "text": "___🧪a~~\n>(``\r> *x `` *)**!\n``_\r",
+      "result": "_🧪a~~ ( > *x )*! ``_"
+    },
+    {
+      "text": "🧪🧪\n_ ``🧪**a _**_`````!** x~~\n`>",
+      "result": "🧪🧪 _ ``🧪a _`````!* x~~ `>"
+    },
+    {
+      "text": ")\t *```] *\t]\r~~ax_``x**_`>_((x",
+      "result": ") *```] * ] ~~ax_``x**_`>_((x"
+    },
+    {
+      "text": "````]x**`` *[!!]🧪>!🧪)_** 🧪[ ]**",
+      "result": ""
+    },
+    {
+      "text": "\r\t_**x] *🧪>``🧪!_\n\r\t****( *[(!_",
+      "result": "**x] *🧪>``🧪! **( [(!"
+    },
+    {
+      "text": "**\n \n]**🧪\r)~~ *🧪a\r *] ``~~`` *\nx\n",
+      "result": "]🧪 )~~ *🧪a *] ~~ * x"
+    },
+    {
+      "text": "`[`🧪 *aa_(  *~~x\n)**)x(\n * (_",
+      "result": "[🧪 aa( ~~x )*)x( (_"
+    },
+    {
+      "text": "~~\n` _`!_\na)!\n)]`🧪_**\t_`(_",
+      "result": "~~ _!_ a)! )]🧪_** _(_"
+    },
+    {
+      "text": " ~~!]🧪🧪>`! * *>>]>~~🧪[)~~a``a_",
+      "result": "!]🧪🧪>`! * >>]>🧪[)~~a``a"
+    },
+    {
+      "text": "(](\t_🧪🧪!\t  *!**[xa_~~\n]_>_🧪",
+      "result": "(]( 🧪🧪! *!*[xa_~~ ]>🧪"
+    },
+    {
+      "text": "🧪`>>a \n\t>]🧪_!__>[ ]\n``[\n🧪",
+      "result": "🧪`>>a ]🧪!_>[ ] ``[ 🧪"
+    },
+    {
+      "text": "( *~~__[🧪>>\t~~>)[a\ta_)``__[\n",
+      "result": "( _[🧪>> >)[a a_)``__["
+    },
+    {
+      "text": "[🧪\t\n~~`[\n\n**] *_>()(**```[ * *(",
+      "result": "[🧪 ~~`[ ] *_>()(```[ * *("
+    },
+    {
+      "text": "a[ *>``\n!a] x~~\t``_\r *] *```a)**",
+      "result": "a[ *> !a] x~~ _ ] *```a)*"
+    },
+    {
+      "text": "\t *`\n)_]\t(!\t`]~~x))**])x```\n",
+      "result": "* )_] (! ]~~x))**])x```"
+    },
+    {
+      "text": "\r *)_x`\t ``]\t🧪**\t\n\r\r) *🧪(>)`",
+      "result": "*)_x ``] 🧪** ) *🧪(>)"
+    },
+    {
+      "text": "``x\r)``**])\r``a[🧪[\t()_\n🧪`]~~>",
+      "result": "x )**]) ``a[🧪[ ()_ 🧪`]~~>"
+    },
+    {
+      "text": "a>🧪\r````_ *``\t ])_**\tx ***!]]~~",
+      "result": "a>🧪 ````_ `` ]) x *!]]~~"
+    },
+    {
+      "text": " *>a**_🧪~~\t_([)\n] 🧪_**_ *~~]> *",
+      "result": ">a🧪~~ ([) ] 🧪_ *~~]> *"
+    },
+    {
+      "text": ")~~🧪a](a`` !]~~ *\r~~!🧪``**``[[a",
+      "result": ")~~🧪a](a !]~~ * ~~!🧪**``[[a"
+    },
+    {
+      "text": " 🧪`\r🧪)a`x *!)\n]>_~~(_\r\t!)**",
+      "result": "🧪 🧪)ax !) ]>~~(_ !)**"
+    },
+    {
+      "text": "` *x]``\n``)x\r! *!a\r** *( *)``x ",
+      "result": "` *x] )x ! *!a ** *( *)``x"
+    },
+    {
+      "text": "a!`\ra\n\t!_a !!!_🧪_[[ >)\n\r",
+      "result": "a!` a !a !!!🧪_[[ >)"
+    }
+  ],
+  "lines": [
+    {
+      "text": "\n## Plan\n\nRead **build.mjs** and `theme.css`, then *fix* the [import](https://x.y/z).\n- run the tests\n> a quote\n\n\n```ts\nconst x = 1;\n```\n",
+      "result": "Plan\nRead build.mjs and theme.css, then fix the import.\nrun the tests\na quote\nconst x = 1;"
+    },
+    {
+      "text": "The **theme",
+      "result": "The theme"
+    },
+    {
+      "text": "Read `build.mjs",
+      "result": "Read build.mjs"
+    },
+    {
+      "text": "struck ~~out",
+      "result": "struck out"
+    },
+    {
+      "text": "snake_case and 2 * 3",
+      "result": "snake_case and 2 * 3"
+    },
+    {
+      "text": "## 12) [x] > **done**",
+      "result": "done"
+    },
+    {
+      "text": "![_img_](a) [_raw_](link)",
+      "result": "img raw"
+    },
+    {
+      "text": "a b﻿cd",
+      "result": "a b cd"
+    },
+    {
+      "text": "`inline` [`]`](url) and __word__",
+      "result": "inline ] and word"
+    },
+    {
+      "text": "***bold***\r**next**",
+      "result": "bold next"
+    },
+    {
+      "text": "~~~~\n~~~\n> example\n~~~~",
+      "result": "example"
+    }
+  ],
+  "routes": [
+    {
+      "input": [
+        "3",
+        "call-1"
+      ],
+      "valid": true,
+      "spot": {
+        "conversation": "3",
+        "run": "call-1"
+      },
+      "output": [
+        "3",
+        "call-1"
+      ]
+    },
+    {
+      "input": [
+        "3",
+        "call-1",
+        "t:1700"
+      ],
+      "valid": true,
+      "spot": {
+        "conversation": "3",
+        "run": "call-1",
+        "step": "t:1700"
+      },
+      "output": [
+        "3",
+        "call-1",
+        "t:1700"
+      ]
+    },
+    {
+      "input": [
+        "3",
+        "call-1",
+        "call-2"
+      ],
+      "valid": true,
+      "spot": {
+        "conversation": "3",
+        "run": "call-1",
+        "step": "call-2"
+      },
+      "output": [
+        "3",
+        "call-1",
+        "call-2"
+      ]
+    },
+    {
+      "input": [],
+      "valid": true,
+      "spot": {},
+      "output": []
+    },
+    {
+      "input": [
+        "x",
+        "call-1"
+      ],
+      "valid": false,
+      "spot": {},
+      "output": []
+    },
+    {
+      "input": [
+        "0",
+        "call-1"
+      ],
+      "valid": false,
+      "spot": {},
+      "output": []
+    },
+    {
+      "input": [
+        "3"
+      ],
+      "valid": false,
+      "spot": {},
+      "output": []
+    },
+    {
+      "input": [
+        "3",
+        ""
+      ],
+      "valid": false,
+      "spot": {},
+      "output": []
+    },
+    {
+      "input": [
+        "3",
+        "call-1",
+        ""
+      ],
+      "valid": false,
+      "spot": {},
+      "output": []
+    },
+    {
+      "input": [
+        "3",
+        "a",
+        "b",
+        "c"
+      ],
+      "valid": false,
+      "spot": {},
+      "output": []
+    },
+    {
+      "input": [
+        "00",
+        "run"
+      ],
+      "valid": false,
+      "spot": {},
+      "output": []
+    },
+    {
+      "input": [
+        "1",
+        "run"
+      ],
+      "valid": true,
+      "spot": {
+        "conversation": "1",
+        "run": "run"
+      },
+      "output": [
+        "1",
+        "run"
+      ]
+    },
+    {
+      "input": [
+        "01",
+        "run"
+      ],
+      "valid": false,
+      "spot": {},
+      "output": []
+    },
+    {
+      "input": [
+        "99999999999999999999",
+        "run"
+      ],
+      "valid": true,
+      "spot": {
+        "conversation": "99999999999999999999",
+        "run": "run"
+      },
+      "output": [
+        "99999999999999999999",
+        "run"
+      ]
+    },
+    {
+      "input": [
+        "999999999999999999999",
+        "run"
+      ],
+      "valid": false,
+      "spot": {},
+      "output": []
+    },
+    {
+      "input": [
+        "3\n",
+        "run"
+      ],
+      "valid": false,
+      "spot": {},
+      "output": []
+    },
+    {
+      "input": [
+        "٣",
+        "run"
+      ],
+      "valid": false,
+      "spot": {},
+      "output": []
+    }
+  ],
+  "long": [
+    {
+      "start": "[",
+      "unit": "`a",
+      "end": "",
+      "digest": "ff3955965e543fd179947e2c857f9d4027d4daeab29cdf1346e02098d34f9857"
+    },
+    {
+      "start": "[",
+      "unit": "``a`",
+      "end": "",
+      "digest": "dbede52edf474d21b54ec840d8589ad406a623d7f3f8f5211b6a2e4a8c42c21b"
+    },
+    {
+      "start": "",
+      "unit": " _a",
+      "end": "",
+      "digest": "887cde887b96dc0129f3abd0b58eb3b63bb7dee734413e9348f3d335cad3a682"
+    },
+    {
+      "start": "",
+      "unit": "[",
+      "end": "a](b",
+      "digest": "e8c4b93b9fb557a970ad176e01bf4b0091a21a3c516ad85b3f327de2ec380eaf"
+    }
+  ]
+}

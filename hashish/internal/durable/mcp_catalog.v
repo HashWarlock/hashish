@@ -42,6 +42,7 @@ mut:
 	closed      bool
 	busy        bool
 	invalidated bool
+	settled     bool // first attempt finished, including a failed negotiation
 	index       McpIndex
 	// Only the current operation writes negotiated peer state.
 	peers []McpPeer
@@ -105,7 +106,12 @@ fn (mut c McpClient) finish(success bool) {
 fn (mut c McpClient) settle(closing bool, success bool) {
 	c.gate.lock()
 	release := contracts.mcp_release_peer(c.closed, c.busy, closing)
-	if closing { c.closed = true } else { c.busy = false }
+	if closing {
+		c.closed = true
+	} else {
+		c.busy = false
+		c.settled = true
+	}
 	if closing || !success { c.index = McpIndex{} }
 	c.gate.unlock()
 	if release {
@@ -247,6 +253,13 @@ pub fn (catalog McpCatalog) search(revision string, query string, limit int) !js
 }
 
 pub fn (catalog McpCatalog) call(revision string, name string, arguments string) !json2.Any {
+	return catalog.checked_call(revision, name, arguments, fn () bool { return true })!
+}
+
+// A script can lose its separate grant during the mandatory re-list.
+// Check it at the wire boundary as well as on entry and publication.
+fn (catalog McpCatalog) checked_call(revision string, name string, arguments string,
+	script fn () bool) !json2.Any {
 	mut c := catalog.owner
 	previous := c.begin(true, revision)!
 	mut ok := false
@@ -261,7 +274,7 @@ pub fn (catalog McpCatalog) call(revision string, name string, arguments string)
 		index.tools[name].server == item.server && index.tools[name].raw == item.raw) {
 		return error(mcp_unavailable)
 	}
-	reply := c.invoke(item, args) or { return error(mcp_unavailable) }
+	reply := c.invoke(item, args, script) or { return error(mcp_unavailable) }
 	ok = c.permits(item) && c.current()
 	if !ok { return error(mcp_unavailable) }
 	return reply

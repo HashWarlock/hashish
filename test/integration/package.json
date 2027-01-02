@@ -3,13 +3,19 @@
   "private": true,
   "description": "Local browser checks for the embedded Vroom workspace and sample dashboard",
   "devDependencies": {
+    "@codemirror/state": "6.7.6",
     "@silvia-odwyer/photon": "0.3.3",
+    "acorn": "8.19.2",
+    "articulated": "1.4.0",
     "esbuild": "0.28.2",
+    "jsdom": "31.0.1",
     "playwright": "1.62.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
   "scripts": {
-    "test": "cd ../.. && node --experimental-sqlite --test --test-concurrency=1 test/integration/canvas-ui.mjs test/integration/dashboard-ui.mjs test/integration/pipeline-ui.mjs test/integration/indexeddb.mjs"
+    "test:session-info": "cd ../.. && .tools/v/v -cc gcc -cflags -pipe -o .tools/session-pane test/integration/session_pane && node test/integration/session-info.mjs .tools/session-pane",
+    "test:product-pages": "cd ../.. && .tools/v/v -cc gcc -cflags -pipe -o .tools/product-pages hashish/internal/engine/product_pages_test.v && node test/integration/product-pages.mjs .tools/product-pages",
+    "test": "npm run test:session-info && npm run test:product-pages && cd ../.. && node --experimental-sqlite --test --test-concurrency=1 test/integration/canvas-ui.mjs test/integration/dashboard-ui.mjs test/integration/pipeline-ui.mjs test/integration/indexeddb.mjs"
   }
 }

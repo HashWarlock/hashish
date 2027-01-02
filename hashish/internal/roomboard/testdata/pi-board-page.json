@@ -1,0 +1,111 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "standIns": [
+    {
+      "title": "draws the board's items, and says what to do on an empty board",
+      "actions": []
+    },
+    {
+      "title": "adds a pen stroke on release, and undoes and redoes it as the person's own",
+      "actions": [
+        "add",
+        "erase",
+        "restore"
+      ]
+    },
+    {
+      "title": "undoes every one of the person's strokes in turn, the last one drawn first",
+      "actions": [
+        "add",
+        "add",
+        "add",
+        "erase",
+        "erase",
+        "erase"
+      ]
+    },
+    {
+      "title": "undoes an erase by restoring the items as they were, not adding them anew",
+      "actions": [
+        "erase",
+        "restore"
+      ]
+    },
+    {
+      "title": "erases what the eraser passes over",
+      "actions": [
+        "erase"
+      ]
+    },
+    {
+      "title": "writes a text with the text tool, added as the person leaves the field",
+      "actions": [
+        "add"
+      ]
+    },
+    {
+      "title": "follows another's view from their chip, until the person moves the board",
+      "actions": [
+        "add"
+      ]
+    },
+    {
+      "title": "opens an existing text's shared editor over it with the text tool, and closes it with a press on the board",
+      "actions": []
+    },
+    {
+      "title": "shows a reader no tools",
+      "actions": []
+    },
+    {
+      "title": "asks before Clear clears",
+      "actions": [
+        "clear"
+      ]
+    }
+  ],
+  "views": [
+    {
+      "look": {
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "phone": false
+        },
+        "colorScheme": "light"
+      },
+      "count": 6,
+      "scale": 1,
+      "blinks": 0,
+      "here": true
+    },
+    {
+      "look": {
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "phone": false
+        },
+        "colorScheme": "dark"
+      },
+      "count": 6,
+      "scale": 1,
+      "blinks": 0,
+      "here": true
+    },
+    {
+      "look": {
+        "viewport": {
+          "width": 390,
+          "height": 844,
+          "phone": true
+        },
+        "colorScheme": "light"
+      },
+      "count": 6,
+      "scale": 1,
+      "blinks": null,
+      "here": true
+    }
+  ]
+}

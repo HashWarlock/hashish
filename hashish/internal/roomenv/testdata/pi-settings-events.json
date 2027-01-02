@@ -1,0 +1,3461 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "watches": [
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_LAYOUT"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_LAYOUT"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_LAYOUT"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_LAYOUT",
+            "ROOM_FONT"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_LAYOUT",
+            "ROOM_FONT"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_LAYOUT",
+          "present": false,
+          "text": ""
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_FONT",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "reads": 3,
+      "timers": 0,
+      "stopped": [],
+      "helpers": 0,
+      "index": 0
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "reads": 2,
+      "timers": 0,
+      "stopped": [],
+      "helpers": 0,
+      "index": 2
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_LAYOUT"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_LAYOUT"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1",
+            "ROOM_LAYOUT": "example-a"
+          }
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_LAYOUT"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1",
+            "ROOM_LAYOUT": "example-a"
+          }
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zshrc"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zshrc"
+        },
+        {
+          "op": "settle",
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_LAYOUT"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-2",
+            "ROOM_LAYOUT": "example-a"
+          }
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_LAYOUT",
+          "present": true,
+          "text": "example-a"
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-2"
+        }
+      ],
+      "reads": 3,
+      "timers": 2,
+      "stopped": [],
+      "helpers": 0,
+      "index": 3
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_FONT",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "reads": 4,
+      "timers": 0,
+      "stopped": [],
+      "helpers": 0,
+      "index": 4
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-old"
+          }
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-new"
+          }
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-old"
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-new"
+        }
+      ],
+      "reads": 2,
+      "timers": 0,
+      "stopped": [],
+      "helpers": 0,
+      "index": 5
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-old"
+          }
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-old"
+          }
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-new"
+          }
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-old"
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-new"
+        }
+      ],
+      "reads": 3,
+      "timers": 0,
+      "stopped": [],
+      "helpers": 0,
+      "index": 6
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.config/fish/fish_variables": "0"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.config/fish/fish_variables": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.config/fish/fish_variables"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.config/fish/fish_variables": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.config/fish/fish_variables": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.config/fish/fish_variables"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.config/fish/fish_variables": "2"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.config/fish/fish_variables": "3"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.config/fish/fish_variables"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ],
+          "stamps": {
+            "/home/ann/.config/fish/fish_variables": "3"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.config/fish/fish_variables": "4"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.config/fish/fish_variables"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann/.config/fish",
+          "kind": "change",
+          "name": "fish_variables"
+        },
+        {
+          "op": "settle",
+          "stamps": {
+            "/home/ann/.config/fish/fish_variables": "4"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann/.config/fish",
+          "kind": "change",
+          "name": "fish_variables"
+        },
+        {
+          "op": "settle",
+          "stamps": {
+            "/home/ann/.config/fish/fish_variables": "edited"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ],
+          "stamps": {
+            "/home/ann/.config/fish/fish_variables": "edited"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.config/fish/fish_variables": "5"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.config/fish/fish_variables"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_FONT",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "reads": 5,
+      "timers": 2,
+      "stopped": [],
+      "helpers": 0,
+      "index": 7
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".bash_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zshrc"
+        },
+        {
+          "op": "settle",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "reads": 2,
+      "timers": 1,
+      "stopped": [],
+      "helpers": 0,
+      "index": 8
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "reads": 2,
+      "timers": 0,
+      "stopped": [],
+      "helpers": 0,
+      "index": 9
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": true,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": true,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "file",
+          "path": "/home/ann/.zshrc"
+        },
+        {
+          "op": "settle",
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": true
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": true,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "reads": 3,
+      "timers": 1,
+      "stopped": [],
+      "helpers": 0,
+      "index": 10
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc",
+            "/home/ann/.zprofile"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc",
+            "/home/ann/.zprofile"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zprofile"
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_FONT",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "reads": 4,
+      "timers": 1,
+      "stopped": [],
+      "helpers": 0,
+      "index": 11
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/dotfiles/zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/dotfiles/zshrc": "1"
+          },
+          "links": {
+            "/home/ann/.zshrc": "/home/ann/dotfiles/zshrc"
+          },
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/dotfiles/zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/dotfiles/zshrc": "1"
+          },
+          "links": {
+            "/home/ann/.zshrc": "/home/ann/dotfiles/zshrc"
+          },
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann/dotfiles",
+          "kind": "change",
+          "name": "zshrc"
+        },
+        {
+          "op": "settle",
+          "stamps": {
+            "/home/ann/dotfiles/zshrc": "2"
+          },
+          "links": {
+            "/home/ann/.zshrc": "/home/ann/dotfiles/zshrc"
+          },
+          "missing": [],
+          "failing": [],
+          "individual": false
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/dotfiles/zshrc": "2"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/dotfiles/zshrc": "2"
+          },
+          "links": {
+            "/home/ann/.zshrc": "/home/ann/dotfiles/zshrc"
+          },
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "reads": 3,
+      "timers": 1,
+      "stopped": [],
+      "helpers": 0,
+      "index": 12
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [
+            "/home/ann/.config/fish",
+            "/home/ann/.config"
+          ],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.config/fish/config.fish"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [
+            "/home/ann/.config/fish",
+            "/home/ann/.config"
+          ],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.config/fish/config.fish"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zsh_history"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".config"
+        },
+        {
+          "op": "settle",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann/.config/fish",
+          "kind": "change",
+          "name": "config.fish"
+        },
+        {
+          "op": "settle",
+          "stamps": {
+            "/home/ann/.config/fish/config.fish": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.config/fish/config.fish": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.config/fish/config.fish": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.config/fish/config.fish"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "reads": 3,
+      "timers": 2,
+      "stopped": [],
+      "helpers": 0,
+      "index": 13
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.config/fish/config.fish"
+          ],
+          "folders": [
+            "/home/ann/.config/fish/conf.d"
+          ],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.config/fish/config.fish"
+          ],
+          "folders": [
+            "/home/ann/.config/fish/conf.d"
+          ],
+          "values": {}
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann/.config/fish/conf.d",
+          "kind": "gone",
+          "name": ""
+        },
+        {
+          "op": "settle",
+          "stamps": {},
+          "links": {},
+          "missing": [
+            "/home/ann/.config/fish/conf.d"
+          ],
+          "failing": [],
+          "individual": false
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [
+            "/home/ann/.config/fish/conf.d"
+          ],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.config/fish/config.fish"
+          ],
+          "folders": [
+            "/home/ann/.config/fish/conf.d"
+          ],
+          "values": {}
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "reads": 3,
+      "timers": 1,
+      "stopped": [],
+      "helpers": 0,
+      "index": 14
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "failed",
+          "name": ""
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        }
+      ],
+      "reads": 4,
+      "timers": 0,
+      "stopped": [],
+      "helpers": 0,
+      "index": 15
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-secret"
+          }
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-secret"
+          }
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "failed",
+          "name": ""
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [
+            "/home/ann"
+          ],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-secret"
+          }
+        },
+        {
+          "op": "close"
+        },
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ]
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-secret"
+        },
+        {
+          "kind": "stopped"
+        }
+      ],
+      "reads": 3,
+      "timers": 0,
+      "stopped": [
+        "folder"
+      ],
+      "helpers": 0,
+      "index": 16
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [
+            "/home/ann"
+          ],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [
+            "/home/ann"
+          ],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "close"
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "stopped"
+        }
+      ],
+      "reads": 2,
+      "timers": 0,
+      "stopped": [
+        "folder"
+      ],
+      "helpers": 0,
+      "index": 17
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "kind": "unread"
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "kind": "unread"
+        },
+        {
+          "op": "close"
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "stopped"
+        }
+      ],
+      "reads": 2,
+      "timers": 0,
+      "stopped": [
+        "unread"
+      ],
+      "helpers": 0,
+      "index": 18
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "kind": "unread"
+        },
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT",
+            "ROOM_SIZE"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT",
+            "ROOM_SIZE"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "kind": "unread"
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        },
+        {
+          "kind": "unread"
+        }
+      ],
+      "reads": 4,
+      "timers": 0,
+      "stopped": [],
+      "helpers": 0,
+      "index": 19
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT",
+            "ROOM_SIZE"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT",
+            "ROOM_SIZE"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "kind": "unread"
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zshrc"
+        },
+        {
+          "op": "settle",
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT",
+            "ROOM_SIZE"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "2"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_FONT",
+          "present": false,
+          "text": ""
+        },
+        {
+          "kind": "unread"
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_FONT",
+          "present": false,
+          "text": ""
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_SIZE",
+          "present": false,
+          "text": ""
+        },
+        {
+          "kind": "resumed"
+        }
+      ],
+      "reads": 4,
+      "timers": 1,
+      "stopped": [],
+      "helpers": 0,
+      "index": 20
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "skipped",
+          "files": [],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "close"
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "stopped"
+        }
+      ],
+      "reads": 1,
+      "timers": 0,
+      "stopped": [
+        "skipped"
+      ],
+      "helpers": 0,
+      "index": 21
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "registry",
+          "files": [],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "line",
+          "index": 0
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "registry",
+          "files": [],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-2"
+          }
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-2"
+        }
+      ],
+      "reads": 2,
+      "timers": 0,
+      "stopped": [],
+      "helpers": 1,
+      "index": 22
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "registry",
+          "files": [],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "end",
+          "index": 0
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {}
+        },
+        {
+          "op": "result",
+          "stamps": {},
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "registry",
+          "files": [],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-1"
+          }
+        },
+        {
+          "op": "end",
+          "index": 1
+        },
+        {
+          "op": "close"
+        },
+        {
+          "op": "line",
+          "index": 1
+        },
+        {
+          "op": "close"
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "kind": "stopped"
+        }
+      ],
+      "reads": 2,
+      "timers": 0,
+      "stopped": [
+        "registry"
+      ],
+      "helpers": 2,
+      "index": 23
+    },
+    {
+      "steps": [
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {}
+        },
+        {
+          "op": "folder",
+          "path": "/home/ann",
+          "kind": "change",
+          "name": ".zshrc"
+        },
+        {
+          "op": "follow",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ]
+        },
+        {
+          "op": "start",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ],
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          }
+        },
+        {
+          "op": "close"
+        },
+        {
+          "op": "result",
+          "stamps": {
+            "/home/ann/.zshrc": "1"
+          },
+          "links": {},
+          "missing": [],
+          "failing": [],
+          "individual": false,
+          "kind": "shell",
+          "files": [
+            "/home/ann/.zshrc"
+          ],
+          "folders": [],
+          "values": {
+            "ROOM_THEME": "example-late",
+            "ROOM_FONT": "example-g"
+          }
+        }
+      ],
+      "events": [
+        {
+          "kind": "value",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "reads": 3,
+      "timers": 1,
+      "stopped": [],
+      "helpers": 0,
+      "index": 24
+    }
+  ],
+  "stamps": [
+    {
+      "a": {
+        "kind": "folder",
+        "entries": [
+          "a",
+          "b"
+        ]
+      },
+      "b": {
+        "kind": "folder",
+        "entries": [
+          "a",
+          "b"
+        ]
+      },
+      "same": true
+    },
+    {
+      "a": {
+        "kind": "folder",
+        "entries": [
+          "a\nb"
+        ]
+      },
+      "b": {
+        "kind": "folder",
+        "entries": [
+          "a",
+          "b"
+        ]
+      },
+      "same": false
+    },
+    {
+      "a": {
+        "kind": "file",
+        "size": 1,
+        "mtimeMs": 2,
+        "hash": "h"
+      },
+      "b": {
+        "kind": "file",
+        "size": 1,
+        "mtimeMs": 3,
+        "hash": "h"
+      },
+      "same": false
+    },
+    {
+      "a": {
+        "kind": "none"
+      },
+      "b": {
+        "kind": "none"
+      },
+      "same": true
+    },
+    {
+      "a": {
+        "kind": "none"
+      },
+      "b": {},
+      "same": false
+    }
+  ],
+  "signals": [
+    {
+      "steps": [
+        {
+          "kind": "output",
+          "chunk": "ready\r\n",
+          "lines": 1,
+          "ends": 0
+        },
+        {
+          "kind": "output",
+          "chunk": "chan",
+          "lines": 1,
+          "ends": 0
+        },
+        {
+          "kind": "output",
+          "chunk": "ged\r\nchanged\n\r\n",
+          "lines": 3,
+          "ends": 0
+        }
+      ],
+      "lines": 3,
+      "ends": []
+    },
+    {
+      "steps": [
+        {
+          "kind": "output",
+          "chunk": "ready\r\n",
+          "lines": 1,
+          "ends": 0
+        }
+      ],
+      "lines": 1,
+      "ends": []
+    },
+    {
+      "steps": [
+        {
+          "kind": "timeout",
+          "lines": 0,
+          "ends": 1
+        },
+        {
+          "kind": "end",
+          "lines": 0,
+          "ends": 1
+        }
+      ],
+      "lines": 0,
+      "ends": [
+        "not ready"
+      ]
+    },
+    {
+      "steps": [
+        {
+          "kind": "end",
+          "lines": 0,
+          "ends": 1
+        }
+      ],
+      "lines": 0,
+      "ends": [
+        "exit 3"
+      ]
+    },
+    {
+      "steps": [
+        {
+          "kind": "end",
+          "lines": 0,
+          "ends": 1
+        }
+      ],
+      "lines": 0,
+      "ends": [
+        "ENOENT"
+      ]
+    },
+    {
+      "steps": [
+        {
+          "kind": "stop",
+          "lines": 0,
+          "ends": 0
+        },
+        {
+          "kind": "output",
+          "chunk": "changed\n",
+          "lines": 0,
+          "ends": 0
+        },
+        {
+          "kind": "end",
+          "lines": 0,
+          "ends": 0
+        }
+      ],
+      "lines": 0,
+      "ends": []
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 module roomsearch
 
+import hashish.internal.contracts
 import hashish.internal.durable
 import hashish.internal.model { field, str_field }
 import hashish.internal.schema { schema_integer }
@@ -71,19 +72,24 @@ fn spoken(value json2.Any) ?Spoken {
 	return Spoken{field(value, 'id').i64(), speaker, i64(math.floor(timestamp + 0.5)), text}
 }
 
-fn history_batch(held Bookmark, page durable.LocalPage) HistoryBatch {
+// Consume one part of a buffered page. Do not read a long transcript
+// again when the next message would exceed the transfer budget.
+fn history_batch(held Bookmark, page durable.LocalPage, start int) (HistoryBatch, int) {
 	mut messages := []Spoken{}
-	mut size := 0
+	mut size := i64(0)
 	mut through := held.through
 	mut marker := held.marker
-	for i, entry in page.entries {
+	mut next := start
+	for i in start .. page.entries.len {
+		entry := page.entries[i]
 		if item := spoken(entry) {
-			if size > 0 && size + item.text.len > 256 * 1024 { break }
+			if contracts.search_flush(size, item.text.len) { break }
 			messages << item
 			size += item.text.len
 		}
 		through = field(entry.as_map(), 'id').i64()
 		marker = page.marks[i]
+		next++
 	}
-	return HistoryBatch{held, through, marker, messages}
+	return HistoryBatch{held, through, marker, messages}, next
 }

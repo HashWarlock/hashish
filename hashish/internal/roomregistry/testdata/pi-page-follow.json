@@ -1,0 +1,413 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "registry": [
+    {
+      "id": "roam-test-app.app",
+      "listed": true
+    },
+    {
+      "id": "roam-test-app.nested",
+      "listed": true
+    },
+    {
+      "id": "roam-test-app.global",
+      "listed": true
+    }
+  ],
+  "checks": [
+    "replaces an open page's address with its new path, the app and the piece kept, no Back step",
+    "keeps ?app= and its piece below a place opening with another app",
+    "keeps ?app= and its piece where nothing on the new path picks an app: the app says it can't show it",
+    "follows a Back to an entry from before the move; after a reload the old path is Not available",
+    "follows an ancestor's move on an open page, keeping the global app, the piece and the history's length"
+  ],
+  "traces": [
+    {
+      "reader": "anna",
+      "steps": [
+        {
+          "op": "open",
+          "address": "/w/pi/work/child/-/t2?app=roam-test-app.app",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "work",
+              "app": "roam-test-app.app"
+            },
+            {
+              "workspace": "child",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/work/child/-/t2?app=roam-test-app.app",
+          "kind": "app",
+          "id": "roam-test-app.app",
+          "piece": [
+            "t2"
+          ],
+          "count": 1
+        },
+        {
+          "op": "move",
+          "address": "/w/pi/work/child/-/t2?app=roam-test-app.app",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "work",
+              "app": "roam-test-app.app"
+            },
+            {
+              "workspace": "other",
+              "app": ""
+            },
+            {
+              "workspace": "child",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/work/other/child/-/t2?app=roam-test-app.app",
+          "kind": "app",
+          "id": "roam-test-app.app",
+          "piece": [
+            "t2"
+          ],
+          "count": 1
+        }
+      ]
+    },
+    {
+      "reader": "kim",
+      "steps": [
+        {
+          "op": "open",
+          "address": "/w/pi/work/child/-/t2?app=roam-test-app.app",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "work",
+              "app": "roam-test-app.app"
+            },
+            {
+              "workspace": "child",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/work/child/-/t2?app=roam-test-app.app",
+          "kind": "app",
+          "id": "roam-test-app.app",
+          "piece": [
+            "t2"
+          ],
+          "count": 1
+        },
+        {
+          "op": "move",
+          "address": "/w/pi/work/child/-/t2?app=roam-test-app.app",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "work",
+              "app": "roam-test-app.app"
+            },
+            {
+              "workspace": "nested",
+              "app": "roam-test-app.nested"
+            },
+            {
+              "workspace": "child",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/work/nested/child/-/t2?app=roam-test-app.app",
+          "kind": "app",
+          "id": "roam-test-app.app",
+          "piece": [
+            "t2"
+          ],
+          "count": 1
+        }
+      ]
+    },
+    {
+      "reader": "kim",
+      "steps": [
+        {
+          "op": "open",
+          "address": "/w/pi/work/child/-/t2?app=roam-test-app.app",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "work",
+              "app": "roam-test-app.app"
+            },
+            {
+              "workspace": "child",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/work/child/-/t2?app=roam-test-app.app",
+          "kind": "app",
+          "id": "roam-test-app.app",
+          "piece": [
+            "t2"
+          ],
+          "count": 1
+        },
+        {
+          "op": "move",
+          "address": "/w/pi/work/child/-/t2?app=roam-test-app.app",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "private",
+              "app": ""
+            },
+            {
+              "workspace": "child",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/private/child/-/t2?app=roam-test-app.app",
+          "kind": "app",
+          "id": "roam-test-app.app",
+          "piece": [
+            "t2"
+          ],
+          "count": 1
+        }
+      ]
+    },
+    {
+      "reader": "anna",
+      "steps": [
+        {
+          "op": "open",
+          "address": "/w/pi/work/child?app=roam-test-app.app",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "work",
+              "app": "roam-test-app.app"
+            },
+            {
+              "workspace": "child",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/work/child?app=roam-test-app.app",
+          "kind": "app",
+          "id": "roam-test-app.app",
+          "piece": [],
+          "count": 1
+        },
+        {
+          "op": "push",
+          "address": "/at/w/other?from=roam-test-app.app",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "work",
+              "app": "roam-test-app.app"
+            },
+            {
+              "workspace": "other",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/work/other?app=roam-test-app.app",
+          "kind": "app",
+          "id": "roam-test-app.app",
+          "piece": [],
+          "count": 2
+        },
+        {
+          "op": "move",
+          "address": "/w/pi/work/other?app=roam-test-app.app",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "work",
+              "app": "roam-test-app.app"
+            },
+            {
+              "workspace": "other",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/work/other?app=roam-test-app.app",
+          "kind": "app",
+          "id": "roam-test-app.app",
+          "piece": [],
+          "count": 2
+        },
+        {
+          "op": "back",
+          "address": "/w/pi/work/child?app=roam-test-app.app",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "work",
+              "app": "roam-test-app.app"
+            },
+            {
+              "workspace": "other",
+              "app": ""
+            },
+            {
+              "workspace": "child",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/work/other/child?app=roam-test-app.app",
+          "kind": "app",
+          "id": "roam-test-app.app",
+          "piece": [],
+          "count": 2
+        },
+        {
+          "op": "open",
+          "address": "/w/pi/work/child?app=roam-test-app.app",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "work",
+              "app": "roam-test-app.app"
+            },
+            {
+              "workspace": "other",
+              "app": ""
+            },
+            {
+              "workspace": "child",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/work/child?app=roam-test-app.app",
+          "kind": "unavailable",
+          "id": "",
+          "piece": [],
+          "count": 2
+        },
+        {
+          "op": "reload",
+          "address": "/w/pi/work/child?app=roam-test-app.app",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "work",
+              "app": "roam-test-app.app"
+            },
+            {
+              "workspace": "other",
+              "app": ""
+            },
+            {
+              "workspace": "child",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/work/child?app=roam-test-app.app",
+          "kind": "unavailable",
+          "id": "",
+          "piece": [],
+          "count": 2
+        }
+      ]
+    },
+    {
+      "reader": "kim",
+      "steps": [
+        {
+          "op": "open",
+          "address": "/w/pi/place/own/-/t2?app=roam-test-app.global",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "place",
+              "app": ""
+            },
+            {
+              "workspace": "own",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/place/own/-/t2?app=roam-test-app.global",
+          "kind": "app",
+          "id": "roam-test-app.global",
+          "piece": [
+            "t2"
+          ],
+          "count": 1
+        },
+        {
+          "op": "move",
+          "address": "/w/pi/place/own/-/t2?app=roam-test-app.global",
+          "rows": [
+            {
+              "workspace": "pi",
+              "app": ""
+            },
+            {
+              "workspace": "private",
+              "app": ""
+            },
+            {
+              "workspace": "place",
+              "app": ""
+            },
+            {
+              "workspace": "own",
+              "app": ""
+            }
+          ],
+          "after": "/w/pi/private/place/own/-/t2?app=roam-test-app.global",
+          "kind": "app",
+          "id": "roam-test-app.global",
+          "piece": [
+            "t2"
+          ],
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

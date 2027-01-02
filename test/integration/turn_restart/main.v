@@ -22,7 +22,7 @@ fn main() {
 		recover_coding() or { exit(1) }
 		return
 	}
-	if os.args.len == 5 && os.args[4] == 'subagents' {
+	if os.args.len == 5 && os.args[4] in ['subagents', 'structured', 'messenger'] {
 		recover_subagents() or { exit(1) }
 		return
 	}

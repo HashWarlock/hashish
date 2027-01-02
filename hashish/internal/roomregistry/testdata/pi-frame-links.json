@@ -1,0 +1,1742 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "checks": [
+    "home on the origin",
+    "an arrival address on the origin",
+    "an arrival address under the base, a piece and a choice kept",
+    "an arrival address no link writes",
+    "a path on the origin, a base given",
+    "a path and query on the origin, the fragment dropped",
+    "home's piece on the origin",
+    "the base is home",
+    "the base with its slash is home",
+    "an address under the base, stripped",
+    "a path and query under the base, the fragment dropped",
+    "a query right after the base is home's",
+    "the base's first characters, no segment boundary",
+    "a path beside the base",
+    "the base's path under another scheme",
+    "another origin",
+    "the base's URL with no base given",
+    "another port",
+    "a URL that does not parse",
+    "//host/x on the origin",
+    "//host/x under the base",
+    "//host/w/pi on the origin",
+    "//host/w/pi under the base",
+    "// on the origin",
+    "// under the base",
+    "a blob: URL of the origin",
+    "a blob: URL of the origin naming //host",
+    "a javascript: URL",
+    "a plugin's route on the origin",
+    "a plugin's route under the base",
+    "the base's route on the origin",
+    "the base's route under the base",
+    "a font on the origin",
+    "an address the router does not read on the origin",
+    "an address the router does not read under the base",
+    "home under a bare-origin base",
+    "a path under a bare-origin base",
+    "a modal route over the page shown",
+    "a modal route over the page shown at an address the router does not read",
+    "a modal route over another address the router does not read",
+    "a modal route over a plugin's route",
+    "a field named so over the page shown names no modal route",
+    "left out: the target, made in the drawing app; with none drawing, nothing named",
+    "a piece pins the drawing app, an empty one too; with no app drawing it is dropped",
+    "the Settings face, made in the drawing app; a person or a group has none",
+    "an app or a view outright, with its piece, whatever draws",
+    "the target's defaults: nothing named, whatever draws"
+  ],
+  "addresses": [
+    {
+      "url": "http://pi.test:4100/",
+      "origin": "http://pi.test:4100",
+      "base": "",
+      "here": "/w/pi",
+      "answer": "/"
+    },
+    {
+      "url": "http://pi.test:4100/at/w/s1?from=pi.coding.app",
+      "origin": "http://pi.test:4100",
+      "base": "",
+      "here": "/w/pi",
+      "answer": "/at/w/s1?from=pi.coding.app"
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1/at/w/s1/-/~space/tasks?app=acme.herd.app",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": "/at/w/s1/-/~space/tasks?app=acme.herd.app"
+    },
+    {
+      "url": "http://pi.test:4100/at/s1",
+      "origin": "http://pi.test:4100",
+      "base": "",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://pi.test:4100/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": "/w/pi"
+    },
+    {
+      "url": "http://pi.test:4100/w/pi/ws?app=pi.coding.app#top",
+      "origin": "http://pi.test:4100",
+      "base": "",
+      "here": "/w/pi",
+      "answer": "/w/pi/ws?app=pi.coding.app"
+    },
+    {
+      "url": "http://pi.test:4100/-/~settings?app=pi.coding.app",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": "/-/~settings?app=pi.coding.app"
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": "/"
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1/",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": "/"
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": "/w/pi"
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1/w/pi/ws?app=pi.coding.app#x",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": "/w/pi/ws?app=pi.coding.app"
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1?app=pi.home.app",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": "/?app=pi.home.app"
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1x/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "https://shell.test/pi/acme/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://shell.test/pi/acme/p1/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "https://other.example/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://pi.test:4101/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://[not a host/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://pi.test:4100//host/x",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1//host/x",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://pi.test:4100//host/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1//host/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://pi.test:4100//",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1//",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "blob:http://pi.test:4100/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "blob:http://pi.test:4100//host/x",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "javascript:void(0)",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://pi.test:4100/x/pi.markdown-documents/save",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1/x/pi.markdown-documents/save",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://pi.test:4100/_pi-roam/signed-in",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1/_pi-roam/signed-in",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://pi.test:4100/fonts/elanor/niphra-sans.css",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://pi.test:4100/me",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1/me/more",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "https://shell.test/",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test",
+      "here": "/w/pi",
+      "answer": "/"
+    },
+    {
+      "url": "https://shell.test/w/pi",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test",
+      "here": "/w/pi",
+      "answer": "/w/pi"
+    },
+    {
+      "url": "http://pi.test:4100/w/pi?modal=pi.chrome.me/sign-ins",
+      "origin": "http://pi.test:4100",
+      "base": "",
+      "here": "/w/pi",
+      "answer": "/w/pi?modal=pi.chrome.me/sign-ins"
+    },
+    {
+      "url": "https://shell.test/pi/acme/p1/no-such-screen?modal=pi.chrome.me",
+      "origin": "http://pi.test:4100",
+      "base": "https://shell.test/pi/acme/p1",
+      "here": "/no-such-screen",
+      "answer": "/no-such-screen?modal=pi.chrome.me"
+    },
+    {
+      "url": "http://pi.test:4100/no-such-screen?modal=pi.chrome.me",
+      "origin": "http://pi.test:4100",
+      "base": "",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://pi.test:4100/x/pi.markdown-documents/save?modal=pi.chrome.me",
+      "origin": "http://pi.test:4100",
+      "base": "",
+      "here": "/w/pi",
+      "answer": ""
+    },
+    {
+      "url": "http://pi.test:4100/no-such-screen?modality=pi.chrome.me",
+      "origin": "http://pi.test:4100",
+      "base": "",
+      "here": "/no-such-screen",
+      "answer": ""
+    }
+  ],
+  "arrivals": [
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "s1",
+        "id": ""
+      },
+      "to": {
+        "kind": "auto",
+        "id": "",
+        "piece": []
+      },
+      "drawing": "acme.herd.app",
+      "path": "/at/w/s1?from=acme.herd.app"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "s1",
+        "id": ""
+      },
+      "to": {
+        "kind": "auto",
+        "id": "",
+        "piece": []
+      },
+      "drawing": "",
+      "path": "/at/w/s1"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "s1",
+        "id": ""
+      },
+      "to": {
+        "kind": "piece",
+        "id": "",
+        "piece": [
+          "~space",
+          "tasks"
+        ]
+      },
+      "drawing": "acme.herd.app",
+      "path": "/at/w/s1/-/~space/tasks?app=acme.herd.app"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "s1",
+        "id": ""
+      },
+      "to": {
+        "kind": "piece",
+        "id": "",
+        "piece": []
+      },
+      "drawing": "acme.herd.app",
+      "path": "/at/w/s1?app=acme.herd.app"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "s1",
+        "id": ""
+      },
+      "to": {
+        "kind": "piece",
+        "id": "",
+        "piece": [
+          "x"
+        ]
+      },
+      "drawing": "",
+      "path": "/at/w/s1"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "s1",
+        "id": ""
+      },
+      "to": {
+        "kind": "settings",
+        "id": "",
+        "piece": []
+      },
+      "drawing": "acme.herd.app",
+      "path": "/at/w/s1/settings?from=acme.herd.app"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "s1",
+        "id": ""
+      },
+      "to": {
+        "kind": "settings",
+        "id": "",
+        "piece": []
+      },
+      "drawing": "",
+      "path": "/at/w/s1/settings"
+    },
+    {
+      "target": {
+        "kind": "person",
+        "workspace": "s1",
+        "id": "leo"
+      },
+      "to": {
+        "kind": "settings",
+        "id": "",
+        "piece": []
+      },
+      "drawing": "acme.herd.app",
+      "path": "/at/w/s1/p/leo"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "s1",
+        "id": ""
+      },
+      "to": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "piece": []
+      },
+      "drawing": "acme.herd.app",
+      "path": "/at/w/s1?app=acme.board.app"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "s1",
+        "id": ""
+      },
+      "to": {
+        "kind": "app",
+        "id": "acme.board.app",
+        "piece": [
+          "a"
+        ]
+      },
+      "drawing": "acme.herd.app",
+      "path": "/at/w/s1/-/a?app=acme.board.app"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "s1",
+        "id": ""
+      },
+      "to": {
+        "kind": "view",
+        "id": "pi.markdown-documents.document",
+        "piece": [
+          "n"
+        ]
+      },
+      "drawing": "acme.herd.app",
+      "path": "/at/w/s1/-/n?view=pi.markdown-documents.document"
+    },
+    {
+      "target": {
+        "kind": "workspace",
+        "workspace": "s1",
+        "id": ""
+      },
+      "to": {
+        "kind": "default",
+        "id": "",
+        "piece": []
+      },
+      "drawing": "acme.herd.app",
+      "path": "/at/w/s1"
+    }
+  ],
+  "hrefs": [
+    {
+      "base": "",
+      "path": "/",
+      "answer": "/"
+    },
+    {
+      "base": "",
+      "path": "/?app=pi.home",
+      "answer": "/?app=pi.home"
+    },
+    {
+      "base": "",
+      "path": "/w/pi?modal=pi.home/settings",
+      "answer": "/w/pi?modal=pi.home/settings"
+    },
+    {
+      "base": "",
+      "path": "/at/w/s1?from=acme.herd.app",
+      "answer": "/at/w/s1?from=acme.herd.app"
+    },
+    {
+      "base": "",
+      "path": "/at/w/s1",
+      "answer": "/at/w/s1"
+    },
+    {
+      "base": "",
+      "path": "/at/w/s1/-/~space/tasks?app=acme.herd.app",
+      "answer": "/at/w/s1/-/~space/tasks?app=acme.herd.app"
+    },
+    {
+      "base": "",
+      "path": "/at/w/s1?app=acme.herd.app",
+      "answer": "/at/w/s1?app=acme.herd.app"
+    },
+    {
+      "base": "",
+      "path": "/at/w/s1",
+      "answer": "/at/w/s1"
+    },
+    {
+      "base": "",
+      "path": "/at/w/s1/settings?from=acme.herd.app",
+      "answer": "/at/w/s1/settings?from=acme.herd.app"
+    },
+    {
+      "base": "",
+      "path": "/at/w/s1/settings",
+      "answer": "/at/w/s1/settings"
+    },
+    {
+      "base": "",
+      "path": "/at/w/s1/p/leo",
+      "answer": "/at/w/s1/p/leo"
+    },
+    {
+      "base": "",
+      "path": "/at/w/s1?app=acme.board.app",
+      "answer": "/at/w/s1?app=acme.board.app"
+    },
+    {
+      "base": "",
+      "path": "/at/w/s1/-/a?app=acme.board.app",
+      "answer": "/at/w/s1/-/a?app=acme.board.app"
+    },
+    {
+      "base": "",
+      "path": "/at/w/s1/-/n?view=pi.markdown-documents.document",
+      "answer": "/at/w/s1/-/n?view=pi.markdown-documents.document"
+    },
+    {
+      "base": "",
+      "path": "/at/w/s1",
+      "answer": "/at/w/s1"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/",
+      "answer": "https://shell.test"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/?app=pi.home",
+      "answer": "https://shell.test/?app=pi.home"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/w/pi?modal=pi.home/settings",
+      "answer": "https://shell.test/w/pi?modal=pi.home/settings"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/at/w/s1?from=acme.herd.app",
+      "answer": "https://shell.test/at/w/s1?from=acme.herd.app"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/at/w/s1",
+      "answer": "https://shell.test/at/w/s1"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/at/w/s1/-/~space/tasks?app=acme.herd.app",
+      "answer": "https://shell.test/at/w/s1/-/~space/tasks?app=acme.herd.app"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/at/w/s1?app=acme.herd.app",
+      "answer": "https://shell.test/at/w/s1?app=acme.herd.app"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/at/w/s1",
+      "answer": "https://shell.test/at/w/s1"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/at/w/s1/settings?from=acme.herd.app",
+      "answer": "https://shell.test/at/w/s1/settings?from=acme.herd.app"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/at/w/s1/settings",
+      "answer": "https://shell.test/at/w/s1/settings"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/at/w/s1/p/leo",
+      "answer": "https://shell.test/at/w/s1/p/leo"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/at/w/s1?app=acme.board.app",
+      "answer": "https://shell.test/at/w/s1?app=acme.board.app"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/at/w/s1/-/a?app=acme.board.app",
+      "answer": "https://shell.test/at/w/s1/-/a?app=acme.board.app"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/at/w/s1/-/n?view=pi.markdown-documents.document",
+      "answer": "https://shell.test/at/w/s1/-/n?view=pi.markdown-documents.document"
+    },
+    {
+      "base": "https://shell.test",
+      "path": "/at/w/s1",
+      "answer": "https://shell.test/at/w/s1"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/",
+      "answer": "https://shell.test/pi/acme/p1"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/?app=pi.home",
+      "answer": "https://shell.test/pi/acme/p1/?app=pi.home"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/w/pi?modal=pi.home/settings",
+      "answer": "https://shell.test/pi/acme/p1/w/pi?modal=pi.home/settings"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/at/w/s1?from=acme.herd.app",
+      "answer": "https://shell.test/pi/acme/p1/at/w/s1?from=acme.herd.app"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/at/w/s1",
+      "answer": "https://shell.test/pi/acme/p1/at/w/s1"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/at/w/s1/-/~space/tasks?app=acme.herd.app",
+      "answer": "https://shell.test/pi/acme/p1/at/w/s1/-/~space/tasks?app=acme.herd.app"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/at/w/s1?app=acme.herd.app",
+      "answer": "https://shell.test/pi/acme/p1/at/w/s1?app=acme.herd.app"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/at/w/s1",
+      "answer": "https://shell.test/pi/acme/p1/at/w/s1"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/at/w/s1/settings?from=acme.herd.app",
+      "answer": "https://shell.test/pi/acme/p1/at/w/s1/settings?from=acme.herd.app"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/at/w/s1/settings",
+      "answer": "https://shell.test/pi/acme/p1/at/w/s1/settings"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/at/w/s1/p/leo",
+      "answer": "https://shell.test/pi/acme/p1/at/w/s1/p/leo"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/at/w/s1?app=acme.board.app",
+      "answer": "https://shell.test/pi/acme/p1/at/w/s1?app=acme.board.app"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/at/w/s1/-/a?app=acme.board.app",
+      "answer": "https://shell.test/pi/acme/p1/at/w/s1/-/a?app=acme.board.app"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/at/w/s1/-/n?view=pi.markdown-documents.document",
+      "answer": "https://shell.test/pi/acme/p1/at/w/s1/-/n?view=pi.markdown-documents.document"
+    },
+    {
+      "base": "https://shell.test/pi/acme/p1",
+      "path": "/at/w/s1",
+      "answer": "https://shell.test/pi/acme/p1/at/w/s1"
+    }
+  ],
+  "screens": [
+    {
+      "here": "/w/pi/s1?app=acme.herd.app",
+      "address": "/w/pi/s1?app=acme.herd.app",
+      "answer": true
+    },
+    {
+      "here": "/w/pi/s1?app=acme.herd.app",
+      "address": "/at/w/s1?app=acme.herd.app",
+      "answer": true
+    },
+    {
+      "here": "/w/pi/s1?app=acme.herd.app",
+      "address": "/at/w/s2?app=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1?app=acme.herd.app",
+      "address": "/at/w/s1?view=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1?app=acme.herd.app",
+      "address": "/at/w/s1/-/a?view=acme.wide",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1?app=acme.herd.app",
+      "address": "/at/w/s1/-/b?view=acme.wide",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1?app=acme.herd.app",
+      "address": "/at/w/s1?from=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1?app=acme.herd.app",
+      "address": "/at/w/s1/p/leo?app=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1?app=acme.herd.app",
+      "address": "/w/pi/s1?app=acme.herd.app&modal=acme.me",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/-/a?view=acme.wide",
+      "address": "/w/pi/s1/-/a?view=acme.wide",
+      "answer": true
+    },
+    {
+      "here": "/w/pi/s1/-/a?view=acme.wide",
+      "address": "/at/w/s1?app=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/-/a?view=acme.wide",
+      "address": "/at/w/s2?app=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/-/a?view=acme.wide",
+      "address": "/at/w/s1?view=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/-/a?view=acme.wide",
+      "address": "/at/w/s1/-/a?view=acme.wide",
+      "answer": true
+    },
+    {
+      "here": "/w/pi/s1/-/a?view=acme.wide",
+      "address": "/at/w/s1/-/b?view=acme.wide",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/-/a?view=acme.wide",
+      "address": "/at/w/s1?from=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/-/a?view=acme.wide",
+      "address": "/at/w/s1/p/leo?app=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/-/a?view=acme.wide",
+      "address": "/w/pi/s1/-/a?view=acme.wide&modal=acme.me",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/p/leo?app=acme.herd.app",
+      "address": "/w/pi/s1/p/leo?app=acme.herd.app",
+      "answer": true
+    },
+    {
+      "here": "/w/pi/s1/p/leo?app=acme.herd.app",
+      "address": "/at/w/s1?app=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/p/leo?app=acme.herd.app",
+      "address": "/at/w/s2?app=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/p/leo?app=acme.herd.app",
+      "address": "/at/w/s1?view=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/p/leo?app=acme.herd.app",
+      "address": "/at/w/s1/-/a?view=acme.wide",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/p/leo?app=acme.herd.app",
+      "address": "/at/w/s1/-/b?view=acme.wide",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/p/leo?app=acme.herd.app",
+      "address": "/at/w/s1?from=acme.herd.app",
+      "answer": false
+    },
+    {
+      "here": "/w/pi/s1/p/leo?app=acme.herd.app",
+      "address": "/at/w/s1/p/leo?app=acme.herd.app",
+      "answer": true
+    },
+    {
+      "here": "/w/pi/s1/p/leo?app=acme.herd.app",
+      "address": "/w/pi/s1/p/leo?app=acme.herd.app&modal=acme.me",
+      "answer": false
+    }
+  ],
+  "views": {
+    "checks": [
+      "open a workspace on the shown path at once, keeping the app: one push, no read",
+      "open one off the path through its arrival address, keeping the app: one push, one replace",
+      "replace the entry the same ways, with no history step",
+      "name no choice outside an app: the page resolves it in place",
+      "open a target asked from a sheet once its path is in, the sheet's entry taken",
+      "show a denied target Not available at its arrival address; Back returns",
+      "stay in an app that shows Settings faces itself, also one drawing a place its path gives another",
+      "open the generic face from an app declaring none, and a person, which has none, naming no choice",
+      "hand over to the app the place's own Opens with names, else stay; a view asked is named outright",
+      "go to the target's defaults, keeping no app; Back returns"
+    ],
+    "moves": [
+      {
+        "before": "/w/pi/work/child?app=roam-test-app.app",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "work",
+          "id": ""
+        },
+        "to": {
+          "kind": "auto",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/work?from=roam-test-app.app",
+        "step": "push",
+        "path": "/w/pi/work?app=roam-test-app.app",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          }
+        ],
+        "after": "/w/pi/work?app=roam-test-app.app",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/child?app=roam-test-app.app",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "other",
+          "id": ""
+        },
+        "to": {
+          "kind": "auto",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/other?from=roam-test-app.app",
+        "step": "push",
+        "path": "/at/w/other?from=roam-test-app.app",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "other",
+            "app": ""
+          }
+        ],
+        "after": "/w/pi/work/other?app=roam-test-app.app",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/child?app=roam-test-app.app",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "work",
+          "id": ""
+        },
+        "to": {
+          "kind": "auto",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": true,
+        "href": "/at/w/work?from=roam-test-app.app",
+        "step": "replace",
+        "path": "/w/pi/work?app=roam-test-app.app",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          }
+        ],
+        "after": "/w/pi/work?app=roam-test-app.app",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work?app=roam-test-app.app",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "other",
+          "id": ""
+        },
+        "to": {
+          "kind": "auto",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": true,
+        "href": "/at/w/other?from=roam-test-app.app",
+        "step": "replace",
+        "path": "/at/w/other?from=roam-test-app.app",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "other",
+            "app": ""
+          }
+        ],
+        "after": "/w/pi/work/other?app=roam-test-app.app",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/child?view=roam-test-app.child",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "nested",
+          "id": ""
+        },
+        "to": {
+          "kind": "auto",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/nested",
+        "step": "push",
+        "path": "/at/w/nested",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "nested",
+            "app": "roam-test-app.nested"
+          }
+        ],
+        "after": "/w/pi/work/nested?app=roam-test-app.nested",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/child?app=roam-test-app.app",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "nested",
+          "id": ""
+        },
+        "to": {
+          "kind": "auto",
+          "id": "",
+          "piece": []
+        },
+        "sheet": true,
+        "replace": false,
+        "href": "/at/w/nested?from=roam-test-app.app",
+        "step": "replace",
+        "path": "/at/w/nested?from=roam-test-app.app",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "nested",
+            "app": "roam-test-app.nested"
+          }
+        ],
+        "after": "/w/pi/work/nested?app=roam-test-app.nested",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/child?app=roam-test-app.app",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "private",
+          "id": ""
+        },
+        "to": {
+          "kind": "auto",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/private?from=roam-test-app.app",
+        "step": "push",
+        "path": "/at/w/private?from=roam-test-app.app",
+        "read": [],
+        "after": "/at/w/private?from=roam-test-app.app",
+        "shown": "unavailable"
+      },
+      {
+        "before": "/w/pi/work/nested/below?app=roam-test-app.nested",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "nested",
+            "app": "roam-test-app.nested"
+          },
+          {
+            "workspace": "below",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "nested",
+          "id": ""
+        },
+        "to": {
+          "kind": "settings",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/nested/settings?from=roam-test-app.nested",
+        "step": "push",
+        "path": "/w/pi/work/nested/-/settings?app=roam-test-app.nested",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "nested",
+            "app": "roam-test-app.nested"
+          }
+        ],
+        "after": "/w/pi/work/nested/-/settings?app=roam-test-app.nested",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/child?app=roam-test-app.nested",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "child",
+          "id": ""
+        },
+        "to": {
+          "kind": "settings",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/child/settings?from=roam-test-app.nested",
+        "step": "push",
+        "path": "/w/pi/work/child/-/settings?app=roam-test-app.nested",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "after": "/w/pi/work/child/-/settings?app=roam-test-app.nested",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/child?app=roam-test-app.app",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "work",
+          "id": ""
+        },
+        "to": {
+          "kind": "settings",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/work/settings?from=roam-test-app.app",
+        "step": "push",
+        "path": "/w/pi/work/settings?from=roam-test-app.app",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          }
+        ],
+        "after": "/w/pi/work/settings?from=roam-test-app.app",
+        "shown": "settings"
+      },
+      {
+        "before": "/w/pi/work/child?app=roam-test-app.app",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "person",
+          "workspace": "work",
+          "id": "pat"
+        },
+        "to": {
+          "kind": "settings",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/work/p/pat",
+        "step": "push",
+        "path": "/w/pi/work/p/pat",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          }
+        ],
+        "after": "/w/pi/work/p/pat?app=roam-test-app.app",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/nested/below?app=roam-test-app.nested",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "nested",
+            "app": "roam-test-app.nested"
+          },
+          {
+            "workspace": "below",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "deeper-app",
+          "id": ""
+        },
+        "to": {
+          "kind": "auto",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/deeper-app?from=roam-test-app.nested",
+        "step": "push",
+        "path": "/at/w/deeper-app?from=roam-test-app.nested",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "nested",
+            "app": "roam-test-app.nested"
+          },
+          {
+            "workspace": "deeper-app",
+            "app": "roam-test-app.app"
+          }
+        ],
+        "after": "/w/pi/work/nested/deeper-app?app=roam-test-app.app",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/nested/below?app=roam-test-app.nested",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "nested",
+            "app": "roam-test-app.nested"
+          },
+          {
+            "workspace": "below",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "nested",
+          "id": ""
+        },
+        "to": {
+          "kind": "auto",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/nested?from=roam-test-app.nested",
+        "step": "push",
+        "path": "/w/pi/work/nested?app=roam-test-app.nested",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "nested",
+            "app": "roam-test-app.nested"
+          }
+        ],
+        "after": "/w/pi/work/nested?app=roam-test-app.nested",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/nested?app=roam-test-app.nested",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "nested",
+            "app": "roam-test-app.nested"
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "work",
+          "id": ""
+        },
+        "to": {
+          "kind": "auto",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/work?from=roam-test-app.nested",
+        "step": "push",
+        "path": "/w/pi/work?app=roam-test-app.app",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          }
+        ],
+        "after": "/w/pi/work?app=roam-test-app.app",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/child?app=roam-test-app.global",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "other",
+          "id": ""
+        },
+        "to": {
+          "kind": "auto",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/other?from=roam-test-app.global",
+        "step": "push",
+        "path": "/at/w/other?from=roam-test-app.global",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "other",
+            "app": ""
+          }
+        ],
+        "after": "/w/pi/work/other?app=roam-test-app.global",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/child?app=roam-test-app.app",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "place",
+          "id": ""
+        },
+        "to": {
+          "kind": "auto",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/place?from=roam-test-app.app",
+        "step": "push",
+        "path": "/at/w/place?from=roam-test-app.app",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "place",
+            "app": ""
+          }
+        ],
+        "after": "/w/pi/place?app=roam-test-app.app",
+        "shown": "app"
+      },
+      {
+        "before": "/w/pi/work/child?app=roam-test-app.app",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "work",
+          "id": ""
+        },
+        "to": {
+          "kind": "view",
+          "id": "roam-test-app.wide",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/work?view=roam-test-app.wide",
+        "step": "push",
+        "path": "/w/pi/work?view=roam-test-app.wide",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          }
+        ],
+        "after": "/w/pi/work?view=roam-test-app.wide",
+        "shown": "view"
+      },
+      {
+        "before": "/w/pi/work/child?app=roam-test-app.global",
+        "rows": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "child",
+            "app": ""
+          }
+        ],
+        "target": {
+          "kind": "workspace",
+          "workspace": "nested",
+          "id": ""
+        },
+        "to": {
+          "kind": "default",
+          "id": "",
+          "piece": []
+        },
+        "sheet": false,
+        "replace": false,
+        "href": "/at/w/nested",
+        "step": "push",
+        "path": "/at/w/nested",
+        "read": [
+          {
+            "workspace": "pi",
+            "app": ""
+          },
+          {
+            "workspace": "work",
+            "app": "roam-test-app.app"
+          },
+          {
+            "workspace": "nested",
+            "app": "roam-test-app.nested"
+          }
+        ],
+        "after": "/w/pi/work/nested?app=roam-test-app.nested",
+        "shown": "app"
+      }
+    ]
+  }
+}

@@ -24,7 +24,14 @@ CREATE VIRTUAL TABLE message_search USING fts5(message, tokenize='unicode61');
 PRAGMA application_id=1213418836;
 PRAGMA user_version=1;"
 
+// Optional on older indexes. Only startup can add the auxiliary table.
+// Commitments contain no message text. Each belongs to one product DB.
+const prefix_table = 'CREATE TABLE IF NOT EXISTS history_prefixes (
+	session TEXT NOT NULL, room INTEGER NOT NULL, through INTEGER NOT NULL,
+	marker TEXT NOT NULL, PRIMARY KEY(session,room,through)) WITHOUT ROWID'
+
 struct HistoryIndex {
+	prefixes bool
 	root     string
 	product  string
 	instance string
@@ -47,6 +54,26 @@ fn delete_rows(db &sqlite.Connection, statement string, args []string) ! {
 	stmt.delete_rows(args)!
 }
 
+// A lost schema stamp is recoverable only for our own exact schema.
+// Compare all objects (including triggers and FTS shadow tables) against
+// an empty reference database from this SQLite build. Keep tombstones.
+// The caller owns one immediate transaction covering every check and write.
+fn (index HistoryIndex) rebuild_unstamped(db &sqlite.Connection) ! {
+	mut expected := storage.connect_sqlite(':memory:', storage.sqlite_read_write_create)!
+	defer { expected.close() }
+	expected.exec(history_schema)!
+	if db.query("SELECT 1 FROM sqlite_master WHERE name='history_prefixes'", [])!.len > 0 {
+		expected.exec(prefix_table)!
+	}
+	objects := "SELECT type,name,tbl_name,coalesce(sql,'') FROM sqlite_master ORDER BY name,type"
+	if db.query(objects, [])! != expected.query(objects, [])! { return error(search_error) }
+	index.identity(db)!
+	db.exec('DELETE FROM message_search; DELETE FROM messages; DELETE FROM cursors;')!
+	db.exec(prefix_table)!
+	db.exec('DELETE FROM history_prefixes; PRAGMA user_version=1;')!
+	write_row(db, 'UPDATE identity SET instance=? WHERE product=?', [rand.uuid_v4(), index.product])!
+}
+
 // Only an explicit startup may provision an empty file. Never open a
 // running index with CREATE, even if it disappears between path and open.
 fn (index HistoryIndex) connect(startup bool, write bool) !&sqlite.Connection {
@@ -65,7 +92,10 @@ fn (index HistoryIndex) connect(startup bool, write bool) !&sqlite.Connection {
 	version := db.query('PRAGMA user_version', [])!
 	app := db.query('PRAGMA application_id', [])!
 	empty := version == [['0']] && app == [['0']] && db.query('SELECT 1 FROM sqlite_master LIMIT 1', [])!.len == 0
-	compatible := version == [['1']] && app == [['1213418836']]
+	if startup && write && app == [['1213418836']] && version == [['0']] {
+		index.rebuild_unstamped(db)!
+	}
+	compatible := app == [['1213418836']] && db.query('PRAGMA user_version', [])! == [['1']]
 	if !contracts.history_open(startup, empty, compatible) { return error(search_error) }
 	if empty {
 		db.exec(history_schema)!
@@ -85,7 +115,7 @@ fn (index HistoryIndex) identity(db &sqlite.Connection) !string {
 }
 
 fn new_index(root string, product string, startup bool) !HistoryIndex {
-	index := HistoryIndex{root, product, '', ''}
+	index := HistoryIndex{false, root, product, '', ''}
 	mut db := index.connect(startup, true)!
 	defer { db.close() }
 	instance := index.identity(db)!
@@ -93,8 +123,13 @@ fn new_index(root string, product string, startup bool) !HistoryIndex {
 	db.query('SELECT session FROM deleted_sessions LIMIT 0', [])!
 	db.query("SELECT m.session,m.room,m.entry,m.role,m.at,m.ticket,f.message
 		FROM message_search f JOIN messages m ON f.rowid=m.rowid WHERE message_search MATCH 'probe' LIMIT 0", [])!
+	if startup { db.exec(prefix_table)! }
+	prefixes := db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='history_prefixes'", [])!.len == 1
+	if prefixes {
+		db.query('SELECT session,room,through,marker FROM history_prefixes LIMIT 0', [])!
+	}
 	db.commit()!
-	return HistoryIndex{root, product, instance, rand.uuid_v4()}
+	return HistoryIndex{prefixes, root, product, instance, rand.uuid_v4()}
 }
 
 struct HistoryKey {
@@ -169,9 +204,27 @@ fn (index HistoryIndex) publish(key HistoryKey, batch HistoryBatch) !Bookmark {
 		text.insert_one([item.text], search_error)!
 	}
 	saved := Bookmark{next, batch.marker, current.generation, index.opening, false}
+	if index.prefixes && current.through > 0 {
+		write_row(db, 'INSERT OR REPLACE INTO history_prefixes(session,room,through,marker) VALUES (?,?,?,?)',
+			[key.session, key.room.str(), current.through.str(), current.marker])!
+	}
 	save_bookmark(db, key, saved)!
 	db.commit()!
 	return saved
+}
+
+// The digest covers all local records, including non-indexed content.
+// Same-length replacements, absent checkpoints and legacy indexes all
+// require a rebuild. Trim rechecks the held cursor under the write lock.
+fn (index HistoryIndex) surviving(key HistoryKey, held Bookmark, tail i64, marker string) !i64 {
+	if !index.prefixes || tail <= 0 || tail >= held.through || !model.valid_digest(marker) {
+		return 0
+	}
+	mut db := index.connect(false, false)!
+	defer { db.close() }
+	rows := db.query('SELECT marker FROM history_prefixes WHERE session=? AND room=? AND through=?',
+		[key.session, key.room.str(), tail.str()])!
+	return contracts.search_repair_cut(held.through, tail, rows.len == 1 && rows[0][0] == marker)
 }
 
 // A missing prefix invalidates its entire suffix. A second writer may have
@@ -187,6 +240,9 @@ fn (index HistoryIndex) trim(key HistoryKey, held Bookmark, cut i64, marker stri
 	args := [key.session, key.room.str(), cut.str()]
 	delete_rows(db, 'DELETE FROM message_search WHERE rowid IN (SELECT rowid FROM messages WHERE session=? AND room=? AND entry>?)', args)!
 	delete_rows(db, 'DELETE FROM messages WHERE session=? AND room=? AND entry>?', args)!
+	if index.prefixes {
+		delete_rows(db, 'DELETE FROM history_prefixes WHERE session=? AND room=? AND through>=?', args)!
+	}
 	next := Bookmark{cut, marker, rand.uuid_v4(), index.opening, false}
 	save_bookmark(db, key, next)!
 	db.commit()!
@@ -199,6 +255,9 @@ fn (index HistoryIndex) remove(session string) ! {
 	delete_rows(db, 'DELETE FROM message_search WHERE rowid IN (SELECT rowid FROM messages WHERE session=?)', [session])!
 	delete_rows(db, 'DELETE FROM messages WHERE session=?', [session])!
 	delete_rows(db, 'DELETE FROM cursors WHERE session=?', [session])!
+	if index.prefixes {
+		delete_rows(db, 'DELETE FROM history_prefixes WHERE session=?', [session])!
+	}
 	delete_rows(db, 'INSERT OR IGNORE INTO deleted_sessions VALUES (?)', [session])!
 	db.commit()!
 }

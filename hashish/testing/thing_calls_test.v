@@ -35,7 +35,7 @@ fn call_server() !Host {
 	})
 }
 
-fn hold_target(calls ThingCalls, started chan bool, release chan bool) !string {
+fn hold_thing_call_target(calls ThingCalls, started chan bool, release chan bool) !string {
 	return calls.run('card', 'board', fn [started, release] () !string {
 		started <- true
 		select {
@@ -162,8 +162,8 @@ fn test_call_idle_wait_last_write_cancel_and_restart() ! {
 	w.idle(safe)!
 	started := chan bool{cap: 2}
 	release := chan bool{cap: 2}
-	a := spawn hold_target(calls, started, release)
-	b := spawn hold_target(calls, started, release)
+	a := spawn hold_thing_call_target(calls, started, release)
+	b := spawn hold_thing_call_target(calls, started, release)
 	_ := <-started
 	_ := <-started
 	assert w.mark()!.running == 2

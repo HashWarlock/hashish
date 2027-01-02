@@ -1,0 +1,129 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "calls": {
+    "stack": 16,
+    "files": 7,
+    "patch": 3,
+    "outside": 1,
+    "refused": 2
+  },
+  "observations": [
+    {
+      "op": "logRevisions",
+      "input": "aaa\u0000a1\u0000Ann\u00001700000000\u0000First line\u001e\nbbb\u0000b1\u0000Bo\u00001700000100\u0000Second\u001e\n",
+      "output": [
+        {
+          "revision": "aaa",
+          "kind": "commit",
+          "short": "a1",
+          "title": "First line",
+          "author": "Ann",
+          "at": 1700000000000
+        },
+        {
+          "revision": "bbb",
+          "kind": "commit",
+          "short": "b1",
+          "title": "Second",
+          "author": "Bo",
+          "at": 1700000100000
+        }
+      ]
+    },
+    {
+      "op": "nameStatus",
+      "input": "M\u0000src/a.ts\u0000R087\u0000old.md\u0000new.md\u0000A\u0000b.ts\u0000D\u0000c.ts\u0000",
+      "output": [
+        {
+          "status": "modified",
+          "path": "src/a.ts"
+        },
+        {
+          "status": "renamed",
+          "path": "new.md",
+          "previous": "old.md"
+        },
+        {
+          "status": "added",
+          "path": "b.ts"
+        },
+        {
+          "status": "deleted",
+          "path": "c.ts"
+        }
+      ]
+    },
+    {
+      "op": "numStats",
+      "input": "3\t1\tsrc/a.ts\u00000\t0\t\u0000old.md\u0000new.md\u0000-\t-\tlogo.png\u0000",
+      "output": {
+        "src/a.ts": {
+          "additions": 3,
+          "deletions": 1
+        },
+        "new.md": {
+          "additions": 0,
+          "deletions": 0
+        },
+        "logo.png": {}
+      }
+    },
+    {
+      "op": "numStats",
+      "input": "2\t2\tz.ts\u0000-\t-\tlogo.png\u0000",
+      "output": {
+        "z.ts": {
+          "additions": 2,
+          "deletions": 2
+        },
+        "logo.png": {}
+      }
+    },
+    {
+      "op": "changedFiles",
+      "input": [
+        {
+          "status": "modified",
+          "path": "z.ts"
+        },
+        {
+          "status": "added",
+          "path": "logo.png"
+        },
+        {
+          "status": "renamed",
+          "path": "b.md",
+          "previous": "a.md"
+        }
+      ],
+      "output": [
+        {
+          "path": "b.md",
+          "status": "renamed",
+          "additions": 0,
+          "deletions": 0,
+          "binary": false,
+          "previous": "a.md"
+        },
+        {
+          "path": "logo.png",
+          "status": "added",
+          "additions": 0,
+          "deletions": 0,
+          "binary": true
+        },
+        {
+          "path": "z.ts",
+          "status": "modified",
+          "additions": 2,
+          "deletions": 2,
+          "binary": false
+        }
+      ]
+    }
+  ],
+  "labels": {
+    "failed": "Git failed: {words}",
+    "badRevision": "This range isn't part of the repository's revisions now: refresh."
+  }
+}

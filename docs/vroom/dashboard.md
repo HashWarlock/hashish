@@ -1,6 +1,6 @@
 # Vroom dashboard
 
-After [signing in and launching Vroom](README.md#launch-from-a-product), select **Dashboard** at the top of My Map. New dashboards start in **Panes**. Each window shows authorized product records, room details or metrics. Select a title bar and press **H** to split right or **V** to split down. Choose a tile in the library. Drag a divider to resize or drop one window on another to swap them. **Details** opens counts, record links or the underlying room.
+After [signing in and launching Vroom](README.md#launch-from-a-product), select **Dashboard** at the top of My Map. New dashboards start in **Panes**. To stack more than one tile in a pane, choose [**Tabs**](#grouped-tabs). Each window shows authorized product records, room details or metrics. Select a title bar and press **H** to split right or **V** to split down. Choose a tile in the library. Drag a divider to resize or drop one window on another to swap them. **Details** opens counts, record links or the underlying room.
 
 The chat bar sits between the upper and lower panes and moves with the main divider. Use the speech bubble to show recent commands and Escape to dismiss them. In a single row, zoom or **Grid**, the bar sits below the tiles. Existing saved Grid layouts reopen in Grid. Choose **Panes** to switch. Grid supports **Small**, **Wide** and **Large** cards. **Reset layout** restores the default panes and keeps the theme.
 
@@ -101,7 +101,19 @@ Opt in only after building a worker that accepts the [typed cache field](../../t
 
 Durations are integer seconds from 1 to 2,147,483,647. Here only the second model advertises a long lifetime. An unknown definition leaves the model selectable without a lifetime. A new approved snapshot replaces the old definitions. `promptCaches` lists distinct tiers per authorized provider and gives effective times in milliseconds. The picker shows seconds. A declared lifetime does not guarantee a cache hit.
 
-An empty `promptCache` opts into short retention and permits warming. The refresh hint uses 90% of the lifetime with at least ten seconds left. Vroom makes no background requests. Omit `promptCache` entirely for existing workers. The host validates the caller’s original input, then supplies `input.promptCache` with `retention` and `warm` to the opted-in worker. Keep those fields out of the caller’s input schema. Direct calls and summaries use `none` and `false`. Polls receive no cache options.
+An empty `promptCache` opts into short retention and permits warming. The refresh hint uses 90% of the lifetime with at least ten seconds left. The dashboard makes no background requests. A provider host can opt into the [V cache worker](#schedule-a-cache-refresh). Omit `promptCache` entirely for existing workers. The host validates the caller’s original input, then supplies `input.promptCache` with `retention` and `warm` to the opted-in worker. Keep those fields out of the caller’s input schema. Direct calls and summaries use `none` and `false`. Polls receive no cache options.
+
+### Schedule a cache refresh
+
+The [offline example](../../examples/vroom/cache-warming/main.v) shows the host integration. Run `.tools/v/v -cc gcc run examples/vroom/cache-warming`. It uses a simulated clock and no account.
+
+1. Keep one `hashish.vroom_cache_worker()` per authorized conversation. Serialize events on its session loop. Use one monotonic millisecond clock. Call `interrupt` before a foreground request or compaction.
+2. Call `sent` with the actual send time, canonical message strings, client session and selected cache tier. Pass its single-use receipt to `answer` with the stop reason and provider-reported input, read and write counts. Use the approved provider definition for the tier and prices. Prices are millionths of a US dollar per million tokens.
+3. If `status().active`, schedule `tick` at `wake_at`. Read current permissions, live state and context from the session. Keep the new deadline armed while credentials resolve. The provider adapter retrieves credentials from the system keystore. Use opaque, non-secret identifiers for the harness, revision and destination. Keep keys, headers and signed addresses out of this worker.
+4. Immediately before sending, call `authorize` with a fresh snapshot. Send only a returned dispatch, through that same provider binding. The request repeats just the original prefix with one output token, no retry and continuation disabled. Honor `cancelled()` during I/O. Call `failed` if no provider response arrived. Otherwise call `reply` and charge the response’s usage to the original session only when it returns true.
+5. Reschedule after each transition. Call `run_ended` on the owner event and `reconcile` on grant or provider changes. Call `close` on logout, replacement or shutdown. No timers, credentials or prompts are restored at restart.
+
+See the [provider replay and limits](quality.md#provider-transcript-and-coding-replays).
 
 ## Find tools in chat
 
@@ -138,6 +150,14 @@ The host checks direct map and Vroom read access on the primary product. Each au
 
 Use the globe in the map header to change [browser language and appearance](translations.md#browser-language-and-appearance). [Dashboard themes](#choose-a-theme) and the [terminal language](terminal.md#pick-a-language) retain their own settings.
 
+### Read status and recovery
+
+The dashboard saves the newest final answer you see while the conversation is visible and focused. Reading an older page leaves newer answers unread. Each account has a [separate read position](README.md#room-status).
+
+If the connection drops, Vroom remembers the highest answer shown in the current room and can save it after reconnecting. An unreadable private store displays “Read status unavailable.” You can continue reading the conversation.
+
+When you lose read access, Vroom removes the transcript and drafts. While you remain on the page with access to the product, the tab keeps the signed-in viewer, product and room identifiers in memory. If access returns, the next background refresh can open a fresh transcript. Navigating away, using the page or changing accounts cancels this recovery. See the [reader checks](quality.md#transcript-reading).
+
 ## Shortcuts
 
 Click a tile to give the dashboard keyboard focus. Text fields retain their normal editing keys. When a pane cannot move or resize, Vroom shows a brief explanation and announces it to screen readers. Metric names include the product in the details view and screen-reader labels.
@@ -165,6 +185,14 @@ Click a tile to give the dashboard keyboard focus. Text fields retain their norm
 Each pane is a single keyboard target. Page Up and Page Down move through the records while the title and column labels stay in view. Home and End go to the first and last records. Tab skips the list inside each pane.
 
 Tab to a divider and use arrow keys for a 5-point step, Shift + arrow for 10, Home or End for the limits, and Enter to center it. Double-clicking the divider also centers it. Large pane trees scroll within the workspace. Minimum window sizes can limit movement on small screens.
+
+### Personal dashboard shortcuts
+
+On desktop, open **Keyboard shortcuts** and choose **Customize shortcuts**. Find a command and assign a letter or number. Select **Unassigned** to remove it. Keys in use show their current action. Your choices follow your account on the same map and leave the built-in shortcuts available.
+
+For example, assign C to **Focus chat**. Focus a tile, press Ctrl+Shift+K on Linux or Windows or ⌘⇧K on macOS, then press C within one second. Escape cancels. Moving focus or starting composition clears the pending key. The prefix only applies to the focused tile. Mobile keeps chat and swipe navigation.
+
+Vroom saves each edit against the revision you saw. If someone edits the same account in another tab, review the reloaded assignments before retrying. The editor shows 15 dashboard actions. It leaves other plugin commands and private arguments out of the response.
 
 ## Check a registered SSH host
 
@@ -266,9 +294,28 @@ Each request checks every product through its own policy. Room tiles require `vr
 
 The [two-product demo](../../products/README.md#board-storage-and-access) has a separate set of sample tiles. Try `why is Billing blocked?`, `add Billing` and **After fixes**. Layouts are personal there too. Only the service matrix's review marks and row order are shared. Native Vroom messages and credentials stay out of the demo.
 
+## Grouped tabs
+
+Open **Dashboard → Tabs** on a signed-in map or type `tabs` in chat. Every product on the map must allow the Layout plugin. The first visit puts the visible tiles in a single group. **Add tile** places a new tab in the selected group. Drag a tab near an edge to split, to the middle to merge, or before another tab to reorder. An inactive tab can be dragged. Dropping outside cancels.
+
+Press **Ctrl + `;`** (**⌘ + `;`** on a Mac), release, then use one of these keys within two seconds. **Esc** cancels the prefix.
+
+| Key | Result |
+| --- | --- |
+| Arrow | Focus the adjacent group and leave zoom if needed |
+| Shift + arrow | Move the current tab to the adjacent group |
+| `\` or `-` | Split right or down when the group has at least two tabs |
+| `[` or `]` | Previous or next tab, wrapping at the ends |
+| `1` through `9` | Switch to a numbered tab in the group |
+| `Z` or `W` | Toggle zoom or close the current tab |
+
+When a tab label has focus, use Left, Right, Home or End without a prefix. Use **Tab actions** for previews and for closing several tabs. Double-click the preview to keep it. The dashboard keeps at least one visible tab. On a divider, use the arrows to resize by five percentage points of the parent split, Shift with an arrow for ten, Home or End for the limits, and Enter for equal shares. On phones, switch with chat, swipes or keyboard shortcuts. Changing the mobile selection leaves the desktop layout intact.
+
+The browser remembers only the mode in session storage. The V host loads the current user's authorized tree. A stale edit or lost reply triggers a read. Review the result before trying again. An unavailable plugin removes the grouped view and blocks reads and edits. Restoring access lets you reopen the saved tabs. **Grid** and **Panes** share a separate base layout. The theme applies across modes.
+
 ## Grouped panes in the map API
 
-A signed-in client can save a tree of split panes with tabs in each group. The browser dashboard still uses its existing tile layout. The two layouts have independent revisions in the primary product’s private `.hashstack/dashboard.sqlite`. A grouped layout belongs to one authenticated user and one set of products.
+The grouped tree and the base layout have independent revisions in the primary product’s private `.hashstack/dashboard.sqlite`. A grouped layout belongs to one authenticated user and one set of products.
 
 Send each example as a separate JSON body to the authenticated map endpoint (`POST /api`). This example assumes a new layout and access to the billing product. Read the current revision first, then use the revision returned by each save.
 
@@ -284,10 +331,13 @@ Send each example as a separate JSON body to the authenticated map endpoint (`PO
 {"tool":"dashboard.save","args":{"view":"panes","revision":1,"edit":{"kind":"open","pane":"metric:billing:tools","anchor":"product:billing"}}}
 ```
 
-The second save opens the tools metric to the right of the product. Responses include `revision`, `tree`, `focus`, `replaced` and `neighbours`. Use the returned `paneGroup` IDs to identify groups. Each neighbour entry maps a direction to the active tab in the adjacent group with the longest shared edge. A corner alone does not count. On `Dashboard revision conflict`, reread the tree before deciding whether the edit still applies.
+The second save opens the tools metric to the right of the product. Responses include `revision`, `tree`, `focus`, `replaced`, `neighbours` and `dividers`. Each divider identifies the first group in each adjacent subtree, its bounds and whether it can move. Use the returned `paneGroup` IDs to identify groups. Each neighbour entry maps a direction to the active tab in the adjacent group with the longest shared edge. A corner alone does not count. On `Dashboard revision conflict`, reread the tree before deciding whether the edit still applies.
 
 | Edit kind | Fields besides `kind` | Effect |
 | --- | --- | --- |
+| `seed` | `tabs` | Start at revision zero with an ordered list of distinct, authorized IDs |
+| `tab` | `pane`, `paneGroup` | Append a new tile or focus its existing location |
+| `focus` | `pane` | Activate the tab and end zoom if the focus leaves its group |
 | `open` | `pane`, optional `anchor` | Activate an existing tab or open a new one outside the anchor’s group |
 | `activate` | `pane` | Select a tab |
 | `pending` | `pane`, `paneGroup` | Preview a tab, replacing a previous preview in that group |
@@ -302,6 +352,8 @@ The second save opens the tools metric to the right of the product. Responses in
 The server derives tile access from current grants on every request. Clients submit one edit at a time. They cannot set the owner or supply a replacement tree. If a grant expires, reads hide the affected tabs. Edits that would add or remove a hidden tab are rejected, including replacing a hidden preview. Restoring access makes saved tabs visible again. The [V implementation](../../hashish/internal/dashboard/pane_store.v) limits a tree to 48 tabs, 95 nodes, depth 24 and 65,536 serialized bytes.
 
 ## Browser code in V
+
+The [V tab module](../../cmd/vroom_tabs) runs as WebAssembly on signed-in dashboards. It maps keyboard events, computes tab positions, decides drop edges, clamps divider shares and checks reply revisions. The DOM adapter handles labels, pointer capture and focus. The native V host owns the tree, permissions and persistence.
 
 The browser runs the [V canvas engine](../../cmd/vroom_canvas) as WebAssembly. It computes tree validation, grid conversion, splits, sibling promotion, divider limits, movement, directional focus, the chat command grammar, map coordinates, camera movement, link geometry, pointer gestures, theme selection, conversation scrolling, message shortcuts and read-position merging. A split tree accepts up to 48 tiles and 12 levels. The native V host independently validates saved layouts and product grants. Browser state never grants access.
 

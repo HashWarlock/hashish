@@ -1,0 +1,701 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "admission": [
+    {
+      "person": true,
+      "use": false,
+      "allowed": false
+    },
+    {
+      "person": true,
+      "use": false,
+      "allowed": false
+    },
+    {
+      "person": true,
+      "use": false,
+      "allowed": false
+    },
+    {
+      "person": true,
+      "use": true,
+      "allowed": true
+    },
+    {
+      "person": false,
+      "use": false,
+      "allowed": false
+    },
+    {
+      "person": false,
+      "use": false,
+      "allowed": false
+    },
+    {
+      "person": false,
+      "use": false,
+      "allowed": false
+    },
+    {
+      "person": false,
+      "use": true,
+      "allowed": false
+    },
+    {
+      "person": false,
+      "use": false,
+      "allowed": false
+    },
+    {
+      "person": false,
+      "use": false,
+      "allowed": false
+    },
+    {
+      "person": false,
+      "use": false,
+      "allowed": false
+    },
+    {
+      "person": false,
+      "use": true,
+      "allowed": false
+    }
+  ],
+  "shapes": [
+    {
+      "raw": "null",
+      "valid": false
+    },
+    {
+      "raw": "{}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}",
+      "valid": true
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"loose\",\"number\":8,\"name\":\"Other\",\"folder\":\"C:\\\\Users\\\\Test\"}",
+      "valid": true
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/\"}",
+      "valid": true
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\".\"}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"relative\"}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/ok\"}",
+      "valid": true
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/a//b\"}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/x/../y\"}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"C:\\\\\"}",
+      "valid": true
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"C:/Dev\"}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"C:\\\\Dev\\\\\"}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"\\\\\\\\host\\\\share\\\\\"}",
+      "valid": true
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"\\\\\\\\host\\\\share\"}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"\\\\\\\\host\\\\share\\\\proj\"}",
+      "valid": true
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"\\\\\\\\?\\\\share\\\\proj\"}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":0,\"name\":\"Stale\",\"folder\":\"/before\"}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":42,\"folder\":\"/before\"}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"machine\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\",\"extra\":3}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}",
+      "valid": false
+    },
+    {
+      "raw": "{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"bad id\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}",
+      "valid": false
+    }
+  ],
+  "passes": [
+    {
+      "start": 0,
+      "due": 5007,
+      "body": "{\"terminals\":[{\"id\":\"c\",\"startedAt\":323,\"exitCode\":7,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"22222222-2222-4222-8222-222222222222\"},\"terminal\":\"three\",\"number\":8,\"name\":\"Old\",\"folder\":\"/before\"}},{\"id\":\"b\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"two\",\"number\":8,\"name\":\"Shell\",\"folder\":\"/before\"}},{\"id\":\"untagged\",\"startedAt\":100,\"exitCode\":null,\"tag\":null},{\"id\":\"x\",\"startedAt\":-1.5,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"orphan\",\"number\":8,\"name\":\"Lost\",\"folder\":\"/before\"}},{\"id\":\"a\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}},{\"id\":\"malformed\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"bad id\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}}]}",
+      "failure": "",
+      "lookups": 2,
+      "kind": "replace",
+      "rows": [
+        {
+          "id": "x",
+          "session": "",
+          "archived": false,
+          "number": 8,
+          "name": "Lost",
+          "folder": "/before",
+          "started": 0,
+          "exit_code": null
+        },
+        {
+          "id": "a",
+          "session": "11111111-1111-4111-8111-111111111111",
+          "archived": false,
+          "number": 1,
+          "name": "Server",
+          "folder": "/code",
+          "started": 100,
+          "exit_code": null
+        },
+        {
+          "id": "b",
+          "session": "11111111-1111-4111-8111-111111111111",
+          "archived": false,
+          "number": 2,
+          "name": "Shell",
+          "folder": "/repo",
+          "started": 100,
+          "exit_code": null
+        },
+        {
+          "id": "c",
+          "session": "22222222-2222-4222-8222-222222222222",
+          "archived": true,
+          "number": 1,
+          "name": "Archive",
+          "folder": "/old",
+          "started": 323,
+          "exit_code": 7
+        }
+      ],
+      "changes": []
+    },
+    {
+      "start": 5007,
+      "due": 10014,
+      "body": "{\"terminals\":[{\"id\":\"c\",\"startedAt\":323,\"exitCode\":7,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"22222222-2222-4222-8222-222222222222\"},\"terminal\":\"three\",\"number\":8,\"name\":\"Old\",\"folder\":\"/before\"}},{\"id\":\"b\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"two\",\"number\":8,\"name\":\"Shell\",\"folder\":\"/before\"}},{\"id\":\"untagged\",\"startedAt\":100,\"exitCode\":null,\"tag\":null},{\"id\":\"x\",\"startedAt\":-1.5,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"orphan\",\"number\":8,\"name\":\"Lost\",\"folder\":\"/before\"}},{\"id\":\"a\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}},{\"id\":\"malformed\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"bad id\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}}]}",
+      "failure": "",
+      "lookups": 2,
+      "kind": "unchanged",
+      "rows": [],
+      "changes": []
+    },
+    {
+      "start": 10014,
+      "due": 15021,
+      "body": "{\"terminals\":[{\"id\":\"a\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}},{\"id\":\"c\",\"startedAt\":323,\"exitCode\":7,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"22222222-2222-4222-8222-222222222222\"},\"terminal\":\"three\",\"number\":8,\"name\":\"Old\",\"folder\":\"/before\"}},{\"id\":\"b\",\"startedAt\":100,\"exitCode\":4,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"two\",\"number\":8,\"name\":\"Shell\",\"folder\":\"/before\"}},{\"id\":\"y\",\"startedAt\":150.8,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"loose\",\"number\":8,\"name\":\"Other\",\"folder\":\"/before\"}}]}",
+      "failure": "",
+      "lookups": 2,
+      "kind": "patch",
+      "rows": [
+        {
+          "id": "a",
+          "session": "11111111-1111-4111-8111-111111111111",
+          "archived": false,
+          "number": 1,
+          "name": "Server",
+          "folder": "/code",
+          "started": 100,
+          "exit_code": null
+        },
+        {
+          "id": "b",
+          "session": "11111111-1111-4111-8111-111111111111",
+          "archived": false,
+          "number": 2,
+          "name": "Shell",
+          "folder": "/repo",
+          "started": 100,
+          "exit_code": 4
+        },
+        {
+          "id": "y",
+          "session": "",
+          "archived": false,
+          "number": 8,
+          "name": "Other",
+          "folder": "/before",
+          "started": 150,
+          "exit_code": null
+        },
+        {
+          "id": "c",
+          "session": "22222222-2222-4222-8222-222222222222",
+          "archived": true,
+          "number": 1,
+          "name": "Archive",
+          "folder": "/old",
+          "started": 323,
+          "exit_code": 7
+        }
+      ],
+      "changes": [
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "start": 15021,
+      "due": 20028,
+      "body": "{\"terminals\":[{\"id\":\"a\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}},{\"id\":\"b\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"two\",\"number\":8,\"name\":\"Shell\",\"folder\":\"/before\"}},{\"id\":\"c\",\"startedAt\":323,\"exitCode\":7,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"22222222-2222-4222-8222-222222222222\"},\"terminal\":\"three\",\"number\":8,\"name\":\"Old\",\"folder\":\"/before\"}}]}",
+      "failure": "",
+      "lookups": 2,
+      "kind": "patch",
+      "rows": [
+        {
+          "id": "a",
+          "session": "11111111-1111-4111-8111-111111111111",
+          "archived": false,
+          "number": 1,
+          "name": "Server",
+          "folder": "/code",
+          "started": 100,
+          "exit_code": null
+        },
+        {
+          "id": "b",
+          "session": "11111111-1111-4111-8111-111111111111",
+          "archived": false,
+          "number": 2,
+          "name": "Shell",
+          "folder": "/repo",
+          "started": 100,
+          "exit_code": null
+        },
+        {
+          "id": "c",
+          "session": "22222222-2222-4222-8222-222222222222",
+          "archived": true,
+          "number": 1,
+          "name": "Archive",
+          "folder": "/old",
+          "started": 323,
+          "exit_code": 7
+        }
+      ],
+      "changes": [
+        [
+          1,
+          2,
+          1
+        ]
+      ]
+    },
+    {
+      "start": 20028,
+      "due": 25035,
+      "body": "{\"terminals\":[{\"id\":\"a\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}},{\"id\":\"b\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"two\",\"number\":8,\"name\":\"Shell\",\"folder\":\"/before\"}},{\"id\":\"c\",\"startedAt\":323,\"exitCode\":7,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"22222222-2222-4222-8222-222222222222\"},\"terminal\":\"three\",\"number\":8,\"name\":\"Old\",\"folder\":\"/before\"}}]}",
+      "failure": "",
+      "lookups": 2,
+      "kind": "unchanged",
+      "rows": [],
+      "changes": []
+    },
+    {
+      "start": 25035,
+      "due": 30042,
+      "body": "{\"code\":\"EIO\",\"message\":\"unreachable\"}",
+      "failure": "unreachable",
+      "lookups": 0,
+      "kind": "failed",
+      "rows": [],
+      "changes": []
+    },
+    {
+      "start": 30042,
+      "due": 35049,
+      "body": "{\"code\":\"EIO\",\"message\":\"refused\"}",
+      "failure": "refused",
+      "lookups": 0,
+      "kind": "failed",
+      "rows": [],
+      "changes": []
+    },
+    {
+      "start": 35049,
+      "due": 40056,
+      "body": "{\"terminals\":[{\"id\":\"b\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"two\",\"number\":8,\"name\":\"Shell\",\"folder\":\"/before\"}},{\"id\":\"a\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}},{\"id\":\"c\",\"startedAt\":323,\"exitCode\":7,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"22222222-2222-4222-8222-222222222222\"},\"terminal\":\"three\",\"number\":8,\"name\":\"Old\",\"folder\":\"/before\"}}]}",
+      "failure": "",
+      "lookups": 2,
+      "kind": "replace",
+      "rows": [
+        {
+          "id": "a",
+          "session": "11111111-1111-4111-8111-111111111111",
+          "archived": false,
+          "number": 1,
+          "name": "Server",
+          "folder": "/code",
+          "started": 100,
+          "exit_code": null
+        },
+        {
+          "id": "b",
+          "session": "11111111-1111-4111-8111-111111111111",
+          "archived": false,
+          "number": 2,
+          "name": "Shell",
+          "folder": "/repo",
+          "started": 100,
+          "exit_code": null
+        },
+        {
+          "id": "c",
+          "session": "22222222-2222-4222-8222-222222222222",
+          "archived": true,
+          "number": 1,
+          "name": "Archive",
+          "folder": "/old",
+          "started": 323,
+          "exit_code": 7
+        }
+      ],
+      "changes": []
+    },
+    {
+      "start": 40056,
+      "due": 45063,
+      "body": "{\"terminals\":[{\"id\":\"b\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"two\",\"number\":8,\"name\":\"Shell\",\"folder\":\"/before\"}},{\"id\":\"a\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}},{\"id\":\"c\",\"startedAt\":323,\"exitCode\":7,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"22222222-2222-4222-8222-222222222222\"},\"terminal\":\"three\",\"number\":8,\"name\":\"Old\",\"folder\":\"/before\"}}]}",
+      "failure": "",
+      "lookups": 2,
+      "kind": "unchanged",
+      "rows": [],
+      "changes": []
+    },
+    {
+      "start": 45063,
+      "due": 50070,
+      "body": "{\"terminals\":[]}",
+      "failure": "",
+      "lookups": 0,
+      "kind": "patch",
+      "rows": [],
+      "changes": [
+        [
+          0,
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "start": 50070,
+      "due": 55077,
+      "body": "{\"terminals\":[{\"id\":\"x\",\"startedAt\":-1.5,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"orphan\",\"number\":8,\"name\":\"Lost\",\"folder\":\"/before\"}},{\"id\":\"y\",\"startedAt\":150.8,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"loose\",\"number\":8,\"name\":\"Other\",\"folder\":\"/before\"}},{\"id\":\"win\",\"startedAt\":150.8,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"loose\",\"number\":8,\"name\":\"Other\",\"folder\":\"C:\\\\Users\\\\Test\"}}]}",
+      "failure": "",
+      "lookups": 0,
+      "kind": "patch",
+      "rows": [
+        {
+          "id": "x",
+          "session": "",
+          "archived": false,
+          "number": 8,
+          "name": "Lost",
+          "folder": "/before",
+          "started": 0,
+          "exit_code": null
+        },
+        {
+          "id": "win",
+          "session": "",
+          "archived": false,
+          "number": 8,
+          "name": "Other",
+          "folder": "C:\\Users\\Test",
+          "started": 150,
+          "exit_code": null
+        },
+        {
+          "id": "y",
+          "session": "",
+          "archived": false,
+          "number": 8,
+          "name": "Other",
+          "folder": "/before",
+          "started": 150,
+          "exit_code": null
+        }
+      ],
+      "changes": [
+        [
+          0,
+          0,
+          3
+        ]
+      ]
+    },
+    {
+      "start": 55077,
+      "due": 60084,
+      "body": "{\"terminals\":[]}",
+      "failure": "",
+      "lookups": 0,
+      "kind": "patch",
+      "rows": [],
+      "changes": [
+        [
+          0,
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "start": 60084,
+      "due": 65091,
+      "body": "{\"terminals\":[{\"id\":\"a\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"one\",\"number\":8,\"name\":\"Stale\",\"folder\":\"/before\"}},{\"id\":\"b\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"two\",\"number\":8,\"name\":\"Shell\",\"folder\":\"/before\"}}]}",
+      "failure": "",
+      "lookups": 1,
+      "kind": "patch",
+      "rows": [
+        {
+          "id": "a",
+          "session": "11111111-1111-4111-8111-111111111111",
+          "archived": false,
+          "number": 1,
+          "name": "Server",
+          "folder": "/code",
+          "started": 100,
+          "exit_code": null
+        },
+        {
+          "id": "b",
+          "session": "11111111-1111-4111-8111-111111111111",
+          "archived": false,
+          "number": 2,
+          "name": "Shell",
+          "folder": "/repo",
+          "started": 100,
+          "exit_code": null
+        }
+      ],
+      "changes": [
+        [
+          0,
+          0,
+          2
+        ]
+      ]
+    },
+    {
+      "start": 65091,
+      "due": 70098,
+      "body": "{\"terminals\":[{\"id\":\"c\",\"startedAt\":323,\"exitCode\":7,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"22222222-2222-4222-8222-222222222222\"},\"terminal\":\"three\",\"number\":8,\"name\":\"Old\",\"folder\":\"/before\"}},{\"id\":\"b\",\"startedAt\":100,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"two\",\"number\":8,\"name\":\"Shell\",\"folder\":\"/before\"}},{\"id\":\"y\",\"startedAt\":150.8,\"exitCode\":null,\"tag\":{\"owner\":{\"kind\":\"session\",\"session\":\"11111111-1111-4111-8111-111111111111\"},\"terminal\":\"loose\",\"number\":8,\"name\":\"Other\",\"folder\":\"/before\"}}]}",
+      "failure": "",
+      "lookups": 2,
+      "kind": "patch",
+      "rows": [
+        {
+          "id": "b",
+          "session": "11111111-1111-4111-8111-111111111111",
+          "archived": false,
+          "number": 2,
+          "name": "Shell",
+          "folder": "/repo",
+          "started": 100,
+          "exit_code": null
+        },
+        {
+          "id": "y",
+          "session": "",
+          "archived": false,
+          "number": 8,
+          "name": "Other",
+          "folder": "/before",
+          "started": 150,
+          "exit_code": null
+        },
+        {
+          "id": "c",
+          "session": "22222222-2222-4222-8222-222222222222",
+          "archived": true,
+          "number": 1,
+          "name": "Archive",
+          "folder": "/old",
+          "started": 323,
+          "exit_code": 7
+        }
+      ],
+      "changes": [
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          2
+        ]
+      ]
+    },
+    {
+      "start": 70098,
+      "due": 75105,
+      "body": "{\"terminals\":[]}",
+      "failure": "",
+      "lookups": 0,
+      "kind": "patch",
+      "rows": [],
+      "changes": [
+        [
+          0,
+          3,
+          0
+        ]
+      ]
+    }
+  ],
+  "kills": [
+    {
+      "key": "a",
+      "error": "",
+      "ok": true,
+      "via": "host:a"
+    },
+    {
+      "key": "a",
+      "error": "EIO",
+      "ok": false,
+      "via": "host:a"
+    },
+    {
+      "key": "x",
+      "error": "",
+      "ok": true,
+      "via": "device:x"
+    },
+    {
+      "key": "x",
+      "error": "EIO",
+      "ok": false,
+      "via": "device:x"
+    },
+    {
+      "key": "x",
+      "error": "ENOENT",
+      "ok": true,
+      "via": "device:x"
+    },
+    {
+      "key": "absent",
+      "error": "ENOENT",
+      "ok": true,
+      "via": "device:absent"
+    }
+  ],
+  "closes": [
+    "page",
+    "server",
+    "first",
+    "refused",
+    "ended",
+    "detached"
+  ],
+  "errors": 2,
+  "frames": [
+    {
+      "kind": 1,
+      "id": 1,
+      "text": "{\"op\":\"hello\",\"protocol\":1}",
+      "payload": "",
+      "hex": "0000002401000000010000001b7b226f70223a2268656c6c6f222c2270726f746f636f6c223a317d"
+    },
+    {
+      "kind": 1,
+      "id": 2,
+      "text": "{\"op\":\"ptyList\",\"scope\":\"pi.terminals.kept:33333333-3333-4333-8333-333333333333\"}",
+      "payload": "",
+      "hex": "0000005a0100000002000000517b226f70223a227074794c697374222c2273636f7065223a2270692e7465726d696e616c732e6b6570743a33333333333333332d333333332d343333332d383333332d333333333333333333333333227d"
+    },
+    {
+      "kind": 1,
+      "id": 3,
+      "text": "{\"op\":\"ptyClose\",\"scope\":\"pi.terminals.kept:33333333-3333-4333-8333-333333333333\",\"id\":\"a\"}",
+      "payload": "",
+      "hex": "0000006401000000030000005b7b226f70223a22707479436c6f7365222c2273636f7065223a2270692e7465726d696e616c732e6b6570743a33333333333333332d333333332d343333332d383333332d333333333333333333333333222c226964223a2261227d"
+    },
+    {
+      "kind": 1,
+      "id": 4,
+      "text": "{\"op\":\"ptyAttach\",\"scope\":\"pi.terminals.kept:33333333-3333-4333-8333-333333333333\",\"id\":\"a\",\"from\":15}",
+      "payload": "",
+      "hex": "0000006f0100000004000000667b226f70223a22707479417474616368222c2273636f7065223a2270692e7465726d696e616c732e6b6570743a33333333333333332d333333332d343333332d383333332d333333333333333333333333222c226964223a2261222c2266726f6d223a31357d"
+    },
+    {
+      "kind": 4,
+      "id": 15,
+      "text": "{\"kind\":\"output\",\"offset\":15}",
+      "payload": "00ff61",
+      "hex": "00000029040000000f0000001d7b226b696e64223a226f7574707574222c226f6666736574223a31357d00ff61"
+    },
+    {
+      "kind": 2,
+      "id": 4294967295,
+      "text": "{\"exitCode\":7}",
+      "payload": "",
+      "hex": "0000001702ffffffff0000000e7b2265786974436f6465223a377d"
+    },
+    {
+      "kind": 3,
+      "id": 18,
+      "text": "{\"code\":\"ENOENT\",\"message\":\"gone\"}",
+      "payload": "",
+      "hex": "0000002b0300000012000000227b22636f6465223a22454e4f454e54222c226d657373616765223a22676f6e65227d"
+    },
+    {
+      "kind": 5,
+      "id": 4,
+      "text": "{}",
+      "payload": "",
+      "hex": "0000000b0500000004000000027b7d"
+    }
+  ]
+}

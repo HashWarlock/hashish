@@ -140,19 +140,29 @@ pub fn (a Addresses) admits(host string) bool {
 }
 
 pub fn (a Addresses) change(delta AddressChange) ![]string {
+	return a.apply_addresses(delta, false)!
+}
+
+fn (a Addresses) apply_addresses(delta AddressChange, guarded bool) ![]string {
 	if !a.allowed(true) || delta.add.len > 32 || delta.remove.len > 32
 		|| delta.add.any(!address_name(it, true)) || delta.remove.any(!address_name(it, false)) {
 		return error(address_denied)
 	}
-	return a.commit_addresses(delta) or { return error(address_denied) }
+	return a.commit_addresses(delta, guarded) or { return error(address_denied) }
 }
 
-fn (a Addresses) commit_addresses(delta AddressChange) ![]string {
+fn (a Addresses) commit_addresses(delta AddressChange, guarded bool) ![]string {
 	mut db := storage.private_sqlite_writer(a.root, address_db)!
 	defer { db.close() }
 	db.exec('PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=5000;
 		PRAGMA synchronous=FULL; BEGIN IMMEDIATE;')!
 	current := address_state(db)!
+	// The editor's last read can race a second SQLite writer. Check the
+	// original and proposed names again inside the same write transaction.
+	if !contracts.address_guarded_change(guarded, delta.remove.len > 0,
+		delta.remove.all(it in current), delta.add.len > 0, delta.add.any(it in current)) {
+		return error(address_denied)
+	}
 	if db.query('PRAGMA user_version', [])! == [['0']] {
 		db.exec(address_table + '; PRAGMA application_id=1213419605; PRAGMA user_version=1;')!
 	}

@@ -105,7 +105,9 @@ fn platform_get(account string) !string {
 		return error(unavailable)
 	}
 	if isnil(value) {
-		if account.starts_with('vault-v1-') && vault_item_exists(schema, attrs)! {
+		if (account.starts_with('vault-v1-') || account.starts_with('signin-v1-')
+			|| account.starts_with('mcp-files-v1-'))
+			&& vault_item_exists(schema, attrs)! {
 			return error(unavailable)
 		}
 		return ''

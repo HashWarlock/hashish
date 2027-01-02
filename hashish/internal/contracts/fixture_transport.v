@@ -47,3 +47,13 @@ pub fn fixture_release(open bool, admitted bool, identity bool, bytes int) bool
 {
 	return open && admitted && identity && bytes > 0 && bytes <= 16384
 }
+
+// Only an established connection between complete messages may poll for
+// server pushes. A partial frame or fragmented message must finish.
+pub fn fixture_poll(sequence int, buffered int, fragmented bool) bool
+	ensures
+		result == (sequence > 0 && buffered == 0 && !fragmented)
+		!result || (sequence > 0 && !fragmented)
+{
+	return sequence > 0 && buffered == 0 && !fragmented
+}

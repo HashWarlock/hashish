@@ -119,3 +119,25 @@ pub fn (b Browser) press_mouse(selector string, options DragOptions) ! {
 	t.send('mouse_up', '', at)!
 	done = true
 }
+
+struct BrowserWheel {
+	x  int
+	y  int
+	dx int
+	dy int
+}
+
+// The point belongs to the current emulated viewport, in CSS pixels.
+// A lost acknowledgement cannot be retried on the same page.
+pub fn (b Browser) wheel(x int, y int, dx int, dy int) ! {
+	t := b.begin('wheel', true, 1)!
+	mut sent := false
+	mut done := false
+	defer { t.end(sent, done) }
+	if !contracts.browser_wheel(t.view.width, t.view.height, x, y, dx, dy) {
+		return error(page_unavailable)
+	}
+	sent = true
+	t.send('mouse_wheel', '', json2.encode(BrowserWheel{x, y, dx, dy}))!
+	done = true
+}

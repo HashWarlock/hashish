@@ -44,6 +44,7 @@ fn main() {
 	words := vocabulary('commands', 'const cmd_') or { panic(err) }
 	keys := vocabulary('keys', 'const key_') or { panic(err) }
 	mobile_words := vocabulary('mobile', 'const mobile_') or { panic(err) }
+	emit('tabs.js', browser_module('cmd/vroom_tabs', 8192, false))
 	emit('tiling.js', panes.replace('@WORDS@', words).replace('@KEYS@', keys)
 		.replace('@MOBILE_WORDS@', mobile_words))
 	levels := os.read_file('hashish/internal/model/identifiers.v') or { panic(err) }
@@ -54,9 +55,15 @@ fn main() {
 	browser_module('cmd/vroom_session', 9216, false)
 	emit('session.js', browser_module('cmd/vroom_session', 10240, true).replace('@LEVELS@', words_json))
 	emit('mentions.js', browser_module('cmd/vroom_mentions', 20480, false))
+	emit('files.js', browser_module('cmd/vroom_files', 4608, false))
 	emit('prompt.js', browser_module('cmd/vroom_prompt', 8192, false))
 	emit('facets.js', browser_module('cmd/vroom_facets', 2560, false))
 	emit('slots.js', browser_module('cmd/vroom_slots', 4608, false))
+	emit('viewport.js', browser_module('cmd/vroom_viewport', 6144, false) + '\n'
+		+ browser_module('cmd/vroom_entries', 5120, false))
+	emit('apps.js', browser_module('cmd/vroom_apps', 8192, false))
+	emit('sheets.js', browser_module('cmd/vroom_sheets', 6144, false))
+	emit('reader.js', browser_module('cmd/vroom_reader', 8192, false))
 	emit('indexeddb.js', storage_module(browser_module('cmd/vroom_indexeddb', 10240, false)))
 }
 
@@ -79,21 +86,35 @@ fn wasm_binary(dir string, limit int, with_retry bool) []u8 {
 	// cannot parse requires or ensures. Erase just the specifications.
 	worker := dir == 'cmd/vroom_cloudflare'
 	indexed := dir == 'cmd/vroom_indexeddb' || worker
-	source := if indexed || dir == 'cmd/vroom_session' { tmp + '.v' } else { dir }
+	reader := dir == 'cmd/vroom_reader'
+	sheets := dir == 'cmd/vroom_sheets'
+	files := dir == 'cmd/vroom_files'
+	apps := dir == 'cmd/vroom_apps' || sheets || files
+	source := if indexed || reader || apps || dir == 'cmd/vroom_session' { tmp + '.v' } else { dir }
 	if source != dir {
-		mut source_code := if indexed { 'module main\n' } else {
+		mut source_code := if indexed || apps { 'module main\n' } else {
 			os.read_file(dir + '/choices.v') or { panic(err) }
 		}
 		mut contracts := if indexed {
 			['indexeddb', 'memory', 'jsonl_history', 'jsonl_scan']
+		} else if sheets {
+			['page_sheets']
+		} else if files {
+			['file_panel']
+		} else if apps {
+			['page_order', 'page_links']
+		} else if reader {
+			['transcript_live', 'transcript_progress', 'model_choice']
 		} else { ['thinking'] }
 		if worker { contracts << ['pi_sqlite', 'worker_storage'] }
 		if with_retry { contracts << 'retry_checkpoint' }
 		for file in contracts {
 			path := if file == 'indexeddb' {
 				'cmd/vroom_indexeddb/indexeddb.v'
-			} else if file == 'worker_storage' {
-				dir + '/worker_storage.v'
+			} else if file == 'file_panel' {
+				'cmd/vroom_files/file_panel.v'
+			} else if file in ['worker_storage', 'transcript_progress', 'model_choice'] {
+				dir + '/' + file + '.v'
 			} else { 'hashish/internal/contracts/' + file + '.v' }
 			contract := os.read_file(path) or { panic(err) }
 			mut skipping := false

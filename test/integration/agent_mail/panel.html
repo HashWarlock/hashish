@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploy · Agent messaging</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.45 system-ui,sans-serif;background:#f6f5f0;color:#1c1d1b;--line:#e7e6de;--gold:#eeb932}
+body{margin:0}
+nav{height:70px;background:#181918;color:#fff;display:flex;gap:20px;align-items:center;padding:0 6vw}
+img{width:110px}nav span{color:#ccc}nav b{margin-left:auto;font-size:.9rem}
+main{width:min(88vw,1000px);margin:36px auto}
+h1{font-size:2.6rem;letter-spacing:-.04em;margin:.12em 0 .5em;line-height:1.2}
+header,.small{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#62655e}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(245px,1fr);gap:24px;align-items:start}
+article,aside{padding:20px 26px 22px;background:white;border:1px solid var(--line);border-radius:16px}
+h2{font-size:1.2rem;margin:0 0 .55em;letter-spacing:-.03em}
+p{margin:0 0 .9rem}a{color:inherit}
+.sub,small{color:#64665e}
+button{font:inherit;color:inherit;appearance:none;border:0;background:none;text-align:left;cursor:pointer}
+button:disabled{opacity:1;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #8e6515;outline-offset:3px}
+[data-switch]{display:flex;width:100%;justify-content:space-between;align-items:center;gap:5px;padding:12px 0;border-top:1px solid var(--line);font-size:.98rem}
+[data-switch] span:last-child{padding:4px 8px;border-radius:20px;color:#575954;background:#eee;font-size:.82rem;font-weight:650;min-width:54px;text-align:center}
+[data-switch][aria-checked=true] span:last-child{color:#205740;background:#e3f4ea}
+[data-a2a-inbox]{display:grid;padding-top:14px;border-top:1px solid var(--line)}
+[data-a2a-inbox] strong,[data-a2a-inbox] span{display:block}
+[data-a2a-inbox-pick]{width:100%;position:relative;anchor-name:--pick;padding:13px 42px 13px 15px;background:#fff7df;border:1px solid #e6c462;border-radius:9px}
+[data-a2a-inbox-pick]::after{content:"⌄";font-size:1.45rem;position:absolute;right:16px;top:19%}
+[data-a2a-inbox-pick]:hover,[data-pick-option]:hover{background:#ffedb4}
+[data-a2a-inbox-pick] span{font-size:.95rem;margin-top:3px}
+small{margin:5px 15px 0}
+[popover]{padding:6px;max-width:95vw;margin:0;position:fixed;inset:auto;position-anchor:--pick;left:anchor(left);bottom:calc(anchor(top) + 5px);border-radius:12px;border:1px solid var(--line);box-shadow:0 9px 36px #24201633}
+[data-pick-option]{padding:14px;border-radius:7px;width:100%;display:block}
+[data-pick-option][aria-checked=true]{background:#fff7df;font-weight:600}
+aside{padding:24px;overflow-wrap:anywhere}
+aside .small{display:block;margin-bottom:10px}
+aside p{margin-bottom:20px}
+output{display:block;margin-top:12px;font-size:.92rem;color:#285f44}
+[data-a2a-network]{font-size:1.25rem;margin:1.25rem 0}
+@media(max-width:730px){
+  nav{gap:12px;padding:0 5vw;height:56px;font-size:.88rem}img{width:86px}nav b{font-size:.76rem}
+  main{width:92vw;margin:22px auto}h1{font-size:1.85rem}.grid{grid-template-columns:1fr;gap:15px}
+  article,aside{padding:17px}button{font-size:.93rem}
+  [data-pick-sheet]{position-anchor:auto;inset:auto 0 0;width:100%;max-width:none;max-height:75vh;border-radius:16px 16px 0 0;padding:20px 12px calc(20px + env(safe-area-inset-bottom))}
+  [popover]::backdrop{background:#15160952}
+}
+</style>
+<nav><img src="/logo.svg" alt="Vroom"><span>Billing</span><b>Deploy</b></nav>
+<main>
+<header>Deploy / Session</header>
+<h1>Agent messaging</h1>
+<div class="grid">
+<article><h2>{{title}}</h2>
+<form action="/settings" method="post">{{body}}</form>
+<output role="status">{{status}}</output>
+</article>
+<aside><span class="small">Session access</span>
+<p>{{role}}</p>
+<p class="sub">Each message grants one reply. Changing the inbox affects who can start a conversation.</p>
+<a href="{{link}}">{{action}}</a>
+</aside>
+</div>
+</main>
+</html>

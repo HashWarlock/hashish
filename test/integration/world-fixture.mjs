@@ -8,8 +8,9 @@ export function worldPages() {
   assert.equal(pin.revision,'24110871cb139a4a4cfb77fcec32cc6ceb147708');
   const packets=pin.frames.slice(0,9).map(f=>Array.from(Buffer.from(f.binary,'hex')));
   return new Map([
-    ['/w/team?probe=settings&w=team',`<!doctype html><meta charset=utf-8>
-<h1 id=title>Settings</h1><button id=append>Append</button>
+    ['/w/team?probe=settings&w=team',`<!doctype html><meta charset=utf-8><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<h1 id=title>Settings</h1><button id=append>Append</button><output id=pointer></output>
 <script>
 const link=new WebSocket('ws://'+location.host+'/frames');
 link.onopen=()=>{for(const bytes of ${JSON.stringify(packets)})link.send(new Uint8Array(bytes))};
@@ -19,14 +20,18 @@ link.onmessage=()=>{
 };
 const row=document.createElement('span');document.body.append(row);
 for (const v of ['a','b','c','c']) row.dataset.probeValue=v;
-document.getElementById('append').onclick=()=>{
+const append=document.getElementById('append');
+append.onpointerdown=event=>{
+  if(event.isTrusted)document.getElementById('pointer').textContent=event.pointerType;
+};
+append.onclick=()=>{
   const box=document.createElement('div');
   box.innerHTML='<i data-probe-value="child"></i>';
   box.dataset.probeValue='hidden';document.body.append(box);box.remove();
 };
 </script>`],
     ['/w/child?probe=list&w=child&q=R%26D+%2B+10%25+%2F+%E6%9D%B1%E4%BA%AC%7E&empty=',
-      `<!doctype html><meta charset=utf-8><h1 id=title></h1>
+      `<!doctype html><meta charset=utf-8><link rel="icon" href="data:,"><h1 id=title></h1>
 <script>document.getElementById('title').textContent=new URLSearchParams(location.search).get('q');</script>`]
   ]);
 }

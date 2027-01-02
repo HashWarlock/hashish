@@ -140,3 +140,49 @@ fn test_abort_releases_a_waiting_receiver() ! {
 	assert r.registry.pending.len == 0
 	assert oauth_race(r,attempt.state) == 'invalid'
 }
+
+fn test_browser_paste_cannot_consume_another_attempt() ! {
+	returns := oauth_returns()
+	defer { returns.close() }
+	redirect := 'https://vroom.example.org/x/pi.auth/callback'
+	if _ := returns.begin_browser('https://vroom.example.org/elsewhere', chan int{}) { assert false }
+	a := returns.begin_browser(redirect, chan int{})!
+	b := returns.begin_browser(redirect, chan int{})!
+	defer { a.close() }
+	defer { b.close() }
+	uri := redirect + '?code=synthetic&state=' + b.state
+	assert !a.paste(uri)
+	assert !b.paste(uri.replace('vroom.', 'elsewhere.'))
+	assert !b.paste(uri + '&state=' + b.state)
+	assert b.paste(uri)
+	assert !b.paste(uri)
+	reply := b.response() or { return error('missing answer') }
+	assert reply.code == 'synthetic' && reply.state == b.state
+	if _ := b.response() { assert false }
+	assert returns.receive('GET', 'https://vroom.example.org', oauth_callback_path,
+		uri.all_after('?')) == 'invalid'
+	a.close()
+	assert !a.active()
+	assert !a.paste(redirect + '?code=unused&state=' + a.state)
+	println('PASS exact browser destination, two attempts, duplicate state, one delivery and close')
+}
+
+fn test_browser_cannot_exchange_after_expiry_abort_or_shutdown() ! {
+	returns := oauth_returns()
+	redirect := 'http://127.0.0.1:8127/x/pi.auth/callback'
+	expired := returns.reserve('expired', redirect, chan int{}, chan int{}, time.now().unix())!
+	assert !expired.active()
+	if _ := expired.response() { assert false }
+	signal := chan int{}
+	attempt := returns.begin_browser(redirect, signal)!
+	assert attempt.paste(redirect + '?code=unused&state=' + attempt.state)
+	signal.close()
+	assert !attempt.active()
+	if _ := attempt.response() { assert false }
+	stop := returns.begin_browser(redirect, chan int{})!
+	assert stop.paste(redirect + '?code=other&state=' + stop.state)
+	returns.close()
+	assert !stop.active()
+	if _ := stop.response() { assert false }
+	println('PASS browser expiry and withdrawal after delivery')
+}

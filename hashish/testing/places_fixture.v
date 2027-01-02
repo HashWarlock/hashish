@@ -1,6 +1,7 @@
 module testing
 
 import hashish.internal.contracts
+import hashish.internal.roomroles
 import hashish.internal.model { encode, field, str_field }
 import json2
 import sync
@@ -31,7 +32,11 @@ pub struct TestPlaces {
 
 pub fn test_places(root string) !TestPlaces {
 	if !thing_text(root) { return error(unavailable) }
-	return TestPlaces{&PlaceBook{ roles: {root: 'none'} }}
+	return TestPlaces{&PlaceBook{
+		roles: {
+			root: 'none'
+		}
+	}}
 }
 
 pub fn (p TestPlaces) set_role(workspace string, role string) ! {
@@ -78,7 +83,8 @@ fn (p TestPlaces) make(receipt string, raw json2.Any) !json2.Any {
 	b.gate.lock()
 	defer { b.gate.unlock() }
 	parent := input.parent
-	editor := b.roles[parent] in ['editor', 'admin']
+	rank := roomroles.ranks.index(b.roles[parent])
+	editor := rank >= 3 && contracts.creation_private(true, input.is_private, rank)
 	old := b.receipts[receipt] or { TestPlace{} }
 	same := old.parent == parent && old.name == input.name && old.is_private == input.is_private
 	action := contracts.fixture_make_place(parent in b.roles, editor, input.name.runes().len,
@@ -93,7 +99,11 @@ fn (p TestPlaces) make(receipt string, raw json2.Any) !json2.Any {
 		b.receipts[receipt] = row
 		b.roles[id] = 'none'
 	}
-	return { 'text': json2.Any(encode({ 'workspace': json2.Any(id) })) }
+	return {
+		'text': json2.Any(encode({
+			'workspace': json2.Any(id)
+		}))
+	}
 }
 
 pub fn (p TestPlaces) plugin() Plugin {

@@ -18,7 +18,7 @@ fn person(name string) string {
 }
 
 fn editor(root string, name string) !hashish.VroomEditor {
-	if name !in ['anna', 'ben', 'agent'] { return error('Unknown actor') }
+	if name !in ['anna', 'ben', 'agent', 'reader', 'team'] { return error('Unknown actor') }
 	until := time.now().unix_milli() + 600000
 	return hashish.open_vroom_editor(hashish.VroomEditorScope{
 		root:      root
@@ -32,15 +32,18 @@ fn editor(root string, name string) !hashish.VroomEditor {
 		agent := check.kind == 'agent' && check.principal == person('agent')
 		author := check.kind == 'person' && check.principal == person('anna')
 		peer := check.kind == 'person' && check.principal == person('ben')
+		reader := check.kind == 'person' && check.principal == person('reader')
+		team := check.kind == 'person' && check.principal == person('team')
 		return hashish.VroomReviewGrant{
-			read:       home && (agent || author || peer)
+			read:       home && (agent || author || peer || reader || team)
 			allow:      (agent && check.action in ['read', 'caret'])
+				|| ((reader || team) && check.action in ['read', 'note', 'select', 'discard', 'send'])
 				|| ((author || peer) && check.action in ['read', 'select', 'type', 'note', 'send',
 					'discard'])
 				|| (author && check.action in ['create', 'fold', 'edit'])
 			epoch:      1
 			expires_ms: until
-			home:       home
+			home:       home && !team
 		}
 	})!
 }
@@ -52,7 +55,12 @@ fn queue(root string, mode string) !hashish.VroomTurns {
 		authorize: fn (action string, id string) bool { return action == 'model' && id == 'local' }
 		generate:  fn (input json2.Any) !json2.Any {
 			last := input.as_map()['messages']!.as_array().last().as_map()
-			if !last['content']!.str().contains('<text>') { return error('Missing note') }
+			content := last['content']!
+			message := if content is []json2.Any {
+				if content.len != 2 { return error('Missing sender') }
+				content[1].as_map()['text']!.str()
+			} else { content.str() }
+			if !message.contains('<text>') { return error('Missing note') }
 			return {
 				'answer': json2.Any('Review received')
 			}
@@ -106,6 +114,11 @@ struct Command {
 	request string
 	before  string
 	through string
+	selected string
+	exact bool
+	position ?int
+	top string
+	heading string
 }
 
 fn handle(root string, w hashish.VroomEditor, line string) !string {
@@ -113,18 +126,50 @@ fn handle(root string, w hashish.VroomEditor, line string) !string {
 	match c.op {
 		'create' { create(root, w)! }
 		'view' {}
+		'reader' {
+			return json2.encode(w.read_document(c.rev, hashish.VroomReadingPlace{
+				top: c.top
+				heading: c.heading
+			})!)
+		}
+		'edit', 'done' { w.set_editing(c.rev, c.op == 'edit')! }
+		'reader_marks' { return json2.encode(w.reader_marks(c.rev, c.request)!) }
+		'passage' {
+			return json2.encode(w.rendered_selection(c.rev, c.start, c.end, c.text, c.before, c.through)!)
+		}
 		'type' { w.type_at(c.rev, c.start, c.end, c.text)! }
 		'selection' {
 			return json2.encode(w.selection(c.rev, c.start, c.end, c.text, c.before, c.through)!)
 		}
-		'note' { w.note(c.request, c.rev, c.start, c.end, c.text)! }
+		'note' {
+			w.save_selection(c.request, c.rev, hashish.VroomSelection{
+				start: c.start
+				end: c.end
+				selected: c.selected
+				exact: c.exact
+			}, c.text)!
+		}
+		'marks' { return json2.encode(w.saved_highlights(c.rev, c.request, c.text)!) }
+		'remove' { w.remove_note(c.request, c.position or { return error('Missing position') })! }
 		'discard' { w.discard(c.request)! }
 		'fold' { w.fold()! }
 		'caret' { w.move_caret(c.rev, c.start)! }
+		'sent' {
+			q := queue(root, 'write')!
+			defer { q.close() }
+			entry := w.sent_entry(c.request, q)!
+			return json2.encode(entry.as_map()['data']!.as_map()['drawn']!)
+		}
 		'send' {
 			q := queue(root, 'write')!
 			defer { q.close() }
-			w.send(c.request, q)!
+			w.send(c.request, q) or {
+				// Confirm the caller still has the draft before showing
+				// a refusal. Never claim a pending send was rolled back.
+				view := w.view()!
+				if view.request != c.request || c.request == '' { return error('Operation refused') }
+				return if view.pending { '{"pending":true}' } else { '{"refused":true}' }
+			}
 			key := document + ':' + c.request
 			q.answer(key) or {
 				q.step()!

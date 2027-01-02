@@ -168,15 +168,19 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 			return response(.ok, 'text/html; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/index.html').to_string())
 		}
 		2 {
+			apps := $embed_file('@VMODROOT/hashish/internal/canvas/apps.js').to_string()
+			sheets := $embed_file('@VMODROOT/hashish/internal/canvas/sheets.js').to_string()
 			slots := $embed_file('@VMODROOT/hashish/internal/canvas/slots.js').to_string()
 			loader := $embed_file('@VMODROOT/hashish/internal/canvas/facets.js').to_string()
 			mut app := $embed_file('@VMODROOT/hashish/internal/canvas/app.js').to_string()
 			if _ := s.pair_check { app = app.replace('/*@pairing*/false', 'true') }
 			return response(.ok, 'text/javascript; charset=utf-8',
-				slots + '\n' + loader.replace('/*@approved*/[]', s.assets.manifest()) + '\n' + app)
+				apps + '\n' + sheets + '\n' + slots + '\n' + loader.replace('/*@approved*/[]', s.assets.manifest()) + '\n' + app)
 		}
 		3 {
-			return response(.ok, 'text/css; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/app.css').to_string())
+			app_css := $embed_file('@VMODROOT/hashish/internal/canvas/app.css').to_string()
+			terminal_css := $embed_file('@VMODROOT/hashish/internal/canvas/terminal.css').to_string()
+			return response(.ok, 'text/css; charset=utf-8', app_css + '\n' + terminal_css)
 		}
 		4, 10 {
 			return s.api(request)
@@ -187,11 +191,16 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 		6 {
 			session := $embed_file('@VMODROOT/hashish/internal/canvas/session.js').to_string()
 			mentions := $embed_file('@VMODROOT/hashish/internal/canvas/mentions.js').to_string()
+			files := $embed_file('@VMODROOT/hashish/internal/canvas/files.js').to_string()
+			transfers := $embed_file('@VMODROOT/hashish/internal/canvas/transfers.js').to_string()
 			prompt := $embed_file('@VMODROOT/hashish/internal/canvas/prompt.js').to_string()
 			composer := $embed_file('@VMODROOT/hashish/internal/canvas/composer.js').to_string()
 			reviews := $embed_file('@VMODROOT/hashish/internal/canvas/reviews.js').to_string()
+			viewport := $embed_file('@VMODROOT/hashish/internal/canvas/viewport.js').to_string()
+			reader := $embed_file('@VMODROOT/hashish/internal/canvas/reader.js').to_string()
+			terminal := $embed_file('@VMODROOT/hashish/internal/canvas/terminal.js').to_string()
 			rooms := $embed_file('@VMODROOT/hashish/internal/canvas/vroom.js').to_string()
-			return response(.ok, 'text/javascript; charset=utf-8', session + mentions + prompt + composer + reviews + rooms)
+			return response(.ok, 'text/javascript; charset=utf-8', session + mentions + files + transfers + prompt + composer + reviews + viewport + reader + '\n' + terminal + '\n' + rooms)
 		}
 		7 {
 			engine := $embed_file('@VMODROOT/hashish/internal/canvas/tiling.js').to_string()
@@ -202,7 +211,12 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 			return response(.ok, 'text/css; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/dashboard.css').to_string())
 		}
 		9 {
-			return response(.ok, 'text/javascript; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/dashboard-native.js').to_string())
+			tabs := $embed_file('@VMODROOT/hashish/internal/canvas/tabs.js').to_string()
+			bands := $embed_file('@VMODROOT/hashish/internal/canvas/tab-groups.js').to_string()
+			grouped := $embed_file('@VMODROOT/hashish/internal/canvas/dashboard-tabs.js').to_string()
+			hosted := $embed_file('@VMODROOT/hashish/internal/canvas/plugin-panes.js').to_string()
+			native := $embed_file('@VMODROOT/hashish/internal/canvas/dashboard-native.js').to_string()
+			return response(.ok, 'text/javascript; charset=utf-8', tabs + bands + grouped + hosted + native)
 		}
 		else {
 			if asset := s.assets.fetch(host_ok, request.method.str(), request.url) {
@@ -268,6 +282,10 @@ fn (s LocalCanvas) api(request http.Request) http.Response {
 		&& (model.json_member_count(request.data, true) < 0 || !model.unique_json_keys(request.data, value)) {
 		return rejected(.forbidden, 'Invalid personal preference fields')
 	}
+	if model.str_field(value, 'tool') == 'page.submit'
+		&& (model.json_member_count(request.data, true) < 0 || !model.unique_json_keys(request.data, value)) {
+		return rejected(.forbidden, 'Invalid page fields')
+	}
 	if model.str_field(value, 'tool') == 'map.layout'
 		&& (model.json_member_count(request.data, true) < 0 || !model.unique_json_keys(request.data, value)) {
 		return rejected(.forbidden, 'Invalid map layout fields')
@@ -287,7 +305,10 @@ fn (s LocalCanvas) api(request http.Request) http.Response {
 		if err is model.LayoutConflict { return rejected(.conflict, err.msg()) }
 		return rejected(.forbidden, err.msg())
 	}
-	return response(.ok, json_type, model.encode(result))
+	// No change to the tool request or the durable record. Only the canvas
+	// transcript opts into display blocks for its own full room read.
+	project := request.url == '/api' && request.header.custom_values('X-Hashish-Transcript') == ['1']
+	return response(.ok, json_type, model.encode(transcript_view(value, result, project)))
 }
 
 fn rejected(status http.Status, message string) http.Response {

@@ -1,0 +1,3308 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "start": 1735689600000,
+  "cases": [
+    {
+      "line": 173,
+      "title": "only the worker raises an elevation ask, and its authenticated session is the one elevated",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"session\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"forbidden/notGiven\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "hold",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"forbidden/notGiven\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "raiseAsServer",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"why\":\"Set up the release workspace\",\"by\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"type\":\"pi.things.elevation\"}",
+          "answer": "\"forbidden/notGiven\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Other session\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "grants",
+          "args": "{\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "[]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "grants",
+          "args": "{\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "[{\"at\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000005\"},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"},\"until\":1735693200000,\"request\":\"00000000-0000-7000-8000-000000000006\"}]",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 202,
+      "title": "an elevation ask names the asking session or a live workspace above it",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Elsewhere\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "\"invalid/\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"missing\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"pi\",\"input\":{},\"invocation\":\"2\"}}",
+          "answer": "\"forbidden/notGiven\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"requests\"}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"input\":{},\"invocation\":\"3\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"pi\",\"input\":{},\"invocation\":\"4\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"status\":\"open\"}",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 213,
+      "title": "an elevation ask takes no explicit recipients",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"An eligible Admin\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\",\"to\":[\"00000000-0000-7000-8000-000000000005\"]}}",
+          "answer": "\"invalid/\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"requests\"}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 227,
+      "title": "an elevation ask needs a reason of 1 to 500 characters",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "\"invalid/\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "\"invalid/\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"requests\"}",
+          "answer": "[]",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 239,
+      "title": "pending elevation asks join by session and workspace, not by attempt; a closed one captures no new ask",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008",
+        "00000000-0000-7000-8000-000000000009"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"2\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"requests\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000005\"}]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{},\"invocation\":\"3\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Separate party\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000007\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"4\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"status\":\"open\"}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "decline",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"declined\",\"by\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"5\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000009\",\"status\":\"open\"}",
+          "minted": 9,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 250,
+      "title": "an elevation ask replaces an expired pending one without waiting for the deadline loop",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "readWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"request\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.elevation\",\"status\":\"open\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "clock",
+          "args": "{\"now\":1736294400000}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"2\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "readWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"request\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.elevation\",\"status\":\"expired\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"closedAt\":1736294400000}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "readWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"request\":\"00000000-0000-7000-8000-000000000007\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"type\":\"pi.things.elevation\",\"status\":\"open\",\"raisedAt\":1736294400000,\"expiresAt\":1736899200000}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"requests\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000005\"},{\"request\":\"00000000-0000-7000-8000-000000000007\"}]",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 262,
+      "title": "freezes Admins at the asked place, the owner only as fallback, and revokes response authority on demotion",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"request-addressees\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"respondedAt\":null}]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Original Admin\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Later Admin\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000007\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"2\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"status\":\"open\"}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"request-addressees\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"respondedAt\":null},{\"request\":\"00000000-0000-7000-8000-000000000008\",\"person\":\"00000000-0000-7000-8000-000000000006\",\"respondedAt\":null}]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000007\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Later Admin\",\"person\":\"00000000-0000-7000-8000-000000000007\"},\"request\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "\"forbidden/notGiven\"",
+          "minted": 8,
+          "refused": true
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Original Admin\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"request\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000006\",\"request\":\"00000000-0000-7000-8000-000000000008\",\"args\":{}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"type\":\"pi.things.elevation\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"place\":\"Release\",\"asker\":\"Agent\",\"why\":\"Set up the release workspace\",\"input\":{},\"description\":\"Admin for an agent\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"admin\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "grants",
+          "args": "{\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "[]",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "workspacePrivacy",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"private\":false}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"until\":1735693200000}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"until\":1735693200000},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"until\":1735693200000}}]}",
+          "minted": 8,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 296,
+      "title": "addresses a person Admin by an elevation alone at the asked place; its Take back revokes their response",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Elevated Eve\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"until\":0,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"request-addressees\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000005\",\"respondedAt\":null}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Elevated Eve\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "takeBack",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "false",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 323,
+      "title": "approval writes the elevation (the approver's, its end, the request), Privacy and the settlement together",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Admin of both places\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"worker\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "\"forbidden/notGiven\"",
+          "minted": 6,
+          "refused": true
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Admin of both places\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000005\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"until\":1735693200000}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"until\":1735693200000},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000005\",\"name\":\"Admin of both places\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"until\":1735693200000}}]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "grants",
+          "args": "{\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "[{\"at\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"until\":1735693200000,\"request\":\"00000000-0000-7000-8000-000000000006\"}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "workspacePrivacy",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"private\":true}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "readWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"request\":\"00000000-0000-7000-8000-000000000006\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"pi.things.elevation\",\"status\":\"resolved\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"closedAt\":1735689600000}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"request-conversations\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000006\",\"conversation\":\"2\",\"toolCall\":\"call_elevation\",\"card\":\"pending\",\"delivery\":\"pending\"}]",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 345,
+      "title": "an addressee no longer holding Share where it was granted sees only settlement status",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bob\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"status\":\"open\"}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Bob\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"request\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"person\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000006\",\"request\":\"00000000-0000-7000-8000-000000000007\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000006\",\"name\":\"Bob\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"request\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"person\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "false",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000005\",\"request\":\"00000000-0000-7000-8000-000000000007\",\"args\":{}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"type\":\"pi.things.elevation\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"place\":\"Release\",\"asker\":\"Agent\",\"why\":\"Set up the release workspace\",\"input\":{},\"description\":\"Admin for an agent\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"admin\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":2,\"answered\":1,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":{\"request\":\"00000000-0000-7000-8000-000000000007\",\"at\":1735689600000,\"kind\":\"resolved\"},\"delivery\":\"pending\",\"available\":true,\"youAnswered\":false,\"youDeclined\":false}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "page",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"closed\":true,\"limit\":1}}",
+          "answer": "{\"rows\":[{\"request\":\"00000000-0000-7000-8000-000000000007\",\"type\":\"pi.things.elevation\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"place\":\"Release\",\"asker\":\"Agent\",\"why\":\"Set up the release workspace\",\"input\":{},\"description\":\"Admin for an agent\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"admin\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":2,\"answered\":1,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":{\"request\":\"00000000-0000-7000-8000-000000000007\",\"at\":1735689600000,\"kind\":\"resolved\"},\"delivery\":\"pending\",\"available\":true,\"youAnswered\":false,\"youDeclined\":false}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Bob\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"request\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"person\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000006\",\"request\":\"00000000-0000-7000-8000-000000000007\",\"args\":{}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"type\":\"pi.things.elevation\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"place\":\"Release\",\"asker\":\"Agent\",\"why\":\"Set up the release workspace\",\"input\":{},\"description\":\"Admin for an agent\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"admin\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":2,\"answered\":1,\"declined\":0,\"canAnswer\":false,\"canWithdraw\":false,\"outcome\":{\"request\":\"00000000-0000-7000-8000-000000000007\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000006\",\"name\":\"Bob\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}]},\"delivery\":\"pending\",\"available\":true,\"youAnswered\":true,\"youDeclined\":false,\"yourAnswer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000006\",\"name\":\"Bob\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}]}",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 369,
+      "title": "an answer needs Share at its place, the asked one or one below it on the session's path, and an end ahead",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008",
+        "00000000-0000-7000-8000-000000000009"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Admin of the asked workspace only\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Admin of both\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Off-path\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"status\":\"open\"}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Admin of the asked workspace only\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"request\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "\"forbidden/notGiven\"",
+          "minted": 8,
+          "refused": true
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Admin of both\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"request\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"person\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000006\",\"request\":\"00000000-0000-7000-8000-000000000008\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"until\":1735693200000}}}",
+          "answer": "\"invalid/\"",
+          "minted": 8,
+          "refused": true
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"2\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000009\",\"status\":\"open\"}",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Admin of both\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"request\":\"00000000-0000-7000-8000-000000000009\"}",
+          "answer": "true",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000009\",\"person\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000006\",\"request\":\"00000000-0000-7000-8000-000000000009\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"until\":1735693200000}}}",
+          "answer": "\"invalid/\"",
+          "minted": 9,
+          "refused": true
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Admin of both\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"request\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "true",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"person\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000006\",\"request\":\"00000000-0000-7000-8000-000000000008\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735689599999}}}",
+          "answer": "\"invalid/elevationEnded\"",
+          "minted": 9,
+          "refused": true
+        },
+        {
+          "method": "grants",
+          "args": "{\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "[]",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "workspacePrivacy",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"private\":false}",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "readWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"request\":\"00000000-0000-7000-8000-000000000008\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"type\":\"pi.things.elevation\",\"status\":\"open\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000}",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"request-addressees\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000008\",\"person\":\"00000000-0000-7000-8000-000000000006\",\"respondedAt\":null},{\"request\":\"00000000-0000-7000-8000-000000000009\",\"person\":\"00000000-0000-7000-8000-000000000005\",\"respondedAt\":null},{\"request\":\"00000000-0000-7000-8000-000000000009\",\"person\":\"00000000-0000-7000-8000-000000000006\",\"respondedAt\":null}]",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Admin of both\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"request\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "true",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"person\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000006\",\"request\":\"00000000-0000-7000-8000-000000000008\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"until\":0}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"until\":0},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000006\",\"name\":\"Admin of both\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"until\":0}}]}",
+          "minted": 9,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 391,
+      "title": "an answer won't grant after the session moves off the asked path",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Other project\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "moveWorkspace",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"to\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}}",
+          "answer": "\"invalid/\"",
+          "minted": 6,
+          "refused": true
+        },
+        {
+          "method": "grants",
+          "args": "{\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "[]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "workspacePrivacy",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"private\":false}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "readWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"request\":\"00000000-0000-7000-8000-000000000006\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"pi.things.elevation\",\"status\":\"open\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000}",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 401,
+      "title": "approval leaves the agents' role row at the place as it was, the elevation on top",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "roles",
+          "args": "{\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "[{\"at\":\"00000000-0000-7000-8000-000000000003\",\"role\":\"editor\"},{\"at\":\"00000000-0000-7000-8000-000000000004\",\"role\":\"editor\"}]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "grants",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "[{\"at\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\"},\"until\":1735693200000,\"request\":\"00000000-0000-7000-8000-000000000005\"}]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 414,
+      "title": "racing answers commit one elevation",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Outer Admin\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Inner Admin\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"status\":\"open\"}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Outer Admin\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"request\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"person\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Inner Admin\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"request\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"person\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000005\",\"request\":\"00000000-0000-7000-8000-000000000007\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000007\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000005\",\"name\":\"Outer Admin\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000006\",\"request\":\"00000000-0000-7000-8000-000000000007\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}}",
+          "answer": "\"invalid/requestSettled\"",
+          "minted": 7,
+          "refused": true
+        },
+        {
+          "method": "grants",
+          "args": "{\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "[{\"at\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"until\":1735693200000,\"request\":\"00000000-0000-7000-8000-000000000007\"}]",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"request-addressees\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000007\",\"person\":\"00000000-0000-7000-8000-000000000005\",\"respondedAt\":1735689600000},{\"request\":\"00000000-0000-7000-8000-000000000007\",\"person\":\"00000000-0000-7000-8000-000000000006\",\"respondedAt\":null}]",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 425,
+      "title": "a decline closes the ask without an elevation or a Private transition",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "decline",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"why\":\"Not now\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"declined\",\"by\":\"00000000-0000-7000-8000-000000000001\",\"why\":\"Not now\",\"name\":\"Ann\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "readWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"request\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.elevation\",\"status\":\"declined\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"closedAt\":1735689600000}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "grants",
+          "args": "{\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "workspacePrivacy",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"private\":false}",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 433,
+      "title": "expiry at the committing turn rolls back the staged elevation, Privacy and response",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "readWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"request\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.elevation\",\"status\":\"open\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1736298000000}},\"commitAt\":1736294400000}",
+          "answer": "\"invalid/requestExpired\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "grants",
+          "args": "{\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "workspacePrivacy",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"private\":false}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"request-addressees\"}",
+          "answer": "[{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"respondedAt\":null}]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 456,
+      "title": "a role ask is no longer raised",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.role\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"input\":{\"role\":\"editor\"},\"invocation\":\"1\"}}",
+          "answer": "\"invalid/\"",
+          "minted": 4,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "line": 472,
+      "title": "tells the agents of an elevation's end by its time and of another's Take back, never of their own drop",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":1735689600200,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "clock",
+          "args": "{\"now\":1735689600200}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "expire",
+          "args": "{}",
+          "answer": "1",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"main\":{\"kind\":\"main\",\"conversation\":\"1\"},\"failed\":false}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:end-1\",\"conversation\":\"1\",\"place\":\"Release\",\"why\":\"expired\",\"text\":\"Your Admin at Release (00000000-0000-7000-8000-000000000003) ended: its time ran out. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":0,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "takeBack",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"caller\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":0,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "takeBack",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"main\":{\"kind\":\"main\",\"conversation\":\"1\"},\"failed\":false}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:end-2\",\"conversation\":\"1\",\"place\":\"Release\",\"why\":\"taken-back\",\"by\":\"Ada\",\"text\":\"Your Admin at Release (00000000-0000-7000-8000-000000000003) ended: taken back by Ada. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 492,
+      "title": "a retry of an invocation answers the request it raised, approved since, never a new ask",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"77\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"77\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"resolved\"}",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 504,
+      "title": "tells the agents of an end their store recorded but went down before telling",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "storedEnd",
+          "args": "{\"id\":\"0190a0a0-0000-7000-8000-000000000001\",\"session\":\"00000000-0000-7000-8000-000000000004\",\"at\":\"00000000-0000-7000-8000-000000000003\",\"place\":\"Release\"}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "reopen",
+          "args": "{\"cut\":false}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"main\":{\"kind\":\"main\",\"conversation\":\"1\"},\"failed\":false}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:0190a0a0-0000-7000-8000-000000000001\",\"conversation\":\"1\",\"place\":\"Release\",\"why\":\"expired\",\"text\":\"Your Admin at Release (00000000-0000-7000-8000-000000000003) ended: its time ran out. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"elevation-ends\"}",
+          "answer": "[]",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 536,
+      "title": "tells the agents of an end that came while the store was closed, once it is open",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":1735693200000,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "clock",
+          "args": "{\"now\":1735693200001}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "reopen",
+          "args": "{\"cut\":false}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"main\":{\"kind\":\"main\",\"conversation\":\"1\"},\"failed\":false}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:end-1\",\"conversation\":\"1\",\"place\":\"Release\",\"why\":\"expired\",\"text\":\"Your Admin at Release (00000000-0000-7000-8000-000000000003) ended: its time ran out. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 560,
+      "title": "places an end in the conversation chosen at its first try, a retry after main changed too",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":0,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "takeBack",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"main\":{\"kind\":\"main\",\"conversation\":\"1\"},\"failed\":true}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:end-1\",\"conversation\":\"1\",\"place\":\"Release\",\"why\":\"taken-back\",\"text\":\"Your Admin at Release (00000000-0000-7000-8000-000000000003) ended: taken back. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"failed\":false}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:end-1\",\"conversation\":\"1\",\"place\":\"Release\",\"why\":\"taken-back\",\"text\":\"Your Admin at Release (00000000-0000-7000-8000-000000000003) ended: taken back. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 592,
+      "title": "tells the agents of an end while the grant's place is archived, and of their place's removal",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Other\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":1735689600300,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"pi\",\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "clock",
+          "args": "{\"now\":1735689600300}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "expire",
+          "args": "{}",
+          "answer": "1",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"main\":{\"kind\":\"main\",\"conversation\":\"1\"},\"failed\":false}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:end-1\",\"conversation\":\"1\",\"place\":\"Other\",\"why\":\"expired\",\"text\":\"Your Admin at Other (00000000-0000-7000-8000-000000000005) ended: its time ran out. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Gone\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"kind\":\"test.area\",\"name\":\"Below\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":0,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":0,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"main\":{\"kind\":\"main\",\"conversation\":\"1\"},\"failed\":false}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:end-2\",\"conversation\":\"1\",\"place\":\"Gone\",\"why\":\"removed\",\"text\":\"Your Admin at Gone (00000000-0000-7000-8000-000000000006) ended: the place was removed. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"main\":{\"kind\":\"main\",\"conversation\":\"1\"},\"failed\":false}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:end-3\",\"conversation\":\"1\",\"place\":\"Below\",\"why\":\"removed\",\"text\":\"Your Admin at Below (00000000-0000-7000-8000-000000000007) ended: the place was removed. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"elevation-ends\"}",
+          "answer": "[]",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 622,
+      "title": "tells two ends in one millisecond apart",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":0,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "takeBack",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":0,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "takeBack",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"main\":{\"kind\":\"main\",\"conversation\":\"1\"},\"failed\":false}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:end-1\",\"conversation\":\"1\",\"place\":\"Release\",\"why\":\"taken-back\",\"text\":\"Your Admin at Release (00000000-0000-7000-8000-000000000003) ended: taken back. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"main\":{\"kind\":\"main\",\"conversation\":\"1\"},\"failed\":false}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:end-2\",\"conversation\":\"1\",\"place\":\"Release\",\"why\":\"taken-back\",\"text\":\"Your Admin at Release (00000000-0000-7000-8000-000000000003) ended: taken back. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 640,
+      "title": "asks the request access again as an elevation is granted or goes, never as only its end changes",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":1735693200000,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "accessChanged",
+          "args": "{}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":1735696800000,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "accessChanged",
+          "args": "{}",
+          "answer": "false",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "takeBack",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "accessChanged",
+          "args": "{}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 652,
+      "title": "a first ask renews nothing; one after an approval renews it, wherever and however long ago",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"type\":\"pi.things.elevation\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"place\":\"Root › Projects › Release\",\"asker\":\"Agent\",\"why\":\"Set up the release workspace\",\"input\":{},\"description\":\"Admin for an agent\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"admin\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":0}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":0},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":0}}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "clock",
+          "args": "{\"now\":1738281600000}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{},\"invocation\":\"2\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"pi.things.elevation\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"place\":\"Root › Projects\",\"asker\":\"Agent\",\"why\":\"Set up the release workspace\",\"input\":{\"renewal\":{\"lasted\":0,\"workspace\":\"00000000-0000-7000-8000-000000000003\"}},\"description\":\"Admin for an agent\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"admin\",\"raisedAt\":1738281600000,\"expiresAt\":1738886400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 668,
+      "title": "a declined or expired ask renews nothing, nor hides the approval before it",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000008",
+        "00000000-0000-7000-8000-000000000009",
+        "00000000-0000-7000-8000-00000000000a"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "decline",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"why\":\"Not now\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"declined\",\"by\":\"00000000-0000-7000-8000-000000000001\",\"why\":\"Not now\",\"name\":\"Ann\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"2\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"type\":\"pi.things.elevation\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"place\":\"Root › Projects › Release\",\"asker\":\"Agent\",\"why\":\"Set up the release workspace\",\"input\":{},\"description\":\"Admin for an agent\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"admin\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "clock",
+          "args": "{\"now\":1736380800000}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"3\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"status\":\"open\"}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000008\",\"args\":{}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"type\":\"pi.things.elevation\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"place\":\"Root › Projects › Release\",\"asker\":\"Agent\",\"why\":\"Set up the release workspace\",\"input\":{},\"description\":\"Admin for an agent\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"admin\",\"raisedAt\":1736380800000,\"expiresAt\":1736985600000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000008\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1736384400000}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"at\":1736380800000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1736384400000},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"at\":1736380800000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1736384400000}}]}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"4\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000009\",\"status\":\"open\"}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000009\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000009\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "decline",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000009\",\"args\":{\"why\":\"Not now\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000009\",\"at\":1736380800000,\"kind\":\"declined\",\"by\":\"00000000-0000-7000-8000-000000000001\",\"why\":\"Not now\",\"name\":\"Ann\"}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"5\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-00000000000a\",\"status\":\"open\"}",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-00000000000a\"}",
+          "answer": "true",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-00000000000a\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-00000000000a\",\"args\":{}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-00000000000a\",\"type\":\"pi.things.elevation\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"place\":\"Root › Projects › Release\",\"asker\":\"Agent\",\"why\":\"Set up the release workspace\",\"input\":{\"renewal\":{\"lasted\":3600000,\"workspace\":\"00000000-0000-7000-8000-000000000003\"}},\"description\":\"Admin for an agent\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"admin\",\"raisedAt\":1736380800000,\"expiresAt\":1736985600000,\"eligible\":1,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 9,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 689,
+      "title": "forgets what a session renews with the session",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":0}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":0},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":0}}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"elevation-approvals\"}",
+          "answer": "[{\"session\":\"00000000-0000-7000-8000-000000000004\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"lasted\":0}]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"elevation-approvals\"}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 701,
+      "title": "forgets what an archived session renews when a place above it is removed",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":0}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":0},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":0}}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"elevation-approvals\"}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 713,
+      "title": "shows a renewal's place only to an answerer holding Share there",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bea\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"status\":\"open\"}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Bea\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"request\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"person\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000005\",\"request\":\"00000000-0000-7000-8000-000000000006\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"until\":0}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000006\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"until\":0},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000005\",\"name\":\"Bea\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"until\":0}}]}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000007\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"2\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"status\":\"open\"}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Bea\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"request\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"person\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000005\",\"request\":\"00000000-0000-7000-8000-000000000008\",\"args\":{}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"type\":\"pi.things.elevation\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"place\":\"Projects › Release\",\"asker\":\"Agent\",\"why\":\"Set up the release workspace\",\"input\":{\"renewal\":{\"lasted\":0,\"workspace\":\"00000000-0000-7000-8000-000000000002\"}},\"description\":\"Admin for an agent\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"admin\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":2,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"name\":\"Ada\",\"person\":\"00000000-0000-7000-8000-000000000007\"},\"request\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"person\":\"00000000-0000-7000-8000-000000000007\"}",
+          "answer": "true",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "read",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000007\",\"request\":\"00000000-0000-7000-8000-000000000008\",\"args\":{}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000008\",\"type\":\"pi.things.elevation\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"place\":\"Release\",\"asker\":\"Agent\",\"why\":\"Set up the release workspace\",\"input\":{\"renewal\":{\"lasted\":0}},\"description\":\"Admin for an agent\",\"rule\":{\"kind\":\"first\"},\"atLeast\":\"admin\",\"raisedAt\":1735689600000,\"expiresAt\":1736294400000,\"eligible\":2,\"answered\":0,\"declined\":0,\"canAnswer\":true,\"canWithdraw\":false,\"outcome\":null,\"available\":true,\"youAnswered\":false,\"youDeclined\":false,\"answers\":[]}",
+          "minted": 8,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 786,
+      "title": "finishes a removal cut short by a crash as the store starts again, clearing what is left below",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "reopen",
+          "args": "{\"cut\":true}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"workspaces\"}",
+          "answer": "[{\"workspace\":\"00000000-0000-7000-8000-000000000002\"}]",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 804,
+      "title": "tells the agents of their place's removal by name, an end passed while a crash held up the sweep",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Projects\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"kind\":\"test.session\",\"name\":\"Ask for access\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "raiseWorker",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"args\":{\"type\":\"pi.things.elevation\",\"why\":\"Set up the release workspace\",\"origin\":{\"conversation\":\"2\",\"toolCall\":\"call_elevation\"},\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"input\":{},\"invocation\":\"1\"}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"status\":\"open\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "holdRequest",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"owner\":true,\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"pi.things\"}},\"request\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "respondRight",
+          "args": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"person\":\"00000000-0000-7000-8000-000000000001\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"request\":\"00000000-0000-7000-8000-000000000005\",\"args\":{\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}}",
+          "answer": "{\"request\":\"00000000-0000-7000-8000-000000000005\",\"at\":1735689600000,\"kind\":\"resolved\",\"result\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000},\"answers\":[{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\",\"at\":1735689600000,\"answer\":{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"until\":1735693200000}}]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "moveWorkspace",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"to\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "clock",
+          "args": "{\"now\":1735693200001}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "reopen",
+          "args": "{\"cut\":true}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"main\":{\"kind\":\"main\",\"conversation\":\"1\"},\"failed\":false}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:end-1\",\"conversation\":\"1\",\"place\":\"Release\",\"why\":\"removed\",\"text\":\"Your Admin at Release (00000000-0000-7000-8000-000000000003) ended: the place was removed. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"elevation-ends\"}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"elevations\"}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 827,
+      "title": "tells no archived session of an end a restore sweeps, a live one of its archived place's",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"kind\":\"test.area\",\"name\":\"Release\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Archived\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"kind\":\"test.session\",\"name\":\"Live\",\"input\":{\"shared\":true},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000003\"},\"until\":1735693200000,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "elevate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"00000000-0000-7000-8000-000000000004\"},\"until\":1735693200000,\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.request-elevation\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "moveWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"parent\":\"00000000-0000-7000-8000-000000000002\",\"to\":\"pi\"}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"parent\":\"pi\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "clock",
+          "args": "{\"now\":1735693200001}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"parent\":\"pi\",\"archived\":false}",
+          "answer": "{\"archived\":false}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "endRoute",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"main\":{\"kind\":\"main\",\"conversation\":\"1\"},\"failed\":false}",
+          "answer": "{\"kind\":\"elevation\",\"id\":\"elevation:end-1\",\"conversation\":\"1\",\"place\":\"Release\",\"why\":\"expired\",\"text\":\"Your Admin at Release (00000000-0000-7000-8000-000000000002) ended: its time ran out. pi__things__workspace__ask_elevation asks for it again if you still need it.\"}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "observe",
+          "args": "{\"table\":\"elevation-ends\"}",
+          "answer": "[]",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    }
+  ]
+}

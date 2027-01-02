@@ -19,6 +19,7 @@ pub:
 	authorize ?fn (Actor, bool) AddressGrant
 	other     []string
 	objects   []TestObject
+	sessions  []SessionRoute
 	preferences bool
 	// Allow a 1 MiB segment budget in addition to 16 KiB of metadata.
 	large_segments bool
@@ -28,7 +29,9 @@ pub:
 pub struct Loopback {
 	host    Host
 	options ListenerOptions
+	sessions map[string][]TestObject
 	router  ?roomplugins.Addresses
+	isolate_commands bool
 pub:
 	address string
 }
@@ -37,9 +40,14 @@ pub:
 // Stop retires identities, drains actions, closes owned clients and joins
 // the acceptor and its bounded worker pool before removing storage.
 pub fn (h Host) loopback(options ListenerOptions) !Loopback {
+	return h.probe_loopback(options, false)!
+}
+
+fn (h Host) probe_loopback(options ListenerOptions, isolate_commands bool) !Loopback {
 	mut s := h.instance
 	s.enter()!
 	defer { s.work.done() }
+	sessions := h.session_routes(options.sessions)!
 	mut registered := options.objects.clone()
 	if registered.any(it.name in [preference_name, locale_name]) { return error(unavailable) }
 	mut hub := &PreferenceHub{ server: h }
@@ -63,7 +71,7 @@ pub fn (h Host) loopback(options ListenerOptions) !Loopback {
 	defer { s.gate.unlock() }
 	if !contracts.fixture_listen(s.plan.tier == 3, s.active, s.listener == none,
 		address.starts_with('127.0.0.1:')) { return error(unavailable) }
-	site := Loopback{h, ListenerOptions{...options, other: options.other.clone(), objects: objects}, router, address}
+	site := Loopback{h, ListenerOptions{...options, other: options.other.clone(), objects: objects, sessions: []}, sessions, router, isolate_commands, address}
 	s.listener = spawn site.accept(mut socket)
 	attached = true
 	return site
@@ -214,6 +222,24 @@ fn site_write(mut conn net.TcpConn, opcode u8, data []u8) ! {
 	if conn.write(wire)! != wire.len { return error(unavailable) }
 }
 
+// An idle tick may flush pushes, but must never consume a client frame.
+// TcpConn.read with an absolute deadline can return a timeout *after*
+// recv succeeds. Poll for readiness first and clear that deadline before
+// the sole reader receives bytes. Read errors always close the session.
+fn frame_ready(mut conn net.TcpConn, idle bool) !bool {
+	if !idle {
+		conn.set_read_deadline(time.now().add(2 * time.second))
+		return true
+	}
+	conn.set_read_deadline(time.now().add(200 * time.millisecond))
+	conn.wait_for_read() or {
+		if err.code() == net.err_timed_out.code() { return false }
+		return err
+	}
+	conn.set_read_deadline(time.Time{})
+	return true
+}
+
 fn (site Loopback) frames(mut conn net.TcpConn, req Probe) ! {
 	limit := site.options.frame_size()
 	mut decoder := websocket.ServerFrameDecoder{max_message_bytes: limit}
@@ -222,21 +248,18 @@ fn (site Loopback) frames(mut conn net.TcpConn, req Probe) ! {
 	mut remote := ObjectSession{site:site,req:req}
 	defer { remote.dispose() }
 	mut sequence := 0
+	mut fragmented := false
+	conn.set_read_timeout(2 * time.second)
 	for site.host.instance.live() {
 		f := decoder.decode(mut input)
 		match f.kind {
 			.failure { return }
 			.need_more {
-				conn.set_read_deadline(time.now().add(if sequence > 0 && input.len == 0 {
-					200 * time.millisecond
-				} else { 2 * time.second }))
-				n := conn.read(mut buf) or {
-					if err.code() == net.err_timed_out.code() && sequence > 0 && input.len == 0 {
-						remote.flush(mut conn)!
-						continue
-					}
-					return
+				if !frame_ready(mut conn, contracts.fixture_poll(sequence, input.len, fragmented))! {
+					remote.flush(mut conn)!
+					continue
 				}
+				n := conn.read(mut buf)!
 				if n <= 0 || input.len + n > limit + buf.len + 14 { return }
 				input << buf[..n]
 				continue
@@ -248,8 +271,9 @@ fn (site Loopback) frames(mut conn net.TcpConn, req Probe) ! {
 				}
 				if f.opcode == .ping { site_write(mut conn, 10, f.payload)! }
 			}
-			.fragment {}
+			.fragment { fragmented = true }
 			.message {
+				fragmented = false
 				if f.opcode != .binary_frame { return }
 				data, advance := remote.receive(sequence,f.payload)!
 				if advance { sequence++ }

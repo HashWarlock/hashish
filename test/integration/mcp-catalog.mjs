@@ -110,7 +110,7 @@ test('Two MCP peers refresh colliding, paged catalogs across private Vroom turns
     });
   assert.equal(stderr,'');
   assert.deepEqual([...billing.errors,...gateway.errors],[]);
-  const [listing,...answers]=stdout.trim().split(/\r?\n/);
+  const [listing,script,...answers]=stdout.trim().split(/\r?\n/);
   const declarations=JSON.parse(listing);
   const alias='Product_API_'+sha('billing').slice(0,6);
   const suffix=raw=>'mcp__'+alias+'__a_b_'+sha(alias+'\0'+raw).slice(0,8);
@@ -119,6 +119,12 @@ test('Two MCP peers refresh colliding, paged catalogs across private Vroom turns
   assert.deepEqual(declarations.find(row=>row.name==='mcp__Product_API__lookup').parameters,status('lookup').inputSchema);
   assert.deepEqual(declarations.find(row=>row.name==='mcp__'+alias+'__lookup').parameters,component.inputSchema);
   assert.deepEqual(answers,['Billing in review','Billing approved']);
-  assert.deepEqual(billing.calls,['lookup']);
+  const {api,rows,result}=JSON.parse(script);
+  assert.deepEqual(rows,[['billing','mcp__'+alias]]);
+  assert.ok(api.includes('tools.mcp__'+alias+'__lookup(args: { id: number })'));
+  assert.ok(!api.includes('mcp__Product_API__lookup') && !api.includes('a_b') && !api.includes('blocked'));
+  assert.deepEqual(result,{content:[{type:'text',text:'Component ready'}]});
+  // Script and direct call. Reopening the script must not send a third request.
+  assert.deepEqual(billing.calls,['lookup','lookup']);
   assert.deepEqual(gateway.calls,['lookup','release']);
 });

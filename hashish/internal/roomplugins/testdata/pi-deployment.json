@@ -1,0 +1,1478 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "shows a cold boot, a saved plugin as changed, a failing build with its lines until a good apply, and the command's same record",
+      "starts": 0,
+      "exits": 0,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1,
+        2,
+        3
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "broken",
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "broken"
+          ],
+          "remove": [],
+          "failed": [
+            "broken"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "broken"
+          ],
+          "remove": [],
+          "failed": [
+            "broken"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "shows a plugin failing at the server's start until an apply repairs it, and the record across a restart",
+      "starts": 0,
+      "exits": 0,
+      "restarts": 1,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1,
+        2
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "failing",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": [
+            "failing"
+          ]
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "failing"
+          ],
+          "remove": [],
+          "failed": [
+            "failing"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "failing",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": [
+            "failing"
+          ]
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "failing"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "shows a running worker with its failing plugin, and nothing of it once it exited",
+      "starts": 1,
+      "exits": 1,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "harness",
+            "runner",
+            "wfail"
+          ],
+          "remove": [],
+          "failed": [
+            "wfail"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "counts a failure of the last run's apply no more once a fresh server started healthy: the record stays history",
+      "starts": 0,
+      "exits": 0,
+      "restarts": 1,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner",
+            "sample"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "sample"
+          ],
+          "remove": [],
+          "failed": [
+            "sample"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner",
+            "sample"
+          ],
+          "remove": [],
+          "failed": []
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "keeps a facet that is still broken failing across an apply of another plugin",
+      "starts": 0,
+      "exits": 0,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1,
+        2
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "other",
+            "runner",
+            "sample"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "sample"
+          ],
+          "remove": [],
+          "failed": [
+            "sample"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "other",
+            "sample"
+          ],
+          "remove": [],
+          "failed": [
+            "sample"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "counts a worker's failure no more once the session's next worker started with the repair",
+      "starts": 2,
+      "exits": 1,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "harness",
+            "runner",
+            "wfail"
+          ],
+          "remove": [],
+          "failed": [
+            "wfail"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "harness",
+            "runner",
+            "wfail"
+          ],
+          "remove": [],
+          "failed": []
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "keeps the base server's failures apart from those of a session named server",
+      "starts": 1,
+      "exits": 0,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "base-broken",
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": [
+            "base-broken"
+          ]
+        },
+        {
+          "kind": "worker",
+          "session": "server",
+          "load": [
+            "control",
+            "harness",
+            "runner",
+            "worker-broken"
+          ],
+          "remove": [],
+          "failed": [
+            "worker-broken"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "keeps the failure of a worker that started during an apply with the shipped bytes and failed them",
+      "starts": 2,
+      "exits": 1,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 1,
+      "records": [
+        1
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s0",
+          "load": [
+            "control",
+            "fresh",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "fresh",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": [
+            "fresh"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "clears a worker that runs a rollback's bytes, skipped by the step, while another worker fails them",
+      "starts": 2,
+      "exits": 0,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1,
+        2,
+        3
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "conditional",
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s2",
+          "load": [
+            "conditional",
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "conditional"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s2",
+          "load": [
+            "conditional"
+          ],
+          "remove": [],
+          "failed": [
+            "conditional"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "conditional"
+          ],
+          "remove": [],
+          "failed": [
+            "conditional"
+          ]
+        },
+        {
+          "kind": "worker",
+          "session": "s2",
+          "load": [
+            "conditional"
+          ],
+          "remove": [],
+          "failed": [
+            "conditional"
+          ]
+        },
+        {
+          "kind": "worker",
+          "session": "s2",
+          "load": [
+            "conditional"
+          ],
+          "remove": [],
+          "failed": [
+            "conditional"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "clears an uninstalled plugin from a worker restarted before the workers step, which reported it at its start",
+      "starts": 2,
+      "exits": 1,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 1,
+      "records": [
+        1
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "gone",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": [
+            "gone"
+          ]
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "gone",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": [
+            "gone"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "keeps sessions named server and web apart from the base through a crash and a replacement during an apply",
+      "starts": 3,
+      "exits": 2,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 1,
+      "records": [
+        1
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "base-broken",
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": [
+            "base-broken"
+          ]
+        },
+        {
+          "kind": "worker",
+          "session": "server",
+          "load": [
+            "control",
+            "fresh",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "web",
+          "load": [
+            "control",
+            "fresh",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "base-broken"
+          ],
+          "remove": [],
+          "failed": [
+            "base-broken"
+          ]
+        },
+        {
+          "kind": "worker",
+          "session": "server",
+          "load": [
+            "fresh"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "web",
+          "load": [
+            "fresh"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "server",
+          "load": [
+            "control",
+            "fresh",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": [
+            "fresh"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "keeps a crashed worker's peer failing until a repair, then shows both workers clean",
+      "starts": 3,
+      "exits": 1,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1,
+        2
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "harness",
+            "mixed",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s2",
+          "load": [
+            "control",
+            "harness",
+            "mixed",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "mixed"
+          ],
+          "remove": [],
+          "failed": [
+            "mixed"
+          ]
+        },
+        {
+          "kind": "worker",
+          "session": "s2",
+          "load": [
+            "mixed"
+          ],
+          "remove": [],
+          "failed": [
+            "mixed"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "harness",
+            "mixed",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "records an apply that reloads the control plugin itself, and the owner's page follows the new object",
+      "starts": 0,
+      "exits": 0,
+      "restarts": 0,
+      "reconnects": 1,
+      "barriers": 0,
+      "records": [
+        1
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        }
+      ]
+    },
+    {
+      "group": "pi.control.plugins end to end",
+      "title": "ships only the folder checked again, an unrelated edit left for Apply and a removed plugin running until it",
+      "starts": 0,
+      "exits": 0,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1,
+        2,
+        3
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "fixed",
+            "gone",
+            "harness",
+            "other",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [],
+          "remove": [
+            "fixed"
+          ],
+          "failed": []
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "fixed"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "other"
+          ],
+          "remove": [
+            "gone"
+          ],
+          "failed": []
+        }
+      ]
+    },
+    {
+      "group": "each host's reports are complete",
+      "title": "lists a server plugin whose setup failed at the start again at the next reload, an apply of another plugin",
+      "starts": 0,
+      "exits": 0,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "other",
+            "runner",
+            "sbroken"
+          ],
+          "remove": [],
+          "failed": [
+            "sbroken"
+          ]
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "other",
+            "sbroken"
+          ],
+          "remove": [],
+          "failed": [
+            "sbroken"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        }
+      ]
+    },
+    {
+      "group": "each host's reports are complete",
+      "title": "lists a server plugin whose setup failed at a reload again at the next one, also with nothing changed",
+      "starts": 0,
+      "exits": 0,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1,
+        2
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner",
+            "sbroken"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "sbroken"
+          ],
+          "remove": [],
+          "failed": [
+            "sbroken"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "sbroken"
+          ],
+          "remove": [],
+          "failed": [
+            "sbroken"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "each host's reports are complete",
+      "title": "lists a worker plugin whose setup failed at the worker's start again at its next reload",
+      "starts": 1,
+      "exits": 0,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "harness",
+            "runner",
+            "wbroken",
+            "wother"
+          ],
+          "remove": [],
+          "failed": [
+            "wbroken"
+          ]
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "wbroken",
+            "wother"
+          ],
+          "remove": [],
+          "failed": [
+            "wbroken"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        }
+      ]
+    },
+    {
+      "group": "each host's reports are complete",
+      "title": "lists every failed web build in each publication, also when nothing changed",
+      "starts": 0,
+      "exits": 0,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1,
+        2
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "wb"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "wb"
+          ],
+          "remove": [],
+          "failed": [
+            "wb"
+          ]
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "wb"
+          ],
+          "remove": [],
+          "failed": [
+            "wb"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "what the owner's failures publish",
+      "title": "keeps a session's newer worker when a wrap delivers the older one's ready and exit after the successor is ready",
+      "starts": 2,
+      "exits": 1,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "harness",
+            "refuses",
+            "runner"
+          ],
+          "remove": [],
+          "failed": [
+            "refuses"
+          ]
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "harness",
+            "refuses",
+            "runner"
+          ],
+          "remove": [],
+          "failed": [
+            "refuses"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "what the owner's failures publish",
+      "title": "publishes nothing when a healthy worker's successor is ready before the worker's exit arrives",
+      "starts": 2,
+      "exits": 1,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "control",
+            "harness"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "s1",
+          "load": [
+            "control",
+            "harness",
+            "runner"
+          ],
+          "remove": [],
+          "failed": []
+        }
+      ]
+    },
+    {
+      "group": "what the owner's failures publish",
+      "title": "publishes nothing for a clean apply with nothing edited",
+      "starts": 2,
+      "exits": 0,
+      "restarts": 0,
+      "reconnects": 0,
+      "barriers": 0,
+      "records": [
+        1,
+        2
+      ],
+      "deliveries": [
+        {
+          "kind": "server",
+          "session": "",
+          "load": [
+            "agent-to-agent",
+            "auth",
+            "backup",
+            "canvas",
+            "chrome",
+            "coding",
+            "commands",
+            "context",
+            "control",
+            "docs",
+            "environments",
+            "files",
+            "git",
+            "harness",
+            "home",
+            "host-bridge",
+            "html-widgets",
+            "markdown-documents",
+            "mcp",
+            "model-tools",
+            "onboarding",
+            "ports",
+            "preferences",
+            "prompt",
+            "providers",
+            "public-address",
+            "radius",
+            "runner",
+            "search",
+            "secrets",
+            "sessions",
+            "shell-env",
+            "sign-in",
+            "ssh",
+            "subagents",
+            "terminals",
+            "tools",
+            "transcript",
+            "vcs"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "live-1",
+          "load": [
+            "agent-to-agent",
+            "backup",
+            "canvas",
+            "coding",
+            "context",
+            "control",
+            "debug",
+            "docs",
+            "environments",
+            "files",
+            "harness",
+            "html-widgets",
+            "markdown-documents",
+            "mcp",
+            "mentions",
+            "model-tools",
+            "ports",
+            "prompt",
+            "providers",
+            "public-address",
+            "radius",
+            "runner",
+            "search",
+            "sessions",
+            "ssh",
+            "subagents",
+            "terminals",
+            "tools",
+            "vcs"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "worker",
+          "session": "live-2",
+          "load": [
+            "agent-to-agent",
+            "backup",
+            "canvas",
+            "coding",
+            "context",
+            "control",
+            "debug",
+            "docs",
+            "environments",
+            "files",
+            "harness",
+            "html-widgets",
+            "markdown-documents",
+            "mcp",
+            "mentions",
+            "model-tools",
+            "ports",
+            "prompt",
+            "providers",
+            "public-address",
+            "radius",
+            "runner",
+            "search",
+            "sessions",
+            "ssh",
+            "subagents",
+            "terminals",
+            "tools",
+            "vcs"
+          ],
+          "remove": [],
+          "failed": []
+        },
+        {
+          "kind": "web",
+          "session": "",
+          "load": [
+            "agent-to-agent",
+            "auth",
+            "backup",
+            "canvas",
+            "chrome",
+            "coding",
+            "commands",
+            "context",
+            "control",
+            "debug",
+            "docs",
+            "environments",
+            "files",
+            "harness",
+            "home",
+            "host-bridge",
+            "html-widgets",
+            "layout",
+            "markdown-documents",
+            "mcp",
+            "mentions",
+            "model-tools",
+            "onboarding",
+            "ports",
+            "preferences",
+            "prompt",
+            "providers",
+            "public-address",
+            "radius",
+            "search",
+            "secrets",
+            "sessions",
+            "sign-in",
+            "ssh",
+            "subagents",
+            "terminals",
+            "things",
+            "tools",
+            "transcript",
+            "translations",
+            "vcs"
+          ],
+          "remove": [],
+          "failed": []
+        }
+      ]
+    }
+  ]
+}

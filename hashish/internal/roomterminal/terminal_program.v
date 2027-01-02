@@ -44,26 +44,29 @@ struct ProgramState {
 	machine TerminalMachine
 	wall    fn () i64 @[required]
 mut:
-	ring      TerminalRing
-	viewers   map[i64]&ProgramViewer
-	last_id   i64
-	driver    i64
-	drive     i64
-	feed      i64
-	next      i64
-	live_from i64
-	attached  bool
-	columns   int
-	rows      int
-	held      []HeldKey
-	first     int
-	pending   int
-	busy      bool
-	closed    int
-	finished  bool
-	ended     bool
-	known     bool
-	exit_code int
+	ring       TerminalRing
+	viewers    map[i64]&ProgramViewer
+	last_id    i64
+	driver     i64
+	drive      i64
+	feed       i64
+	recovering bool
+	page_fg    int = 0xe6e6e6
+	page_bg    int = 0x141414
+	next       i64
+	live_from  i64
+	attached   bool
+	columns    int
+	rows       int
+	held       []HeldKey
+	first      int
+	pending    int
+	busy       bool
+	closed     int
+	finished   bool
+	ended      bool
+	known      bool
+	exit_code  int
 }
 
 pub fn terminal_program(machine TerminalMachine) !TerminalProgram {
@@ -254,6 +257,10 @@ pub fn (f TerminalFeed) end(exit_code ?int) ! {
 	r.enter()!
 	defer { r.leave() }
 	if !r.active(f.token) { return error(terminal_unavailable) }
+	r.finish_feed(exit_code)
+}
+
+fn (mut r ProgramState) finish_feed(exit_code ?int) {
 	r.ended = true
 	r.attached = false
 	r.driver = 0

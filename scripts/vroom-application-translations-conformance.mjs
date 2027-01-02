@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
+import {evaluate,source as roam} from './lib-pinned-roam.mjs';
 import {translationReference} from './vroom-translations-reference.mjs';
 
 const [repo,mode]=process.argv.slice(2);
@@ -33,12 +34,13 @@ const options=Function('checkValue','Language',stripTypeScriptTypes(offered)+'\n
   ()=>undefined,{schema:{}})(locales);
 
 const keys={
-  chrome:'preferences theme system light dark language browserLanguage signIns thisBrowser close back plugins details profile appearance languageAndRegion',
+  chrome:'me yourPreferences signOut signOutHere signOutHereAsk signOutHereWhat preferences theme system light dark language browserLanguage signIns thisBrowser close back plugins details profile appearance languageAndRegion',
   home:'coding cancel',
   transcript:'detail detailHint message send stepsTitle',
   search:'searchMessages messagePlaceholder searching messageSearchEmpty searchUnavailable searchRetry',
   sessions:'archiveHeading choiceModel',
   files:'title',
+  git:'badRevision',
 };
 const switches=['search','context','markdown-documents'];
 const catalog=(locale,plugin)=>source('translations/catalogs/'+locale+'/'+plugin+'.ts');
@@ -56,6 +58,7 @@ function texts(locale,plugin) {
     assert.ok(code,locale+' '+key);
     return Function(stripTypeScriptTypes('const fn=('+code+');')+'\nreturn fn;')();
   }
+  if (plugin==='git') labels.failed=message('failed')('{words}');
   if (plugin==='chrome') labels.unavailable=message('unavailableLanguage')('{tag}');
   if (plugin==='transcript') {
     const detail=message('detailLevel');
@@ -70,11 +73,36 @@ function titles(locale) {
   const {plugins}=Function(stripTypeScriptTypes(declaration)+'\nreturn pluginTexts;')();
   return Object.fromEntries(switches.map(key=>[key,plugins['pi.'+key].title]));
 }
+// Run the pinned layout catalog case, including its replacement
+// namespace, against the original Chord functions.
+const plugin=namespace=>({messages:rows=>pi.defineMessages(namespace,rows)});
+const layoutPlugin=plugin('pi.layout');
+const messages=evaluate(source('layout/messages.ts'),{layoutPlugin},'messages');
+const {checkCatalog}=evaluate(roam('test/things/catalog.ts'),{assert,plugin},'{checkCatalog}');
+let tested=0;
+evaluate(source('layout/test/messages.test.ts'),{checkCatalog,messages,it(_name,fn){fn();tested++;}});
+assert.equal(tested,1);
+function tabLabels(locale) {
+  const spacing=locale.startsWith('zh-')?evaluate(catalog(locale,'spacing'),{},'{afterHan}'): {};
+  const raw=locale==='en'?messages.translations[0].messages:
+    evaluate(catalog(locale,'layout'),{...spacing,formatNumber:value=>value},'catalog.messages');
+  // Keep only literal labels and two text templates. The actual pane is
+  // inserted as text. Preserve the pinned Chinese spacing for Latin names.
+  const {close,openTabs,...labels}=raw;
+  assert.equal(Object.keys(raw).length,26);
+  labels.close=close('甲').replace('甲','{pane}');
+  labels.closeLatin=close('Pane').replace('Pane','{pane}');
+  labels.openTabs=openTabs(37).replace('37','{count}');
+  assert.ok(labels.close.includes('{pane}') && labels.closeLatin.includes('{pane}'));
+  assert.ok(labels.openTabs.includes('{count}'));
+  return labels;
+}
 const extra=JSON.parse(readFileSync(new URL('vroom.json',base)));
 const words={};
 for (const {value:locale,label:name} of options) {
   const catalogs={'vroom':extra[locale],'pi.plugin-texts':titles(locale)};
   for (const plugin of Object.keys(keys)) catalogs['pi.'+plugin]=texts(locale,plugin);
+  catalogs['pi.layout']=tabLabels(locale);
   words[locale]={name,catalogs};
 }
 const namespaces=Object.keys(words.en.catalogs);

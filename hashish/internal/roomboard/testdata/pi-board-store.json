@@ -1,0 +1,2524 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "file": "store.test.ts",
+      "title": "stacks its items above the board's, in order, by its author, and answers their ids",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b1",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "a",
+              0
+            ],
+            [
+              "b",
+              0
+            ]
+          ],
+          "answer": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b1",
+          "author": {
+            "kind": "agent",
+            "session": "s1"
+          },
+          "items": [
+            [
+              "c",
+              0
+            ]
+          ],
+          "answer": [
+            "c"
+          ]
+        },
+        {
+          "op": "read",
+          "board": "b1",
+          "rows": [
+            {
+              "id": "a",
+              "z": 0,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            },
+            {
+              "id": "b",
+              "z": 1,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            },
+            {
+              "id": "c",
+              "z": 2,
+              "author": {
+                "kind": "agent",
+                "session": "s1"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "takes an id already on the board as it is: a retried add changes nothing, the same id twice is one item",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b2",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "a",
+              0
+            ]
+          ],
+          "answer": [
+            "a"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b2",
+          "author": {
+            "kind": "agent",
+            "session": "s1"
+          },
+          "items": [
+            [
+              "a",
+              99
+            ],
+            [
+              "b",
+              0
+            ],
+            [
+              "b",
+              5
+            ]
+          ],
+          "answer": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "op": "read",
+          "board": "b2",
+          "rows": [
+            {
+              "id": "a",
+              "z": 0,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            },
+            {
+              "id": "b",
+              "z": 1,
+              "author": {
+                "kind": "agent",
+                "session": "s1"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "refuses a stroke whose coordinates don't pair up, adding nothing",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b3",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "a",
+              0
+            ],
+            [
+              "odd",
+              0,
+              "odd",
+              [
+                0,
+                0,
+                1,
+                1,
+                0.5
+              ]
+            ]
+          ],
+          "denied": "invalid"
+        },
+        {
+          "op": "read",
+          "board": "b3",
+          "rows": []
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "hold `ITEMS_MAX` items: an add past them is refused whole, an erase gives room back",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b4",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            500,
+            "i0",
+            0
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "1fe9cc2c5bd672e99f2b694204f9cd5851c0403b0d152a2b3b97adc24ba4d207"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b4",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            500,
+            "i500",
+            0
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "1d9cddf2764dce1173af2c8cd768500efdf5cc36ca0c005b2f9bdc6a01a82728"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b4",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            500,
+            "i1000",
+            0
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "372bf6c21a6c2825bc05c66099652a881feb43d1dd57f65600c145a2b5ffb251"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b4",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            500,
+            "i1500",
+            0
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "d86b8b7ca0ed109bf7f8eb066e2e00f9903e65cf3268594edd4e7fedc84c110f"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b4",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            500,
+            "i2000",
+            0
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "055b46dea51067b5853501ce1008a8d294ff0f8d6a959983f3feb6bd349241b8"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b4",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            500,
+            "i2500",
+            0
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "f05321ef986866693d7438c1fb499e19ef8973dfdf1cda92583e9bdd958497bf"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b4",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            500,
+            "i3000",
+            0
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "8ce40843d3687da99dc9c4d3c35bb3d003070d9ec30973845c19665fce113703"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b4",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            500,
+            "i3500",
+            0
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "323060cac61aca759f8538f04d7c355f976630f669eadc78bc67becd3a250def"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b4",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            500,
+            "i4000",
+            0
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "56f7e751c679f8791528254ba54e2e13e4f6f7e340edf153b90669141692af12"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b4",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            500,
+            "i4500",
+            0
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "c862e9e5157df8c6c635a5813cc44ce8c6f221074453374f40c9f20b7b528480"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b4",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "over",
+              0
+            ]
+          ],
+          "denied": "fullItems"
+        },
+        {
+          "op": "read",
+          "board": "b4",
+          "rows": {
+            "count": 5000,
+            "digest": "27518d13d254898de9ca3ca48277679650ce26143d8a827d6f15ad210daed8c6"
+          }
+        },
+        {
+          "op": "erase",
+          "board": "b4",
+          "items": [
+            "i0"
+          ],
+          "answer": [
+            "i0"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b4",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "fits",
+              0
+            ]
+          ],
+          "answer": [
+            "fits"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "hold `POINTS_MAX` pencil points over all strokes: an add past them is refused whole, an erase gives room back",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "s0",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s1",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s2",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s3",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s4",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s5",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s6",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s7",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s8",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s9",
+              0,
+              "pencil",
+              2000
+            ]
+          ],
+          "answer": [
+            "s0",
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s5",
+            "s6",
+            "s7",
+            "s8",
+            "s9"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "s10",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s11",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s12",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s13",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s14",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s15",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s16",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s17",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s18",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s19",
+              0,
+              "pencil",
+              2000
+            ]
+          ],
+          "answer": [
+            "s10",
+            "s11",
+            "s12",
+            "s13",
+            "s14",
+            "s15",
+            "s16",
+            "s17",
+            "s18",
+            "s19"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "s20",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s21",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s22",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s23",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s24",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s25",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s26",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s27",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s28",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s29",
+              0,
+              "pencil",
+              2000
+            ]
+          ],
+          "answer": [
+            "s20",
+            "s21",
+            "s22",
+            "s23",
+            "s24",
+            "s25",
+            "s26",
+            "s27",
+            "s28",
+            "s29"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "s30",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s31",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s32",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s33",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s34",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s35",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s36",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s37",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s38",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s39",
+              0,
+              "pencil",
+              2000
+            ]
+          ],
+          "answer": [
+            "s30",
+            "s31",
+            "s32",
+            "s33",
+            "s34",
+            "s35",
+            "s36",
+            "s37",
+            "s38",
+            "s39"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "s40",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s41",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s42",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s43",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s44",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s45",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s46",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s47",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s48",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s49",
+              0,
+              "pencil",
+              2000
+            ]
+          ],
+          "answer": [
+            "s40",
+            "s41",
+            "s42",
+            "s43",
+            "s44",
+            "s45",
+            "s46",
+            "s47",
+            "s48",
+            "s49"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "s50",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s51",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s52",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s53",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s54",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s55",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s56",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s57",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s58",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s59",
+              0,
+              "pencil",
+              2000
+            ]
+          ],
+          "answer": [
+            "s50",
+            "s51",
+            "s52",
+            "s53",
+            "s54",
+            "s55",
+            "s56",
+            "s57",
+            "s58",
+            "s59"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "s60",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s61",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s62",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s63",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s64",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s65",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s66",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s67",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s68",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s69",
+              0,
+              "pencil",
+              2000
+            ]
+          ],
+          "answer": [
+            "s60",
+            "s61",
+            "s62",
+            "s63",
+            "s64",
+            "s65",
+            "s66",
+            "s67",
+            "s68",
+            "s69"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "s70",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s71",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s72",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s73",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s74",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s75",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s76",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s77",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s78",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s79",
+              0,
+              "pencil",
+              2000
+            ]
+          ],
+          "answer": [
+            "s70",
+            "s71",
+            "s72",
+            "s73",
+            "s74",
+            "s75",
+            "s76",
+            "s77",
+            "s78",
+            "s79"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "s80",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s81",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s82",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s83",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s84",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s85",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s86",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s87",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s88",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s89",
+              0,
+              "pencil",
+              2000
+            ]
+          ],
+          "answer": [
+            "s80",
+            "s81",
+            "s82",
+            "s83",
+            "s84",
+            "s85",
+            "s86",
+            "s87",
+            "s88",
+            "s89"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "s90",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s91",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s92",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s93",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s94",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s95",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s96",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s97",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s98",
+              0,
+              "pencil",
+              2000
+            ],
+            [
+              "s99",
+              0,
+              "pencil",
+              2000
+            ]
+          ],
+          "answer": [
+            "s90",
+            "s91",
+            "s92",
+            "s93",
+            "s94",
+            "s95",
+            "s96",
+            "s97",
+            "s98",
+            "s99"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "box",
+              0
+            ],
+            [
+              "over",
+              0,
+              "pencil",
+              2
+            ]
+          ],
+          "denied": "fullPoints"
+        },
+        {
+          "op": "read",
+          "board": "b5",
+          "rows": {
+            "count": 100,
+            "digest": "b153cebc7b948bcdb8218f6274712b5f1c07b8d25f0ab95c19c26d2a89d72184"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "box",
+              0
+            ]
+          ],
+          "answer": [
+            "box"
+          ]
+        },
+        {
+          "op": "erase",
+          "board": "b5",
+          "items": [
+            "s0"
+          ],
+          "answer": [
+            "s0"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b5",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "fits",
+              0,
+              "pencil",
+              2
+            ]
+          ],
+          "answer": [
+            "fits"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "hold `TEXT_TOTAL_MAX` characters of text: an add or a change past them refused, an erase gives room back",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b6",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            250,
+            "t0",
+            0,
+            "fill",
+            2000
+          ],
+          "answer": {
+            "count": 250,
+            "digest": "7a7141426e23108f3657ff3ecf17068a02e5567defa2dbabf915817f7b95eaee"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b6",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "over",
+              0,
+              "fill",
+              1
+            ]
+          ],
+          "denied": "fullText"
+        },
+        {
+          "op": "erase",
+          "board": "b6",
+          "items": [
+            "t0"
+          ],
+          "answer": [
+            "t0"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b6",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "short",
+              0,
+              "fill",
+              10
+            ],
+            [
+              "fill",
+              0,
+              "fill",
+              1990
+            ]
+          ],
+          "answer": [
+            "short",
+            "fill"
+          ]
+        },
+        {
+          "op": "change",
+          "board": "b6",
+          "items": [
+            {
+              "item": "short",
+              "text": "aaaaaaaaaaa"
+            }
+          ],
+          "denied": "fullText"
+        },
+        {
+          "op": "change",
+          "board": "b6",
+          "items": [
+            {
+              "item": "short",
+              "text": "bbbbb"
+            }
+          ],
+          "answer": [
+            "short"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "moves, resizes and rotates the items there, skipping one that isn't, and answers those applied",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b7",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "a",
+              0
+            ],
+            [
+              "b",
+              0
+            ]
+          ],
+          "answer": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "op": "change",
+          "board": "b7",
+          "items": [
+            {
+              "item": "gone",
+              "x": 5,
+              "y": 6,
+              "w": 7,
+              "h": 8,
+              "rotation": 1
+            },
+            {
+              "item": "b",
+              "x": 5,
+              "y": 6,
+              "w": 7,
+              "h": 8,
+              "rotation": 1
+            }
+          ],
+          "answer": [
+            "b"
+          ]
+        },
+        {
+          "op": "read",
+          "board": "b7",
+          "rows": [
+            {
+              "id": "a",
+              "z": 0,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            },
+            {
+              "id": "b",
+              "z": 1,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 5,
+              "y": 6,
+              "w": 7,
+              "h": 8,
+              "rotation": 1,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "changes only the fields of a look it is given",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b8",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "a",
+              0
+            ]
+          ],
+          "answer": [
+            "a"
+          ]
+        },
+        {
+          "op": "change",
+          "board": "b8",
+          "items": [
+            {
+              "item": "a",
+              "color": "red"
+            },
+            {
+              "item": "gone",
+              "color": "red"
+            }
+          ],
+          "answer": [
+            "a"
+          ]
+        },
+        {
+          "op": "change",
+          "board": "b8",
+          "items": [
+            {
+              "item": "a",
+              "fill": "tint"
+            }
+          ],
+          "answer": [
+            "a"
+          ]
+        },
+        {
+          "op": "read",
+          "board": "b8",
+          "rows": [
+            {
+              "id": "a",
+              "z": 0,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "red",
+                "stroke": "medium",
+                "fill": "tint"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "changes a text's words; refuses words for an item that is no text, and skips one that isn't there",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b9",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "t",
+              0,
+              "text",
+              "Hi",
+              24
+            ],
+            [
+              "box",
+              0
+            ]
+          ],
+          "answer": [
+            "t",
+            "box"
+          ]
+        },
+        {
+          "op": "change",
+          "board": "b9",
+          "items": [
+            {
+              "item": "t",
+              "text": "Hello"
+            }
+          ],
+          "answer": [
+            "t"
+          ]
+        },
+        {
+          "op": "read",
+          "board": "b9",
+          "rows": [
+            {
+              "id": "t",
+              "z": 0,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "text",
+                "text": "Hello",
+                "size": 24
+              }
+            },
+            {
+              "id": "box",
+              "z": 1,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            }
+          ]
+        },
+        {
+          "op": "change",
+          "board": "b9",
+          "items": [
+            {
+              "item": "box",
+              "text": "x"
+            }
+          ],
+          "denied": "notText"
+        },
+        {
+          "op": "change",
+          "board": "b9",
+          "items": [
+            {
+              "item": "gone",
+              "text": "x"
+            }
+          ],
+          "answer": []
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "erases anyone's items, answering those removed",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b10",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "a",
+              0
+            ]
+          ],
+          "answer": [
+            "a"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b10",
+          "author": {
+            "kind": "agent",
+            "session": "s1"
+          },
+          "items": [
+            [
+              "b",
+              0
+            ]
+          ],
+          "answer": [
+            "b"
+          ]
+        },
+        {
+          "op": "erase",
+          "board": "b10",
+          "items": [
+            "a",
+            "b",
+            "gone"
+          ],
+          "answer": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "op": "read",
+          "board": "b10",
+          "rows": []
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "comes back as it was: its author and its place in the stacking order",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b11",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "a",
+              0
+            ],
+            [
+              "b",
+              0
+            ],
+            [
+              "c",
+              0
+            ]
+          ],
+          "answer": [
+            "a",
+            "b",
+            "c"
+          ]
+        },
+        {
+          "op": "erase",
+          "board": "b11",
+          "items": [
+            "b"
+          ],
+          "answer": [
+            "b"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b11",
+          "author": {
+            "kind": "server"
+          },
+          "items": [
+            [
+              "d",
+              0
+            ]
+          ],
+          "answer": [
+            "d"
+          ]
+        },
+        {
+          "op": "restore",
+          "board": "b11",
+          "items": [
+            "b"
+          ],
+          "answer": [
+            "b"
+          ]
+        },
+        {
+          "op": "read",
+          "board": "b11",
+          "rows": [
+            {
+              "id": "a",
+              "z": 0,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            },
+            {
+              "id": "b",
+              "z": 1,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            },
+            {
+              "id": "c",
+              "z": 2,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            },
+            {
+              "id": "d",
+              "z": 3,
+              "author": {
+                "kind": "server"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            }
+          ]
+        },
+        {
+          "op": "read",
+          "board": "b11",
+          "rows": [
+            {
+              "id": "a",
+              "z": 0,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            },
+            {
+              "id": "b",
+              "z": 1,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            },
+            {
+              "id": "c",
+              "z": 2,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            },
+            {
+              "id": "d",
+              "z": 3,
+              "author": {
+                "kind": "server"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "comes back once for two restores, and not at all while it is on the board again",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b12",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "a",
+              0
+            ]
+          ],
+          "answer": [
+            "a"
+          ]
+        },
+        {
+          "op": "erase",
+          "board": "b12",
+          "items": [
+            "a"
+          ],
+          "answer": [
+            "a"
+          ]
+        },
+        {
+          "op": "restore",
+          "board": "b12",
+          "items": [
+            "a"
+          ],
+          "answer": [
+            "a"
+          ]
+        },
+        {
+          "op": "restore",
+          "board": "b12",
+          "items": [
+            "a"
+          ],
+          "answer": []
+        },
+        {
+          "op": "read",
+          "board": "b12",
+          "rows": [
+            {
+              "id": "a",
+              "z": 0,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "is not kept by a clear: nothing comes back after it",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b13",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "a",
+              0
+            ]
+          ],
+          "answer": [
+            "a"
+          ]
+        },
+        {
+          "op": "erase",
+          "board": "b13",
+          "items": [
+            "a"
+          ],
+          "answer": [
+            "a"
+          ]
+        },
+        {
+          "op": "clear",
+          "board": "b13"
+        },
+        {
+          "op": "restore",
+          "board": "b13",
+          "items": [
+            "a"
+          ],
+          "answer": []
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "is kept for the newest erased only: past the bound the oldest erased goes",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b14",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            500,
+            "r0",
+            0
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "3db2cbffba075c1ba69b26798c80cb6ffd10f050bfc1e7c21bc342a654f5eaa5"
+          }
+        },
+        {
+          "op": "erase",
+          "board": "b14",
+          "range": [
+            500,
+            "r0"
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "3db2cbffba075c1ba69b26798c80cb6ffd10f050bfc1e7c21bc342a654f5eaa5"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b14",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "range": [
+            500,
+            "r500",
+            0
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "643643437fc8dd95ee21a848267e58bdd38a079d7da5100c244f69f79a3fb85d"
+          }
+        },
+        {
+          "op": "erase",
+          "board": "b14",
+          "range": [
+            500,
+            "r500"
+          ],
+          "answer": {
+            "count": 500,
+            "digest": "643643437fc8dd95ee21a848267e58bdd38a079d7da5100c244f69f79a3fb85d"
+          }
+        },
+        {
+          "op": "add",
+          "board": "b14",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "r1000",
+              0
+            ]
+          ],
+          "answer": [
+            "r1000"
+          ]
+        },
+        {
+          "op": "erase",
+          "board": "b14",
+          "items": [
+            "r1000"
+          ],
+          "answer": [
+            "r1000"
+          ]
+        },
+        {
+          "op": "restore",
+          "board": "b14",
+          "items": [
+            "r0"
+          ],
+          "answer": []
+        },
+        {
+          "op": "restore",
+          "board": "b14",
+          "items": [
+            "r1000"
+          ],
+          "answer": [
+            "r1000"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "store.test.ts",
+      "title": "clear the board's items, the next item still above every earlier one; both safe to repeat",
+      "steps": [
+        {
+          "op": "add",
+          "board": "b15",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "a",
+              0
+            ],
+            [
+              "b",
+              0
+            ]
+          ],
+          "answer": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "op": "add",
+          "board": "b16",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "x",
+              0
+            ]
+          ],
+          "answer": [
+            "x"
+          ]
+        },
+        {
+          "op": "read",
+          "board": "b15",
+          "rows": [
+            {
+              "id": "a",
+              "z": 0,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            },
+            {
+              "id": "b",
+              "z": 1,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            }
+          ]
+        },
+        {
+          "op": "clear",
+          "board": "b15"
+        },
+        {
+          "op": "clear",
+          "board": "b15"
+        },
+        {
+          "op": "read",
+          "board": "b15",
+          "rows": []
+        },
+        {
+          "op": "add",
+          "board": "b15",
+          "author": {
+            "kind": "person",
+            "person": "ann"
+          },
+          "items": [
+            [
+              "c",
+              0
+            ]
+          ],
+          "answer": [
+            "c"
+          ]
+        },
+        {
+          "op": "read",
+          "board": "b15",
+          "rows": [
+            {
+              "id": "c",
+              "z": 2,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            }
+          ]
+        },
+        {
+          "op": "drop",
+          "board": "b15"
+        },
+        {
+          "op": "drop",
+          "board": "b15"
+        },
+        {
+          "op": "read",
+          "board": "b15",
+          "rows": []
+        },
+        {
+          "op": "read",
+          "board": "b16",
+          "rows": [
+            {
+              "id": "x",
+              "z": 0,
+              "author": {
+                "kind": "person",
+                "person": "ann"
+              },
+              "x": 0,
+              "y": 0,
+              "w": 10,
+              "h": 10,
+              "rotation": 0,
+              "style": {
+                "color": "ink",
+                "stroke": "medium",
+                "fill": "none"
+              },
+              "body": {
+                "kind": "rect"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "plans.test.ts",
+      "title": "read index `by_z`, and never sort",
+      "steps": []
+    }
+  ],
+  "plans": [
+    {
+      "name": "items.ofBoard",
+      "index": "pi.canvas.store:pi.canvas.items:by_z",
+      "pages": 2
+    },
+    {
+      "name": "items.above",
+      "index": "pi.canvas.store:pi.canvas.items:by_z",
+      "pages": 2
+    }
+  ]
+}

@@ -1,0 +1,1671 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "group": "a lookup and its install",
+      "title": "a lookup answers the inert preview and its ticket; the install takes the ticket and adds the staged copy",
+      "calls": [
+        {
+          "name": "lookUp",
+          "result": {
+            "kind": "ready",
+            "ticket": "preview",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "pinned": false,
+            "plugins": [
+              {
+                "name": "acme.polls",
+                "title": "acme.polls",
+                "description": "The acme.polls plugin.",
+                "version": "1.2.0",
+                "requires": [
+                  {
+                    "name": "acme.base",
+                    "state": "missing"
+                  }
+                ]
+              }
+            ],
+            "offered": [
+              "acme.base"
+            ],
+            "warnings": []
+          }
+        },
+        {
+          "name": "install",
+          "result": {
+            "kind": "installed",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "outcome": {
+              "kind": "installed",
+              "artifact": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.2.0"
+              }
+            },
+            "plugins": [
+              "acme.polls"
+            ],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "switched": null,
+            "restartNeeded": false
+          }
+        },
+        {
+          "name": "install",
+          "result": {
+            "kind": "refused",
+            "why": "the lookup is gone (an hour, or a newer one): look it up again"
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [
+        [
+          {
+            "kind": "add",
+            "turnOn": [],
+            "copy": "copy-@acme/polls-1.2.0"
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "a lookup and its install",
+      "title": "a newer lookup of the same source discards the waiting ticket's copy",
+      "calls": [
+        {
+          "name": "lookUp",
+          "result": {
+            "kind": "ready",
+            "ticket": "preview",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "pinned": false,
+            "plugins": [
+              {
+                "name": "acme.polls",
+                "title": "acme.polls",
+                "description": "The acme.polls plugin.",
+                "version": "1.2.0",
+                "requires": []
+              }
+            ],
+            "offered": [],
+            "warnings": []
+          }
+        },
+        {
+          "name": "lookUp",
+          "result": {
+            "kind": "ready",
+            "ticket": "preview",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.3.0"
+            },
+            "pinned": false,
+            "plugins": [
+              {
+                "name": "acme.polls",
+                "title": "acme.polls",
+                "description": "The acme.polls plugin.",
+                "version": "1.3.0",
+                "requires": []
+              }
+            ],
+            "offered": [],
+            "warnings": []
+          }
+        },
+        {
+          "name": "install",
+          "result": {
+            "kind": "refused",
+            "why": "the lookup is gone (an hour, or a newer one): look it up again"
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        },
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [],
+      "discards": [
+        "copy-@acme/polls-1.2.0",
+        "copy-@acme/polls-1.3.0"
+      ],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "a lookup and its install",
+      "title": "a cancel drops a waiting ticket and discards its copy at once; a ticket gone or taken is nothing",
+      "calls": [
+        {
+          "name": "lookUp",
+          "result": {
+            "kind": "ready",
+            "ticket": "preview",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "pinned": false,
+            "plugins": [
+              {
+                "name": "acme.polls",
+                "title": "acme.polls",
+                "description": "The acme.polls plugin.",
+                "version": "1.2.0",
+                "requires": []
+              }
+            ],
+            "offered": [],
+            "warnings": []
+          }
+        },
+        {
+          "name": "cancel",
+          "result": {}
+        },
+        {
+          "name": "cancel",
+          "result": {}
+        },
+        {
+          "name": "install",
+          "result": {
+            "kind": "refused",
+            "why": "the lookup is gone (an hour, or a newer one): look it up again"
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [],
+      "discards": [
+        "copy-@acme/polls-1.2.0"
+      ],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "a lookup and its install",
+      "title": "a lookup whose caller left while it staged discards the copy",
+      "calls": [
+        {
+          "name": "lookUp",
+          "rejected": "cancelled"
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [],
+      "discards": [
+        "copy-@acme/polls-1.2.0"
+      ],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "a lookup and its install",
+      "title": "an add whose caller left while it staged discards the copy",
+      "calls": [
+        {
+          "name": "add",
+          "rejected": "cancelled"
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [],
+      "discards": [
+        "copy-@acme/polls-1.2.0"
+      ],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "a lookup and its install",
+      "title": "a source listed already is answered listed, a text that is no source refused; nothing staged",
+      "calls": [
+        {
+          "name": "lookUp",
+          "result": {
+            "kind": "listed",
+            "source": "npm:@acme/polls"
+          }
+        },
+        {
+          "name": "lookUp",
+          "result": {
+            "kind": "refused",
+            "why": "\"polls\" is no plugin source"
+          }
+        }
+      ],
+      "stages": [],
+      "submits": [],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "a lookup and its install",
+      "title": "an install turning on a plugin its preview didn't offer is refused, its copy discarded",
+      "calls": [
+        {
+          "name": "lookUp",
+          "result": {
+            "kind": "ready",
+            "ticket": "preview",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "pinned": false,
+            "plugins": [
+              {
+                "name": "acme.polls",
+                "title": "acme.polls",
+                "description": "The acme.polls plugin.",
+                "version": "1.2.0",
+                "requires": [
+                  {
+                    "name": "acme.base",
+                    "state": "missing"
+                  }
+                ]
+              }
+            ],
+            "offered": [
+              "acme.base"
+            ],
+            "warnings": []
+          }
+        },
+        {
+          "name": "install",
+          "result": {
+            "kind": "refused",
+            "why": "acme.other can't be turned on with this install"
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [],
+      "discards": [
+        "copy-@acme/polls-1.2.0"
+      ],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "a lookup and its install",
+      "title": "an install turning on what its preview offered asks the switch after its rollout, its answer carried",
+      "calls": [
+        {
+          "name": "lookUp",
+          "result": {
+            "kind": "ready",
+            "ticket": "preview",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "pinned": false,
+            "plugins": [
+              {
+                "name": "acme.polls",
+                "title": "acme.polls",
+                "description": "The acme.polls plugin.",
+                "version": "1.2.0",
+                "requires": [
+                  {
+                    "name": "acme.base",
+                    "state": "missing"
+                  }
+                ]
+              }
+            ],
+            "offered": [
+              "acme.base"
+            ],
+            "warnings": []
+          }
+        },
+        {
+          "name": "install",
+          "result": {
+            "kind": "installed",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "outcome": {
+              "kind": "installed",
+              "artifact": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.2.0"
+              }
+            },
+            "plugins": [
+              "acme.polls"
+            ],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "switched": {
+              "kind": "delivered",
+              "switched": [
+                {
+                  "plugin": "acme.base",
+                  "on": true
+                }
+              ],
+              "sources": [],
+              "record": null
+            },
+            "restartNeeded": false
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [
+        [
+          {
+            "kind": "add",
+            "turnOn": [
+              "acme.base"
+            ],
+            "copy": "copy-@acme/polls-1.2.0"
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [],
+      "switches": [
+        {
+          "kind": "switch",
+          "request": {
+            "plugins": [
+              "acme.base"
+            ],
+            "on": true
+          }
+        }
+      ]
+    },
+    {
+      "group": "a lookup and its install",
+      "title": "an install that didn't go through asks no switch",
+      "calls": [
+        {
+          "name": "lookUp",
+          "result": {
+            "kind": "ready",
+            "ticket": "preview",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "pinned": false,
+            "plugins": [
+              {
+                "name": "acme.polls",
+                "title": "acme.polls",
+                "description": "The acme.polls plugin.",
+                "version": "1.2.0",
+                "requires": [
+                  {
+                    "name": "acme.base",
+                    "state": "missing"
+                  }
+                ]
+              }
+            ],
+            "offered": [
+              "acme.base"
+            ],
+            "warnings": []
+          }
+        },
+        {
+          "name": "install",
+          "result": {
+            "kind": "refused",
+            "why": "a clash"
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [
+        [
+          {
+            "kind": "add",
+            "turnOn": [
+              "acme.base"
+            ],
+            "copy": "copy-@acme/polls-1.2.0"
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "a lookup and its install",
+      "title": "add looks up and installs in one call",
+      "calls": [
+        {
+          "name": "add",
+          "result": {
+            "kind": "installed",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "outcome": {
+              "kind": "installed",
+              "artifact": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.2.0"
+              }
+            },
+            "plugins": [
+              "acme.polls"
+            ],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "switched": null,
+            "restartNeeded": false
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [
+        [
+          {
+            "kind": "add",
+            "turnOn": [],
+            "copy": "copy-@acme/polls-1.2.0"
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "a lookup and its install",
+      "title": "the object's end discards a waiting ticket's copy",
+      "calls": [
+        {
+          "name": "lookUp",
+          "result": {
+            "kind": "ready",
+            "ticket": "preview",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "pinned": false,
+            "plugins": [
+              {
+                "name": "acme.polls",
+                "title": "acme.polls",
+                "description": "The acme.polls plugin.",
+                "version": "1.2.0",
+                "requires": []
+              }
+            ],
+            "offered": [],
+            "warnings": []
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [],
+      "discards": [
+        "copy-@acme/polls-1.2.0"
+      ],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "removal, update and retry",
+      "title": "lists the rows in their member's order, by key, whatever order the base lists them in",
+      "calls": [
+        {
+          "name": "list",
+          "result": [
+            {
+              "source": "npm:a-first",
+              "label": "npm:a-first",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": false,
+              "running": {
+                "kind": "npm",
+                "name": "a-first",
+                "version": "1.0.0"
+              },
+              "wanted": null,
+              "repository": "npm-a-first-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "ready"
+              },
+              "update": null
+            },
+            {
+              "source": "npm:z-last",
+              "label": "npm:z-last",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": false,
+              "running": {
+                "kind": "npm",
+                "name": "z-last",
+                "version": "1.0.0"
+              },
+              "wanted": null,
+              "repository": "npm-z-last-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "ready"
+              },
+              "update": null
+            }
+          ]
+        }
+      ],
+      "stages": [],
+      "submits": [],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "removal, update and retry",
+      "title": "a removal submits the listed revision and names the plugins needing its own",
+      "calls": [
+        {
+          "name": "removeSource",
+          "result": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "removed"
+                }
+              }
+            ],
+            "neededBy": [
+              {
+                "plugin": "ana.mine",
+                "requires": "acme.polls"
+              }
+            ],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "restartNeeded": false
+          }
+        }
+      ],
+      "stages": [],
+      "submits": [
+        [
+          {
+            "kind": "remove",
+            "source": "npm:@acme/polls",
+            "revision": 4,
+            "copy": null
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "removal, update and retry",
+      "title": "a removal names who needed its plugins as they were before it, and nobody when it wasn't removed",
+      "calls": [
+        {
+          "name": "removeSource",
+          "result": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "removed"
+                }
+              }
+            ],
+            "neededBy": [
+              {
+                "plugin": "ana.mine",
+                "requires": "acme.polls"
+              }
+            ],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "restartNeeded": false
+          }
+        },
+        {
+          "name": "removeSource",
+          "result": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "refused",
+                  "why": "changed meanwhile"
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "none"
+            },
+            "restartNeeded": false
+          }
+        }
+      ],
+      "stages": [],
+      "submits": [
+        [
+          {
+            "kind": "remove",
+            "source": "npm:@acme/polls",
+            "revision": 1,
+            "copy": null
+          }
+        ],
+        [
+          {
+            "kind": "remove",
+            "source": "npm:@acme/polls",
+            "revision": 1,
+            "copy": null
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "removal, update and retry",
+      "title": "an update stages exactly what the last check found and submits it",
+      "calls": [
+        {
+          "name": "checkUpdates",
+          "result": [
+            {
+              "source": "npm:@acme/polls",
+              "label": "npm:@acme/polls",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": false,
+              "running": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.0.0"
+              },
+              "wanted": null,
+              "repository": "npm--acme-polls-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "ready"
+              },
+              "update": {
+                "checkedAt": 1000,
+                "result": {
+                  "kind": "available",
+                  "to": {
+                    "kind": "npm",
+                    "name": "@acme/polls",
+                    "version": "1.3.0"
+                  },
+                  "blocked": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "update",
+          "result": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "retried",
+                  "artifact": {
+                    "kind": "npm",
+                    "name": "@acme/polls",
+                    "version": "1.3.0"
+                  }
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "restartNeeded": false
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls",
+          "target": {
+            "kind": "npm",
+            "name": "@acme/polls",
+            "version": "1.3.0"
+          }
+        }
+      ],
+      "submits": [
+        [
+          {
+            "kind": "update",
+            "copy": "copy-@acme/polls-1.3.0"
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [
+        "npm:@acme/polls"
+      ],
+      "switches": []
+    },
+    {
+      "group": "removal, update and retry",
+      "title": "an update of one source with no update known resolves it now: newer submitted, the same discarded, pinned none",
+      "calls": [
+        {
+          "name": "checkUpdates",
+          "result": [
+            {
+              "source": "npm:@acme/polls",
+              "label": "npm:@acme/polls",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": false,
+              "running": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.0.0"
+              },
+              "wanted": null,
+              "repository": "npm--acme-polls-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "ready"
+              },
+              "update": {
+                "checkedAt": 1000,
+                "result": {
+                  "kind": "current"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "update",
+          "result": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "retried",
+                  "artifact": {
+                    "kind": "npm",
+                    "name": "@acme/polls",
+                    "version": "1.3.0"
+                  }
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "restartNeeded": false
+          }
+        },
+        {
+          "name": "update",
+          "result": {
+            "kind": "changed",
+            "sources": [],
+            "neededBy": [],
+            "rollout": {
+              "kind": "none"
+            },
+            "restartNeeded": false
+          }
+        },
+        {
+          "name": "list",
+          "result": [
+            {
+              "source": "npm:@acme/polls",
+              "label": "npm:@acme/polls",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": true,
+              "running": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.0.0"
+              },
+              "wanted": null,
+              "repository": "npm--acme-polls-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "ready"
+              },
+              "update": {
+                "checkedAt": 1000,
+                "result": {
+                  "kind": "current"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "update",
+          "result": {
+            "kind": "changed",
+            "sources": [],
+            "neededBy": [],
+            "rollout": {
+              "kind": "none"
+            },
+            "restartNeeded": false
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        },
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [
+        [
+          {
+            "kind": "update",
+            "copy": "copy-@acme/polls-1.3.0"
+          }
+        ]
+      ],
+      "discards": [
+        "copy-@acme/polls-1.0.0"
+      ],
+      "checks": [
+        "npm:@acme/polls"
+      ],
+      "switches": []
+    },
+    {
+      "group": "removal, update and retry",
+      "title": "an update staged against a newer record than its target was chosen from is refused, its copy discarded",
+      "calls": [
+        {
+          "name": "checkUpdates",
+          "result": [
+            {
+              "source": "npm:@acme/polls",
+              "label": "npm:@acme/polls",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": false,
+              "running": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.0.0"
+              },
+              "wanted": null,
+              "repository": "npm--acme-polls-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "ready"
+              },
+              "update": {
+                "checkedAt": 1000,
+                "result": {
+                  "kind": "available",
+                  "to": {
+                    "kind": "npm",
+                    "name": "@acme/polls",
+                    "version": "1.3.0"
+                  },
+                  "blocked": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "update",
+          "result": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "refused",
+                  "why": "npm:@acme/polls changed since its update was chosen: check again"
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "none"
+            },
+            "restartNeeded": false
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls",
+          "target": {
+            "kind": "npm",
+            "name": "@acme/polls",
+            "version": "1.3.0"
+          }
+        }
+      ],
+      "submits": [],
+      "discards": [
+        "copy-@acme/polls-1.3.0"
+      ],
+      "checks": [
+        "npm:@acme/polls"
+      ],
+      "switches": []
+    },
+    {
+      "group": "removal, update and retry",
+      "title": "an update of one source running nothing (its copy lost, not recoverable) resolves it now and submits it",
+      "calls": [
+        {
+          "name": "update",
+          "result": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "retried",
+                  "artifact": {
+                    "kind": "npm",
+                    "name": "@acme/polls",
+                    "version": "1.3.0"
+                  }
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "restartNeeded": false
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [
+        [
+          {
+            "kind": "update",
+            "copy": "copy-@acme/polls-1.3.0"
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "removal, update and retry",
+      "title": "Retry of a ready source running what its list asks fetches nothing and says there is nothing to retry",
+      "calls": [
+        {
+          "name": "retrySource",
+          "result": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "refused",
+                  "why": "npm:@acme/polls runs what its list asks: nothing to retry (an update installs a newer version)"
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "none"
+            },
+            "restartNeeded": false
+          }
+        }
+      ],
+      "stages": [],
+      "submits": [],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "removal, update and retry",
+      "title": "Retry follows the source: a stage for a changed one, none for a dropped one",
+      "calls": [
+        {
+          "name": "retrySource",
+          "result": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "retried",
+                  "artifact": {
+                    "kind": "npm",
+                    "name": "@acme/polls",
+                    "version": "1.3.0"
+                  }
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "restartNeeded": false
+          }
+        },
+        {
+          "name": "retrySource",
+          "result": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/tools",
+                "label": "npm:@acme/tools",
+                "outcome": {
+                  "kind": "retried",
+                  "artifact": null
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "restartNeeded": false
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [
+        [
+          {
+            "kind": "follow",
+            "source": "npm:@acme/polls",
+            "revision": 2,
+            "copy": "copy-@acme/polls-1.3.0"
+          }
+        ],
+        [
+          {
+            "kind": "follow",
+            "source": "npm:@acme/tools",
+            "revision": 3,
+            "copy": null
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "the live reconcile",
+      "title": "an unshadowed source follows without a fetch when its approved artifact runs, and without it when the fetch fails",
+      "calls": [],
+      "stages": [
+        {
+          "request": "npm:@acme/polls",
+          "target": {
+            "kind": "npm",
+            "name": "@acme/polls",
+            "version": "1.0.0"
+          }
+        }
+      ],
+      "submits": [
+        [
+          {
+            "kind": "follow",
+            "source": "npm:@acme/polls",
+            "revision": 3,
+            "copy": null
+          }
+        ],
+        [
+          {
+            "kind": "follow",
+            "source": "npm:@acme/polls",
+            "revision": 4,
+            "copy": null
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "the live reconcile",
+      "title": "a source whose request changed while its follow ran gets an attempt at the newer request once it settles",
+      "calls": [],
+      "stages": [
+        {
+          "request": "npm:@acme/polls@heads-absent"
+        },
+        {
+          "request": "npm:@acme/polls@1"
+        }
+      ],
+      "submits": [
+        [
+          {
+            "kind": "follow",
+            "source": "npm:@acme/polls",
+            "revision": 1,
+            "copy": "copy-@acme/polls-1.0.0"
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "the live reconcile",
+      "title": "an owner's source that needs work gets one stage and one follow; an admin's, a failed and a pending one none",
+      "calls": [],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [
+        [
+          {
+            "kind": "follow",
+            "source": "npm:@acme/polls",
+            "revision": 0,
+            "copy": "copy-@acme/polls-1.2.0"
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "the update checks",
+      "title": "ask only sources that follow something, are admitted and run what their request asks; a result shows while it judged the list",
+      "calls": [
+        {
+          "name": "checkUpdates",
+          "result": [
+            {
+              "source": "dir:/home/ana/mine",
+              "label": "dir:/home/ana/mine",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": false,
+              "running": {
+                "kind": "dir",
+                "path": "/home/ana/mine"
+              },
+              "wanted": null,
+              "repository": "npm-dir-home-ana-mine-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "ready"
+              },
+              "update": null
+            },
+            {
+              "source": "npm:@acme/changed",
+              "label": "npm:@acme/changed",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": false,
+              "running": {
+                "kind": "npm",
+                "name": "@acme/changed",
+                "version": "1.0.0"
+              },
+              "wanted": null,
+              "repository": "npm--acme-changed-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "failed",
+                "why": "no branch",
+                "at": 1
+              },
+              "update": null
+            },
+            {
+              "source": "npm:@acme/none",
+              "label": "npm:@acme/none",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": false,
+              "running": null,
+              "wanted": null,
+              "repository": "npm--acme-none-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "ready"
+              },
+              "update": null
+            },
+            {
+              "source": "npm:@acme/pinned",
+              "label": "npm:@acme/pinned",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": true,
+              "running": {
+                "kind": "npm",
+                "name": "@acme/pinned",
+                "version": "1.0.0"
+              },
+              "wanted": null,
+              "repository": "npm--acme-pinned-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "ready"
+              },
+              "update": null
+            },
+            {
+              "source": "npm:@acme/polls",
+              "label": "npm:@acme/polls",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": false,
+              "running": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.0.0"
+              },
+              "wanted": null,
+              "repository": "npm--acme-polls-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "ready"
+              },
+              "update": {
+                "checkedAt": 1000,
+                "result": {
+                  "kind": "available",
+                  "to": {
+                    "kind": "npm",
+                    "name": "@acme/polls",
+                    "version": "1.3.0"
+                  },
+                  "blocked": null
+                }
+              }
+            },
+            {
+              "source": "npm:@acme/refused",
+              "label": "npm:@acme/refused",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": false,
+              "running": {
+                "kind": "npm",
+                "name": "@acme/refused",
+                "version": "1.0.0"
+              },
+              "wanted": null,
+              "repository": "npm--acme-refused-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "refused",
+                "why": "Not allowed by device policy"
+              },
+              "update": null
+            }
+          ]
+        }
+      ],
+      "stages": [],
+      "submits": [],
+      "discards": [],
+      "checks": [
+        "npm:@acme/polls"
+      ],
+      "switches": []
+    },
+    {
+      "group": "the update checks",
+      "title": "run once at a start of the server: a store that never ran is due at once",
+      "calls": [],
+      "stages": [],
+      "submits": [],
+      "discards": [],
+      "checks": [
+        "npm:@acme/polls"
+      ],
+      "switches": []
+    },
+    {
+      "group": "the update checks",
+      "title": "their own runs switched off stay off after the store is closed and opened again",
+      "calls": [
+        {
+          "name": "setAutomatic",
+          "result": {}
+        }
+      ],
+      "stages": [],
+      "submits": [],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "the update checks",
+      "title": "their own runs can't be switched while pi.json sets them",
+      "calls": [
+        {
+          "name": "setAutomatic",
+          "rejected": "invalid"
+        }
+      ],
+      "stages": [],
+      "submits": [],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "the update checks",
+      "title": "the chip counts the sources with an update available",
+      "calls": [],
+      "stages": [],
+      "submits": [],
+      "discards": [],
+      "checks": [
+        "npm:@acme/polls"
+      ],
+      "switches": []
+    },
+    {
+      "group": "the source commands (pi-roam plugin)",
+      "title": "an install without asking adds the source, answering its lines and whether it failed",
+      "calls": [
+        {
+          "name": "add",
+          "result": {
+            "kind": "installed",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "outcome": {
+              "kind": "installed",
+              "artifact": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.2.0"
+              }
+            },
+            "plugins": [
+              "acme.polls"
+            ],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "switched": null,
+            "restartNeeded": false
+          }
+        }
+      ],
+      "stages": [
+        {
+          "request": "npm:@acme/polls"
+        }
+      ],
+      "submits": [
+        [
+          {
+            "kind": "add",
+            "turnOn": [],
+            "copy": "copy-@acme/polls-1.2.0"
+          }
+        ]
+      ],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    },
+    {
+      "group": "the source commands (pi-roam plugin)",
+      "title": "refuses arguments that aren't the command's, and lists the sources",
+      "calls": [
+        {
+          "name": "list",
+          "result": [
+            {
+              "source": "npm:@acme/polls",
+              "label": "npm:@acme/polls",
+              "listing": {
+                "layer": "app",
+                "file": null,
+                "shadows": []
+              },
+              "pinned": false,
+              "running": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.0.0"
+              },
+              "wanted": null,
+              "repository": "npm--acme-polls-aaaaaaaaaaaaa",
+              "plugins": [],
+              "boundary": [],
+              "state": {
+                "kind": "ready"
+              },
+              "update": null
+            }
+          ]
+        }
+      ],
+      "stages": [],
+      "submits": [],
+      "discards": [],
+      "checks": [],
+      "switches": []
+    }
+  ]
+}

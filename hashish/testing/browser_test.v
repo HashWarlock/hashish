@@ -150,3 +150,97 @@ fn test_browser_interruptions() ! {
 		c.end(false)
 	}
 }
+
+fn test_browser_pages_isolate_handles_and_errors_and_reject_reuse() ! {
+	mut m := &BrowserMock{}
+	pages := browser_pages(fn [mut m] (q BrowserRequest) !BrowserReply {
+		return m.respond(q)!
+	})
+	defer { pages.finish() or {} }
+	a := pages.start(Viewport{})!
+	b := pages.start(Viewport{width:390, height:844, phone:true})!
+	assert a == 1 && b == 2 && m.seen[0].page != m.seen[1].page
+	first := pages.page(a)!
+	second := pages.page(b)!
+	m.events = [BrowserEvent{'error','first only'}]
+	first.browser.open('/')!
+	m.events = []
+	second.browser.open('/')!
+	assert first.errors.errors() == ['first only'] && second.errors.errors().len == 0
+	assert m.seen[2].page == m.seen[0].page && m.seen[3].page == m.seen[1].page
+	assert m.seen[2].sequence == 2 && m.seen[3].sequence == 2
+	pages.close(a)!
+	m.mode = 'start'
+	if _ := pages.start(Viewport{}) { assert false }
+	m.mode = ''
+	assert pages.start(Viewport{})! == 4
+	for stale in [min_int, 0, a, 3, 5, max_int] {
+		if _ := pages.page(stale) { assert false }
+	}
+	seen := m.seen.len
+	if _ := first.browser.text('#stale') { assert false }
+	assert m.seen.len == seen
+	assert second.browser.text('#still_open')! == 'ok'
+	pages.finish()!
+	assert pages.state.open.len == 0
+	if _ := pages.start(Viewport{}) { assert false }
+	if _ := second.browser.text('#stale') { assert false }
+}
+
+fn test_browser_pages_retry_disposal_and_respect_lifetime_limits() ! {
+	mut m := &BrowserMock{}
+	pages := browser_pages(fn [mut m] (q BrowserRequest) !BrowserReply {
+		return m.respond(q)!
+	})
+	for _ in 0 .. 32 { pages.start(Viewport{})! }
+	if _ := pages.start(Viewport{}) { assert false }
+	assert m.seen.len == 32
+	m.mode = 'close'
+	pages.close(1) or {
+		if _ := pages.page(1) { assert false }
+		assert pages.page(2)!.browser.viewport().width == 1280
+	}
+	pages.finish() or {
+		assert pages.state.open.len == 32 && m.seen.len == 65
+		m.mode = ''
+		pages.finish()!
+		pages.finish()!
+		assert pages.state.open.len == 0 && m.seen.len == 97
+		next := browser_pages(fn [mut m] (q BrowserRequest) !BrowserReply {
+			return m.respond(q)!
+		})
+		mut book := next.state
+		book.issued = 4095
+		assert next.start(Viewport{})! == 4096
+		next.close(4096)!
+		if _ := next.start(Viewport{}) { assert false }
+		return
+	}
+	assert false
+}
+
+fn test_browser_pages_copies_end_together_during_a_read() ! {
+	mut m := &BrowserMock{}
+	pages := browser_pages(fn [mut m] (q BrowserRequest) !BrowserReply {
+		return m.respond(q)!
+	})
+	other := pages
+	a := pages.start(Viewport{})!
+	assert other.start(Viewport{})! == a + 1
+	page := other.page(a)!.browser
+	m.during = fn [other] () {
+		other.finish() or {
+			// One page still has an outstanding driver acknowledgement.
+			assert other.state.open.len == 1
+			return
+		}
+		assert false
+	}
+	if _ := page.text('#read') { assert false }
+	if _ := pages.start(Viewport{}) { assert false }
+	if _ := other.page(a) { assert false }
+	assert m.seen.filter(it.action == 'close').len == 2
+	pages.finish()!
+	assert other.state.open.len == 0
+	assert m.seen.filter(it.action == 'close').len == 2
+}

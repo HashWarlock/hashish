@@ -129,7 +129,13 @@ fn (r &CodeRunner) open() bool {
 }
 
 fn (r &CodeRunner) allowed(p CodeProgram) bool {
-	return r.open() && r.registry.allowed(p) && r.open()
+	if !r.open() || !r.registry.allowed(p) { return false }
+	if r.state.resolution != '' {
+		connection := r.registry.tools[0].connection or { return false }
+		state, binding := connection.inspect()
+		if state != 2 || binding != r.state.resolution { return false }
+	}
+	return r.open()
 }
 
 fn (mut r CodeRunner) enter() ! {
@@ -151,7 +157,13 @@ fn (mut r CodeRunner) leave() bool {
 fn (mut r CodeRunner) record(op string, value json2.Any) ! {
 	if !r.allowed(r.state.program) { return error(code_invalid) }
 	at := time.now().unix_milli()
-	action := if r.state.elapsed(at)! { 'expire' } else { op }
+	action := if r.state.elapsed(at)! {
+		'expire'
+	} else if op == 'connect' && contracts.mcp_wait(2, at, r.state.wake) != 3 {
+		'missing'
+	} else {
+		op
+	}
 	next, writes := r.registry.reduce_code(r.state, at, action, r.state.key(), value)!
 	r.commit_code(next, writes)!
 	r.fresh = action == 'intent'
@@ -178,6 +190,19 @@ fn (mut r CodeRunner) advance_code() ! {
 	if action == 0 { return }
 	if action == 5 { return r.record('expire', json2.null) }
 	if action == 4 { return r.record('interrupted', json2.null) }
+	// Sleep before accepting the arguments or writing any execution
+	// intent. Repeated polls and restarts never renew a pending wait.
+	if connection := t.connection {
+		if s.phase == 1 && s.resolution == '' {
+			state, binding := connection.inspect()
+			match contracts.mcp_wait(state, time.now().unix_milli(), s.wake) {
+				1 { return r.record('sleep', json2.null) }
+				2 { return }
+				3 { return r.record('connect', binding) }
+				else { return r.record('missing', json2.null) }
+			}
+		}
+	}
 	args := s.args() or { return r.record('invalid', json2.null) }
 	if !t.accept(tail_snapshot(args)) { return r.record('invalid', json2.null) }
 	if action == 1 { return r.record('park', json2.null) }
@@ -191,7 +216,10 @@ fn (mut r CodeRunner) advance_code() ! {
 		'run': json2.Any(s.program.binding)
 		'key': s.key()
 	}))
-	result := t.execute(id, tail_snapshot(args)) or { return r.record('failed', json2.null) }
+	// A private connecting adapter requires the pinned listing digest
+	// at dispatch. External tools always receive their usual intent ID.
+	key := if t.connection != none { s.resolution } else { id }
+	result := t.execute(key, tail_snapshot(args)) or { return r.record('failed', json2.null) }
 	allowed := r.allowed(s.program)
 	expired := s.elapsed(time.now().unix_milli())!
 	if !contracts.code_publish(true, allowed, r.open(), expired) {

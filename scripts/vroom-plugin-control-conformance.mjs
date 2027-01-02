@@ -11,7 +11,7 @@ function declaration(path,name){
 const lib=evaluate(declaration('src/api/v1/shared/plugin-state.ts','switchedOff')+'\n'+
   declaration('src/things/plugin-info.ts','manifestFields')+'\n'+source('plugins/control/plugin-states.ts'),{},
   '{entryState,entryRows,judgedRows,failingPlugins,applyChangesOf,toApplyOf,pluginsStatus}');
-const samples=[],tests=[];
+const samples=[],tests=[],sets=[];
 const empty={dirty:[],install:[],restart:[],base:[]};
 const noDebt={plugins:{},repositories:[]};
 const capture=(rows=[],{marks=empty,failures=[],applied={kinds:{}},owed=noDebt,projection=[]}={},
@@ -42,7 +42,17 @@ const capture=(rows=[],{marks=empty,failures=[],applied={kinds:{}},owed=noDebt,p
 const suite=source('plugins/control/test/plugin-states.test.ts');
 const id=x=>x;
 evaluate(suite,{
-  ...lib,assert,ids:{pluginPath:id,session:id},describe:(_,fn)=>fn(),it:(name,fn)=>{fn();tests.push(name);},
+  ...lib,assert,ids:{pluginPath:id,session:id},describe:(_,fn)=>fn(),it:(name,fn)=>{
+    const before=samples.length+sets.length;
+    fn();
+    assert.ok(samples.length+sets.length>before,'No V observation for '+name);
+    tests.push(name);
+  },
+  failingPlugins(hosts){
+    const result=lib.failingPlugins(hosts);
+    sets.push({input:hosts.flatMap(r=>r.failed.map(f=>f.plugin)),expected:[...result].sort()});
+    return result;
+  },
   entryState(row,inputs){capture([row],inputs);return lib.entryState(row,inputs);},
   entryRows(rows,inputs){capture(rows,inputs);return lib.entryRows(rows,inputs);},
   pluginsStatus(f,m,p,n,u){capture([],{marks:m,failures:f},p,u);return lib.pluginsStatus(f,m,p,n,u);},
@@ -58,6 +68,6 @@ for(const off of [true,false])for(const pending of [true,false])for(const status
     projection:[{plugin:'acme.other',switch:{kind:'free',on:!off}}],
     failures:pending?[{failed:[{plugin:'abc/check'},{plugin:'abc/check'}]}]:[]},{change:{kind:status}},3);
 }
-save('internal/roomplugins/testdata/pi-control.json',{tests,samples});
-console.log(tests.length,'Pi state tests,',samples.length,'snapshots,',
+save('internal/roomplugins/testdata/pi-control.json',{tests,samples,sets});
+console.log(tests.length,'Pi state tests,',samples.length,'snapshots,',sets.length,'live failure sets,',
   samples.reduce((n,x)=>n+x.result.changes.length,0),'preview changes');

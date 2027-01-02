@@ -3,6 +3,7 @@ module roomregistry
 // A native host owns one registry per principal, product, room and kind.
 // Chord orders contributors and owns the live handles. Only an opaque
 // serial crosses into the Chord table, never a callback or its arguments.
+import crypto.rand
 import hashish.internal.chord
 import hashish.internal.contracts
 import hashish.internal.model
@@ -46,6 +47,9 @@ pub enum Kind {
 	preference_views
 	preference_sections
 	profile_rows
+	session_parts
+	composer_parts
+	page_apps
 }
 
 pub struct Owner {
@@ -65,6 +69,8 @@ pub:
 	count      i64
 	keys       []string
 	order      int
+	control    Control
+	app        AppOptions
 }
 
 pub struct Check {
@@ -103,6 +109,7 @@ struct Slot {
 
 @[heap]
 struct Core {
+	instance  string
 	scope     Check
 	authorize Authorize @[required]
 	state     chord.LiveState
@@ -141,6 +148,7 @@ pub fn open(principal string, product string, room string, kind Kind, authorize 
 	table := state.registry('pi.' + kind.str())!
 	table.serve('pi', 1, sorted_table)!
 	return Registry{&Core{
+		instance:  rand.bytes(16)!.hex()
 		scope:     Check{ principal: principal, product: product, room: room, kind: kind, action: 'read' }
 		authorize: authorize
 		state:     state
@@ -166,7 +174,18 @@ fn (mut c Core) leave() {
 }
 
 fn copy_items(items []Item) []Item {
-	return items.map(Item{ ...it, keys: it.keys.clone() })
+	// Most registry items have no app settings. Avoid copying an empty
+	// path at every grant check. Nonempty paths are always detached.
+	mut out := []Item{cap: items.len}
+	for item in items {
+		if item.app.piece.len == 0 {
+			out << Item{ ...item, keys: item.keys.clone() }
+		} else {
+			options := AppOptions{ ...item.app, piece: item.app.piece.clone() }
+			out << Item{ ...item, keys: item.keys.clone(), app: options }
+		}
+	}
+	return out
 }
 
 fn (c &Core) check(query Check) Grant {
@@ -217,7 +236,7 @@ fn (mut c Core) publish(owner Owner, requested i64, items []Item) !Registration 
 			c.withdraw(name, old.id)!
 		}
 	}
-	lease := c.begin(Check{ ...c.scope, action: 'register', owner: owner, items: copy_items(items) })!
+	lease := c.begin(Check{ ...c.scope, action: 'register', owner: owner, items: prepared_items(kind, items) })!
 	next := c.serial + 1
 	if !contracts.facet_publish(kind in [.server_runtime, .worker_runtime], c.allowed(lease), current,
 		requested, next, items.len) {
@@ -290,7 +309,7 @@ fn (mut c Core) snapshot() !View {
 		if grant.expires_ms < until { until = grant.expires_ms }
 		if slot.lease.grant.expires_ms < until { until = slot.lease.grant.expires_ms }
 		for i, spec in copy_items(slot.lease.check.items) {
-			rows << Entry{owner, spec, i, slot.id}
+			rows << Entry{ instance: c.instance, owner: owner, item: spec, place: i, ticket: slot.id }
 		}
 	}
 	view := compose(c.scope.kind, rows)!

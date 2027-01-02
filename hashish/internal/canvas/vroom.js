@@ -69,7 +69,7 @@ function sessionMark(room) {
   return mark;
 }
 
-// Watch the actual text of the newest committed answer. A search target,
+// Observe the committed answers in this scroller. A search target,
 // the page browser, a preview and a room summary are never read receipts.
 class AnswerReader {
   pending = new Map();
@@ -84,7 +84,7 @@ class AnswerReader {
 
   clear() {
     this.stop();
-    this.failed = null;
+    this.report = this.failed = null;
     for (const controller of this.pending.values()) controller.abort();
     this.pending.clear();
   }
@@ -153,45 +153,82 @@ class AnswerReader {
     return true;
   }
 
-  watch(room,body) {
+  warning(room) {
+    if (room.readStatusUnavailable !== true) return;
+    const status = muted('Read status unavailable. Refresh to retry.');
+    status.setAttribute('role','status');
+    status.dataset.markError = '';
+    return status;
+  }
+
+  listen(change = () => this.check()) {
+    document.addEventListener('visibilitychange',change);
+    return () => document.removeEventListener('visibilitychange',change);
+  }
+
+  watch(room,answers,log) {
     this.stop();
-    const position=[room.revision,room.resetRevision ?? 0,room.answerRevision,room.readRevision];
-    if (!body || !sessionStates.includes(room.sessionStatus) || !position.every(markNumber) ||
-        !globalThis.VroomPanes.watch_answer(...position) || !('IntersectionObserver' in window)) return;
-    this.target = {room,body,user:product.user};
-    this.observer = new IntersectionObserver(() => this.check(),{threshold:[0,0.01,0.5,1]});
-    this.observer.observe(body);
+    const position = [room.revision,room.resetRevision ?? 0,room.answerRevision,room.readRevision];
+    if (room.readStatusUnavailable || !sessionStates.includes(room.sessionStatus) || !position.every(markNumber) ||
+        !globalThis.VroomPanes.watch_answer(...position) || !('IntersectionObserver' in window)) {
+      this.report = null;
+      return;
+    }
+    const user = product.user;
+    const scope = JSON.stringify([user,room.product,room.id,position[1]]);
+    if (this.report?.scope !== scope) this.report = {scope,shown:0};
+    const target = this.target = {room,log,user,visible:new Set(),answers};
+    this.observer = new IntersectionObserver(entries => {
+      if (target !== this.target) return;
+      for (const {target:body,isIntersecting} of entries) {
+        if (isIntersecting) target.visible.add(body);
+        else target.visible.delete(body);
+      }
+      this.check();
+    },{root:log,threshold:[0,0.01,0.5,1]});
+    for (const body of answers.keys()) this.observer.observe(body);
   }
 
   check() {
     if (!this.target || this.suspended || busy || dialog.open || vrooms.pageHidden || mode !== 'vroom' || vrooms.files ||
-        document.hidden || document.visibilityState !== 'visible' || !document.hasFocus() || !navigator.onLine) return;
-    const {room,body,user} = this.target;
-    if (room !== vrooms.current || !body.isConnected || !user || !canReadRooms(product) ||
-        product.user !== user || product.id !== room.product || room.readRevision >= room.answerRevision) return;
+        document.hidden || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+    const {room,log,user,visible,answers} = this.target;
+    const scope = room === vrooms.current && log.isConnected && !!user && canReadRooms(product) &&
+      product.user === user && product.id === room.product;
+    if (!scope) return;
     const summary = product.vrooms?.find(s => s.id === room.id && s.product === room.product);
-    if (!summary || summary.revision > room.revision || summary.readRevision >= room.answerRevision) return;
-    const rect = body.getBoundingClientRect(), log = body.closest('.vroom-log').getBoundingClientRect();
-    const top = Math.max(0,rect.top,log.top), bottom = Math.min(innerHeight,rect.bottom,log.bottom);
-    const left = Math.max(0,rect.left,log.left), right = Math.min(innerWidth,rect.right,log.right);
-    if (bottom <= top || right <= left || (body.checkVisibility && !body.checkVisibility({opacityProperty:true})) ||
-        !body.contains(document.elementFromPoint((left+right)/2,(top+bottom)/2))) return;
-    this.save(room,user);
+    if (!summary || summary.readStatusUnavailable || summary.revision > room.revision || !markNumber(summary.readRevision)) return;
+    const view = log.getBoundingClientRect();
+    for (const body of visible) {
+      const revision = answers.get(body);
+      if (!markNumber(revision) || !log.contains(body)) continue;
+      const rect = body.getBoundingClientRect();
+      const top = Math.max(0,rect.top,view.top), bottom = Math.min(innerHeight,rect.bottom,view.bottom);
+      const left = Math.max(0,rect.left,view.left), right = Math.min(innerWidth,rect.right,view.right);
+      const shown = bottom > top && right > left && (!body.checkVisibility || body.checkVisibility({opacityProperty:true})) &&
+        body.contains(document.elementFromPoint((left+right)/2,(top+bottom)/2));
+      this.report.shown = globalThis.VroomReader.shown(this.report.shown,revision,room.resetRevision ?? 0,
+        room.answerRevision,shown,body.isConnected);
+    }
+    const answerRevision = this.report.shown;
+    const key = JSON.stringify([user,room.product,room.id,answerRevision]);
+    if (globalThis.VroomReader.dispatch(answerRevision,room.readRevision,summary.readRevision,room.answerRevision,
+      scope,!this.suspended,navigator.onLine,this.pending.has(key),this.failed === key)) {
+      this.save(room,user,answerRevision,key);
+    }
   }
 
-  async save(room,user) {
-    const {product:id,id:roomId,answerRevision} = room;
-    const key = JSON.stringify([user,id,roomId,answerRevision]);
-    if (this.pending.has(key) || this.failed === key) return;
+  async save(room,user,answerRevision,key) {
+    const {product:id,id:roomId} = room;
     const controller = new AbortController();
     this.pending.set(key,controller);
     try {
       const ack = await request('vroom.seen',{id:roomId,answerRevision},id,controller.signal);
       const owner = data && productFor(id);
       if (controller.signal.aborted || !canReadRooms(owner) || owner.user !== user) return;
-      if (ack.id !== roomId || ack.product !== id || !sessionStates.includes(ack.sessionStatus) ||
-          !Number.isSafeInteger(ack.answerRevision) || ack.answerRevision < answerRevision ||
-          !Number.isSafeInteger(ack.readRevision) || ack.readRevision < answerRevision) throw Error();
+      if (!markNumber(ack.answerRevision) || !markNumber(ack.readRevision) ||
+          !globalThis.VroomReader.receipt(answerRevision,ack.answerRevision,ack.readRevision,
+            sessionStates.indexOf(ack.sessionStatus),ack.id === roomId && ack.product === id)) throw Error();
       const summary = owner.vrooms?.find(s => s.id === roomId && s.product === id);
       if (!summary) return;
       this.completed++;
@@ -212,7 +249,7 @@ class AnswerReader {
     } catch {
       const target = this.target;
       if (!controller.signal.aborted && target?.user === user && target.room.product === id &&
-          target.room.id === roomId && target.room.answerRevision === answerRevision) {
+          target.room.id === roomId && this.report?.shown === answerRevision) {
         // A refusal triggers one access check. Quiet polls, repaints and
         // scroll events cannot keep submitting the same failed write.
         this.failed = key;
@@ -1989,9 +2026,13 @@ function reviewBytes(room,path,comments) {
   return new TextEncoder().encode(xml).length;
 }
 
-async function matchesReviewDigest(file,bytes) {
+async function lifecycleDigest(bytes) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
-  return 'sha256:' + Array.from(digest,n => n.toString(16).padStart(2,'0')).join('') === file.digest;
+  return 'sha256:' + Array.from(digest,n => n.toString(16).padStart(2,'0')).join('');
+}
+
+async function matchesReviewDigest(file,bytes) {
+  return await lifecycleDigest(bytes) === file.digest;
 }
 
 // Both a posted review and a task attachment pin a full file. Verify its
@@ -2115,7 +2156,34 @@ async function openSavedVersion(room,source,doc,permitted,attached) {
   }
 }
 
+// Display data is bound to the returned entry objects only. Keep the
+// transcript, search input, exported records and references unchanged.
+const quoteBlocks = new WeakMap();
+function transcriptSnapshot(response) {
+  if (response?.view !== 'transcript-1') return response;
+  const {snapshot,messages} = response;
+  if (!Array.isArray(snapshot?.entries) || !Array.isArray(messages)) throw Error('Invalid transcript view.');
+  for (const {index,blocks} of messages) {
+    const entry = Number.isSafeInteger(index) && snapshot.entries[index];
+    if (!entry || entry.document || !['message','generate','reset'].includes(entry.action) ||
+        !Array.isArray(blocks) || !blocks.length ||
+        !blocks.every(b => typeof b?.quote === 'boolean' && typeof b.text === 'string')) continue;
+    quoteBlocks.set(entry,blocks);
+  }
+  return snapshot;
+}
+
 function documentComments(room,entry) {
+  const blocks = quoteBlocks.get(entry);
+  if (blocks) {
+    const fragment = document.createDocumentFragment();
+    for (const block of blocks) {
+      const part = node(block.quote ? 'blockquote' : 'p','body',block.text);
+      if (block.quote) part.dataset.transcriptQuoted = '';
+      fragment.append(part);
+    }
+    return fragment;
+  }
   const doc = entry.document;
   if (entry.action !== 'message' || !validFilePath(doc?.path) || !Number.isSafeInteger(doc.revision) ||
       !Array.isArray(doc.comments) || !doc.comments.length || doc.comments.length > 50 ||
@@ -2372,6 +2440,7 @@ class LifecycleFiles {
       if (!vrooms.drafts.has(key)) vrooms.drafts.set(key,new Map());
       return vrooms.drafts.get(key);
     };
+    this.transfers = new LifecycleTransfers(this,room);
     this.drafts = notes('files');
     const scope = vrooms.draftKey(room,'reviews',taskActor());
     if (!vrooms.drafts.has(scope)) vrooms.drafts.set(scope,new ReviewDrafts(scope));
@@ -2462,6 +2531,7 @@ class LifecycleFiles {
         this.report('Change not confirmed. Review the current revision and your access.',true);
       }
     }
+    this.transfers.reconcile();
     if (!this.stage) {
       this.selected = this.editable && (this.drafts.keys().next().value ||
         this.reviewEnabled && this.reviews.keys().next().value) || '';
@@ -2482,6 +2552,7 @@ class LifecycleFiles {
   }
 
   drawTree() {
+    this.transfers.update();
     this.tree.replaceChildren();
     for (const [stage,[topic]] of Object.entries(lifecycleStages)) {
       const paths = this.paths(stage), current = stage === this.stage;
@@ -2498,6 +2569,7 @@ class LifecycleFiles {
         item.lastChild.append(' •');
         item.title = 'Unsaved changes';
       }
+      this.transfers.drop(item,stage);
       this.tree.append(item);
       if (!current) continue;
       if (this.editable) {
@@ -2544,6 +2616,7 @@ class LifecycleFiles {
       top.append(create);
     }
     this.panel.replaceChildren(top,muted(help));
+    this.transfers.mount(top,stage);
     if (!this.selected) {
       this.panel.append(node('div','file-empty',icon(folderPath),node('strong','','No files in ' + stageTitle(stage)),
         node('small','','Suggested file'),node('code','',stage + '/' + sample)));
@@ -2670,6 +2743,7 @@ class LifecycleFiles {
       else this.drafts.set(slot,{path:path.value,content:content.value,
         revision:previous?.revision ?? room.revision,requestId:crypto.randomUUID()});
       if (Boolean(previous) !== this.drafts.has(slot)) this.drawTree();
+      else this.transfers.update();
       update();
     };
     form.onsubmit = e => {
@@ -2680,13 +2754,10 @@ class LifecycleFiles {
       if (!validFilePath(path)) return this.report(pathHelp,true);
       if (!file && this.files.has(path)) return this.report('That file exists. Open it to edit its contents.',true);
       if (!content.trim()) return this.report('Enter file content.',true);
-      if (new TextEncoder().encode(content).length > 4096) return this.report('Limit file content to 4,096 UTF-8 bytes.',true);
-      if (content.includes(key) || /https?:\/\/(?:127\.0\.0\.1|localhost):\d+\/#/i.test(content)) {
-        return this.report('Keep private session links out of files.',true);
-      }
-      if (path.endsWith('.json')) {
-        try { JSON.parse(content) } catch { return this.report('Enter valid JSON.',true) }
-      }
+      const size = new TextEncoder().encode(content).length;
+      if (size > 4096) return this.report('Limit file content to 4,096 UTF-8 bytes.',true);
+      const problem = lifecycleContent(path,content,size,size);
+      if (problem) return this.report(fileIssue[problem],true);
       this.write('put_file',{path,content,requestId});
     };
     update();
@@ -3127,20 +3198,21 @@ class RoomWorkerView {
 // One listener set for the mounted transcript. The DOM supplies positions
 // and input events. V decides whether the reader or the live end owns it.
 class TranscriptScroll {
+  get moving() { return this.gesture?.active ?? false }
+
   stop() {
+    this.restoring?.stop();
     this.events?.abort();
     this.resize?.disconnect();
-    clearTimeout(this.timer);
-    cancelAnimationFrame(this.frame);
-    this.log = this.button = this.events = this.resize = null;
-    this.moving = this.pressed = false;
+    this.gesture?.dispose();
+    this.log = this.button = this.events = this.resize = this.gesture = null;
   }
 
   change(event) {
     const log = this.log;
     const state = globalThis.VroomPanes.transcript_scroll(event,this.follow,
       log.scrollHeight,log.clientHeight,log.scrollTop,this.last,false,
-      this.moving || this.pressed,this.programmatic,this.pinnedFrom);
+      this.moving,this.programmatic,this.pinnedFrom);
     if (!event) {
       this.last = log.scrollTop;
       this.programmatic = NaN;
@@ -3156,31 +3228,41 @@ class TranscriptScroll {
   }
 
   pin() {
-    if (!this.follow || this.moving || this.pressed || !this.log?.isConnected) return;
+    if (!this.follow || this.moving || !this.log?.isConnected) return;
     const end = this.log.scrollHeight - this.log.clientHeight;
     if (this.log.scrollTop === end) return;
     this.pinnedFrom = this.log.scrollTop;
     this.write(end);
   }
 
-  // Wheel, key and touch momentum continue beyond the input event.
-  // Wait for two quiet frames before applying a pending follow.
-  move() {
-    this.moving = true;
-    clearTimeout(this.timer);
-    cancelAnimationFrame(this.frame);
-    this.timer = setTimeout(() => {
-      this.frame = requestAnimationFrame(() => {
-        this.frame = requestAnimationFrame(() => {
-          if (this.log.scrollTop !== this.last) {
-            this.change(0);
-            return this.move();
-          }
-          this.moving = false;
-          this.pin();
-        });
-      });
-    },150);
+  // DOM measurements stay here. Capture only stable keys and offsets,
+  // so a superseded scroll position never retains a transcript subtree.
+  visibleRows(log,box) {
+    const rows = box.children, view = log.getBoundingClientRect().top;
+    let low = 0, high = rows.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (rows[mid].getBoundingClientRect().bottom <= view) low = mid + 1;
+      else high = mid;
+    }
+    const kept = [];
+    for (let i = low; i < rows.length && kept.length < 3; i++) {
+      const element = rows[i], {scrollRow:row,scrollAnchor:anchor} = element.dataset;
+      if (row === undefined) continue;
+      kept.push({element,row,anchor,top:element.getBoundingClientRect().top + element.clientTop - view});
+    }
+    return kept;
+  }
+
+  keptAt(log,kept,fallback) {
+    const same = kept.map(({element,anchor}) =>
+      !!element?.isConnected && log.contains(element) && element.dataset.scrollAnchor === anchor);
+    const found = kept[globalThis.VroomReader.retained(...same)];
+    if (!found) return fallback;
+    const {element,top} = found;
+    const target = globalThis.VroomViewport.target(element.getBoundingClientRect().top,element.clientTop,
+      log.getBoundingClientRect().top,top,log.scrollTop);
+    if (Math.abs(target - log.scrollTop) >= 0.5) return target;
   }
 
   capture() {
@@ -3189,17 +3271,9 @@ class TranscriptScroll {
     // A refresh can race the browser's next scroll event.
     if (log.scrollTop !== this.last) this.change(0);
     const position = {top:log.scrollTop,first:Number(log.dataset.first),end:Number(log.dataset.end),
-      total:Number(log.dataset.total),follow:this.follow,moving:this.moving || this.pressed};
+      total:Number(log.dataset.total),follow:this.follow,moving:this.moving};
     if (position.follow && !position.moving) return position;
-    const top = log.getBoundingClientRect().top;
-    for (const row of log.querySelectorAll('[data-scroll-row]')) {
-      const rect = row.getBoundingClientRect();
-      if (rect.bottom <= top) continue;
-      position.row = row.dataset.scrollRow;
-      // Prepending a neighboring message can add a separator above it.
-      position.offset = rect.top + row.clientTop - top;
-      break;
-    }
+    position.rows = this.visibleRows(log,log.firstElementChild).map(({row,anchor,top}) => ({row,anchor,top}));
     return position;
   }
 
@@ -3212,33 +3286,64 @@ class TranscriptScroll {
     this.button.hidden = this.follow;
     this.pinnedFrom = this.programmatic = NaN;
     this.last = log.scrollTop;
-    if (position?.moving) this.move();
-    if (position && (!this.follow || this.moving)) {
-      const anchor = position.row && log.querySelector('[data-scroll-row="' + position.row + '"]');
-      this.write(anchor ? anchor.getBoundingClientRect().top + anchor.clientTop - log.getBoundingClientRect().top -
-        position.offset + log.scrollTop : position.top);
+    this.gesture = new globalThis.VroomReader.ScrollGesture(() => this.pin(),() => {
+      if (log.scrollTop === this.last) return false;
+      this.change(0);
+      return true;
+    });
+    if (position?.moving) this.gesture.wheel();
+    const viewport = globalThis.VroomViewport;
+    const mode = viewport.redraw(!!position,this.follow,this.moving);
+    if (mode) {
+      const kept = (position.rows ?? []).map(item => ({
+        ...item,element:log.querySelector('[data-scroll-row="' + item.row + '"]'),
+      }));
+      // Preserve the absolute position if all candidates left during the redraw.
+      const top = () => this.keptAt(log,kept,position.top) ?? log.scrollTop;
+      if (mode === 1) this.write(top());
+      else {
+        // A late attachment above a visible row can move its target even
+        // after the first draw. Follow it until quiet, input or replacement.
+        const restore = viewport.restore(log,() => ({position:[top(),0],final:!kept.length}),
+          () => { this.restoring = null },y => { this.programmatic = this.last = y });
+        if (restore.kind === 'waiting') this.restoring = restore;
+      }
     } else this.write(log.scrollHeight);
     this.events = new AbortController();
     const on = (target,type,fn) => target.addEventListener(type,fn,{passive:true,signal:this.events.signal});
+    const gesture = this.gesture;
     on(log,'scroll',() => {
       this.change(0);
-      if (this.moving || this.pressed) this.move();
+      gesture.scrolled();
     });
     on(log,'wheel',e => {
-      this.move();
+      gesture.wheel();
       if (e.deltaY < 0) this.change(1);
     });
-    on(log,'keydown',() => this.move());
-    let y;
-    on(log,'touchstart',e => { this.pressed = true; y = e.touches?.[0]?.clientY });
-    on(log,'touchmove',e => { if (e.touches?.[0]?.clientY > y + 4) this.change(1) });
-    on(log,'pointerdown',e => { if (e.pointerType !== 'touch') this.pressed = true });
+    on(log,'keydown',() => gesture.wheel());
+    let y, touched;
     const lift = e => {
-      if (!this.pressed || e.pointerType === 'touch') return;
-      this.pressed = false;
+      if (!gesture.pressed || (e.type.startsWith('pointer') && e.pointerType === 'touch')) return;
+      touched?.abort();
+      gesture.lift();
       this.change(2);
       this.pin();
     };
+    on(log,'touchstart',e => {
+      gesture.press();
+      y = e.touches?.[0]?.clientY;
+      // Touch events keep their original target even if a redraw drops
+      // that child from the list before the user's finger lifts.
+      touched?.abort();
+      if (e.target !== log) {
+        touched = new AbortController();
+        const signal = AbortSignal.any([this.events.signal,touched.signal]);
+        for (const type of ['touchend','touchcancel']) e.target.addEventListener(type,lift,{passive:true,signal});
+      }
+    });
+    on(log,'touchmove',e => { if (e.touches?.[0]?.clientY > y + 4) this.change(1) });
+    on(log,'pointerdown',e => { if (e.pointerType !== 'touch') gesture.press() });
+    on(log,'contextmenu',lift);
     for (const type of ['pointerup','pointercancel','touchend','touchcancel','blur']) on(window,type,lift);
     this.resize = new ResizeObserver(() => this.pin());
     this.resize.observe(log);
@@ -3310,6 +3415,158 @@ class RoomFollow {
       this.pending = null;
       if (vrooms.follow === this) this.timer = setTimeout(() => this.check(),2000);
     }
+  }
+}
+
+// History contains only per-tab opaque handles. Restore a page from the
+// latest authorized map response, never from cached component text or HTML.
+class ProductPages {
+  #scope;
+  #selected = '';
+  #routes = new Map();
+  #request = 0;
+  #view;
+
+  // The inspector uses app-owned history handles. Keep offsets local to
+  // this authorized product and retain its existing page-title focus.
+  #begin(id,replacing=false) {
+    if (!this.#view) {
+      this.#view = new VroomEntries.EntryView($('aside'),{
+        focus:false,allowed:() => !!this.display(product,true),
+      });
+      this.#view.draw({id:history.state?.productPage || 'overview'});
+    }
+    this.#view.leave(undefined,replacing);
+    this.#view.draw({id,shows:'loading'});
+  }
+
+  clear() {
+    this.#request++;
+    this.#view?.close();
+    this.#view = undefined;
+    this.#routes.clear();
+    this.#selected = '';
+    this.#scope = undefined;
+    if (history.state?.productPage) history.replaceState(null,'','/');
+  }
+
+  bind(p) {
+    if (!this.#scope) return;
+    if (!this.display(p,true)) this.clear();
+  }
+
+  display(p,present) {
+    return VroomPageOrder.display(!!p?.user && p.user === this.#scope?.user,
+      !!p && p.id === this.#scope?.product,!!p && !!canReadRooms(p),present);
+  }
+
+  #focus() {
+    const focus = $('#inspector .page-focus') || $('#inspector .page-launch') || $('#overview');
+    focus?.focus({preventScroll:true});
+    focus?.scrollIntoView({block:'nearest'});
+  }
+
+  open(p,part,source) {
+    if (busy || dialog.open || product !== p || !source.isConnected || !this.display(p,true)) return;
+    if (part && !p.pageComponents?.includes(part)) return;
+    this.#request++;
+    const id = part ? crypto.randomUUID() : 'overview';
+    this.#begin(id,!part);
+    if (part) {
+      this.#routes.set(id,part.plugin);
+      if (this.#routes.size > 96) this.#routes.delete(this.#routes.keys().next().value);
+      history.pushState({productPage:id},'','/');
+    }
+    // Resolve on the known product in place. The default is an explicit
+    // overview, so Back skips the unavailable screen after a replacement.
+    if (!part) history.replaceState(null,'','/');
+    this.#selected = part?.plugin || '';
+    paint();
+    this.#focus();
+    this.#view?.draw({id});
+  }
+
+  async back(state) {
+    const ticket = ++this.#request;
+    if (!this.#scope || !product) return;
+    const route = this.#routes.get(state?.productPage) || '';
+    if (busy || dialog.open || mode === 'dashboard' || mode === 'rooms' || mode === 'vroom' ||
+        pane !== 'overview' || $('aside').hidden) {
+      this.clear();
+      return;
+    }
+    const id = route ? state.productPage : 'overview';
+    this.#view?.leave();
+    this.#view?.draw({id,shows:'loading'});
+    this.#selected = '';
+    const products = await refresh();
+    if (ticket !== this.#request || !products || !this.display(product,true)) return;
+    this.#selected = route;
+    paint();
+    this.#focus();
+    if (!route || $('#inspector .product-page .page-focus')) this.#view?.draw({id});
+  }
+
+  render(p,items,renderPart) {
+    this.bind(p);
+    this.#scope ??= {product:p.id,user:p.user};
+    const pages = node('div','product-pages');
+    const chosen = items.find(item => item.plugin === this.#selected);
+    const display = this.display(p,!!chosen);
+    if (!display) return pages;
+    const action = (part,label,style) => {
+      const control = button(label,() => this.open(p,part,control),style);
+      return control;
+    };
+    if (!this.#selected) {
+      for (const item of items) {
+        const section = renderPart(item);
+        const open = action(item,'Open page','link page-launch');
+        open.setAttribute('aria-label','Open page · ' + item.title);
+        section.append(open);
+        pages.append(section);
+      }
+      return pages;
+    }
+    if (display === 2) {
+      const section = renderPart(chosen);
+      const title = section.querySelector('h4');
+      title.tabIndex = -1;
+      title.classList.add('page-focus');
+      pages.append(section);
+    } else {
+      const title = node('h3','page-focus',"This app can't show " + p.name + '.');
+      title.tabIndex = -1;
+      const status = node('div','page-unavailable',title);
+      status.setAttribute('role','status');
+      pages.append(status);
+    }
+    const fallback = VroomPageOrder.fallback(true,'view','workspace');
+    if (fallback === 2) pages.append(action(null,display === 2 ? 'All pages' : 'Open default view','page-default'));
+    const alternatives = node('div','page-options');
+    for (const item of items) {
+      if (!VroomPageOrder.tile(true,true,item.plugin === this.#selected)) continue;
+      alternatives.append(action(item,item.title,'page-tile'));
+    }
+    if (alternatives.childElementCount) {
+      alternatives.setAttribute('role','group');
+      alternatives.setAttribute('aria-label','Other apps for ' + p.name);
+      if (VroomPageOrder.searchable(alternatives.childElementCount)) {
+        const filter = node('input','page-search');
+        filter.type = 'search';
+        filter.autocomplete = 'off';
+        filter.placeholder = 'Search apps';
+        filter.setAttribute('aria-label','Search apps');
+        filter.oninput = () => {
+          for (const tile of alternatives.children) {
+            tile.hidden = !VroomPageOrder.matches(tile.textContent,filter.value);
+          }
+        };
+        pages.append(filter);
+      }
+      pages.append(alternatives);
+    }
+    return pages;
   }
 }
 
@@ -3398,7 +3655,31 @@ class Vrooms {
     }
   }
 
+  // The route lives only until a fresh grant or the next user action.
+  // No room object, draft, source permissions or transcript is retained.
+  waitForRead(user,product,id) {
+    this.cancelRead();
+    const events = new AbortController();
+    this.waiting = {user,product,id,events};
+    for (const event of ['keydown','pointerdown','wheel','input','popstate']) {
+      window.addEventListener(event,() => this.cancelRead(),{capture:true,passive:true,signal:events.signal});
+    }
+  }
+
+  cancelRead() {
+    this.waiting?.events.abort();
+    this.waiting = null;
+  }
+
+  readRoute(source,route,unchanged) {
+    return globalThis.VroomReader.route(!!route.user && source?.user === route.user,
+      source?.id === route.product && source.permissions.includes('map.view'),unchanged,
+      !!canReadRooms(source),!!source?.vrooms?.some(s => s.product === route.product && s.id === route.id));
+  }
+
   clear() {
+    this.cancelRead();
+    this.liveRows?.clear();
     this.reader.clear();
     this.follow?.stop();
     this.scroll.stop();
@@ -3418,13 +3699,13 @@ class Vrooms {
     if (!force && this.current?.product === p.id && this.current.id === id &&
         this.current.revision === summary.revision && JSON.stringify(p.providers) === JSON.stringify(product?.providers)) {
       // Another tab can read an answer without changing the room revision.
-      if (['sessionStatus','answerRevision','readRevision','failureCode'].every(k => this.current[k] === summary[k])) {
+      if (['sessionStatus','answerRevision','readRevision','failureCode','readStatusUnavailable'].every(k => this.current[k] === summary[k])) {
         return this.current;
       }
-      const {sessionStatus,answerRevision,readRevision,failureCode} = summary;
-      return {...this.current,sessionStatus,answerRevision,readRevision,failureCode};
+      const {sessionStatus,answerRevision,readRevision,failureCode,readStatusUnavailable} = summary;
+      return {...this.current,sessionStatus,answerRevision,readRevision,failureCode,readStatusUnavailable};
     }
-    const room = await request('vroom.read',{id},p.id);
+    const room = transcriptSnapshot(await request('vroom.read',{id},p.id,undefined,true));
     if (room.product !== p.id || room.id !== id || room.revision < summary.revision) {
       throw Error('Could not confirm the current Vroom revision.');
     }
@@ -4132,12 +4413,88 @@ class Vrooms {
     return link;
   }
 
+  // Only render controls supplied by the V host. The handle identifies
+  // the current projection. No callback, HTML or path crosses the wire.
+  editComponent(p, part) {
+    const spec = part.form;
+    const form = node('form','form page-editor');
+    form.autocomplete = 'off';
+    form.dataset.product = p.id;
+    form.dataset.handle = spec.handle;
+    form.append(muted(p.name + ' · ' + part.title));
+    const inputs = new Map();
+    for (const field of spec.fields) {
+      const check = field.kind === 'checkbox';
+      const control = node(field.kind === 'select' ? 'select' : 'input');
+      if (field.kind === 'select') {
+        for (const value of field.options) control.append(new Option(value,value));
+      } else if (check) {
+        control.type = 'checkbox';
+        control.checked = field.value === 'true';
+      } else {
+        control.type = 'text';
+        control.maxLength = 256;
+      }
+      if (!check) control.value = field.value;
+      control.required = field.required;
+      inputs.set(field.key,control);
+      form.append(check ? node('label','page-check',control,field.label)
+        : node('label','',field.label,control));
+    }
+    const actions = node('div','row');
+    for (const item of spec.buttons) {
+      const submit = node('button',actions.childElementCount ? '' : 'primary',item.label);
+      submit.type = 'submit';
+      submit.disabled = item.disabled;
+      submit.value = item.key;
+      actions.append(submit);
+    }
+    form.append(actions);
+    form.onsubmit = event => {
+      event.preventDefault();
+      if (!event.submitter || busy || !dialog.open || !form.isConnected ||
+          product?.id !== p.id || product.user !== p.user) return;
+      const fields = Object.create(null);
+      for (const [key,input] of inputs) {
+        fields[key] = input.type === 'checkbox' ? String(input.checked) : input.value;
+      }
+      save('page.submit',{handle:spec.handle,action:event.submitter.value,fields});
+    };
+    modal(spec.legend,form);
+    form.querySelector('input,select,button:not(:disabled)')?.focus();
+  }
+
   preview(p) {
     const rooms = this.summaries(p);
     const heading = node('div','row',node('h3','','Vrooms · ' + rooms.length));
     addPluginSettings(heading,p);
     if (p.permissions.includes('vroom.write')) heading.append(this.newButton(p));
     const list = node('section','room-preview',heading);
+    if (p.user && canReadRooms(p)) {
+      const items = [], seen = new Set();
+      for (const part of Array.isArray(p.pageComponents) ? p.pageComponents : []) {
+        if (typeof part?.plugin !== 'string' || !part.plugin || seen.has(part.plugin) || typeof part.title !== 'string' ||
+            !Array.isArray(part.lines) || !part.lines.every(line => typeof line === 'string')) continue;
+        if (part.plugin === 'pi.context' &&
+            (!p.permissions.includes('vroom.context') || !pluginEnabled(p,'pi.context'))) continue;
+        items.push(part);
+        seen.add(part.plugin);
+      }
+      const pages = productPages.render(p,items,part => {
+        const item = node('section','product-page',node('h4','',part.title));
+        item.dataset.plugin = part.plugin;
+        for (const line of part.lines) item.append(node('p','',line));
+        if (part.form?.handle && p.permissions.includes('vroom.write')) {
+          if (part.form.summary) item.append(node('div','page-summary',part.form.summary));
+          const edit = button(part.form.legend,() => {
+            if (edit.isConnected && !busy && p === product && p.pageComponents?.includes(part)) this.editComponent(p,part);
+          },'link page-open');
+          item.append(edit);
+        }
+        return item;
+      });
+      if (pages.childElementCount) list.append(pages);
+    }
     const recent = rooms.filter(s => !s.archived).slice(0,2);
     for (const s of recent) list.append(this.roomLink(p,s));
     if (!rooms.length) list.append(muted('No conversations yet for ' + p.name + '.'));
@@ -4398,10 +4755,12 @@ class Vrooms {
   replacePage(room,entries,end,position) {
     const next = this.timeline(room,entries,end);
     $('.vroom-log').replaceWith(next);
+    if (position) this.liveRows?.settle();
     this.scroll.watch(next,position);
   }
 
   timeline(room,entries,end = entries.length) {
+    this.liveRows?.clear();
     const content = node('div','room-entries');
     const transcript = node('div','vroom-log',content);
     transcript.setAttribute('aria-label','Vroom transcript');
@@ -4411,9 +4770,9 @@ class Vrooms {
     transcript.dataset.end = end;
     const first = Math.max(0,end - this.visible);
     transcript.dataset.first = first;
-    const latest = room.answerRevision > 0 && entries.findLast(e => e.action === 'respond' &&
+    const inherited = room.answerRevision > 0 && entries.findLast(e => e.inherited && e.action === 'respond' &&
       e.role === 'assistant' && typeof e.message === 'string' && e.message.trim());
-    let answer;
+    const answers = new Map();
     const generations = new Set(room.tasks?.filter(t => t.kind === 'generation').map(t => t.id));
     if (first) content.append(button('Load earlier entries · ' + first,() => {
       const position = this.scroll.capture();
@@ -4445,8 +4804,10 @@ class Vrooms {
         post.append(documentComments(room,entry));
         // An inherited prefix belongs to the fork at its first local
         // revision. Never report the source room's revision as a child mark.
-        if (entry === latest && (entry.inherited ? 1 : entry.revision) === room.answerRevision) {
-          answer = post.querySelector('.body');
+        if (entry.action === 'respond' && entry.role === 'assistant' && entry.message.trim() &&
+            (!entry.inherited || entry === inherited)) {
+          const body = post.querySelector('.body');
+          if (body) answers.set(body,entry.inherited ? 1 : entry.revision);
         }
         if (allow('vroom.handoff')) {
           post.firstChild.append(copyButton('Copy entry ' + entry.revision + ' reference',entryAddress(room,entry),true));
@@ -4506,7 +4867,10 @@ class Vrooms {
       }
       // The filtered transcript is append-only. Its index is unique even
       // when an inherited revision repeats in the local room.
-      content.lastElementChild.dataset.scrollRow = index;
+      const row = content.lastElementChild;
+      row.dataset.scrollRow = index;
+      // A routine group can gain another first member on a page swap.
+      row.dataset.scrollAnchor ??= index + '/' + (entry.inherited ? 'fork' : 'local') + '/' + entry.revision;
     }
     if (end < entries.length) {
       content.append(button('Load later entries · ' + (entries.length - end),() => {
@@ -4517,10 +4881,14 @@ class Vrooms {
     } else if (!room.archived) {
       const committed = new Set(entries.filter(e => !e.inherited && e.action === 'respond').map(e => e.taskId));
       for (const task of room.tasks || []) {
-        if (task.kind === 'generation' && task.status === 'running' && !committed.has(task.id) &&
-            (task.preview || task.streamSteps?.before?.length || task.streamSteps?.after?.length)) {
+        if (!globalThis.VroomReader.preview(!room.archived,task,committed.has(task.id))) continue;
+        this.liveRows ??= new globalThis.VroomReader.LiveRows();
+        const viewer = product.user;
+        this.liveRows.publish(task.id,() => {
+          if (!transcript.isConnected || this.current !== room || viewer !== product?.user ||
+              product.id !== room.product || !canReadRooms(product)) return;
           content.append(this.partial(task.preview,true,task.streamSteps));
-        }
+        });
       }
       if (!room.messageCount && allow('vroom.write')) {
         const asleep = room.tasks?.some(t => t.status === 'sleeping' && t.kind === 'generation');
@@ -4539,7 +4907,7 @@ class Vrooms {
         content.append(empty);
       }
     }
-    this.reader.watch(room,answer);
+    this.reader.watch(room,answers,transcript);
     return transcript;
   }
 
@@ -5162,6 +5530,7 @@ class Vrooms {
   }
 
   render() {
+    this.liveRows?.clear();
     const room = this.current;
     if (this.follow && !this.follow.matches(room)) this.follow.stop();
     this.reader.stop();
@@ -5218,6 +5587,8 @@ class Vrooms {
     const title = node('div','row',node('h2','',room.title));
     const mark = sessionMark(room);
     if (mark) title.firstChild.prepend(mark);
+    const warning = this.reader.warning(room);
+    if (warning) title.append(warning);
     const writable = allow('vroom.write'), editable = writable && !room.archived;
     if (writable) title.append(this.settings(room));
     const entries = timelineEntries(room);
@@ -5276,6 +5647,10 @@ class Vrooms {
       if (entry === old) transcript.focus({preventScroll:true});
       if (entry?.matches('.room-follow')) $('.room-follow')?.focus({preventScroll:true});
     } else board.scrollTop = 0;
+    // A paused reader can be two pixels above the old end. Restore
+    // against the whole new page so the browser cannot clamp that offset
+    // to a shorter page while waiting for its preview frame.
+    if (!follow) this.liveRows?.settle();
     this.scroll.watch(transcript,position);
   }
 }

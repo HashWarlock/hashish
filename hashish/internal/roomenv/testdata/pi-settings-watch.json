@@ -1,0 +1,687 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "followers": [
+    {
+      "index": 0,
+      "actions": [
+        {
+          "op": "follow",
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "held": {
+            "ROOM_THEME": "example-1",
+            "ROOM_FONT": "font-a"
+          },
+          "failing": false
+        },
+        {
+          "op": "line",
+          "id": "",
+          "names": [],
+          "held": {
+            "ROOM_THEME": "example-2",
+            "ROOM_FONT": "font-b"
+          },
+          "failing": false
+        }
+      ],
+      "made": 1,
+      "closed": 0,
+      "helpers": 1,
+      "changes": [
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-2"
+        }
+      ],
+      "status": [
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "actions": [
+        {
+          "op": "follow",
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": false
+        },
+        {
+          "op": "follow",
+          "id": "test.b",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": false
+        }
+      ],
+      "made": 1,
+      "closed": 0,
+      "helpers": 1,
+      "changes": [
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "id": "test.b",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        }
+      ],
+      "status": [
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "actions": [
+        {
+          "op": "follow",
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "held": {},
+          "failing": false
+        },
+        {
+          "op": "follow",
+          "id": "test.b",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ],
+          "held": {},
+          "failing": false
+        },
+        {
+          "op": "follow",
+          "id": "test.a",
+          "names": [],
+          "held": {},
+          "failing": false
+        },
+        {
+          "op": "follow",
+          "id": "test.b",
+          "names": [],
+          "held": {},
+          "failing": false
+        },
+        {
+          "op": "follow",
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "held": {},
+          "failing": false
+        },
+        {
+          "op": "reload",
+          "id": "",
+          "names": [],
+          "held": {},
+          "failing": false
+        }
+      ],
+      "made": 3,
+      "closed": 2,
+      "helpers": 3,
+      "changes": [
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        },
+        {
+          "id": "test.b",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        },
+        {
+          "id": "test.b",
+          "name": "ROOM_FONT",
+          "present": false,
+          "text": ""
+        },
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        },
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "status": [
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        },
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "actions": [
+        {
+          "op": "follow",
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "held": {},
+          "failing": false
+        },
+        {
+          "op": "clear",
+          "id": "",
+          "names": [],
+          "held": {},
+          "failing": false
+        }
+      ],
+      "made": 1,
+      "closed": 1,
+      "helpers": 1,
+      "changes": [
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "status": [
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "actions": [
+        {
+          "op": "follow",
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": false
+        },
+        {
+          "op": "replace",
+          "id": "",
+          "names": [],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": false
+        }
+      ],
+      "made": 1,
+      "closed": 0,
+      "helpers": 1,
+      "changes": [
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        }
+      ],
+      "status": [
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        },
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "actions": [
+        {
+          "op": "follow",
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME",
+            "ROOM_FONT"
+          ],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": false
+        },
+        {
+          "op": "follow",
+          "id": "test.a",
+          "names": [
+            "ROOM_FONT"
+          ],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": false
+        },
+        {
+          "op": "follow",
+          "id": "test.b",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "held": {
+            "ROOM_THEME": "example-2"
+          },
+          "failing": false
+        }
+      ],
+      "made": 1,
+      "closed": 0,
+      "helpers": 1,
+      "changes": [
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "id": "test.a",
+          "name": "ROOM_FONT",
+          "present": false,
+          "text": ""
+        },
+        {
+          "id": "test.b",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-2"
+        }
+      ],
+      "status": [
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "actions": [
+        {
+          "op": "follow",
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": false
+        },
+        {
+          "op": "line",
+          "id": "",
+          "names": [],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": true
+        },
+        {
+          "op": "follow",
+          "id": "test.b",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": true
+        },
+        {
+          "op": "line",
+          "id": "",
+          "names": [],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": false
+        }
+      ],
+      "made": 1,
+      "closed": 0,
+      "helpers": 1,
+      "changes": [
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        },
+        {
+          "id": "test.b",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        }
+      ],
+      "status": [
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        },
+        {
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "id": "test.b",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "actions": [
+        {
+          "op": "follow",
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": false
+        },
+        {
+          "op": "end",
+          "id": "",
+          "names": [],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": false
+        },
+        {
+          "op": "end",
+          "id": "",
+          "names": [],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": false
+        },
+        {
+          "op": "replace",
+          "id": "",
+          "names": [],
+          "held": {
+            "ROOM_THEME": "example-1"
+          },
+          "failing": false
+        }
+      ],
+      "made": 1,
+      "closed": 0,
+      "helpers": 2,
+      "changes": [
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": true,
+          "text": "example-1"
+        }
+      ],
+      "status": [
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        },
+        {
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "id": "test.b",
+          "names": []
+        },
+        {
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "id": "test.b",
+          "names": []
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "actions": [
+        {
+          "op": "follow",
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ],
+          "held": {},
+          "failing": false
+        },
+        {
+          "op": "end",
+          "id": "",
+          "names": [],
+          "held": {},
+          "failing": false
+        },
+        {
+          "op": "end",
+          "id": "",
+          "names": [],
+          "held": {},
+          "failing": false
+        },
+        {
+          "op": "follow",
+          "id": "test.b",
+          "names": [
+            "ROOM_FONT"
+          ],
+          "held": {},
+          "failing": false
+        },
+        {
+          "op": "reload",
+          "id": "",
+          "names": [],
+          "held": {},
+          "failing": false
+        }
+      ],
+      "made": 2,
+      "closed": 0,
+      "helpers": 3,
+      "changes": [
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        },
+        {
+          "id": "test.a",
+          "name": "ROOM_THEME",
+          "present": false,
+          "text": ""
+        },
+        {
+          "id": "test.b",
+          "name": "ROOM_FONT",
+          "present": false,
+          "text": ""
+        }
+      ],
+      "status": [
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        },
+        {
+          "id": "test.a",
+          "names": [
+            "ROOM_THEME"
+          ]
+        },
+        {
+          "id": "test.b",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": [
+            "ROOM_FONT"
+          ]
+        },
+        {
+          "id": "test.a",
+          "names": []
+        },
+        {
+          "id": "test.b",
+          "names": []
+        }
+      ]
+    }
+  ]
+}

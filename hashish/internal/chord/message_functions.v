@@ -83,9 +83,23 @@ pub fn valid_message_data(data map[string]json2.Any) bool {
 	if field(data, 'params') !is []json2.Any { return false }
 	args := field(data, 'params').as_array()
 	if !contracts.surface_message(true, true, true, args.len) { return false }
+	return valid_arguments(args, false)
+}
+
+fn valid_arguments(args []json2.Any, local bool) bool {
 	for param in args {
 		match param {
-			[]json2.Any, map[string]json2.Any, time.Time { return false }
+			map[string]json2.Any, time.Time { return false }
+			[]json2.Any {
+				if !contracts.catalog_list(local, param.len, true, 0) { return false }
+				mut bytes := 0
+				for item in param {
+					if item !is string { return false }
+					if item.len > 4096 || !utf8.validate_str(item) { return false }
+					bytes += item.len
+					if !contracts.catalog_list(local, param.len, true, bytes) { return false }
+				}
+			}
 			string {
 				if param.len > 4096 || !utf8.validate_str(param) { return false }
 			}
@@ -96,6 +110,16 @@ pub fn valid_message_data(data map[string]json2.Any) bool {
 		}
 	}
 	return true
+}
+
+// Local callbacks can also receive flat lists of strings. Never use this
+// entry point to decode untrusted MessageData on a transport.
+pub fn (l &Language) render_local(namespace string, key string, args []json2.Any) !RenderedMessage {
+	if namespace.len > 256 || key.len > 256 || !utf8.validate_str(namespace) || !utf8.validate_str(key)
+		|| !contracts.surface_message(true, true, true, args.len) || !valid_arguments(args, true) {
+		return error('Invalid local message')
+	}
+	return l.lookup(namespace, key, namespace, args, true)
 }
 
 fn (l &Language) evaluate(plugin string, namespace string, tag string, key string, literal string, args []json2.Any) !string {

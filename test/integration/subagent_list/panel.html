@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release review · Vroom</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.45 system-ui,sans-serif;color-scheme:light;--page:#f5f4ef;--sheet:white;--ink:#191b1a;--dim:#5f625e;--edge:#ddded8;--tint:#efeee8;--accent:#936509;--warm:#f4bd34;--bad:#ad3d30}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#161817;--sheet:#232625;--ink:#f9f8f5;--dim:#c3c7bf;--edge:#404440;--tint:#313530;--accent:#f5c547;--bad:#ff9f97}}
+body{margin:0;background:var(--page);color:var(--ink)}
+nav{background:#181918;color:white;display:flex;align-items:center;gap:20px;height:66px;padding:0 5vw}
+nav img{width:110px}nav span{margin-left:auto;font-size:.88rem;color:#d9dbd3}
+button,input{font:inherit;color:inherit;border:none;background:none;border-radius:7px}
+button{cursor:pointer;text-align:left}
+button:hover{background:var(--tint)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+main{width:min(790px,93vw);height:calc(100dvh - 66px);margin:auto;display:flex;flex-direction:column;padding:4vh 0}
+h1{font-size:2rem;font-weight:660;letter-spacing:-.04em;margin:0 0 6px;line-height:1.2}
+h2{font-size:1.04rem;margin:0;padding:16px 18px 12px}
+p{margin:0;color:var(--dim)}
+[data-transcript]{flex:1;min-height:0;overflow:auto;padding:22px 0}
+[data-transcript] article{border-left:3px solid var(--warm);padding:6px 0 6px 18px;max-width:52ch}
+[data-transcript] p{margin-top:7px}
+[data-composer]{padding:17px 20px;display:flex;align-items:center;border:1px solid var(--edge);background:var(--sheet);border-radius:15px;gap:10px;color:var(--dim)}
+kbd{margin-left:auto;font:600 13px system-ui;padding:4px 10px;background:var(--tint);border-radius:6px}
+#bar{position:relative;margin-bottom:9px}
+[data-subagents-summary]{display:flex;align-items:center;gap:8px;background:var(--tint);padding:7px 13px;border-radius:24px;font-size:.94rem;white-space:nowrap;max-width:100%}
+[data-subagents-summary] span:first-of-type{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+[data-subagents-count]{color:var(--dim)}[data-subagents-count=failed],[data-failure]{color:var(--bad)}
+[data-subagents-summary] i,[data-working]{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;background:var(--dim)}
+[data-subagents-summary] [data-working],[data-working]{background:var(--warm);box-shadow:0 0 0 1px #b78818}
+[data-subagents-list],[data-command-menu]{background:var(--sheet);border-radius:16px;border:1px solid var(--edge);box-shadow:0 14px 44px #10120b18;display:flex;flex-direction:column;outline:none}
+[data-subagents-list]{position:absolute;bottom:calc(100% + 9px);left:0;right:0;max-height:min(432px,calc(100dvh - 235px));z-index:2;overflow:hidden}
+[data-subagents-rows]{min-height:0;overflow-y:auto;padding:0 8px 10px;scrollbar-width:thin}
+input{border:1px solid var(--edge);margin:0 14px 10px;padding:9px 12px;min-width:0;background:var(--page)}
+header{display:flex;align-items:center;padding:5px 9px;min-height:32px;justify-content:space-between;color:var(--dim);font-size:.83rem;font-weight:640}
+header button,[data-subagents-archived-fold]{padding:5px 9px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;border-radius:9px;min-height:46px}
+li:hover{background:var(--tint)}
+li button{min-height:40px;padding:10px}
+li [data-open]{flex:1;display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+li button:first-child span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;margin-right:auto;font-weight:550}
+li button+button,li [data-time],li [data-subagents-elapsed],small{font-size:.85rem;color:var(--dim)}
+li button+button{font-weight:550;min-width:74px;text-align:center}
+li button+button:hover,header button:hover{color:var(--accent)}
+li [data-failure]{flex-basis:100%;overflow-wrap:anywhere}
+[aria-disabled=true]{opacity:.55;cursor:wait}
+[data-subagents-archived-fold]{display:block;width:100%;font-weight:580;margin-top:7px;border-top:1px solid var(--edge);padding-top:13px}
+[data-subagents-archived-fold]::after{content:"›";float:right}
+[data-subagents-archived-fold][aria-expanded=true]::after{content:"⌄"}
+[data-subagents-archived] li{opacity:.86}
+[data-command-menu]{position:fixed;z-index:4;top:20%;left:50%;transform:translateX(-50%);width:min(94vw,510px);max-height:68vh;overflow:auto;padding:14px}
+[data-command-menu] input{margin:0 0 10px}
+[data-command-row]{display:flex;justify-content:space-between;min-height:44px;align-items:center;padding:8px}
+[data-subagents-pane]{padding:18px;border:1px solid var(--edge);border-radius:14px;background:var(--sheet)}
+#side:not(:empty){position:fixed;inset:82px 16px 16px auto;width:min(400px,calc(100% - 32px));z-index:3}
+[data-subagents-pane]{display:flex;flex-direction:column;height:100%;box-shadow:0 12px 40px #0002;overflow-wrap:anywhere}
+[data-pane-tab],[data-transcript-sender],[data-subagent-card] button{font-weight:650;color:var(--accent)}
+[data-transcript-user],[data-transcript-answer],[data-transcript-markdown]{white-space:pre-wrap;overflow-wrap:anywhere}
+[data-subagents-pane] [data-composer]{flex-direction:column;align-items:stretch;padding:12px}
+[data-subagents-pane] textarea{font:inherit;width:100%;resize:vertical;background:var(--sheet);color:var(--ink);border:none}
+[data-subagent-card],[data-transcript-user]{margin:12px 0}
+@media(min-width:1000px){body:has(#side:not(:empty)) main{width:min(790px,calc(100vw - 476px));margin-left:max(24px,calc((100vw - 1210px)/2))}}
+[data-in]{padding:12px}
+[role=alert]{color:var(--bad)}
+@media(max-width:580px){nav{height:54px;gap:13px;font-size:.88rem}nav img{width:84px}nav span{font-size:.77rem}main{height:calc(100dvh - 54px)}h1{font-size:1.62rem}li{gap:1px}li button+button{min-width:61px;padding:6px}li [data-open]{gap:6px}kbd{font-size:12px}nav{padding:0 4vw}}
+</style>
+<body>
+<nav><img src="{{logo}}" alt="Vroom"> Atlas <span>Product engineering</span></nav>
+<main data-coding-session>
+<h1>Release review</h1>
+<p>Payments API</p>
+<div data-transcript><article><strong>Review the proposed release</strong><p>Check the API, gateway and rollout plan. Flag anything that needs a decision.</p></article></div>
+<div id="bar"><div id="summary"></div><div id="list"></div></div>
+<div data-composer>Message the team<kbd>Ctrl K</kbd></div>
+<aside id="side" aria-label="Conversation"></aside>
+</main>
+<div id="commands"></div>
+</body>
+</html>

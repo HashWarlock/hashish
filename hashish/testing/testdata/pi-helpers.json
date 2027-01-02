@@ -1,0 +1,2637 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "run": [
+    "`idOf` narrows a row's thing by its kind or its kind's interface, else none",
+    "a schema of a Durable id reads back as that id (another library's brand fits Chord's helpers)",
+    "the tests' `ids` answer the text they were given",
+    "a test's folder is minted as a placed one: joined, its schema checked, a folder of no full path refused"
+  ],
+  "literals": {
+    "workspace": "case:workspace",
+    "session": "case:session",
+    "thing": "case:thing",
+    "person": "case:person",
+    "group": "case:group",
+    "kind": "case:kind",
+    "epochMs": 1721469965010,
+    "folder": "/home/dev",
+    "view": "case:view",
+    "modalRoute": "case:modalRoute",
+    "conversation": "case:conversation",
+    "entry": 4,
+    "model": "case:model",
+    "plugin": "case:plugin",
+    "pluginPath": "case:pluginPath",
+    "signIn": "case:signIn"
+  },
+  "root": "1",
+  "folders": [
+    {
+      "path": "/",
+      "expected": "/"
+    },
+    {
+      "path": "/home/ann/w/",
+      "expected": "/home/ann/w"
+    },
+    {
+      "path": "/a/../b/./c///",
+      "expected": "/b/c"
+    },
+    {
+      "path": "////",
+      "expected": "/"
+    },
+    {
+      "path": "/../../billing",
+      "expected": "/billing"
+    },
+    {
+      "path": "/team/data\\x",
+      "expected": "/team/data\\x"
+    },
+    {
+      "path": "/é/🇬🇧",
+      "expected": "/é/🇬🇧"
+    },
+    {
+      "path": "/x/\u0000/drop",
+      "expected": ""
+    },
+    {
+      "path": "/a/\u0000/..",
+      "expected": "/a"
+    },
+    {
+      "path": "relative/w",
+      "expected": ""
+    },
+    {
+      "path": "~/x",
+      "expected": ""
+    },
+    {
+      "path": "z:",
+      "expected": ""
+    },
+    {
+      "path": "x:/",
+      "expected": "x:\\"
+    },
+    {
+      "path": "C:/Users/ann",
+      "expected": "C:\\Users\\ann"
+    },
+    {
+      "path": "d:\\a//b\\.\\c",
+      "expected": "d:\\a\\b\\c"
+    },
+    {
+      "path": "\\\\server/share",
+      "expected": "\\\\server\\share\\"
+    },
+    {
+      "path": "\\\\server\\share\\a/../b/",
+      "expected": "\\\\server\\share\\b"
+    },
+    {
+      "path": "\\\\.\\vol\\x",
+      "expected": ""
+    },
+    {
+      "path": "\\\\..\\share\\",
+      "expected": ""
+    },
+    {
+      "path": "\\\\?\\vol\\x",
+      "expected": ""
+    },
+    {
+      "path": "\\\\host/./x",
+      "expected": ""
+    },
+    {
+      "path": "\\\\host",
+      "expected": ""
+    },
+    {
+      "path": "\\\\host\\\\share",
+      "expected": ""
+    },
+    {
+      "path": "//dev/share",
+      "expected": "/dev/share"
+    },
+    {
+      "path": "/hello/有/世界",
+      "expected": "/hello/有/世界"
+    }
+  ],
+  "entries": [
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi?view=demo.files"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi?app=demo.home"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/settings"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/settings/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "pi",
+        "id": ""
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": "demo.home"
+      },
+      "piece": [],
+      "address": "/w/pi/settings?from=demo.home"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "pi",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/t/ticket:9"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "pi",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/t/ticket:9/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "pi",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/t/ticket:9?view=demo.files"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "pi",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/t/ticket:9/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "pi",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/t/ticket:9?app=demo.home"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "pi",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/t/ticket:9/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "pi",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/t/ticket:9/settings"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "pi",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/t/ticket:9/settings/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "pi",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": "demo.home"
+      },
+      "piece": [],
+      "address": "/w/pi/t/ticket:9/settings?from=demo.home"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "pi",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/p/ana"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "pi",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/p/ana/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "pi",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/p/ana?view=demo.files"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "pi",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/p/ana/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "pi",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/p/ana?app=demo.home"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "pi",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/p/ana/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "pi",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/g/~docs%252F%25E6%2596%2587"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "pi",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/g/~docs%252F%25E6%2596%2587/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "pi",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/g/~docs%252F%25E6%2596%2587?view=demo.files"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "pi",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/g/~docs%252F%25E6%2596%2587/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "pi",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/g/~docs%252F%25E6%2596%2587?app=demo.home"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "pi",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/g/~docs%252F%25E6%2596%2587/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "pi",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/g/~~team"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "pi",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/g/~~team/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "pi",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/g/~~team?view=demo.files"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "pi",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/g/~~team/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "pi",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/g/~~team?app=demo.home"
+    },
+    {
+      "path": [
+        "pi"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "pi",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/g/~~team/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "billing",
+        "id": ""
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "billing",
+        "id": ""
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "billing",
+        "id": ""
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing?view=demo.files"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "billing",
+        "id": ""
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "billing",
+        "id": ""
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing?app=demo.home"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "billing",
+        "id": ""
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "billing",
+        "id": ""
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/settings"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "billing",
+        "id": ""
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/settings/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "billing",
+        "id": ""
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": "demo.home"
+      },
+      "piece": [],
+      "address": "/w/pi/billing/settings?from=demo.home"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "billing",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/t/ticket:9"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "billing",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/t/ticket:9/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "billing",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/t/ticket:9?view=demo.files"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "billing",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/t/ticket:9/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "billing",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/t/ticket:9?app=demo.home"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "billing",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/t/ticket:9/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "billing",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/t/ticket:9/settings"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "billing",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/t/ticket:9/settings/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "billing",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": "demo.home"
+      },
+      "piece": [],
+      "address": "/w/pi/billing/t/ticket:9/settings?from=demo.home"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "billing",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/p/ana"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "billing",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/p/ana/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "billing",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/p/ana?view=demo.files"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "billing",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/p/ana/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "billing",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/p/ana?app=demo.home"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "billing",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/p/ana/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "billing",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/g/~docs%252F%25E6%2596%2587"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "billing",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/g/~docs%252F%25E6%2596%2587/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "billing",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/g/~docs%252F%25E6%2596%2587?view=demo.files"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "billing",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/g/~docs%252F%25E6%2596%2587/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "billing",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/g/~docs%252F%25E6%2596%2587?app=demo.home"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "billing",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/g/~docs%252F%25E6%2596%2587/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "billing",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/g/~~team"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "billing",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/g/~~team/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "billing",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/g/~~team?view=demo.files"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "billing",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/g/~~team/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "billing",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/pi/billing/g/~~team?app=demo.home"
+    },
+    {
+      "path": [
+        "pi",
+        "billing"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "billing",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/pi/billing/g/~~team/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "vroom:1",
+        "id": ""
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "vroom:1",
+        "id": ""
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "vroom:1",
+        "id": ""
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1?view=demo.files"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "vroom:1",
+        "id": ""
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "vroom:1",
+        "id": ""
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1?app=demo.home"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "vroom:1",
+        "id": ""
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "vroom:1",
+        "id": ""
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/settings"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "vroom:1",
+        "id": ""
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/settings/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "workspace",
+        "workspace": "vroom:1",
+        "id": ""
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": "demo.home"
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/settings?from=demo.home"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "vroom:1",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/t/ticket:9"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "vroom:1",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/t/ticket:9/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "vroom:1",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/t/ticket:9?view=demo.files"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "vroom:1",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/t/ticket:9/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "vroom:1",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/t/ticket:9?app=demo.home"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "vroom:1",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/t/ticket:9/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "vroom:1",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/t/ticket:9/settings"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "vroom:1",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/t/ticket:9/settings/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "thing",
+        "workspace": "vroom:1",
+        "id": "ticket:9"
+      },
+      "face": {
+        "kind": "settings",
+        "id": "",
+        "from": "demo.home"
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/t/ticket:9/settings?from=demo.home"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "vroom:1",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/p/ana"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "vroom:1",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/p/ana/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "vroom:1",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/p/ana?view=demo.files"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "vroom:1",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/p/ana/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "vroom:1",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/p/ana?app=demo.home"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "person",
+        "workspace": "vroom:1",
+        "id": "ana"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/p/ana/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "vroom:1",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/g/~docs%252F%25E6%2596%2587"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "vroom:1",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/g/~docs%252F%25E6%2596%2587/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "vroom:1",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/g/~docs%252F%25E6%2596%2587?view=demo.files"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "vroom:1",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/g/~docs%252F%25E6%2596%2587/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "vroom:1",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/g/~docs%252F%25E6%2596%2587?app=demo.home"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "vroom:1",
+        "id": "docs/文"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/g/~docs%252F%25E6%2596%2587/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "vroom:1",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/g/~~team"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "vroom:1",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "none",
+        "id": "",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/g/~~team/-/a%2Fb/c:1/%25%3F"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "vroom:1",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/g/~~team?view=demo.files"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "vroom:1",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "view",
+        "id": "demo.files",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/g/~~team/-/a%2Fb/c:1/%25%3F?view=demo.files"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "vroom:1",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [],
+      "address": "/w/org/billing/vroom:1/g/~~team?app=demo.home"
+    },
+    {
+      "path": [
+        "org",
+        "billing",
+        "vroom:1"
+      ],
+      "target": {
+        "kind": "group",
+        "workspace": "vroom:1",
+        "id": "~team"
+      },
+      "face": {
+        "kind": "app",
+        "id": "demo.home",
+        "from": ""
+      },
+      "piece": [
+        "a/b",
+        "c:1",
+        "%?"
+      ],
+      "address": "/w/org/billing/vroom:1/g/~~team/-/a%2Fb/c:1/%25%3F?app=demo.home"
+    }
+  ],
+  "options": [
+    {
+      "env": {},
+      "skip": "browser tests run only when asked (PI_ROAM_BROWSER_TESTS=1)",
+      "shots": "/tmp/pi-roam-shots/",
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "phone": true
+      },
+      "desktop": {
+        "width": 1280,
+        "height": 900,
+        "phone": false
+      }
+    },
+    {
+      "env": {
+        "PI_ROAM_BROWSER_TESTS": "0",
+        "CHROMIUM_BIN": "chrome"
+      },
+      "skip": "browser tests run only when asked (PI_ROAM_BROWSER_TESTS=1)",
+      "shots": "/tmp/pi-roam-shots/",
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "phone": true
+      },
+      "desktop": {
+        "width": 1280,
+        "height": 900,
+        "phone": false
+      }
+    },
+    {
+      "env": {
+        "PI_ROAM_BROWSER_TESTS": "1"
+      },
+      "skip": "no CHROMIUM_BIN",
+      "shots": "/tmp/pi-roam-shots/",
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "phone": true
+      },
+      "desktop": {
+        "width": 1280,
+        "height": 900,
+        "phone": false
+      }
+    },
+    {
+      "env": {
+        "PI_ROAM_BROWSER_TESTS": "1",
+        "CHROMIUM_BIN": "chrome",
+        "PI_ROAM_SHOTS": "./shots/"
+      },
+      "skip": "",
+      "shots": "./shots/",
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "phone": true
+      },
+      "desktop": {
+        "width": 1280,
+        "height": 900,
+        "phone": false
+      }
+    },
+    {
+      "env": {
+        "PI_ROAM_BROWSER_TESTS": "1",
+        "CHROMIUM_BIN": "",
+        "PI_ROAM_SHOTS": ""
+      },
+      "skip": "",
+      "shots": "",
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "phone": true
+      },
+      "desktop": {
+        "width": 1280,
+        "height": 900,
+        "phone": false
+      }
+    }
+  ],
+  "denials": [
+    {
+      "typed": true,
+      "code": "forbidden",
+      "actual": null,
+      "wanted": null,
+      "success": false,
+      "ok": true
+    },
+    {
+      "typed": true,
+      "code": "forbidden",
+      "actual": "key",
+      "wanted": "key",
+      "success": false,
+      "ok": true
+    },
+    {
+      "typed": true,
+      "code": "forbidden",
+      "actual": "other",
+      "wanted": "key",
+      "success": false,
+      "ok": false
+    },
+    {
+      "typed": true,
+      "code": "invalid",
+      "actual": "key",
+      "wanted": "key",
+      "success": false,
+      "ok": false
+    },
+    {
+      "typed": false,
+      "code": "forbidden",
+      "actual": null,
+      "wanted": null,
+      "success": false,
+      "ok": false
+    },
+    {
+      "typed": true,
+      "code": "forbidden",
+      "actual": null,
+      "wanted": "key",
+      "success": false,
+      "ok": false
+    },
+    {
+      "typed": true,
+      "code": "forbidden",
+      "actual": null,
+      "wanted": null,
+      "success": true,
+      "ok": false
+    },
+    {
+      "typed": true,
+      "code": "forbidden",
+      "actual": "",
+      "wanted": "",
+      "success": false,
+      "ok": true
+    },
+    {
+      "typed": true,
+      "code": "forbidden",
+      "actual": null,
+      "wanted": "",
+      "success": false,
+      "ok": false
+    }
+  ],
+  "parts": [
+    {
+      "outputs": [],
+      "names": [],
+      "result": "no tool review"
+    },
+    {
+      "outputs": [
+        null
+      ],
+      "names": [
+        "review"
+      ],
+      "result": ""
+    },
+    {
+      "outputs": [
+        [
+          {
+            "type": "image",
+            "text": "hidden"
+          },
+          {
+            "type": "text",
+            "text": "left"
+          },
+          {
+            "type": "text",
+            "text": "right"
+          }
+        ]
+      ],
+      "names": [
+        "review"
+      ],
+      "result": "leftright"
+    },
+    {
+      "outputs": [
+        [
+          {
+            "type": "text",
+            "text": "first"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "second"
+          }
+        ],
+        []
+      ],
+      "names": [
+        "alpha",
+        "review",
+        "review"
+      ],
+      "result": "first"
+    }
+  ],
+  "settings": {
+    "pi": {
+      "name": "pi.json",
+      "generation": 1,
+      "layers": {
+        "admin": {
+          "kind": "absent"
+        },
+        "pi": {
+          "kind": "absent"
+        }
+      },
+      "problems": []
+    },
+    "attached": {
+      "name": "rules.json",
+      "generation": 1,
+      "layers": {
+        "admin": {
+          "kind": "absent"
+        },
+        "pi": {
+          "kind": "absent"
+        }
+      },
+      "problems": []
+    },
+    "checked": {
+      "files": [],
+      "checked": true
+    },
+    "reports": [],
+    "kept": [
+      false,
+      true,
+      false
+    ],
+    "rows": [
+      [
+        "rules.json",
+        "one"
+      ],
+      [
+        "rules.json",
+        "two"
+      ],
+      [
+        "base.json",
+        "one"
+      ]
+    ],
+    "conflicts": [
+      [
+        "one",
+        "two"
+      ]
+    ]
+  },
+  "holds": [
+    {
+      "people": [],
+      "opened": [],
+      "closed": [],
+      "followed": [],
+      "refused": false
+    },
+    {
+      "people": [
+        "ada"
+      ],
+      "opened": [
+        "ada"
+      ],
+      "closed": [
+        "ada"
+      ],
+      "followed": [
+        "ada"
+      ],
+      "refused": false
+    },
+    {
+      "people": [
+        "ada",
+        "lin"
+      ],
+      "opened": [
+        "ada",
+        "lin"
+      ],
+      "closed": [
+        "ada",
+        "lin"
+      ],
+      "followed": [
+        "ada",
+        "lin"
+      ],
+      "refused": false
+    },
+    {
+      "people": [
+        "ada",
+        "blocked"
+      ],
+      "opened": [
+        "ada"
+      ],
+      "closed": [
+        "ada"
+      ],
+      "followed": [
+        "ada"
+      ],
+      "refused": true
+    },
+    {
+      "people": [
+        "blocked",
+        "lin"
+      ],
+      "opened": [],
+      "closed": [],
+      "followed": [],
+      "refused": true
+    }
+  ],
+  "depths": [
+    0,
+    1,
+    null
+  ]
+}

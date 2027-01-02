@@ -237,3 +237,11 @@ fn drain_worker[T](mut child T, timer time.StopWatch, inference bool, mut stream
 pub fn launch_pinned_worker(name string, digest string) !&nativeprocess.RoomProcess {
 	return nativeprocess.launch_pinned(worker_path(name, digest)!)!
 }
+
+// A persistent file server needs ownership independent of the session's
+// ability to run its normal close handler.
+pub fn launch_mcp_worker(name string, digest string) !&nativeprocess.RoomProcess {
+	return nativeprocess.launch_mcp(fn [name, digest] () !string {
+		return worker_path(name, digest)!
+	})!
+}

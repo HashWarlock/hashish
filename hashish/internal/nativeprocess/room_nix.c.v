@@ -66,6 +66,8 @@ mut:
 	output_eof  bool
 	signalled   bool
 	in_room     bool
+	guard_pid   i32
+	guard_fd    int = -1
 }
 
 struct RoomPipe {
@@ -181,7 +183,13 @@ fn spawn_piped(exe string, args []string, env map[string]string, embedded bool,
 
 fn spawn_piped_at(exe string, args []string, env map[string]string, embedded bool,
 	frame string, dir string) !&RoomProcess {
-	if !os.is_abs_path(exe) { return error(room_launch_failed) }
+	return spawn_grouped_at(exe, args, env, embedded, frame, dir, 0)!
+}
+
+fn spawn_grouped_at(exe string, args []string, env map[string]string, embedded bool,
+	frame string, dir string, group i32) !&RoomProcess {
+	if !os.is_abs_path(exe) || exe.contains_u8(0) || group < 0 || group == 1
+		|| (group != 0 && frame != '') { return error(room_launch_failed) }
 	mut argv := []&char{cap: args.len + 2}
 	argv << &char(exe.str)
 	for arg in args {
@@ -242,7 +250,7 @@ fn spawn_piped_at(exe string, args []string, env map[string]string, embedded boo
 	} $else {
 		if embedded { return error(room_launch_failed) }
 	}
-	if C.posix_spawnattr_setpgroup(&attr, 0) != 0 || C.posix_spawnattr_setflags(&attr, flags) != 0 {
+	if C.posix_spawnattr_setpgroup(&attr, group) != 0 || C.posix_spawnattr_setflags(&attr, flags) != 0 {
 		return error(room_launch_failed)
 	}
 	mut pid := i32(0)
@@ -265,7 +273,11 @@ pub fn (mut p RoomProcess) shutdown() {
 
 pub fn (mut p RoomProcess) kill() {
 	if p.pid > 1 && !p.killed {
-		if p.in_room {
+		if p.guard_pid > 1 {
+			p.stop_mcp_guard()
+			// Keep direct ownership even if a program leaves its group.
+			C.kill(p.pid, C.SIGKILL)
+		} else if p.in_room {
 			C.kill(p.pid, C.SIGKILL)
 		} else {
 			C.kill(-p.pid, C.SIGKILL)
@@ -276,6 +288,7 @@ pub fn (mut p RoomProcess) kill() {
 }
 
 fn (mut p RoomProcess) reap() {
+	defer { p.reap_mcp_guard() }
 	if p.pid <= 1 { return }
 	mut status := i32(0)
 	for {
@@ -319,6 +332,13 @@ fn room_read(fd int, buffer &u8) !int {
 
 pub fn (mut p RoomProcess) poll() !(bool, string, int) {
 	if p.output < 0 { return error('Worker process closed') }
+	if p.guard_pid > 1 && !p.killed {
+		_, live := mcp_guard_status(p.guard_pid)
+		if !live {
+			p.kill()
+			return error('Worker lifetime lost')
+		}
+	}
 	p.check_exit()!
 	mut buffer := [4096]u8{}
 	out := room_read(p.output, &buffer[0])!

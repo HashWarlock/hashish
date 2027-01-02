@@ -17,6 +17,7 @@ const tool_table = 'CREATE TABLE agent_tools (' +
 struct ToolRow {
 	epoch    int
 	settings ToolSettings
+	written  bool
 }
 
 interface ToolQuery {
@@ -48,9 +49,19 @@ fn (f ToolFamily) stored(db ToolQuery) !ToolRow {
 	if rows.len != 1 { return error(tool_denied) }
 	r := rows[0]
 	epoch := r[0].int()
-	lines := r[3].int()
+	// The family is part of the primary key. Context has one integer
+	// limit, so use the existing first numeric slot without a migration.
+	stored_limit := r[3].int()
+	// Subagent settings reserve this otherwise unused slot for the
+	// distinction between a seed and an explicit all-on write.
+	sub := f.scope.kind == subagent_family
+	if sub && (stored_limit !in [0, 1] || (stored_limit == 1 && r[1] != '1')) {
+		return error(tool_denied)
+	}
+	lines := if f.scope.kind == context_family || sub { 0 } else { stored_limit }
+	limit := if f.scope.kind == context_family { stored_limit } else { 0 }
 	bytes := r[4].int()
-	if epoch < 1 || epoch.str() != r[0] || r[1] !in ['0', '1'] || lines.str() != r[3]
+	if epoch < 1 || epoch.str() != r[0] || r[1] !in ['0', '1'] || stored_limit.str() != r[3] || !f.valid_search_limit(limit)
 		|| bytes.str() != r[4] || !contracts.tool_change_commit(true, false, false, f.coding(), lines, bytes) {
 		return error(tool_denied)
 	}
@@ -58,9 +69,12 @@ fn (f ToolFamily) stored(db ToolQuery) !ToolRow {
 	if json2.encode(names) != r[2] { return error(tool_denied) }
 	// Older rows may include retired names or duplicates. Never pass an
 	// unfamiliar name to a host callback or interpret it as a grant.
-	values := ToolSettings{r[1] == '1', f.ordered(names, true)!, lines, bytes}
+	values := ToolSettings{r[1] == '1', f.ordered(names, true)!, lines, bytes, limit}
 	if !values.present && values != f.defaults() { return error(tool_denied) }
-	return ToolRow{epoch, values}
+	if sub && (names != values.disabled || (stored_limit == 0 && names.len != 0)) {
+		return error(tool_denied)
+	}
+	return ToolRow{epoch, values, sub && stored_limit == 1}
 }
 
 fn (f ToolFamily) snapshot() !ToolRow {
@@ -78,6 +92,9 @@ fn (f ToolFamily) load_row() !ToolRow {
 }
 
 fn (f ToolFamily) change(c ToolChange) !ToolSettings {
+	if (f.scope.kind in [subagent_family,docs_family] || f.scope.kind in brokered_families) && f.scope.agent && c.origin == none {
+		return error(tool_denied)
+	}
 	f.require(c.op, c.action, c.name, true)!
 	return f.write_row(c) or {
 		if err.msg() == tool_invalid { return err }
@@ -107,20 +124,43 @@ fn (f ToolFamily) write_row(c ToolChange) !ToolSettings {
 	next := f.updated(before.settings, c)!
 	if c.op == 2 && before.epoch == 2147483647 { return error(tool_denied) }
 	epoch := before.epoch + int(c.op == 2)
-	if next != before.settings {
+	written := f.scope.kind == subagent_family && next.present &&
+		(c.op != 2 || c.explicit || next.disabled.len > 0)
+	if next != before.settings || written != before.written {
 		stmt := db.prepare('INSERT OR REPLACE INTO agent_tools(scope,epoch,present,disabled,lines,bytes)
 			VALUES(?,?,?,?,?,?)')!
 		defer { stmt.close() }
+		stored_slot := if f.scope.kind == context_family {
+			next.search_limit
+		} else if f.scope.kind == subagent_family {
+			int(written)
+		} else {
+			next.max_lines
+		}
 		stmt.insert_one([f.key, epoch.str(), int(next.present).str(), json2.encode(next.disabled),
-			next.max_lines.str(), next.max_bytes.str()], tool_denied)!
-		if f.stored(db)! != ToolRow{epoch, next} { return error(tool_denied) }
+			stored_slot.str(), next.max_bytes.str()], tool_denied)!
+		if f.stored(db)! != ToolRow{epoch, next, written} { return error(tool_denied) }
 	}
 	allowed, locked := f.access(c.op, c.action, c.name, managed, false)!
-	if f.scope.agent && c.expected != none {
-		permitted, _ := f.access(5, 'invoke', 'pi__model_tools__tools__switch', managed, false)!
+	if origin := c.origin {
+		if f.scope.kind == docs_family || f.scope.kind in brokered_families {
+			origin.group_write(f,c.op,before,db)!
+		} else {
+			origin.check_sub_write(f, c.op, before, db)!
+		}
+	} else if f.scope.agent && c.expected != none {
+		method := if f.scope.kind == context_family {
+			context_prefix + c.action
+		} else if f.scope.kind == mail_family {
+			mail_prefix + c.action
+		} else {
+			'pi__model_tools__tools__switch'
+		}
+		permitted, _ := f.access(5, 'invoke', method, managed, false)!
 		if !permitted { return error(tool_denied) }
 	}
 	changed := before.settings.disabled != next.disabled || (before.settings.present && !next.present)
+		|| (f.scope.kind == context_family && before.settings != next)
 	if !contracts.tool_change_commit(allowed, locked, changed, f.coding(), next.max_lines, next.max_bytes) {
 		return error(tool_denied)
 	}

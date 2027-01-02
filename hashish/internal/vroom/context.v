@@ -1,6 +1,6 @@
 module vroom
 
-import hashish.internal.context
+import hashish.internal.context as productcontext
 import hashish.internal.contracts
 import hashish.internal.model { Graph, digest, encode, field, str_field, valid_digest }
 import hashish.internal.security { outcome_matches }
@@ -160,7 +160,7 @@ fn source_packet(graph Graph, room map[string]json2.Any, budget int, files []jso
 	available := budget - encode(out).len
 	if available < 1024 { return error('Vroom metadata exceeds budget') }
 	evidence_budget := if total == 0 { available } else { int_max(1024, available * 2 / 3) }
-	base := context.anchored_packet(graph, ids, evidence_budget)!.as_map()
+	base := productcontext.anchored_packet(graph, ids, evidence_budget)!.as_map()
 	for key in ['rules', 'omittedRules', 'evidence', 'omitted'] { out[key] = field(base, key) }
 	mut left := budget - encode(out).len
 	if left < 0 { return error('Context budget exceeded') }

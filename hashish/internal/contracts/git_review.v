@@ -133,3 +133,25 @@ pub fn git_folder_level(depth int, base int) int
 	if base < 0 || depth <= base || depth > 63 { return -1 }
 	return depth - base - 1
 }
+
+// Display records can contain placeholder identifiers. An executable
+// selection always needs a full commit ID and its own short prefix.
+pub fn git_revision_source(full bool, short bool, prefix bool) bool
+	ensures
+		result == (full && short && prefix)
+		!result || full
+		!result || prefix
+{
+	return full && short && prefix
+}
+
+// A missing row in a preview has no counts. In a live diff every row
+// must be matched on both names before any change may be returned.
+pub fn git_count_source(found bool, same_previous bool) bool
+	ensures
+		result == (found && same_previous)
+		!result || found
+		!result || same_previous
+{
+	return found && same_previous
+}

@@ -1,0 +1,39 @@
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#1d1b15,#f8f4e8);
+  --surface: light-dark(#fff,#201f1c);
+  --edge: light-dark(#ddd9ce,#504d45);
+  --muted: light-dark(#655f52,#d1cdbc);
+  --gold: #e8b634;
+  --focus: light-dark(#885900,#ffd365);
+  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  background: light-dark(#f7f5ef,#141310);
+}
+* { box-sizing: border-box }
+body { margin:0; padding:clamp(1rem,10vh,7rem) 1rem }
+main { max-width:27rem; margin:auto; padding:clamp(1rem,5vw,2rem); background:var(--surface); border:1px solid var(--edge); border-radius:1.25rem }
+header { font-weight:900; font-size:1.3rem; line-height:1; letter-spacing:-.05em }
+header span { border-bottom:4px solid var(--gold) }
+h1 { margin:1.8rem 0 1.25rem; font-size:1.6rem; letter-spacing:-.03em; line-height:1.2 }
+section, [data-providers-attempt], [data-providers-doesnt-work-ways], [data-providers-question] { display:grid; gap:.85rem; min-width:0 }
+main, fieldset { overflow-wrap:anywhere; min-width:0 }
+p, legend, label { color:var(--muted); margin:0 }
+fieldset { padding:0; margin:0; border:0 }
+fieldset button { margin-top:.5rem }
+button, a, input { display:block; border-radius:.7rem; font:inherit; min-height:2.9rem; padding:.65rem .9rem; border:1px solid var(--edge); width:100%; color:inherit; background:var(--surface) }
+a, button { cursor:pointer; font-weight:600; text-align:center }
+a,[data-providers-start],[data-providers-submit],[aria-pressed=true]:not([data-toggle]) { background:var(--gold); color:#17140d; border-color:transparent }
+[data-providers-cancel], [data-providers-doesnt-work] { color:var(--muted); border:0 }
+[data-field] { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.7rem }
+[data-field] input:only-of-type:not(:has(+[data-toggle])), [data-providers-submit] { grid-column:1/-1 }
+[data-providers-doesnt-work-ways] { border-block:1px solid var(--edge); padding-block:1.25rem }
+[data-providers-device-code] { font:bold 1.65rem ui-monospace,monospace; letter-spacing:.08em }
+.promptNumber { justify-self:start; padding:.1rem .6rem; border-radius:1rem; background:var(--gold); color:#17140d }
+[role=alert] { color:light-dark(#9e3323,#ffac99) }
+:focus-visible { outline:3px solid var(--focus); outline-offset:3px }
+button:disabled { opacity:.55; cursor:wait }
+@media (max-width:34rem) { body { padding:.8rem } main { border-radius:1rem } }
+@media (forced-colors:active) { a,button { border:1px solid ButtonText } }
+.openStep { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.7rem }
+.openStep a span { margin-inline-start:.45rem }

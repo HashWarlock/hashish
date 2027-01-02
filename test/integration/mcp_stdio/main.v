@@ -15,6 +15,11 @@ fn stdio_server() ! {
 		|| os.getenv('LC_ALL') != 'C' || os.real_path(os.getwd()) != os.real_path(os.dir(os.executable())) {
 		return error('Unexpected peer context')
 	}
+	// Only the isolated file-session test installs this image under
+	// this name. The parent observes process lifetime independently.
+	if os.file_name(os.executable()) in ['ext.mcp-files', 'ext.mcp-files.exe'] {
+		os.write_file(os.join_path('pids', os.getpid().str()), '')!
+	}
 	mut initialized := false
 	mut ready := false
 	mut fragmented := false
@@ -46,7 +51,12 @@ fn stdio_server() ! {
 				check(ready && params['name']!.str() == 'echo')!
 				value := params['arguments']!.as_map()['text']!.str()
 				match value {
-					'stall' { time.sleep(30 * time.second) }
+					'stall' {
+						if os.file_name(os.executable()) in ['ext.mcp-files', 'ext.mcp-files.exe'] {
+							os.write_file('stalled', '')!
+						}
+						time.sleep(30 * time.second)
+					}
 					'exit' { return }
 					'overflow' {
 						print('x'.repeat(270000))
@@ -80,6 +90,32 @@ fn stdio_server() ! {
 	}
 }
 
+// The crash test uses a private installation and asks for one child
+// which shares the server's group. Both survive EOF and SIGTERM.
+// Bound the lifetime even when testing a build without containment.
+fn lingering_peer() ! {
+	$if !windows {
+		os.signal_ignore(.term)
+	}
+	if os.args.len == 2 && os.args[1] == '--lingering-child' {
+		os.write_file(os.join_path('pids', os.getpid().str()), '')!
+		time.sleep(60 * time.second)
+		return
+	}
+	check(os.args.len == 1)!
+	mut leaf := os.new_process(os.executable())
+	leaf.set_args(['--lingering-child'])
+	leaf.run()
+	check(leaf.pid > 1)!
+	defer { leaf.close() }
+	stdio_server()!
+	time.sleep(60 * time.second)
+}
+
 fn main() {
+	if os.file_name(os.executable()) in ['ext.mcp-files', 'ext.mcp-files.exe'] && os.is_dir('lingering') {
+		lingering_peer() or { exit(1) }
+		return
+	}
 	stdio_server() or { exit(1) }
 }

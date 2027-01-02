@@ -119,6 +119,12 @@ fn (mut r ProgramState) alone() {
 // The principal is supplied by the signed-in host, never by the peer.
 // A read-only attachment may observe and acknowledge but cannot drive.
 pub fn (p TerminalProgram) watch(principal string) !TerminalViewer {
+	return p.watch_mode(principal, 0)!
+}
+
+// A pane with a resolved access level requires an exact match before
+// snapshot or driver election. Detached sockets still use watch().
+fn (p TerminalProgram) watch_mode(principal string, mode int) !TerminalViewer {
 	mut r := p.state
 	r.enter()!
 	defer { r.leave() }
@@ -129,7 +135,8 @@ pub fn (p TerminalProgram) watch(principal string) !TerminalViewer {
 	target := TerminalTarget{ principal: principal, product: r.machine.product, room: r.machine.room, terminal: r.machine.terminal }
 	grant := r.machine.authorize(target)
 	now := r.wall()
-	if !grant.read || now <= 0 || grant.expires <= now || r.closed != 0 {
+	if !grant.read || now <= 0 || grant.expires <= now || r.closed != 0
+		|| (mode != 0 && !contracts.pane_bind(mode, true, grant.use)) {
 		return error(terminal_unavailable)
 	}
 	mut v := &ProgramViewer{ id: id, target: target, use: grant.use, checked: now, expires: grant.expires }

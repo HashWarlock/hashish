@@ -1,0 +1,521 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "group": "what a person's view shows, sent",
+      "title": "reaches the session's agent as their input: the region and the note, escaped, the author beside the data"
+    },
+    {
+      "group": "what a person's view shows, sent",
+      "title": "with no note reaches the agent with the region alone"
+    },
+    {
+      "group": "what a person's view shows, sent",
+      "title": "retried with the same id is placed once"
+    },
+    {
+      "group": "what a person's view shows, sent",
+      "title": "with one id on two boards is two sends: an id is each board's"
+    },
+    {
+      "group": "what a person's view shows, sent",
+      "title": "is refused for a reader who may not send to the session's agent, with words for people"
+    },
+    {
+      "group": "what a person's view shows, sent",
+      "title": "is refused for a board seen in the session but living above it"
+    }
+  ],
+  "trace": [
+    {
+      "packet": {
+        "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000001\" name=\"Flow &quot;v2&quot;\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n<note>Tidy &lt;this&gt; &amp; that</note>\n</canvas-send>",
+        "author": {
+          "kind": "person",
+          "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "name": "Anna"
+        },
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "board": "00000000-0000-4000-8000-000000000001",
+            "name": "Flow \"v2\"",
+            "selection": {
+              "kind": "region",
+              "region": {
+                "x": 1,
+                "y": 2,
+                "w": 30,
+                "h": 40
+              }
+            },
+            "note": "Tidy <this> & that"
+          }
+        },
+        "requestId": "00000000-0000-4000-8000-000000000001:s1",
+        "whenBusy": "followUp"
+      },
+      "draft": {
+        "type": "input",
+        "content": [
+          {
+            "type": "text",
+            "text": "<sender kind=\"person\" person=\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" name=\"Anna\"/>"
+          },
+          {
+            "type": "text",
+            "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000001\" name=\"Flow &quot;v2&quot;\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n<note>Tidy &lt;this&gt; &amp; that</note>\n</canvas-send>"
+          }
+        ],
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "harness": "drawn",
+            "author": {
+              "kind": "person",
+              "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "name": "Anna"
+            },
+            "drawn": {
+              "board": "00000000-0000-4000-8000-000000000001",
+              "name": "Flow \"v2\"",
+              "selection": {
+                "kind": "region",
+                "region": {
+                  "x": 1,
+                  "y": 2,
+                  "w": 30,
+                  "h": 40
+                }
+              },
+              "note": "Tidy <this> & that"
+            }
+          }
+        },
+        "onAbort": "keep"
+      },
+      "placed": true,
+      "id": 1
+    },
+    {
+      "packet": {
+        "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000002\" name=\"Region\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n</canvas-send>",
+        "author": {
+          "kind": "person",
+          "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "name": "Anna"
+        },
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "board": "00000000-0000-4000-8000-000000000002",
+            "name": "Region",
+            "selection": {
+              "kind": "region",
+              "region": {
+                "x": 1,
+                "y": 2,
+                "w": 30,
+                "h": 40
+              }
+            },
+            "note": null
+          }
+        },
+        "requestId": "00000000-0000-4000-8000-000000000002:s2",
+        "whenBusy": "followUp"
+      },
+      "draft": {
+        "type": "input",
+        "content": [
+          {
+            "type": "text",
+            "text": "<sender kind=\"person\" person=\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" name=\"Anna\"/>"
+          },
+          {
+            "type": "text",
+            "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000002\" name=\"Region\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n</canvas-send>"
+          }
+        ],
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "harness": "drawn",
+            "author": {
+              "kind": "person",
+              "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "name": "Anna"
+            },
+            "drawn": {
+              "board": "00000000-0000-4000-8000-000000000002",
+              "name": "Region",
+              "selection": {
+                "kind": "region",
+                "region": {
+                  "x": 1,
+                  "y": 2,
+                  "w": 30,
+                  "h": 40
+                }
+              },
+              "note": null
+            }
+          }
+        },
+        "onAbort": "keep"
+      },
+      "placed": true,
+      "id": 2
+    },
+    {
+      "packet": {
+        "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000003\" name=\"Retried\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n</canvas-send>",
+        "author": {
+          "kind": "person",
+          "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "name": "Anna"
+        },
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "board": "00000000-0000-4000-8000-000000000003",
+            "name": "Retried",
+            "selection": {
+              "kind": "region",
+              "region": {
+                "x": 1,
+                "y": 2,
+                "w": 30,
+                "h": 40
+              }
+            },
+            "note": null
+          }
+        },
+        "requestId": "00000000-0000-4000-8000-000000000003:same",
+        "whenBusy": "followUp"
+      },
+      "draft": {
+        "type": "input",
+        "content": [
+          {
+            "type": "text",
+            "text": "<sender kind=\"person\" person=\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" name=\"Anna\"/>"
+          },
+          {
+            "type": "text",
+            "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000003\" name=\"Retried\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n</canvas-send>"
+          }
+        ],
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "harness": "drawn",
+            "author": {
+              "kind": "person",
+              "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "name": "Anna"
+            },
+            "drawn": {
+              "board": "00000000-0000-4000-8000-000000000003",
+              "name": "Retried",
+              "selection": {
+                "kind": "region",
+                "region": {
+                  "x": 1,
+                  "y": 2,
+                  "w": 30,
+                  "h": 40
+                }
+              },
+              "note": null
+            }
+          }
+        },
+        "onAbort": "keep"
+      },
+      "placed": true,
+      "id": 3
+    },
+    {
+      "packet": {
+        "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000003\" name=\"Retried\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n</canvas-send>",
+        "author": {
+          "kind": "person",
+          "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "name": "Anna"
+        },
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "board": "00000000-0000-4000-8000-000000000003",
+            "name": "Retried",
+            "selection": {
+              "kind": "region",
+              "region": {
+                "x": 1,
+                "y": 2,
+                "w": 30,
+                "h": 40
+              }
+            },
+            "note": null
+          }
+        },
+        "requestId": "00000000-0000-4000-8000-000000000003:same",
+        "whenBusy": "followUp"
+      },
+      "draft": {
+        "type": "input",
+        "content": [
+          {
+            "type": "text",
+            "text": "<sender kind=\"person\" person=\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" name=\"Anna\"/>"
+          },
+          {
+            "type": "text",
+            "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000003\" name=\"Retried\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n</canvas-send>"
+          }
+        ],
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "harness": "drawn",
+            "author": {
+              "kind": "person",
+              "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "name": "Anna"
+            },
+            "drawn": {
+              "board": "00000000-0000-4000-8000-000000000003",
+              "name": "Retried",
+              "selection": {
+                "kind": "region",
+                "region": {
+                  "x": 1,
+                  "y": 2,
+                  "w": 30,
+                  "h": 40
+                }
+              },
+              "note": null
+            }
+          }
+        },
+        "onAbort": "keep"
+      },
+      "placed": false,
+      "id": 3
+    },
+    {
+      "packet": {
+        "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000003\" name=\"Retried\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n<note>Later</note>\n</canvas-send>",
+        "author": {
+          "kind": "person",
+          "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "name": "Anna"
+        },
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "board": "00000000-0000-4000-8000-000000000003",
+            "name": "Retried",
+            "selection": {
+              "kind": "region",
+              "region": {
+                "x": 1,
+                "y": 2,
+                "w": 30,
+                "h": 40
+              }
+            },
+            "note": "Later"
+          }
+        },
+        "requestId": "00000000-0000-4000-8000-000000000003:later",
+        "whenBusy": "followUp"
+      },
+      "draft": {
+        "type": "input",
+        "content": [
+          {
+            "type": "text",
+            "text": "<sender kind=\"person\" person=\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" name=\"Anna\"/>"
+          },
+          {
+            "type": "text",
+            "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000003\" name=\"Retried\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n<note>Later</note>\n</canvas-send>"
+          }
+        ],
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "harness": "drawn",
+            "author": {
+              "kind": "person",
+              "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "name": "Anna"
+            },
+            "drawn": {
+              "board": "00000000-0000-4000-8000-000000000003",
+              "name": "Retried",
+              "selection": {
+                "kind": "region",
+                "region": {
+                  "x": 1,
+                  "y": 2,
+                  "w": 30,
+                  "h": 40
+                }
+              },
+              "note": "Later"
+            }
+          }
+        },
+        "onAbort": "keep"
+      },
+      "placed": true,
+      "id": 4
+    },
+    {
+      "packet": {
+        "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000004\" name=\"One\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n</canvas-send>",
+        "author": {
+          "kind": "person",
+          "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "name": "Anna"
+        },
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "board": "00000000-0000-4000-8000-000000000004",
+            "name": "One",
+            "selection": {
+              "kind": "region",
+              "region": {
+                "x": 1,
+                "y": 2,
+                "w": 30,
+                "h": 40
+              }
+            },
+            "note": null
+          }
+        },
+        "requestId": "00000000-0000-4000-8000-000000000004:shared",
+        "whenBusy": "followUp"
+      },
+      "draft": {
+        "type": "input",
+        "content": [
+          {
+            "type": "text",
+            "text": "<sender kind=\"person\" person=\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" name=\"Anna\"/>"
+          },
+          {
+            "type": "text",
+            "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000004\" name=\"One\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n</canvas-send>"
+          }
+        ],
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "harness": "drawn",
+            "author": {
+              "kind": "person",
+              "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "name": "Anna"
+            },
+            "drawn": {
+              "board": "00000000-0000-4000-8000-000000000004",
+              "name": "One",
+              "selection": {
+                "kind": "region",
+                "region": {
+                  "x": 1,
+                  "y": 2,
+                  "w": 30,
+                  "h": 40
+                }
+              },
+              "note": null
+            }
+          }
+        },
+        "onAbort": "keep"
+      },
+      "placed": true,
+      "id": 5
+    },
+    {
+      "packet": {
+        "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000005\" name=\"Two\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n</canvas-send>",
+        "author": {
+          "kind": "person",
+          "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "name": "Anna"
+        },
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "board": "00000000-0000-4000-8000-000000000005",
+            "name": "Two",
+            "selection": {
+              "kind": "region",
+              "region": {
+                "x": 1,
+                "y": 2,
+                "w": 30,
+                "h": 40
+              }
+            },
+            "note": null
+          }
+        },
+        "requestId": "00000000-0000-4000-8000-000000000005:shared",
+        "whenBusy": "followUp"
+      },
+      "draft": {
+        "type": "input",
+        "content": [
+          {
+            "type": "text",
+            "text": "<sender kind=\"person\" person=\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" name=\"Anna\"/>"
+          },
+          {
+            "type": "text",
+            "text": "<canvas-send board=\"00000000-0000-4000-8000-000000000005\" name=\"Two\">\n<region x=\"1\" y=\"2\" w=\"30\" h=\"40\"/>\n</canvas-send>"
+          }
+        ],
+        "entry": {
+          "kind": "pi.canvas.send",
+          "data": {
+            "harness": "drawn",
+            "author": {
+              "kind": "person",
+              "person": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "name": "Anna"
+            },
+            "drawn": {
+              "board": "00000000-0000-4000-8000-000000000005",
+              "name": "Two",
+              "selection": {
+                "kind": "region",
+                "region": {
+                  "x": 1,
+                  "y": 2,
+                  "w": 30,
+                  "h": 40
+                }
+              },
+              "note": null
+            }
+          }
+        },
+        "onAbort": "keep"
+      },
+      "placed": true,
+      "id": 6
+    }
+  ]
+}

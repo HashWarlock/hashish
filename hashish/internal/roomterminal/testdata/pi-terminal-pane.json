@@ -1,0 +1,1391 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "",
+        "own": "m",
+        "loading": false,
+        "narrow": false,
+        "touch": false,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "use"
+          }
+        ],
+        "windows": [],
+        "screens": []
+      },
+      "condition": "connecting",
+      "expected": {
+        "shown": "",
+        "narrow": false,
+        "state": "empty",
+        "status": "",
+        "note": "",
+        "watching": "",
+        "input": false,
+        "keys": false,
+        "again": false,
+        "may_open": true,
+        "list": true,
+        "switcher": false,
+        "kill": [],
+        "names": []
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "own": "m",
+        "loading": true,
+        "narrow": false,
+        "touch": false,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "none"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          }
+        ],
+        "screens": []
+      },
+      "condition": "connecting",
+      "expected": {
+        "shown": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "narrow": false,
+        "state": "waiting",
+        "status": "Connecting…",
+        "note": "",
+        "watching": "",
+        "input": false,
+        "keys": false,
+        "again": false,
+        "may_open": false,
+        "list": true,
+        "switcher": false,
+        "kill": [],
+        "names": [
+          "Terminal 1",
+          "Terminal 2"
+        ]
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "own": "m",
+        "loading": false,
+        "narrow": false,
+        "touch": false,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "none"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          }
+        ],
+        "screens": []
+      },
+      "condition": "failed",
+      "expected": {
+        "shown": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "narrow": false,
+        "state": "failed",
+        "status": "Can't be shown here.",
+        "note": "",
+        "watching": "",
+        "input": false,
+        "keys": false,
+        "again": false,
+        "may_open": false,
+        "list": true,
+        "switcher": false,
+        "kill": [],
+        "names": [
+          "Terminal 1",
+          "Terminal 2"
+        ]
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "own": "m",
+        "loading": false,
+        "narrow": false,
+        "touch": false,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "read"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          }
+        ],
+        "screens": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "title": "zsh"
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "title": "node"
+          }
+        ]
+      },
+      "condition": "connected",
+      "expected": {
+        "shown": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "narrow": false,
+        "state": "connected",
+        "status": "Running",
+        "note": "",
+        "watching": "Watching only",
+        "input": false,
+        "keys": false,
+        "again": false,
+        "may_open": false,
+        "list": true,
+        "switcher": false,
+        "kill": [],
+        "names": [
+          "zsh",
+          "node"
+        ]
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "own": "m",
+        "loading": false,
+        "narrow": true,
+        "touch": true,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "read"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          }
+        ],
+        "screens": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "title": "zsh"
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "title": "node"
+          }
+        ]
+      },
+      "condition": "connected",
+      "expected": {
+        "shown": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "narrow": true,
+        "state": "connected",
+        "status": "Running",
+        "note": "",
+        "watching": "Watching only",
+        "input": false,
+        "keys": false,
+        "again": false,
+        "may_open": false,
+        "list": false,
+        "switcher": true,
+        "kill": [],
+        "names": [
+          "zsh",
+          "node"
+        ]
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "own": "m",
+        "loading": false,
+        "narrow": true,
+        "touch": true,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "use"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          }
+        ],
+        "screens": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "title": "zsh"
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "title": "node"
+          }
+        ]
+      },
+      "condition": "connected",
+      "expected": {
+        "shown": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "narrow": true,
+        "state": "connected",
+        "status": "Running",
+        "note": "",
+        "watching": "",
+        "input": true,
+        "keys": true,
+        "again": false,
+        "may_open": true,
+        "list": false,
+        "switcher": true,
+        "kill": [
+          "5711508b-ea4b-4cee-a639-36ac79701307"
+        ],
+        "names": [
+          "zsh",
+          "node"
+        ]
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "own": "m",
+        "loading": false,
+        "narrow": false,
+        "touch": false,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "read"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          }
+        ],
+        "screens": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "title": "zsh"
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "title": "node"
+          }
+        ]
+      },
+      "condition": "failed",
+      "expected": {
+        "shown": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "narrow": false,
+        "state": "failed",
+        "status": "Can't be shown here.",
+        "note": "",
+        "watching": "Watching only",
+        "input": false,
+        "keys": false,
+        "again": false,
+        "may_open": false,
+        "list": true,
+        "switcher": false,
+        "kill": [],
+        "names": [
+          "zsh",
+          "node"
+        ]
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "own": "m",
+        "loading": false,
+        "narrow": false,
+        "touch": false,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "read"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          }
+        ],
+        "screens": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "title": "zsh",
+            "reachable": false
+          }
+        ]
+      },
+      "condition": "connecting",
+      "expected": {
+        "shown": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "narrow": false,
+        "state": "connecting",
+        "status": "The machine can't be reached now.",
+        "note": "",
+        "watching": "Watching only",
+        "input": false,
+        "keys": false,
+        "again": false,
+        "may_open": false,
+        "list": true,
+        "switcher": false,
+        "kill": [],
+        "names": [
+          "zsh",
+          "Terminal 2"
+        ]
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "missing",
+        "own": "m",
+        "loading": false,
+        "narrow": false,
+        "touch": false,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "use"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          }
+        ],
+        "screens": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "title": "zsh"
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "title": "zsh"
+          }
+        ]
+      },
+      "condition": "connected",
+      "expected": {
+        "shown": "7817508b-ea4b-4cee-a639-36ac79701308",
+        "narrow": false,
+        "state": "connected",
+        "status": "Running",
+        "note": "This terminal no longer exists.",
+        "watching": "",
+        "input": true,
+        "keys": false,
+        "again": false,
+        "may_open": true,
+        "list": true,
+        "switcher": false,
+        "kill": [
+          "5711508b-ea4b-4cee-a639-36ac79701307",
+          "7817508b-ea4b-4cee-a639-36ac79701308"
+        ],
+        "names": [
+          "zsh · 1",
+          "zsh · 2"
+        ]
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "own": "m",
+        "loading": false,
+        "narrow": false,
+        "touch": false,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "use"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "",
+            "ended": 43,
+            "code": 7
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          }
+        ],
+        "screens": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "title": "zsh"
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "title": "node"
+          }
+        ]
+      },
+      "condition": "connected",
+      "expected": {
+        "shown": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "narrow": false,
+        "state": "ended",
+        "status": "Exited with code 7",
+        "note": "",
+        "watching": "",
+        "input": false,
+        "keys": false,
+        "again": true,
+        "may_open": true,
+        "list": true,
+        "switcher": false,
+        "kill": [
+          "5711508b-ea4b-4cee-a639-36ac79701307",
+          "7817508b-ea4b-4cee-a639-36ac79701308"
+        ],
+        "names": [
+          "zsh",
+          "node"
+        ]
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "",
+        "own": "m",
+        "loading": false,
+        "narrow": false,
+        "touch": false,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "read"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "",
+            "ended": 43,
+            "code": 7
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "m",
+            "name": "",
+            "ended": 100
+          }
+        ],
+        "screens": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "title": "zsh"
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "title": "node"
+          }
+        ]
+      },
+      "condition": "connected",
+      "expected": {
+        "shown": "7817508b-ea4b-4cee-a639-36ac79701308",
+        "narrow": false,
+        "state": "ended",
+        "status": "Exited",
+        "note": "",
+        "watching": "Watching only",
+        "input": false,
+        "keys": false,
+        "again": false,
+        "may_open": false,
+        "list": true,
+        "switcher": false,
+        "kill": [],
+        "names": [
+          "zsh",
+          "node"
+        ]
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "",
+        "own": "m",
+        "loading": false,
+        "narrow": false,
+        "touch": false,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "use"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "Review",
+            "ended": -1
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "m",
+            "name": "",
+            "ended": 100
+          }
+        ],
+        "screens": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "title": "zsh"
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "title": "node"
+          }
+        ]
+      },
+      "condition": "connected",
+      "expected": {
+        "shown": "5711508b-ea4b-4cee-a639-36ac79701307",
+        "narrow": false,
+        "state": "connected",
+        "status": "Running",
+        "note": "",
+        "watching": "",
+        "input": true,
+        "keys": false,
+        "again": false,
+        "may_open": true,
+        "list": true,
+        "switcher": false,
+        "kill": [
+          "5711508b-ea4b-4cee-a639-36ac79701307",
+          "7817508b-ea4b-4cee-a639-36ac79701308"
+        ],
+        "names": [
+          "Review",
+          "node"
+        ]
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "7817508b-ea4b-4cee-a639-36ac79701308",
+        "own": "m",
+        "loading": false,
+        "narrow": false,
+        "touch": false,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "use"
+          },
+          {
+            "machine": "remote",
+            "access": "read"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "remote",
+            "name": "",
+            "ended": -1
+          }
+        ],
+        "screens": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "title": "zsh"
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "title": "node"
+          }
+        ]
+      },
+      "condition": "connected",
+      "expected": {
+        "shown": "7817508b-ea4b-4cee-a639-36ac79701308",
+        "narrow": false,
+        "state": "connected",
+        "status": "Running",
+        "note": "",
+        "watching": "Watching only",
+        "input": false,
+        "keys": false,
+        "again": false,
+        "may_open": true,
+        "list": true,
+        "switcher": false,
+        "kill": [
+          "5711508b-ea4b-4cee-a639-36ac79701307"
+        ],
+        "names": [
+          "zsh",
+          "node"
+        ]
+      }
+    },
+    {
+      "snapshot": {
+        "sequence": 1,
+        "now": 1,
+        "route": "",
+        "own": "m",
+        "loading": false,
+        "narrow": false,
+        "touch": false,
+        "machines": [
+          {
+            "machine": "m",
+            "access": "read"
+          }
+        ],
+        "windows": [
+          {
+            "terminal": "5711508b-ea4b-4cee-a639-36ac79701307",
+            "number": 1,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          },
+          {
+            "terminal": "7817508b-ea4b-4cee-a639-36ac79701308",
+            "number": 2,
+            "machine": "m",
+            "name": "",
+            "ended": -1
+          }
+        ],
+        "screens": []
+      },
+      "condition": "connecting",
+      "expected": {
+        "shown": "7817508b-ea4b-4cee-a639-36ac79701308",
+        "narrow": false,
+        "state": "connecting",
+        "status": "Connecting…",
+        "note": "",
+        "watching": "Watching only",
+        "input": false,
+        "keys": false,
+        "again": false,
+        "may_open": false,
+        "list": true,
+        "switcher": false,
+        "kill": [],
+        "names": [
+          "Terminal 1",
+          "Terminal 2"
+        ]
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "k",
+        "code": "KeyK",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": false,
+        "command": true
+      },
+      "keep": true,
+      "handled": true,
+      "data": "0b"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "r",
+        "code": "KeyR",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": false,
+        "command": false
+      },
+      "keep": true,
+      "handled": true,
+      "data": "12"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "=",
+        "code": "Equal",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": false,
+        "command": true
+      },
+      "keep": false,
+      "handled": false,
+      "data": ""
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "c",
+        "code": "KeyC",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": false,
+        "command": true
+      },
+      "keep": true,
+      "handled": true,
+      "data": "03"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "C",
+        "code": "KeyC",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": true
+      },
+      "keep": false,
+      "handled": false,
+      "data": ""
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "_",
+        "code": "Minus",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": true
+      },
+      "keep": true,
+      "handled": true,
+      "data": "1f"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "@",
+        "code": "Digit2",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": true
+      },
+      "keep": true,
+      "handled": true,
+      "data": "1b5b36343b3575"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "^",
+        "code": "Digit6",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": true
+      },
+      "keep": true,
+      "handled": true,
+      "data": "1e"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "[",
+        "code": "BracketLeft",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": false,
+        "command": true
+      },
+      "keep": true,
+      "handled": true,
+      "data": "1b5b39313b3575"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "]",
+        "code": "BracketRight",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": false,
+        "command": true
+      },
+      "keep": true,
+      "handled": true,
+      "data": "1d"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "\\",
+        "code": "Backslash",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": false,
+        "command": true
+      },
+      "keep": true,
+      "handled": true,
+      "data": "1c"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "/",
+        "code": "Slash",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": false,
+        "command": true
+      },
+      "keep": true,
+      "handled": true,
+      "data": "1f"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": " ",
+        "code": "Space",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": false,
+        "command": true
+      },
+      "keep": true,
+      "handled": true,
+      "data": "00"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "!",
+        "code": "Digit1",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b33333b3575"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "!",
+        "code": "Digit1",
+        "ctrl": true,
+        "meta": false,
+        "alt": true,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b33333b3775"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "@",
+        "code": "Digit2",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": false
+      },
+      "keep": true,
+      "handled": true,
+      "data": "1b5b36343b3575"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "@",
+        "code": "Digit2",
+        "ctrl": true,
+        "meta": false,
+        "alt": true,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b36343b3775"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "#",
+        "code": "Digit3",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b33353b3575"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "#",
+        "code": "Digit3",
+        "ctrl": true,
+        "meta": false,
+        "alt": true,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b33353b3775"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "$",
+        "code": "Digit4",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b33363b3575"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "$",
+        "code": "Digit4",
+        "ctrl": true,
+        "meta": false,
+        "alt": true,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b33363b3775"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "%",
+        "code": "Digit5",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b33373b3575"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "%",
+        "code": "Digit5",
+        "ctrl": true,
+        "meta": false,
+        "alt": true,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b33373b3775"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "^",
+        "code": "Digit6",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": false
+      },
+      "keep": true,
+      "handled": true,
+      "data": "1e"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "^",
+        "code": "Digit6",
+        "ctrl": true,
+        "meta": false,
+        "alt": true,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b1e"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "&",
+        "code": "Digit7",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b33383b3575"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "&",
+        "code": "Digit7",
+        "ctrl": true,
+        "meta": false,
+        "alt": true,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b33383b3775"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "*",
+        "code": "Digit8",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b34323b3575"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "*",
+        "code": "Digit8",
+        "ctrl": true,
+        "meta": false,
+        "alt": true,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b34323b3775"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "(",
+        "code": "Digit9",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b34303b3575"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "(",
+        "code": "Digit9",
+        "ctrl": true,
+        "meta": false,
+        "alt": true,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b34303b3775"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": ")",
+        "code": "Digit0",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b34313b3575"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": ")",
+        "code": "Digit0",
+        "ctrl": true,
+        "meta": false,
+        "alt": true,
+        "shift": true,
+        "command": false
+      },
+      "keep": false,
+      "handled": true,
+      "data": "1b5b34313b3775"
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "k",
+        "code": "KeyK",
+        "ctrl": true,
+        "meta": false,
+        "alt": true,
+        "shift": false,
+        "command": true
+      },
+      "keep": false,
+      "handled": false,
+      "data": ""
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "k",
+        "code": "KeyK",
+        "ctrl": true,
+        "meta": true,
+        "alt": false,
+        "shift": false,
+        "command": true
+      },
+      "keep": false,
+      "handled": false,
+      "data": ""
+    },
+    {
+      "event": {
+        "kind": "keydown",
+        "key": "a",
+        "code": "KeyA",
+        "ctrl": true,
+        "meta": false,
+        "alt": false,
+        "shift": true,
+        "command": true
+      },
+      "keep": false,
+      "handled": false,
+      "data": ""
+    }
+  ]
+}

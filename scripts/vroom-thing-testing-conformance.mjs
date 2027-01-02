@@ -94,6 +94,62 @@ for(const party of people) for(const thing of [undefined,'record']) {
 }
 assert.equal(data.shares.length,30);
 
+// Keep all four callbacks in Pi's Share table. Record the order inputs
+// before sorting and the arguments delivered to its write methods.
+{
+  const load=(code,deps,result)=>{
+    const body=stripTypeScriptTypes(code.replace(/^import [^\n]+$/gm,'').replace(/^export /gm,''));
+    assert.doesNotMatch(body,/\bimport\s*[('"]|^\s*import\s/m);
+    return Function(...Object.keys(deps),'"use strict";\n'+body+'\nreturn '+result)(...Object.values(deps));
+  };
+  const rungs=source('src/things/rungs.ts').match(/^export const RUNGS = .*;$/m)[0];
+  const ordering=load([rungs,source('src/things/fold.ts'),source('plugins/things/share-order.ts')].join('\n'),
+    {},'{shareOrder,hereFirst,isHere}');
+  const tests=[];
+  let made=[],present=new Set();
+  data.orders=[];
+  data.choices=[];
+  const record=(rows,here)=>{
+    const answer=[...rows].sort(ordering.hereFirst(here)).map(r=>r.partyKey);
+    data.orders.push({rows:rows.map(({partyKey:party_key,name,role,owner,unnamed})=>
+      ({party_key,name,role,owner,unnamed})),here:[...here],answer});
+  };
+  const suite=source('plugins/things/test/share-rules.test.ts').replace('function row(','function makeRow(');
+  load(suite+'\nfunction row(...args){const r=makeRow(...args);made.push(r);return r;}',{
+    assert,context:ctx,ids:{person:id=>id,thing:id=>id},describe:(_,run)=>run(),it:(name,run)=>tests.push({name,run}),
+    ...ordering,hereFirst:here=>{present=here;return ordering.hereFirst(here);},made,
+    async write(store,shown,choice,thing,context){
+      const calls=Object.fromEntries(Object.keys(store).map(method=>[method,async(args,c)=>{
+        assert.equal(c,ctx);
+        data.choices.push({party:json(shown.party),extras:shown.extras,choice:{...choice,thing},method,args:json(args)});
+        return store[method](args,c);
+      }]));
+      return pi.write(calls,shown,choice,thing,context);
+    }
+  },'null');
+  assert.equal(tests.length,4);
+  for(const test of tests){
+    made.length=0;
+    present=new Set();
+    const before=data.choices.length;
+    await test.run();
+    if(data.choices.length===before)record(made,present);
+  }
+  assert.equal(data.orders.length,3);
+  assert.equal(data.choices.length,5);
+  const entries=[
+    ['person','a','Åda'],['person','b','Ada'],['group','b','A-da'],['agent','x','',true],
+    ['person','y','🚪'],['person','z','\uE000'],['person','f','Ｆoo'],['person','e','foo'],
+    ['person','k','ΟΔΟΣ'],['person','j','οδος'],['person','i','Zoë'],['person','h','Zoe\u0308'],
+  ].map(([kind,id,name,unnamed=false])=>({partyKey:kind+'/'+id,party:{kind,[kind]:id},name,
+    owner:false,role:'participant',unnamed}));
+  record(entries,new Set());
+  record(entries.toReversed(),new Set(['x','b','z']));
+  record(entries.map((r,i)=>({...r,owner:i===1,role:['admin','viewer','none','editor'][i%4]})),new Set(['i','e']));
+  console.log('Pi Share',tests.length,'original tests,',data.orders.length,'orders and',data.choices.length,'writes.');
+}
+
+
 // Keep the real Place contract, server hook, worker declaration and
 // execution. The host, schema constructors and write target are local.
 const placeCode=['contract','server','worker'].map((part,i)=>{

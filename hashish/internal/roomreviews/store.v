@@ -22,12 +22,16 @@ CREATE TABLE moves (rev INTEGER, step INTEGER, first_unit INTEGER NOT NULL,
  last_unit INTEGER NOT NULL, added INTEGER NOT NULL, units INTEGER NOT NULL, PRIMARY KEY(rev,step));
 CREATE TABLE drafts (owner TEXT PRIMARY KEY, request TEXT NOT NULL UNIQUE, frozen TEXT NOT NULL);
 CREATE TABLE notes (owner TEXT, position INTEGER, first_unit INTEGER NOT NULL,
- last_unit INTEGER NOT NULL, gone INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY(owner,position));
+ last_unit INTEGER NOT NULL, gone INTEGER NOT NULL, note TEXT NOT NULL, selected TEXT NOT NULL, PRIMARY KEY(owner,position));
 CREATE TABLE receipts (owner TEXT, request TEXT, PRIMARY KEY(owner,request));
 CREATE TABLE caret (id INTEGER PRIMARY KEY, actor TEXT NOT NULL, epoch INTEGER NOT NULL,
  expires INTEGER NOT NULL, at_unit INTEGER NOT NULL);
 PRAGMA application_id=1213418837;
-PRAGMA user_version=1;'
+PRAGMA user_version=2;'
+
+const editor_schema = '
+CREATE TABLE editing (owner TEXT PRIMARY KEY);
+PRAGMA user_version=3;'
 
 pub struct Scope {
 pub:
@@ -170,12 +174,42 @@ fn (w Editor) begin(action string) !(&sqlite.Connection, Ticket) {
 			return error(refused)
 		}
 		db.exec(schema)!
-	} else if tag != [['1213418837']] || version != [['1']]
-		|| read_rows(db, 'SELECT id FROM page', [], 1)! != [[w.key]] {
+	} else if tag != [['1213418837']] || (version != [['1']] && version != [['2']] && version != [['3']]) {
 		return error(refused)
+	} else {
+		ids := read_rows(db, 'SELECT id FROM page', [], 1)!
+		retired := ids.len == 0 && action == 'retire'
+			&& read_rows(db, 'SELECT id FROM retired', [], 1)! == [[w.key]]
+		if contracts.review_lifecycle(ids == [[w.key]], retired, action == 'retire') == 0 {
+			return error(refused)
+		}
+	}
+	// Legacy notes remain usable with no stored highlight. Upgrade on
+	// the first authorized write inside its rollback boundary.
+	if version == [['1']] && !read {
+		db.exec("ALTER TABLE notes ADD COLUMN selected TEXT NOT NULL DEFAULT ''; PRAGMA user_version=2;")!
+	}
+	if version != [['3']] && !read {
+		db.exec(editor_schema)!
 	}
 	ok = true
 	return db, t
+}
+
+// Only the trusted deletion hook may hold the retire grant. Retain the
+// scoped tombstone in the same private file so an old handle can never
+// recreate the document. Repeated delivery of the hook is harmless.
+pub fn (w Editor) retire() ! {
+	mut db, t := w.begin('retire')!
+	defer { db.close() }
+	if read_rows(db, 'SELECT id FROM page', [], 1)!.len != 0 {
+		db.exec('CREATE TABLE retired (id TEXT PRIMARY KEY);
+			DELETE FROM notes; DELETE FROM drafts; DELETE FROM receipts;
+			DELETE FROM moves; DELETE FROM caret; DELETE FROM editing; DELETE FROM page;
+			DROP TABLE IF EXISTS outgoing;')!
+		change(db, 'INSERT INTO retired VALUES(?)', [w.key])!
+	}
+	w.finish(db, t)!
 }
 
 fn page(db &sqlite.Connection) !Page {

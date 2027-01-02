@@ -130,6 +130,46 @@ pub fn (spec RowOrder) sorted(rows []json2.Any) ![]json2.Any {
 	return items.map(it.row)
 }
 
+// A page end is a position, not an array index or a reference to a live
+// row. Keep the comparison cells private even if callers edit their copy.
+@[noinit]
+pub struct RowPosition {
+	order RowOrder
+	end   OrderedEntry
+	kinds []int
+}
+
+pub fn (spec RowOrder) position(row json2.Any) !RowPosition {
+	columns := spec.columns()!
+	mut kinds := []int{len: columns.len}
+	entries := spec.entries([row], columns, mut kinds, true)!
+	return RowPosition{spec, entries[0], kinds}
+}
+
+pub fn (pos RowPosition) through(rows []json2.Any) !int {
+	mut kinds := pos.kinds.clone()
+	entries := pos.order.entries(rows, pos.order.columns()!, mut kinds, true)!
+	mut low := 0
+	mut high := entries.len
+	for low < high {
+		midpoint := low + (high - low) / 2
+		if compare_entries(&entries[midpoint], &pos.end) <= 0 {
+			low = midpoint + 1
+		} else {
+			high = midpoint
+		}
+	}
+	return low
+}
+
+// Page sources compare the entire JSON value before notifying followers.
+// Validate both operands before walking them, including an unchanged input.
+pub fn same_json_value(a json2.Any, b json2.Any) !bool {
+	json_budget(a, 0, 1048576)!
+	json_budget(b, 0, 1048576)!
+	return same_row_data(a, b)
+}
+
 // The JSON budget has already bounded depth and rejected nonfinite values.
 // Compare by fields, independent of object insertion order or number width.
 fn same_row_data(a json2.Any, b json2.Any) bool {

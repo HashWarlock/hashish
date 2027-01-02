@@ -90,13 +90,16 @@ pub type Cleanup = fn () !
 
 pub struct Plugin {
 	web      ?WebImage
+	compiled_worker ?CompiledImage
 	provider bool
-	mount ?fn (Runtime) !(Handler, Cleanup)
+	people ?PeopleConfig
+	compiled_server ?CompiledServer
 	approved ?fn () bool
 pub:
 	name         string
 	repository   string
 	start        ?fn (Runtime) !Cleanup
+	server       ?ServerFactory
 	worker       ?WorkerFactory
 	things       ?ThingFactory
 	declarations []Declaration
@@ -118,6 +121,8 @@ pub:
 	idle_ms   int = -1
 	machines  ?SessionMachines
 	providers ?SessionProviders
+	bases BaseMode
+	base_reader ?BaseReader
 }
 
 pub struct Facet {
@@ -160,9 +165,14 @@ fn selected(options Options) ![]Plugin {
 				built[name] = true
 			}
 			valid := label(name) && name == name.to_lower() && !name.contains(':')
+				&& (plugin.server == none || (plugin.compiled_server == none && plugin.command == none
+				&& plugin.start == none && plugin.approved == none && plugin.declarations.any(it.kind == .server_commands)))
+				&& (plugin.compiled_server == none || (plugin.command == none && plugin.start == none
+				&& plugin.approved != none && plugin.declarations.any(it.kind == .server_commands)))
 				&& (plugin.repository == '' || repository_name(plugin.repository))
 				&& (plugin.provider == (name == 'pi.test-model-provider'))
 				&& (plugin.things == none || name == 'pi.things')
+				&& (plugin.people == none || (name == 'pi.things' && plugin.things == none))
 				&& plugin.tools.len <= 32 && plugin.declarations.len <= 64
 			match contracts.fixture_select(valid, group, group && name in options.leave_out,
 				name in names, result.len) {
@@ -192,6 +202,8 @@ struct Plan {
 	plugins   []Plugin
 	machines  ?SessionMachines
 	providers ?SessionProviders
+	bases BaseMode
+	base_reader ?BaseReader
 }
 
 @[heap]
@@ -205,18 +217,23 @@ struct Instance {
 	binding   &sync.Mutex = sync.new_mutex()
 mut:
 	revision int = 1
+	base_record ?BaseInputs
+	reading_bases bool
 	sources  map[string]Source
+	commands map[string]&CommandSlot
 	runner   chord.RunnerIdle
 	file_queue &FileQueue = &FileQueue{}
 	isolated map[string]IsolatedAction
 	prompt   map[string]string
 	things   ?BoundThings
 	retirements ?ThingJobs
+	policies &PolicyPulse = &PolicyPulse{}
 	thing_activity &RunningCalls = &RunningCalls{}
 	listener ?thread
 	hold_failed bool
 	journal &ServerJournal = &ServerJournal{}
 	work     &sync.WaitGroup = sync.new_waitgroup()
+	cancel_sessions ?fn ()
 	active   bool
 	ended    bool
 	failed   bool
@@ -241,7 +258,16 @@ pub fn test_server(options Options) !Host {
 	idle := contracts.fixture_runtime(3, false, options.idle_ms)
 	if idle == 0 { return error(unavailable) }
 	plugins := selected(options)!
-	return start(Plan{3, '', idle, options.recording, plugins, options.machines, options.providers}, none)!
+	return start(Plan{
+		tier: 3
+		idle_ms: idle
+		recording: options.recording
+		plugins: plugins
+		machines: options.machines
+		providers: options.providers
+		bases: options.bases
+		base_reader: options.base_reader
+	}, none)!
 }
 
 pub fn test_plugin(plugin Plugin, facet Facet) !Host {
@@ -266,7 +292,7 @@ pub fn test_plugin(plugin Plugin, facet Facet) !Host {
 			}
 		}
 	}
-	return start(Plan{tier, facet.session, idle, false, plugins, none, none}, none, standins: facet.server, on_idle: facet.on_idle)!
+	return start(Plan{tier: tier, session: facet.session, idle_ms: idle, plugins: plugins}, none, standins: facet.server, on_idle: facet.on_idle)!
 }
 
 @[params]
@@ -328,11 +354,19 @@ fn (mut s Instance) table(kind Kind) !roomregistry.Registry {
 
 fn (mut s Instance) attach(plugin Plugin, runtime Runtime) ! {
 	mut command := plugin.command
-	if mount := plugin.mount {
-		if runtime.kind != 'server' || command != none { return error(unavailable) }
-		callback, release := mount(runtime) or { return error(unavailable) }
-		s.cleanups << release
-		command = callback
+	if plugin.server != none || plugin.compiled_server != none {
+		if runtime.kind != 'server' || (plugin.server != none && s.plan.tier != 3) { return error(unavailable) }
+		load := if binary := plugin.compiled_server {
+			ServerFactory(binary.start)
+		} else {
+			plugin.server or { return error(unavailable) }
+		}
+		mut slot := start_commands(load, runtime, plugin.compiled_server)!
+		s.commands[plugin.name] = slot
+		s.cleanups << fn [mut slot] () ! { slot.end()! }
+		command = fn [mut slot] (actor Actor, name string, value json2.Any) !json2.Any {
+			return slot.call(actor, name, value)!
+		}
 	}
 	if setup := plugin.start {
 		end := setup(runtime) or { return error(unavailable) }

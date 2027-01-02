@@ -1,0 +1,41 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "measurements": [
+    {
+      "sample": 0,
+      "kind": "none"
+    },
+    {
+      "sample": 0,
+      "kind": "file",
+      "size": 11,
+      "hash": "8cb53e8a30d51d1b2556a8c82eda25b84a453949f542ca0cd91e5e079d63ec8c"
+    },
+    {
+      "sample": 1,
+      "kind": "none"
+    },
+    {
+      "sample": 2,
+      "kind": "folder",
+      "entries": [
+        "keys.fish",
+        "sub"
+      ]
+    },
+    {
+      "sample": 2,
+      "kind": "folder",
+      "entries": [
+        "keys.fish",
+        "sub"
+      ]
+    },
+    {
+      "sample": 3,
+      "kind": "file",
+      "size": 3145733,
+      "hash": "017b6f47a7a2ec2d8f3c666e017e2328d3541e1c7ec04d43360e9976e850c20d"
+    }
+  ]
+}

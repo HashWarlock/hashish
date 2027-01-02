@@ -1,0 +1,1115 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "group": "the apply's answer",
+      "title": "is the record, with one line per host and each failure's lines indented under it",
+      "calls": [
+        {
+          "name": "applyAnswer",
+          "input": {
+            "seq": 3,
+            "appliedAt": 1700000000000,
+            "steps": [
+              {
+                "name": "server",
+                "hosts": [
+                  {
+                    "kind": "reloaded",
+                    "host": "server",
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "name": "workers",
+                "hosts": [
+                  {
+                    "kind": "reloaded",
+                    "host": "s1",
+                    "failed": [
+                      {
+                        "plugin": "probe",
+                        "lines": [
+                          "plugin \"probe\": its worker facet failed to build:",
+                          "worker.ts:3:7: Expected \";\""
+                        ]
+                      },
+                      {
+                        "plugin": "other",
+                        "lines": [
+                          "other: broken"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "stopped",
+                    "host": "s2"
+                  },
+                  {
+                    "kind": "failed",
+                    "host": "s3",
+                    "lines": [
+                      "unavailable: runner: exited (code 1)"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "stopped": null,
+            "restartNeeded": [],
+            "comparison": {
+              "kind": "compared"
+            }
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "server  server  reloaded",
+              "workers  s1  failed: probe, other",
+              "    plugin \"probe\": its worker facet failed to build:",
+              "    worker.ts:3:7: Expected \";\"",
+              "    other: broken",
+              "workers  s2  stopped",
+              "workers  s3  failed",
+              "    unavailable: runner: exited (code 1)"
+            ],
+            "failed": true
+          }
+        }
+      ]
+    },
+    {
+      "group": "the apply's answer",
+      "title": "names each failed plugin as the server names it: its manifest's name beside its Chord name",
+      "calls": [
+        {
+          "name": "applyAnswer",
+          "input": {
+            "seq": 3,
+            "appliedAt": 1700000000000,
+            "steps": [
+              {
+                "name": "server",
+                "hosts": [
+                  {
+                    "kind": "reloaded",
+                    "host": "server",
+                    "failed": [
+                      {
+                        "plugin": "probe",
+                        "lines": [
+                          "broken"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "stopped": null,
+            "restartNeeded": [],
+            "comparison": {
+              "kind": "compared"
+            }
+          },
+          "restart": "pi-roam restart",
+          "labels": {
+            "probe": "acme.probe (probe)"
+          },
+          "expected": {
+            "lines": [
+              "server  server  failed: acme.probe (probe)",
+              "    broken"
+            ],
+            "failed": true
+          }
+        }
+      ]
+    },
+    {
+      "group": "the apply's answer",
+      "title": "names the step that stopped the apply, with its error's lines",
+      "calls": [
+        {
+          "name": "applyAnswer",
+          "input": {
+            "seq": 3,
+            "appliedAt": 1700000000000,
+            "steps": [],
+            "stopped": {
+              "step": "web",
+              "lines": [
+                "aborted",
+                "the page build waited"
+              ]
+            },
+            "restartNeeded": [],
+            "comparison": {
+              "kind": "compared"
+            }
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "stopped at its web step",
+              "    aborted",
+              "    the page build waited"
+            ],
+            "failed": true
+          }
+        }
+      ]
+    },
+    {
+      "group": "the apply's answer",
+      "title": "names the base files that need a restart, and a base not compared with why",
+      "calls": [
+        {
+          "name": "applyAnswer",
+          "input": {
+            "seq": 3,
+            "appliedAt": 1700000000000,
+            "steps": [],
+            "stopped": null,
+            "restartNeeded": [
+              "/p4/src/api/v1/index.ts",
+              "/p4/src/api/v1/worker.ts"
+            ],
+            "comparison": {
+              "kind": "not_compared",
+              "failed": [
+                {
+                  "base": "server",
+                  "error": "Error: a syntax error"
+                }
+              ]
+            }
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "restart needed: /p4/src/api/v1/index.ts, /p4/src/api/v1/worker.ts (pi-roam restart applies it once the checkout is installed and built)",
+              "base not compared: server: Error: a syntax error"
+            ],
+            "failed": false
+          }
+        },
+        {
+          "name": "applyAnswer",
+          "input": {
+            "seq": 3,
+            "appliedAt": 1700000000000,
+            "steps": [],
+            "stopped": null,
+            "restartNeeded": [
+              "/p4/src/server.ts"
+            ],
+            "comparison": {
+              "kind": "compared"
+            }
+          },
+          "restart": "pi__control__plugins__restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "restart needed: /p4/src/server.ts (pi__control__plugins__restart applies it once the checkout is installed and built)"
+            ],
+            "failed": false
+          }
+        }
+      ]
+    },
+    {
+      "group": "the restart's answer",
+      "title": "says the server restarted, and the starts that died before it served with the log that says why",
+      "calls": [
+        {
+          "name": "restartedText",
+          "input": {
+            "failed": [],
+            "log": "/s/logs/server.log"
+          },
+          "restart": "",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "The server restarted; your run goes on."
+            ],
+            "failed": false
+          }
+        },
+        {
+          "name": "restartedText",
+          "input": {
+            "failed": [
+              {
+                "at": 0,
+                "exit": "exit 1"
+              },
+              {
+                "at": 1000,
+                "exit": "signal SIGKILL"
+              }
+            ],
+            "log": "/s/logs/server.log"
+          },
+          "restart": "",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "The server restarted, but 2 starts died before it served (exit 1 at 1970-01-01T00:00:00.000Z, signal SIGKILL at 1970-01-01T00:00:01.000Z) and its supervisor started it again; the server's log says why: /s/logs/server.log. Your run goes on."
+            ],
+            "failed": false
+          }
+        }
+      ]
+    },
+    {
+      "group": "a plugin source answer",
+      "title": "an install applied with every host reloaded: its line and the record's, not failed",
+      "calls": [
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "installed",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "outcome": {
+              "kind": "installed",
+              "artifact": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.2.0"
+              }
+            },
+            "plugins": [
+              "acme.polls"
+            ],
+            "rollout": {
+              "kind": "applied",
+              "record": {
+                "seq": 3,
+                "appliedAt": 1700000000000,
+                "steps": [
+                  {
+                    "name": "server",
+                    "hosts": [
+                      {
+                        "kind": "reloaded",
+                        "host": "server",
+                        "failed": []
+                      }
+                    ]
+                  }
+                ],
+                "stopped": null,
+                "restartNeeded": [],
+                "comparison": {
+                  "kind": "compared"
+                }
+              }
+            },
+            "switched": null,
+            "restartNeeded": false
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "installed npm:@acme/polls 1.2.0",
+              "server  server  reloaded"
+            ],
+            "failed": false
+          }
+        }
+      ]
+    },
+    {
+      "group": "a plugin source answer",
+      "title": "fails on a refusal, a failure, a pending outcome, an owed rollout and a failing host; listed already doesn't",
+      "calls": [
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "refused",
+            "why": "no"
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "refused: no"
+            ],
+            "failed": true
+          }
+        },
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "failed",
+            "why": "offline"
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "failed: offline"
+            ],
+            "failed": true
+          }
+        },
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "listed",
+            "source": "npm:@acme/polls"
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "npm:@acme/polls is a plugin source already"
+            ],
+            "failed": false
+          }
+        },
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "removed"
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "restartNeeded": false
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "removed npm:@acme/polls"
+            ],
+            "failed": false
+          }
+        },
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "x",
+                "outcome": {
+                  "kind": "pending",
+                  "why": "restart"
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "restartNeeded": false
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "pending x: restart"
+            ],
+            "failed": true
+          }
+        },
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "removed"
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "owed",
+              "record": null,
+              "why": "a host failed"
+            },
+            "restartNeeded": false
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "removed npm:@acme/polls",
+              "not rolled out yet: a host failed"
+            ],
+            "failed": true
+          }
+        },
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "removed"
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "applied",
+              "record": {
+                "seq": 3,
+                "appliedAt": 1700000000000,
+                "steps": [
+                  {
+                    "name": "server",
+                    "hosts": [
+                      {
+                        "kind": "failed",
+                        "host": "server",
+                        "lines": [
+                          "boom"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "stopped": null,
+                "restartNeeded": [],
+                "comparison": {
+                  "kind": "compared"
+                }
+              }
+            },
+            "restartNeeded": false
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "removed npm:@acme/polls",
+              "server  server  failed",
+              "    boom"
+            ],
+            "failed": true
+          }
+        }
+      ]
+    },
+    {
+      "group": "a plugin source answer",
+      "title": "passes a rollout one of whose hosts stopped during it: the one rule every surface reads",
+      "calls": [
+        {
+          "name": "recordFailed",
+          "input": {
+            "seq": 3,
+            "appliedAt": 1700000000000,
+            "steps": [
+              {
+                "name": "workers",
+                "hosts": [
+                  {
+                    "kind": "stopped",
+                    "host": "session:1"
+                  }
+                ]
+              }
+            ],
+            "stopped": null,
+            "restartNeeded": [],
+            "comparison": {
+              "kind": "compared"
+            }
+          },
+          "restart": "",
+          "labels": {},
+          "expected": {
+            "failed": false,
+            "lines": []
+          }
+        },
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "removed"
+                }
+              }
+            ],
+            "neededBy": [],
+            "rollout": {
+              "kind": "applied",
+              "record": {
+                "seq": 3,
+                "appliedAt": 1700000000000,
+                "steps": [
+                  {
+                    "name": "workers",
+                    "hosts": [
+                      {
+                        "kind": "stopped",
+                        "host": "session:1"
+                      }
+                    ]
+                  }
+                ],
+                "stopped": null,
+                "restartNeeded": [],
+                "comparison": {
+                  "kind": "compared"
+                }
+              }
+            },
+            "restartNeeded": false
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "removed npm:@acme/polls",
+              "workers  session:1  stopped"
+            ],
+            "failed": false
+          }
+        },
+        {
+          "name": "outcomeUnsettled",
+          "input": {
+            "kind": "installed",
+            "why": "x",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "from": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "to": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            }
+          },
+          "restart": "",
+          "labels": {},
+          "expected": {
+            "failed": false,
+            "lines": []
+          }
+        },
+        {
+          "name": "outcomeUnsettled",
+          "input": {
+            "kind": "updated",
+            "why": "x",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "from": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "to": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            }
+          },
+          "restart": "",
+          "labels": {},
+          "expected": {
+            "failed": false,
+            "lines": []
+          }
+        },
+        {
+          "name": "outcomeUnsettled",
+          "input": {
+            "kind": "removed",
+            "why": "x",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "from": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "to": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            }
+          },
+          "restart": "",
+          "labels": {},
+          "expected": {
+            "failed": false,
+            "lines": []
+          }
+        },
+        {
+          "name": "outcomeUnsettled",
+          "input": {
+            "kind": "retried",
+            "why": "x",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "from": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "to": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            }
+          },
+          "restart": "",
+          "labels": {},
+          "expected": {
+            "failed": false,
+            "lines": []
+          }
+        },
+        {
+          "name": "outcomeUnsettled",
+          "input": {
+            "kind": "pending",
+            "why": "x",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "from": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "to": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            }
+          },
+          "restart": "",
+          "labels": {},
+          "expected": {
+            "failed": true,
+            "lines": []
+          }
+        },
+        {
+          "name": "outcomeUnsettled",
+          "input": {
+            "kind": "refused",
+            "why": "x",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "from": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "to": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            }
+          },
+          "restart": "",
+          "labels": {},
+          "expected": {
+            "failed": true,
+            "lines": []
+          }
+        },
+        {
+          "name": "outcomeUnsettled",
+          "input": {
+            "kind": "failed",
+            "why": "x",
+            "artifact": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "from": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            },
+            "to": {
+              "kind": "npm",
+              "name": "@acme/polls",
+              "version": "1.2.0"
+            }
+          },
+          "restart": "",
+          "labels": {},
+          "expected": {
+            "failed": true,
+            "lines": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "a plugin source answer",
+      "title": "fails an install whose switch turning its requirements on was refused or owed, saying why",
+      "calls": [
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "installed",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "outcome": {
+              "kind": "installed",
+              "artifact": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.2.0"
+              }
+            },
+            "plugins": [
+              "acme.polls"
+            ],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "switched": {
+              "kind": "refused",
+              "refusals": [
+                {
+                  "kind": "also",
+                  "off": [],
+                  "on": [
+                    "pi.files"
+                  ]
+                }
+              ]
+            },
+            "restartNeeded": false
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "installed npm:@acme/polls 1.2.0",
+              "not turned on: they need pi.files on too"
+            ],
+            "failed": true
+          }
+        },
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "installed",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "outcome": {
+              "kind": "installed",
+              "artifact": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.2.0"
+              }
+            },
+            "plugins": [
+              "acme.polls"
+            ],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "switched": {
+              "kind": "owed",
+              "switched": [
+                {
+                  "plugin": "acme.base",
+                  "on": true
+                }
+              ],
+              "sources": [],
+              "record": null,
+              "why": "a host failed"
+            },
+            "restartNeeded": false
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "installed npm:@acme/polls 1.2.0",
+              "acme.base  on",
+              "not turned on everywhere yet: a host failed (Apply, or the same switch again)"
+            ],
+            "failed": true
+          }
+        },
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "installed",
+            "source": "npm:@acme/polls",
+            "label": "npm:@acme/polls",
+            "outcome": {
+              "kind": "installed",
+              "artifact": {
+                "kind": "npm",
+                "name": "@acme/polls",
+                "version": "1.2.0"
+              }
+            },
+            "plugins": [
+              "acme.polls"
+            ],
+            "rollout": {
+              "kind": "applied",
+              "record": null
+            },
+            "switched": {
+              "kind": "delivered",
+              "switched": [
+                {
+                  "plugin": "acme.base",
+                  "on": true
+                }
+              ],
+              "sources": [],
+              "record": null
+            },
+            "restartNeeded": false
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "installed npm:@acme/polls 1.2.0",
+              "acme.base  on"
+            ],
+            "failed": false
+          }
+        }
+      ]
+    },
+    {
+      "group": "a plugin source answer",
+      "title": "says an update that found nothing newer changed nothing, and doesn't fail",
+      "calls": [
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "changed",
+            "sources": [],
+            "neededBy": [],
+            "rollout": {
+              "kind": "none"
+            },
+            "restartNeeded": false
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "nothing to update"
+            ],
+            "failed": false
+          }
+        }
+      ]
+    },
+    {
+      "group": "a plugin source answer",
+      "title": "names the plugins needing a removed one",
+      "calls": [
+        {
+          "name": "sourceAnswer",
+          "input": {
+            "kind": "changed",
+            "sources": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "outcome": {
+                  "kind": "removed"
+                }
+              }
+            ],
+            "neededBy": [
+              {
+                "plugin": "ana.mine",
+                "requires": "acme.polls"
+              }
+            ],
+            "rollout": {
+              "kind": "none"
+            },
+            "restartNeeded": false
+          },
+          "restart": "pi-roam restart",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "removed npm:@acme/polls",
+              "ana.mine needs acme.polls, which is gone"
+            ],
+            "failed": false
+          }
+        }
+      ]
+    },
+    {
+      "group": "the sources' lines",
+      "title": "say each source's label, version running and state, its last check or that it's pinned",
+      "calls": [
+        {
+          "name": "sourceRowLines",
+          "input": {
+            "rows": [
+              {
+                "source": "npm:@acme/polls",
+                "label": "npm:@acme/polls",
+                "listing": {
+                  "layer": "app",
+                  "file": null,
+                  "shadows": []
+                },
+                "pinned": false,
+                "running": {
+                  "kind": "npm",
+                  "name": "@acme/polls",
+                  "version": "1.2.0"
+                },
+                "wanted": null,
+                "repository": "r",
+                "plugins": [],
+                "boundary": [],
+                "state": {
+                  "kind": "ready"
+                },
+                "update": {
+                  "checkedAt": 1,
+                  "result": {
+                    "kind": "available",
+                    "to": {
+                      "kind": "npm",
+                      "name": "@acme/polls",
+                      "version": "1.3.0"
+                    },
+                    "blocked": null
+                  }
+                }
+              },
+              {
+                "source": "git:github.com/acme/tools",
+                "label": "git:github.com/acme/tools",
+                "listing": {
+                  "layer": "app",
+                  "file": null,
+                  "shadows": []
+                },
+                "pinned": false,
+                "running": null,
+                "wanted": null,
+                "repository": "r",
+                "plugins": [],
+                "boundary": [],
+                "state": {
+                  "kind": "failed",
+                  "why": "offline",
+                  "at": 1
+                },
+                "update": null
+              },
+              {
+                "source": "npm:@acme/pinned",
+                "label": "npm:@acme/pinned",
+                "listing": {
+                  "layer": "app",
+                  "file": null,
+                  "shadows": []
+                },
+                "pinned": true,
+                "running": {
+                  "kind": "npm",
+                  "name": "@acme/polls",
+                  "version": "2.0.0"
+                },
+                "wanted": null,
+                "repository": "r",
+                "plugins": [],
+                "boundary": [],
+                "state": {
+                  "kind": "ready"
+                },
+                "update": null
+              }
+            ]
+          },
+          "restart": "",
+          "labels": {},
+          "expected": {
+            "lines": [
+              "npm:@acme/polls            1.2.0         update available: 1.3.0",
+              "git:github.com/acme/tools  —             couldn't install: offline (pi-roam plugin retry git:github.com/acme/tools)",
+              "npm:@acme/pinned           2.0.0         pinned"
+            ],
+            "failed": false
+          }
+        }
+      ]
+    }
+  ]
+}

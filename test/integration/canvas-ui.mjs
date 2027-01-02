@@ -7,12 +7,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import {registerRoomAccessTests, screenReader} from './room-accessibility.mjs';
+import {registerFileTransfers} from './lifecycle-transfers.mjs';
 import {registerPageSlotTests} from './page-slots.mjs';
 import {registerFacetTests} from './registered-facets.mjs';
 
-const { chromium, webkit } = createRequire(import.meta.url)('playwright');
+const { chromium, firefox, webkit } = createRequire(import.meta.url)('playwright');
 // Only the portable phone tests run in WebKit. Orca and the Chromium
 // accessibility tree assertions require a Chromium connection.
+const pageFirefox = !screenReader && process.env.HASHISH_PAGE_FIREFOX === '1';
 const phoneWebKit = !screenReader && process.env.HASHISH_ROOM_WEBKIT === '1';
 const assets = new URL('../../hashish/internal/canvas/', import.meta.url);
 const secret = '1'.repeat(64);
@@ -22,7 +24,8 @@ const card = id => `.product-node[data-product="${id}"]`;
 const dispatch = card('dispatch'), returns = card('returns');
 let browser;
 test.before(async () => {
-  browser = phoneWebKit ? await webkit.launch() : await chromium.launch({
+  browser = phoneWebKit ? await webkit.launch({executablePath:webkit.executablePath()}) :
+    pageFirefox ? await firefox.launch({executablePath:firefox.executablePath()}) : await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
     ...(screenReader ? {headless:false, slowMo:85, args:['--force-renderer-accessibility=complete']} : {})
   });
@@ -33,7 +36,7 @@ test.after(() => browser?.close());
 // credential cache or writes to the operator's local product directories.
 async function openMap(t, { editable = true, mobile = false, prepare, roomWorkers, personalDetail, presentation, facet } = {}) {
   const page = await browser.newPage(mobile ?
-    { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } :
+    { viewport: { width: 390, height: 844 }, isMobile: !pageFirefox, hasTouch: true } :
     { viewport: { width: 1360, height: 880 } });
   t.after(() => page.close());
   page.setDefaultTimeout(5000);
@@ -76,9 +79,10 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
     if (['/', '/app.js', '/freeform.js', '/vroom.js', '/app.css',
       '/dashboard.js', '/dashboard-native.js', '/dashboard.css'].includes(url.pathname)) {
       const bundle = {
-        '/app.js':['slots.js','facets.js','app.js'],
+        '/app.js':['apps.js','sheets.js','slots.js','facets.js','app.js'],
         '/dashboard.js':['tiling.js','dashboard.js'],
-        '/vroom.js':['session.js','mentions.js','prompt.js','composer.js','reviews.js','vroom.js'],
+        '/dashboard-native.js':['tabs.js','tab-groups.js','dashboard-tabs.js','dashboard-native.js'],
+        '/vroom.js':['session.js','mentions.js','files.js','transfers.js','prompt.js','composer.js','reviews.js','viewport.js','reader.js','vroom.js'],
       }[url.pathname];
       return route.fulfill({
         ...(bundle
@@ -272,6 +276,47 @@ test('cancel a drag, nudge a product and connect by selecting endpoints', async 
   assert.equal(writes[2].args.revision,1);
 });
 
+test('pending reply keeps its dialog through Escape and can be retried after refusal', async t => {
+  const {page,writes}=await openMap(t);
+  await page.locator(returns + ' .node-comments').click();
+  await page.locator('#message').fill('Who reviews this?');
+  await page.getByRole('button',{name:'Post comment',exact:true}).click();
+  await page.getByRole('button',{name:'Reply',exact:true}).click();
+  const dialog=page.locator('dialog[open]');
+  await dialog.locator('[name=message]').fill('The product owner.');
+  let resume;
+  const gate=new Promise(resolve=>{resume=resolve});
+  let calls=0;
+  await page.route(origin+'/api',async route=>{
+    const {tool,args}=route.request().postDataJSON();
+    if(tool!=='map.comment'||!args.replyTo)return route.fallback();
+    calls++;
+    if(calls!==1)return route.fallback();
+    await gate;
+    await route.fulfill({status:409,json:{error:'Changed'}});
+  });
+  const send=dialog.getByRole('button',{name:'Post reply'});
+  try{
+    await send.click();
+    await page.locator('dialog[open][inert]').waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await dialog.count(),1);
+    assert.equal(await dialog.evaluate(el=>el.dispatchEvent(new Event('cancel',{cancelable:true}))),false);
+    await dialog.locator('#dismiss').dispatchEvent('click');
+    assert.equal(await dialog.count(),1);
+  }finally{resume()}
+  await page.getByText('Changed',{exact:true}).first().waitFor();
+  assert.equal(await dialog.locator('[name=message]').inputValue(),'The product owner.');
+  await send.click();
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(calls,2);
+  assert.equal(writes.length,2);
+  assert.equal(writes[1].args.replyTo,writes[0].args.id);
+  await page.getByRole('button',{name:'Reply',exact:true}).first().click();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({state:'hidden'});
+});
+
 test('touch interaction posts a comment against the tapped product and its revision', async t => {
   const { page, writes } = await openMap(t, { mobile: true });
   await page.locator(returns + ' .node-comments').tap();
@@ -368,6 +413,168 @@ test('product details show scoped records, permitted skills, cases and revision-
   assert.equal(await page.locator('#inspector a,.skill-matrix').count(), 0);
   await summary('chats').click();
   await page.getByText(/No chats linked in this product/).waitFor();
+});
+
+for (const mobile of [false,true]) {
+  test('product page history, fallback and revoked access on '+(mobile ? 'phone' : 'desktop'),async t => {
+    let product;
+    const {page,writes} = await openMap(t,{mobile,prepare:products => {
+      product = products[0];
+      product.permissions.push('vroom.read');
+      product.vrooms = [];
+      product.pageComponents = [
+        {plugin:'activity',title:'Activity',lines:['Private event detail']},
+        {plugin:'release',title:'Release',lines:['Ready for review']},
+        {plugin:'pi.context',title:'Context',lines:['Hidden data']},
+      ];
+    }});
+    const press = target => mobile ? target.tap() : target.click();
+    await press(page.locator(dispatch+' .node-main'));
+    const host = page.locator('#inspector .product-pages');
+    const launch = name => host.getByRole('button',{name:'Open page · '+name,exact:true});
+    const chosen = name => host.locator('.page-focus').filter({hasText:name});
+    const step = async direction => {
+      const read = page.waitForResponse(r=>r.url()===origin+'/api' && r.request().postDataJSON().tool==='map.view');
+      await page.evaluate(d=>history.go(d),direction);
+      assert.equal((await read).status(),200);
+      await page.waitForFunction(()=>!document.querySelector('main').inert);
+    };
+    const count = () => page.evaluate(()=>history.length);
+    const before = await count();
+    await press(launch('Activity'));
+    await chosen('Activity').waitFor();
+    assert.equal(await host.locator('.page-tile').allTextContents().then(v=>v.join()),'Release');
+    assert.equal(await count(),before+1);
+    assert.ok(await host.locator('.page-focus').evaluate(el=>el===document.activeElement));
+    const token = await page.evaluate(()=>history.state);
+    assert.deepEqual(Object.keys(token),['productPage']);
+    assert.match(token.productPage,/^[0-9a-f-]{36}$/);
+    assert.equal(page.url(),origin+'/');
+    await press(host.locator('.page-tile'));
+    await chosen('Release').waitFor();
+    assert.equal(await count(),before+2);
+    await step(-1);
+    await chosen('Activity').waitFor();
+    await step(1);
+    await chosen('Release').waitFor();
+    product.pageComponents.shift();
+    await step(-1);
+    const fallback = host.getByRole('button',{name:'Open default view'});
+    await fallback.waitFor();
+    assert.ok((await host.innerText()).includes("This app can't show Dispatch."));
+    assert.doesNotMatch(await host.innerText(),/Private event|Hidden data|Activity/);
+    if (mobile) assert.ok((await fallback.boundingBox()).height >= 48);
+    const length = await count();
+    await press(fallback);
+    await launch('Release').waitFor();
+    assert.equal(await count(),length);
+    assert.equal(await page.evaluate(()=>history.state),null);
+    assert.equal(await host.locator('.page-unavailable').count(),0);
+    await press(launch('Release'));
+    await chosen('Release').waitFor();
+    product.permissions = ['map.view'];
+    await page.locator('#refresh').click();
+    await host.waitFor({state:'detached'});
+    assert.doesNotMatch(await page.locator('#inspector').innerText(),/Ready for review|Hidden data/);
+    assert.equal(await page.evaluate(()=>history.state),null);
+    assert.equal(writes.length,0);
+  });
+}
+
+test('product page history restores each inspector offset after a fresh authorized read',async t => {
+  const {page,writes} = await openMap(t,{prepare:products => {
+    const product = products[0];
+    product.permissions.push('vroom.read');
+    product.vrooms = [];
+    product.pageComponents = ['Activity','Release'].map(title => ({
+      plugin:title.toLowerCase(),title,lines:Array.from({length:80},(_,i) => title+' row '+i),
+    }));
+  }});
+  await page.locator(dispatch+' .node-main').click();
+  const host = page.locator('#inspector .product-pages');
+  await host.locator('.page-launch').first().evaluate(el => el.click());
+  await host.locator('.page-focus').filter({hasText:'Activity'}).waitFor();
+  const move = y => page.locator('aside').evaluate((el,y) => {
+    el.scrollTop = y;
+    return el.scrollTop;
+  },y);
+  assert.equal(await move(835),835);
+  await host.locator('.page-tile').evaluate(el => el.click());
+  await host.locator('.page-focus').filter({hasText:'Release'}).waitFor();
+  assert.equal(await move(357),357);
+  for (const [direction,title,position] of [[-1,'Activity',835],[1,'Release',357]]) {
+    const read = page.waitForResponse(r=>r.url()===origin+'/api' && r.request().postDataJSON().tool==='map.view');
+    await page.evaluate(d=>history.go(d),direction);
+    assert.equal((await read).status(),200);
+    await host.locator('.page-focus').filter({hasText:title}).waitFor();
+    assert.equal(await page.locator('aside').evaluate(el=>el.scrollTop),position);
+    assert.ok(await host.locator('.page-focus').evaluate(el=>el===document.activeElement));
+    assert.deepEqual(await page.evaluate(()=>Object.keys(history.state)),['productPage']);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('vroom.scroll')),null);
+  }
+  assert.equal(writes.length,0);
+});
+
+test('product page history cannot be replayed into another account or product',async t => {
+  let account;
+  const {page,writes} = await openMap(t,{prepare:products => {
+    account=products[0];
+    for (const p of products) {
+      p.permissions.push('vroom.read');
+      p.pageComponents=[{plugin:'activity',title:'Activity',lines:[p.name+' only']}];
+    }
+  }});
+  await page.locator(dispatch+' .node-main').click();
+  const launch=page.locator('#inspector .page-launch');
+  await launch.click();
+  const token=await page.evaluate(()=>history.state);
+  await page.locator('#close-panel').click();
+  await page.locator(returns+' .node-main').click();
+  await launch.waitFor();
+  assert.equal(await page.locator('#inspector .page-focus').count(),0);
+  assert.doesNotMatch(await page.locator('#inspector').innerText(),/Dispatch only/);
+  await page.locator('#close-panel').click();
+  await page.locator(dispatch+' .node-main').click();
+  await launch.click();
+  account.user=digest('e');
+  account.pageComponents=[{plugin:'activity',title:'Activity',lines:['New account']}];
+  await page.locator('#refresh').click();
+  // Switching identities retires the whole inspector before the next scope opens.
+  await page.locator("aside").waitFor({state:"hidden"});
+  assert.equal(await page.evaluate(()=>history.state),null);
+  await page.locator(dispatch+" .node-main").click();
+  await launch.waitFor();
+  await page.evaluate(state=>window.dispatchEvent(new PopStateEvent('popstate',{state})),token);
+  await page.waitForFunction(()=>!document.querySelector('main').inert);
+  await launch.waitFor();
+  assert.doesNotMatch(await page.locator('#inspector').innerText(),/Dispatch only/);
+  assert.equal(await page.locator('#inspector .page-focus').count(),0);
+  assert.equal(writes.length,0);
+});
+
+test('product page history searches only authorized alternative app titles',async t => {
+  const {page,writes}=await openMap(t,{prepare:products=>{
+    const product=products[0];
+    product.permissions.push('vroom.read');
+    product.pageComponents=['Overview','Café des Arts','Release Notes','Service ０２','Calendar','People','A test','Billing'].map(
+      (title,i)=>({title,plugin:'demo.'+i,lines:['Private content '+i]}));
+    product.pageComponents.push({plugin:'pi.context',title:'Forbidden title',lines:['Secret']});
+  }});
+  await page.locator(dispatch+' .node-main').click();
+  await page.getByRole('button',{name:'Open page · Overview',exact:true}).click();
+  const search=page.getByRole('searchbox',{name:'Search apps'});
+  const shown=()=>page.locator('#inspector .page-tile:visible').allTextContents();
+  await search.waitFor();
+  assert.equal((await shown()).length,7);
+  for(const [query,titles] of [['ar cafe',['Café des Arts']],['02 ser',['Service ０２']],['private',[]],['forbidden',[]],['relea',['Release Notes']]]) {
+    await search.fill(query);
+    assert.deepEqual(await shown(),titles);
+  }
+  await page.locator('#inspector .page-tile:visible').click();
+  await page.locator('#inspector .page-focus').filter({hasText:'Release Notes'}).waitFor();
+  assert.equal(await search.inputValue(),'');
+  assert.doesNotMatch(await page.locator('.product-pages').innerText(),/Private content 1|Secret|Forbidden/);
+  assert.equal(writes.length,0);
 });
 
 test('touch users can inspect a component, discuss it and return to the overview', async t => {
@@ -4163,6 +4370,113 @@ for (const pollFirst of [false,true]) test((pollFirst ? 'a committed read poll a
   assert.equal(writes.length,1);
 });
 
+test('read cursor follows the newest answer actually visible and survives a disconnect',async t=>{
+  const f=await openVroom(t);
+  const {page,room,product,add}=f;
+  const first=addAnswer(f,'Visible before reconnect');
+  for(let n=0;n<28;n++)add(room,{action:'message',message:'History '+n});
+  const latest=addAnswer(f,'Still below the fold');
+  for(let n=0;n<13;n++)add(room,{action:'message',message:'Footer '+n});
+  const writes=await interceptSeen(page,ack=>({...ack,sessionStatus:ack.readRevision===latest?'idle':'unread',
+    answerRevision:latest}));
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
+    return refresh(active,true);
+  });
+  const show=text=>page.getByText(text,{exact:true}).evaluate(el=>el.scrollIntoView({block:'center'}));
+  await show('Visible before reconnect');
+  await page.waitForFunction(at=>vrooms.reader.report?.shown===at,first);
+  await show('History 14');
+  await nextFrames(page);
+  assert.deepEqual(writes,[]);
+  await page.evaluate(()=>{
+    delete navigator.onLine;
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('focus'));
+  });
+  await page.waitForFunction(at=>vrooms.current.readRevision===at,first);
+  assert.deepEqual(writes,[{tool:'vroom.seen',product:product.id,args:{id:room.id,answerRevision:first}}]);
+  assert.equal(await page.locator('.room-header [data-session-mark=unread]').count(),1);
+  await show('Still below the fold');
+  await page.waitForFunction(at=>vrooms.current.readRevision===at,latest);
+  await show('Visible before reconnect');
+  await nextFrames(page);
+  assert.deepEqual(writes.map(w=>w.args.answerRevision),[first,latest]);
+});
+
+test('read cursor warns without hiding the room, then recovers on a quiet refresh',async t=>{
+  const f=await openVroom(t);
+  const {page,room,product}=f;
+  room.readStatusUnavailable=true;
+  const revision=addAnswer(f,'Readable without a private store');
+  const writes=await interceptSeen(page);
+  await page.evaluate(()=>refresh(active,true));
+  await page.getByText('Readable without a private store').waitFor();
+  await page.locator('.room-header [data-mark-error]').waitFor();
+  assert.deepEqual(writes,[]);
+  delete room.readStatusUnavailable;
+  delete product.vrooms[0].readStatusUnavailable;
+  await page.evaluate(()=>refresh(active,true));
+  await page.waitForFunction(at=>vrooms.current.readRevision===at,revision);
+  assert.equal(await page.locator('[data-mark-error]').count(),0);
+  assert.equal(writes.length,1);
+});
+
+// Pi conversation-paging.test.ts. Vroom pages a bounded local window,
+// so gate the host refresh of the displayed page under the old grant.
+for(const exit of ['resume','navigate','other viewer'])test('reader progress after access loss during paging · '+exit,async t=>{
+  const f=await openVroom(t);
+  const {page,room,product,add}=f;
+  for(let i=1;i<=128;i++)addAnswer(f,'Conversation line '+i+'.');
+  room.readRevision=room.answerRevision;
+  room.sessionStatus='idle';
+  add(room,{action:'preview'});
+  const update=()=>page.evaluate(()=>refresh(active,true));
+  await update();
+  const log=page.locator('.vroom-log');
+  await page.getByText('Conversation line 128.',{exact:true}).waitFor();
+  const earlier=page.getByRole('button',{name:/Load earlier entries/});
+  await earlier.click();
+  assert.equal(await log.getAttribute('data-first')>0,true);
+  const gated=Promise.withResolvers(),release=Promise.withResolvers();
+  let held=false;
+  await page.route(origin+'/api',async route=>{
+    if(held||route.request().postDataJSON().tool!=='vroom.read')return route.fallback();
+    held=true;
+    const old=structuredClone(room);
+    gated.resolve();
+    await release.promise;
+    await route.fulfill({json:old});
+  });
+  add(room,{action:'preview'});
+  const pending=update();
+  await gated.promise;
+  const grants=product.permissions,summaries=product.vrooms;
+  try{
+    product.permissions=['map.view'];
+    product.vrooms=[];
+    await update();
+    assert.equal(await log.count(),0);
+    await page.getByText('Vroom not available.',{exact:true}).waitFor();
+  }finally{release.resolve();}
+  await pending;
+  assert.doesNotMatch(await page.locator('body').textContent(),/Conversation line/);
+  if(exit==='navigate')await page.keyboard.press('Tab');
+  if(exit==='other viewer')product.user=digest('5');
+  product.permissions=grants;
+  product.vrooms=summaries;
+  await update();
+  if(exit==='resume'){
+    await page.getByText('Conversation line 128.',{exact:true}).waitFor();
+    while(await earlier.count())await earlier.click();
+    await page.getByText('Conversation line 1.',{exact:true}).waitFor();
+    assert.equal(await log.getAttribute('data-first'),'0');
+  }else{
+    assert.equal(await log.count(),0);
+    assert.equal(await page.evaluate(()=>vrooms.waiting==null),true);
+  }
+});
+
 test('session marks require focused visible answer text and dismissing a covering dialog', async t => {
   const fixture = await openVroom(t);
   const {page,room,add,btn} = fixture;
@@ -5757,6 +6071,8 @@ async function openFileRoom(t,mobile = false,providers = []) {
   if (mobile) await page.setViewportSize({width:320,height:810});
   return {...setup,commit,files,requests};
 }
+
+registerFileTransfers(openFileRoom,origin);
 
 test('lifecycle files create, edit, move and confirm removal without rendering markup',async t => {
   const {room,page,files,requests} = await openFileRoom(t);
@@ -9326,7 +9642,13 @@ for (const mobile of [false,true]) test('personal transcript detail syncs privat
   state.version=2;
   await btn('Refresh').click();
   await control.waitFor({state:'detached'});
-  assert.ok(await preview.getByText('Review in progress').isVisible());
+  // The preference control is removed during render. LiveRows delivers
+  // the fallback preview on the next frame for a reader following the end.
+  await preview.getByText('Review in progress',{exact:true}).waitFor({state:'visible'});
+  assert.ok(await preview.getByText('Thinking…',{exact:true}).isVisible());
+  assert.equal(await preview.locator('summary').count(),0);
+  assert.equal(await control.count(),0);
+  assert.equal(await draft.inputValue(),'Unsent private draft');
   assert.equal(calls.filter(r=>r.tool==='vroom.write' && r.args.action!=='create').length,0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 });

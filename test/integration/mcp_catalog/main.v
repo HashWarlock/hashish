@@ -142,6 +142,7 @@ fn run() ! {
 	earlier := rows.filter((it.as_map()['description'] or { json2.Any('') }) == json2.Any('Verify a component'))
 	check(earlier.len == 1)!
 	billing := earlier[0].as_map()['name']!.str()
+	worker_script(catalog, os.args[3], principal, ticket, billing)!
 	value := catalog.call(ticket, billing, '{"id":7}')!
 	check(value.as_map()['output']!.as_array()[0].as_map()['text']!.str() == 'Component ready')!
 	session := hashish.open_vroom_turns(os.args[3], 'review', 'create', 'demo', review(catalog), [reader(catalog)])!
@@ -163,6 +164,49 @@ fn run() ! {
 }
 
 fn main() {
+	if os.args.len > 1 && os.args[1] == '--source' {
+		source_probe() or { eprintln('Source probe failed'); exit(1) }
+		println('checked')
+		return
+	}
+	if os.args.len > 1 && os.args[1] in ['--route', '--kept'] {
+		route_probe() or { eprintln('Route probe failed'); exit(1) }
+		println('checked')
+		return
+	}
+	if os.args.len > 1 && os.args[1] == '--settings' {
+		settings_probe() or {
+			eprintln('Settings fixture failed')
+			exit(1)
+		}
+		return
+	}
+	if os.args.len > 1 && os.args[1] == '--oauth' {
+		oauth_probe() or {
+			eprintln('MCP OAuth check failed')
+			exit(1)
+		}
+		println('Checked OAuth')
+		return
+	}
+	if os.args.len > 1 && os.args[1] == '--workspace' {
+		login_probe() or {
+			eprintln('Workspace account probe failed')
+			exit(1)
+		}
+		return
+	}
+	if os.args.len > 1 && os.args[1] == '--file-view' {
+		file_view_probe() or { eprintln('File status probe failed'); exit(1) }
+		return
+	}
+	if os.args.len > 1 && os.args[1] == '--files' {
+		file_probe() or {
+			eprintln('File peer probe failed')
+			exit(1)
+		}
+		return
+	}
 	if os.args.len > 1 && os.args[1] == '--peers' {
 		transport_probe() or {
 			eprintln('Transport probe failed')

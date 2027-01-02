@@ -74,7 +74,9 @@ fn run() ! {
 			member:     req.principal == person && req.product == 'billing' && req.room == room
 			read:       req.machine == 'build'
 			folders:    ['/project']
-			git_review: req.action in ['git_stack', 'git_files', 'git_patch']
+			git_review: req.action in ['git_stack', 'git_files', 'git_patch', 'git_comments']
+			git_author: 'person'
+			git_name:   'Reviewer'
 		}
 	}, fn (_ string, _ string, _ json2.Any) !json2.Any {
 		return error('Offline review')
@@ -93,10 +95,47 @@ fn run() ! {
 	}
 	changes := client.git_files('build', '/project', span, '')!
 	if changes.files.len != 1 { return error('Expected one changed file') }
-	file := changes.files[0]
+	tree := changes.tree('')!
+	if tree.len != 1 || tree[0].kind != 'file' { return error('Expected one file in the tree') }
+	file := tree[0].file
 	println('Billing  |  ${file.path}  +${file.additions}  -${file.deletions}')
-	patch := client.git_patch('build', '/project', span, file.path, false)!
+	slots := hashish.vroom_patch_slots(2)!
+	patch := client.queued_git_patch(slots.request(), 'build', '/project', span, file.path, false)!
+	review := patch.review()!
+	if review.rows.len == 0 { return error('Missing review rows') }
+	prompt := hashish.vroom_review_prompt('/project', [hashish.VroomSentComment{
+		comment:  'c1'
+		path:     file.path
+		side:     'new'
+		line:     2
+		end_line: 2
+		quote:    ['Ship on Friday']
+		body:     'Confirm with <billing>.'
+	}])!
+	if !prompt.contains('&lt;billing&gt;') { return error('Expected escaped review text') }
 	for line in patch.text.split_into_lines() {
 		if line.starts_with('+') && !line.starts_with('+++') { println('Billing  |  ' + line) }
 	}
+	// Drive one pane through the same workspace. This example has a
+	// single file, so each step has at most one outstanding read.
+	mut pane := hashish.vroom_git_pane()
+	mut frame := pane.update(hashish.VroomGitPaneEvent{ op: 'refresh' })!
+	for _ in 0 .. 2 {
+		if frame.calls.len != 1 { return error('Expected a review request') }
+		frame = pane.update(client.answer_git_pane('build', '/project', frame.calls[0])!)!
+	}
+	frame = pane.update(hashish.VroomGitPaneEvent{ op: 'visible', path: file.path })!
+	if frame.calls.len != 1 { return error('Expected a patch request') }
+	frame = pane.update(client.answer_git_pane('build', '/project', frame.calls[0])!)!
+	if !frame.markup.contains('Ship on Friday') { return error('Missing working change') }
+	editor := pane.update(hashish.VroomGitPaneEvent{ op: 'line', path: file.path, key: 'new:2' })!
+	pane.update(hashish.VroomGitPaneEvent{ op: 'type', key: editor.focus, value: 'Confirm the release date.' })!
+	submit := pane.update(hashish.VroomGitPaneEvent{ op: 'save', key: editor.focus })!
+	if submit.calls.len != 1 { return error('Expected a comment request') }
+	pane.update(client.answer_git_pane('build', '/project', submit.calls[0])!)!
+	notes := client.git_comments('build', '/project')!.list()!
+	if notes.len != 1 || notes[0].anchor.quote != ['Ship on Friday'] || notes[0].state != 'draft' {
+		return error('Expected a draft on the working change')
+	}
+	println('Billing  |  Draft restored on line 2')
 }

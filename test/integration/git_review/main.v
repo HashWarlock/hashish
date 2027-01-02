@@ -23,6 +23,16 @@ struct Request {
 	folder   string
 	path     string
 	full     bool
+	agent    bool
+	comment  string
+	body     string
+	side     string = 'new'
+	line     int
+	end_line int
+	quote    []string
+	resolved bool
+	request  string
+	resume   bool
 }
 
 struct Counter {
@@ -49,10 +59,15 @@ fn run(q Request) !string {
 			generation:  if mode == 'rotate' { 2 } else { 1 }
 			expires_ms:  if mode == 'expired' { time.now().unix_milli() } else { until }
 			member:      mode != 'removed' && req.machine == 'build'
-			folders:     if mode == 'moved' { ['/elsewhere'] } else { ['/project'] }
+			folders:     if mode == 'moved' { ['/elsewhere'] } else if q.person == 'owner' { ['/project', '/empty'] } else { ['/project'] }
 			use_machine: mode == 'moved'
 			read:        mode != 'unreadable'
-			git_review:  mode != 'denied' && req.action in ['git_stack', 'git_files', 'git_patch']
+			git_review:  mode != 'denied' && req.action in ['git_stack', 'git_files', 'git_patch', 'git_comments', 'git_send']
+			git_author:  if mode == 'no-author' { '' } else if q.agent || mode == 'agent' { 'agent' } else { 'person' }
+			git_name:    if q.agent { '' } else { q.person }
+			work:        true
+			context:     mode != 'no-context'
+			model:       mode != 'no-model'
 			tools:       if mode == 'tools' { 'other' } else { 'build' }
 		}
 	}, fn (_ string, _ string, _ json2.Any) !json2.Any {
@@ -60,8 +75,51 @@ fn run(q Request) !string {
 	})!
 	selected := hashish.VroomGitRange{ review: q.review, from: q.from, to: q.to }
 	match q.op {
+		'repository' { return json2.encode(client.git_repository(q.machine, q.root)!) }
+		'admit', 'list', 'comment', 'reply', 'edit', 'remove', 'resolve', 'send' {
+			review := client.git_comments(q.machine, q.root)!
+			match q.op {
+				'admit' {}
+				'list' { return json2.encode(review.list()!) }
+				'comment' {
+					return json2.encode(review.comment(hashish.VroomGitAnchor{
+						path: q.path
+						side: q.side
+						line: q.line
+						end_line: q.end_line
+						quote: q.quote
+						review: q.review
+						from: q.from
+						to: q.to
+					}, q.body)!)
+				}
+				'reply' { return json2.encode(review.reply(q.comment, q.body)!) }
+				'edit' { review.edit(q.comment, q.body)! }
+				'remove' { review.remove(q.comment)! }
+				'resolve' { review.resolve(q.comment, q.resolved)! }
+				'send' {
+					turns := hashish.open_vroom_turns(os.args[1], q.room, if q.resume { 'write' } else { 'create' },
+						q.product, hashish.VroomTurnHost{
+						model: 'local'
+						version: 1
+						authorize: fn (action string, id string) bool { return action == 'model' && id == 'local' }
+						generate: fn (_ json2.Any) !json2.Any { panic('Unexpected model call') }
+					}, [])!
+					defer { turns.close() }
+					return json2.encode(review.send(q.request, turns)!)
+				}
+				else { return error('Unknown comment operation') }
+			}
+			return 'null'
+		}
 		'stack' { return json2.encode(client.git_stack(q.machine, q.root)!) }
 		'files' { return json2.encode(client.git_files(q.machine, q.root, selected, q.folder)!) }
+		'queued' {
+			slots := hashish.vroom_patch_slots(1)!
+			request := slots.request()
+			if q.mode == 'dismissed' { request.cancel('Pane closed') }
+			return json2.encode(client.queued_git_patch(request, q.machine, q.root, selected, q.path, q.full)!)
+		}
 		'patch' { return json2.encode(client.git_patch(q.machine, q.root, selected, q.path, q.full)!) }
 		else { return error('Unknown request') }
 	}
@@ -71,7 +129,7 @@ fn main() {
 	if os.args.len != 4 { exit(1) }
 	q := json2.decode[Request](os.args[3], strict: true) or { exit(1) }
 	result := run(q) or {
-		eprintln('Review unavailable')
+		eprintln(if err.msg() in ['notYours', 'nothingToSend'] { err.msg() } else { 'Review unavailable' })
 		exit(2)
 	}
 	println(result)

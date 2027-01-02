@@ -6,17 +6,24 @@ import strings
 // come from the fixed switch schema. No principal, grant, path, server
 // exception or stored free text is written to the page.
 pub fn (p ModelPanel) html() !string {
+	if words := p.visit.words {
+		return group_markup(p.view()!, words, page_keys[page_kinds.index(p.visit.family.scope.kind)])
+	}
+	if p.visit.family.scope.kind == subagent_family { return p.subagent_html()! }
+	docs := p.visit.family.scope.kind == docs_family
+	family := if docs { 'docs' } else { 'model' }
 	screen := p.view()!
 	mut out := strings.new_builder(1300)
 	if screen.form {
-		out.write_string('<section data-model-tools-make="">')
+		out.write_string('<section data-${family}-tools-make="">')
 	} else {
-		out.write_string('<section data-model-tools-settings="" aria-busy="${screen.busy}">')
+		out.write_string('<section data-${family}-tools-settings="" aria-busy="${screen.busy}">')
 	}
-	out.write_string('<p>Agents use the image and classifier models available from your model providers.</p>')
-	out.write_string('<ul data-model-tools-switches="">')
+	out.write_string(if docs { '<p>Agents can look up documentation for Vroom and its plugins.</p>' }
+		else { '<p>Agents use the image and classifier models available from your model providers.</p>' })
+	out.write_string('<ul data-${family}-tools-switches="">')
 	for row in screen.rows {
-		attribute := if row.name == 'manage' { 'data-switch' } else { 'data-model-tools-switch' }
+		attribute := if docs || row.name == 'manage' { 'data-switch' } else { 'data-model-tools-switch' }
 		out.write_string('<li><label><input type="checkbox" ${attribute}="${row.name}"')
 		if !screen.form { out.write_string(' role="switch"') }
 		out.write_string(' aria-label="${row.label}" aria-checked="${row.checked}"')

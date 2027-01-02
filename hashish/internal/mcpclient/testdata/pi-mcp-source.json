@@ -1,0 +1,146 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    "is made only by the source's maker, at the source's address",
+    "keeps its address and sign-in: no new transport, no sign-in of its own",
+    "is told to its source once deleted"
+  ],
+  "makers": [
+    {
+      "name": "person",
+      "by": "person",
+      "at": "a",
+      "route": "a",
+      "accepted": false
+    },
+    {
+      "name": "other plugin",
+      "by": "other.plugin",
+      "at": "a",
+      "route": "a",
+      "accepted": false
+    },
+    {
+      "name": "another address",
+      "by": "cloud.plugin",
+      "at": "a",
+      "route": "b",
+      "accepted": false
+    },
+    {
+      "name": "local program",
+      "by": "cloud.plugin",
+      "at": "a",
+      "route": "program",
+      "accepted": false
+    },
+    {
+      "name": "missing source",
+      "by": "cloud.plugin",
+      "at": "missing",
+      "route": "a",
+      "accepted": false
+    },
+    {
+      "name": "no address",
+      "by": "cloud.plugin",
+      "at": "off",
+      "route": "b",
+      "accepted": false
+    },
+    {
+      "name": "matching owner",
+      "by": "cloud.plugin",
+      "at": "a",
+      "route": "a",
+      "accepted": true
+    }
+  ],
+  "moves": [
+    {
+      "at": "a",
+      "denied": false,
+      "archived": false,
+      "selected": "a",
+      "blocked": false,
+      "changed": false
+    },
+    {
+      "at": "b",
+      "denied": true,
+      "archived": false,
+      "selected": "a",
+      "blocked": true,
+      "changed": false
+    },
+    {
+      "at": "a",
+      "denied": false,
+      "archived": false,
+      "selected": "a",
+      "blocked": false,
+      "changed": false
+    },
+    {
+      "at": "b",
+      "denied": true,
+      "archived": false,
+      "selected": "a",
+      "blocked": true,
+      "changed": false
+    },
+    {
+      "at": "b",
+      "denied": false,
+      "archived": false,
+      "selected": "b",
+      "blocked": false,
+      "changed": true
+    },
+    {
+      "at": "a",
+      "denied": false,
+      "archived": true,
+      "selected": "b",
+      "blocked": false,
+      "changed": false
+    },
+    {
+      "at": "a",
+      "denied": false,
+      "archived": false,
+      "selected": "a",
+      "blocked": false,
+      "changed": true
+    },
+    {
+      "at": "off",
+      "denied": false,
+      "archived": false,
+      "selected": "a",
+      "blocked": false,
+      "changed": false
+    },
+    {
+      "at": "b",
+      "denied": false,
+      "archived": false,
+      "selected": "b",
+      "blocked": false,
+      "changed": true
+    },
+    {
+      "at": "b",
+      "denied": false,
+      "archived": false,
+      "selected": "b",
+      "blocked": false,
+      "changed": false
+    }
+  ],
+  "deletion": [
+    "notify",
+    "notify",
+    "clear"
+  ]
+}

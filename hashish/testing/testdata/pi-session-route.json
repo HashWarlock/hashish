@@ -1,0 +1,1678 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "declared": [
+    "send",
+    "unused",
+    "read",
+    "configure"
+  ],
+  "checks": [
+    {
+      "kind": 3,
+      "key": "server",
+      "own": false,
+      "ask": true,
+      "rank": 0,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 3,
+      "key": "server",
+      "own": false,
+      "ask": true,
+      "rank": 0,
+      "refused": true,
+      "decision": 1,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 3,
+      "key": "server",
+      "own": false,
+      "ask": true,
+      "rank": 1,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 3,
+      "key": "server",
+      "own": false,
+      "ask": true,
+      "rank": 1,
+      "refused": true,
+      "decision": 1,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 3,
+      "key": "server",
+      "own": false,
+      "ask": true,
+      "rank": 2,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 3,
+      "key": "server",
+      "own": false,
+      "ask": true,
+      "rank": 2,
+      "refused": true,
+      "decision": 1,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 3,
+      "key": "server",
+      "own": false,
+      "ask": true,
+      "rank": 3,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 3,
+      "key": "server",
+      "own": false,
+      "ask": true,
+      "rank": 3,
+      "refused": true,
+      "decision": 1,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 3,
+      "key": "server",
+      "own": false,
+      "ask": true,
+      "rank": 4,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 3,
+      "key": "server",
+      "own": false,
+      "ask": true,
+      "rank": 4,
+      "refused": true,
+      "decision": 1,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 2,
+      "key": "worker:s",
+      "own": true,
+      "ask": true,
+      "rank": 0,
+      "refused": false,
+      "decision": 0,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 2,
+      "key": "worker:s",
+      "own": true,
+      "ask": true,
+      "rank": 0,
+      "refused": true,
+      "decision": 0,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 2,
+      "key": "worker:s",
+      "own": true,
+      "ask": true,
+      "rank": 1,
+      "refused": false,
+      "decision": 0,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 2,
+      "key": "worker:s",
+      "own": true,
+      "ask": true,
+      "rank": 1,
+      "refused": true,
+      "decision": 0,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 2,
+      "key": "worker:s",
+      "own": true,
+      "ask": true,
+      "rank": 2,
+      "refused": false,
+      "decision": 0,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 2,
+      "key": "worker:s",
+      "own": true,
+      "ask": true,
+      "rank": 2,
+      "refused": true,
+      "decision": 0,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 2,
+      "key": "worker:s",
+      "own": true,
+      "ask": true,
+      "rank": 3,
+      "refused": false,
+      "decision": 0,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 2,
+      "key": "worker:s",
+      "own": true,
+      "ask": true,
+      "rank": 3,
+      "refused": true,
+      "decision": 0,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 2,
+      "key": "worker:s",
+      "own": true,
+      "ask": true,
+      "rank": 4,
+      "refused": false,
+      "decision": 0,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 2,
+      "key": "worker:s",
+      "own": true,
+      "ask": true,
+      "rank": 4,
+      "refused": true,
+      "decision": 0,
+      "granted": [
+        "send",
+        "unused",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 2,
+      "key": "worker:x",
+      "own": false,
+      "ask": false,
+      "rank": 0,
+      "refused": false,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 2,
+      "key": "worker:x",
+      "own": false,
+      "ask": false,
+      "rank": 0,
+      "refused": true,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 2,
+      "key": "worker:x",
+      "own": false,
+      "ask": false,
+      "rank": 1,
+      "refused": false,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 2,
+      "key": "worker:x",
+      "own": false,
+      "ask": false,
+      "rank": 1,
+      "refused": true,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 2,
+      "key": "worker:x",
+      "own": false,
+      "ask": false,
+      "rank": 2,
+      "refused": false,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 2,
+      "key": "worker:x",
+      "own": false,
+      "ask": false,
+      "rank": 2,
+      "refused": true,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 2,
+      "key": "worker:x",
+      "own": false,
+      "ask": false,
+      "rank": 3,
+      "refused": false,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 2,
+      "key": "worker:x",
+      "own": false,
+      "ask": false,
+      "rank": 3,
+      "refused": true,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 2,
+      "key": "worker:x",
+      "own": false,
+      "ask": false,
+      "rank": 4,
+      "refused": false,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 2,
+      "key": "worker:x",
+      "own": false,
+      "ask": false,
+      "rank": 4,
+      "refused": true,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 1,
+      "key": "person:a",
+      "own": false,
+      "ask": true,
+      "rank": 0,
+      "refused": false,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 1,
+      "key": "person:a",
+      "own": false,
+      "ask": true,
+      "rank": 0,
+      "refused": true,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 1,
+      "key": "person:a",
+      "own": false,
+      "ask": true,
+      "rank": 1,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "read"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:a",
+      "own": false,
+      "ask": true,
+      "rank": 1,
+      "refused": true,
+      "decision": 2,
+      "granted": [
+        "read"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:a",
+      "own": false,
+      "ask": true,
+      "rank": 2,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "send",
+        "read"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:a",
+      "own": false,
+      "ask": true,
+      "rank": 2,
+      "refused": true,
+      "decision": 2,
+      "granted": [
+        "send",
+        "read"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:a",
+      "own": false,
+      "ask": true,
+      "rank": 3,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "send",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:a",
+      "own": false,
+      "ask": true,
+      "rank": 3,
+      "refused": true,
+      "decision": 2,
+      "granted": [
+        "send",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:a",
+      "own": false,
+      "ask": true,
+      "rank": 4,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "send",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:a",
+      "own": false,
+      "ask": true,
+      "rank": 4,
+      "refused": true,
+      "decision": 2,
+      "granted": [
+        "send",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:b",
+      "own": false,
+      "ask": false,
+      "rank": 0,
+      "refused": false,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 1,
+      "key": "person:b",
+      "own": false,
+      "ask": false,
+      "rank": 0,
+      "refused": true,
+      "decision": 0,
+      "granted": []
+    },
+    {
+      "kind": 1,
+      "key": "person:b",
+      "own": false,
+      "ask": false,
+      "rank": 1,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "read"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:b",
+      "own": false,
+      "ask": false,
+      "rank": 1,
+      "refused": true,
+      "decision": 2,
+      "granted": [
+        "read"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:b",
+      "own": false,
+      "ask": false,
+      "rank": 2,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "send",
+        "read"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:b",
+      "own": false,
+      "ask": false,
+      "rank": 2,
+      "refused": true,
+      "decision": 2,
+      "granted": [
+        "send",
+        "read"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:b",
+      "own": false,
+      "ask": false,
+      "rank": 3,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "send",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:b",
+      "own": false,
+      "ask": false,
+      "rank": 3,
+      "refused": true,
+      "decision": 2,
+      "granted": [
+        "send",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:b",
+      "own": false,
+      "ask": false,
+      "rank": 4,
+      "refused": false,
+      "decision": 1,
+      "granted": [
+        "send",
+        "read",
+        "configure"
+      ]
+    },
+    {
+      "kind": 1,
+      "key": "person:b",
+      "own": false,
+      "ask": false,
+      "rank": 4,
+      "refused": true,
+      "decision": 2,
+      "granted": [
+        "send",
+        "read",
+        "configure"
+      ]
+    }
+  ],
+  "grants": [
+    {
+      "rank": 0,
+      "worker": false,
+      "ticks": []
+    },
+    {
+      "rank": 0,
+      "worker": true,
+      "ticks": []
+    },
+    {
+      "rank": 1,
+      "worker": false,
+      "ticks": [
+        "read"
+      ]
+    },
+    {
+      "rank": 1,
+      "worker": true,
+      "ticks": [
+        "read"
+      ]
+    },
+    {
+      "rank": 2,
+      "worker": false,
+      "ticks": [
+        "archive",
+        "read",
+        "send",
+        "stop"
+      ]
+    },
+    {
+      "rank": 2,
+      "worker": true,
+      "ticks": [
+        "archive",
+        "read"
+      ]
+    },
+    {
+      "rank": 3,
+      "worker": false,
+      "ticks": [
+        "archive",
+        "configure",
+        "read",
+        "send",
+        "stop"
+      ]
+    },
+    {
+      "rank": 3,
+      "worker": true,
+      "ticks": [
+        "archive",
+        "configure",
+        "read",
+        "spawn"
+      ]
+    },
+    {
+      "rank": 4,
+      "worker": false,
+      "ticks": [
+        "archive",
+        "configure",
+        "read",
+        "send",
+        "stop"
+      ]
+    },
+    {
+      "rank": 4,
+      "worker": true,
+      "ticks": [
+        "archive",
+        "configure",
+        "read",
+        "spawn"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "title": "starts no worker for a visitor without a tick on the agent thing; a Participant row on it reaches it",
+      "one": false,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"pi\",\"name\":\"Robot\",\"input\":{\"shared\":false},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "agent",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bob\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"thing\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"none\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "probe",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Bob\"}}",
+          "answer": "false",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ann\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"thing\":\"00000000-0000-7000-8000-000000000003\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "probe",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\",\"name\":\"Ann\"}}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "state",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\",\"name\":\"Ann\"}}",
+          "answer": "\"live\"",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "never lets a session's worker reach another session's worker",
+      "one": false,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"pi\",\"name\":\"Robot\",\"input\":{\"shared\":false},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "agent",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"pi\",\"name\":\"Other\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "agent",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "probe",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\",\"principal\":{\"kind\":\"worker\",\"session\":\"00000000-0000-7000-8000-000000000002\"}}",
+          "answer": "false",
+          "minted": 5,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "title": "cuts the session's readers off once it is archived, and starts no worker for them again",
+      "one": false,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"pi\",\"name\":\"Robot\",\"input\":{\"shared\":false},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "agent",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ann\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "probe",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ann\"}}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "state",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ann\"}}",
+          "answer": "\"live\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"pi\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"archived\":true}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "state",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ann\"}}",
+          "answer": "\"failed\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "probe",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\",\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ann\"}}",
+          "answer": "false",
+          "minted": 4,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "title": "a person only about themselves, a worker only about its session, the server about anyone",
+      "one": false,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"name\":\"Robot\",\"kind\":\"test.session\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "agent",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ann\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Leo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ann\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000003\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ann\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000005\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"worker\",\"session\":\"00000000-0000-7000-8000-000000000002\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000003\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"worker\",\"session\":\"other\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000004\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000005\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000003\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "is the caller's on the agent thing with the closure, following the rows on it live",
+      "one": false,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"name\":\"Robot\",\"kind\":\"test.session\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "agent",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ann\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000003\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000003\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"thing\":\"00000000-0000-7000-8000-000000000003\",\"role\":\"viewer\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000003\",\"ticks\":[\"read\"]}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"thing\":\"00000000-0000-7000-8000-000000000003\",\"role\":\"none\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000004\"}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"thing\":\"00000000-0000-7000-8000-000000000003\",\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000003\",\"ticks\":[\"archive\",\"read\",\"send\",\"stop\"]}",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "is null for a workspace, an archived session and a private session's outsider",
+      "one": false,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ann\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000002\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Area\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000003\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000003\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"name\":\"Secret\",\"kind\":\"test.session\",\"input\":{\"shared\":false},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "agent",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000004\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000004\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"name\":\"Archived\",\"kind\":\"test.session\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "agent",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"pi\",\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"archived\":true}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "gives Kim, in the group, every Editor tick in a session another made below: the agent's and the place's",
+      "one": false,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007",
+        "00000000-0000-7000-8000-000000000008",
+        "00000000-0000-7000-8000-000000000009",
+        "00000000-0000-7000-8000-00000000000a"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"P\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeGroup",
+          "args": "{\"name\":\"G\",\"managedBy\":{\"kind\":\"people\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "addToGroup",
+          "args": "{\"group\":\"00000000-0000-7000-8000-000000000004\",\"person\":\"00000000-0000-7000-8000-000000000003\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"group\",\"group\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ann\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"S\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "agent",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.session\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"S2\",\"input\":{},\"by\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000008\"",
+          "minted": 8,
+          "refused": false
+        },
+        {
+          "method": "agent",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000008\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000009\"",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000007\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000007\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "granted",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000003\"}",
+          "answer": "[\"archive\",\"archiveAgent\",\"configure\",\"moveLocation\",\"read\",\"send\",\"setCompaction\",\"setMain\",\"setModel\",\"stop\"]",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "methods",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "[\"makeThing\",\"moveThing\",\"removeThing\",\"setName\",\"renameThing\",\"hideThing\"]",
+          "minted": 9,
+          "refused": false
+        },
+        {
+          "method": "edit",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"op\":\"makeThing\",\"input\":{\"kind\":\"test.board\",\"name\":\"Kim's\",\"input\":{}}}",
+          "answer": "\"00000000-0000-7000-8000-00000000000a\"",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "edit",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"op\":\"renameThing\",\"input\":{\"thing\":\"00000000-0000-7000-8000-00000000000a\",\"name\":\"Kim's board\"}}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "edit",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"op\":\"setName\",\"input\":{\"name\":\"S renamed\"}}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "edit",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000008\",\"op\":\"moveThing\",\"input\":{\"thing\":\"00000000-0000-7000-8000-00000000000a\",\"from\":\"00000000-0000-7000-8000-000000000006\"}}",
+          "answer": "null",
+          "minted": 10,
+          "refused": true
+        },
+        {
+          "method": "edit",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"op\":\"removeThing\",\"input\":{\"thing\":\"00000000-0000-7000-8000-00000000000a\"}}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"viewer\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000007\",\"ticks\":[\"read\"]}",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000007\",\"ticks\":[\"read\"]}",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "granted",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000003\"}",
+          "answer": "[\"read\"]",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "methods",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "[]",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "unsetRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"}}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "setPrivate",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"private\":true}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000003\"}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000003\"}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "granted",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000003\"}",
+          "answer": "null",
+          "minted": 10,
+          "refused": true
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"group\",\"group\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000007\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"server\"},\"session\":\"00000000-0000-7000-8000-000000000006\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000007\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 10,
+          "refused": false
+        },
+        {
+          "method": "methods",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "[\"makeThing\",\"moveThing\",\"removeThing\",\"setName\",\"renameThing\",\"hideThing\",\"setRole\"]",
+          "minted": 10,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "answers with its thing; the next call meets the workspace without Make",
+      "one": true,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"name\":\"S\",\"kind\":\"test.session\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "agent",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "methods",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "[\"makeThing\",\"moveThing\",\"removeThing\",\"setName\",\"renameThing\",\"hideThing\"]",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "edit",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"op\":\"makeThing\",\"input\":{\"kind\":\"test.defaults\",\"name\":\"Kim's\",\"input\":{}}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "methods",
+          "args": "{\"person\":\"00000000-0000-7000-8000-000000000004\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "[\"moveThing\",\"removeThing\",\"setName\",\"renameThing\",\"hideThing\"]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "title": "costs a second caller's hold of one session no read; a released hold is collected",
+      "one": false,
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"workspace\":\"pi\",\"name\":\"Robot\",\"kind\":\"test.session\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "agent",
+          "args": "{\"session\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ann\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Leo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"pi\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ann\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000003\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"Ann\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000004\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000003\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "queries",
+          "args": "{}",
+          "answer": "1",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "ask",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\",\"name\":\"Leo\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000005\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000003\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "answer",
+          "args": "{\"principal\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\",\"name\":\"Leo\"},\"session\":\"00000000-0000-7000-8000-000000000002\",\"callerKey\":\"person:00000000-0000-7000-8000-000000000005\"}",
+          "answer": "{\"agentThing\":\"00000000-0000-7000-8000-000000000003\",\"ticks\":[\"archive\",\"configure\",\"read\",\"send\",\"stop\"]}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "queries",
+          "args": "{}",
+          "answer": "1",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    }
+  ]
+}

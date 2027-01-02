@@ -5,9 +5,11 @@ module main
 import hashish.internal.canvas
 import hashish.internal.model
 import json2
+import os
 import time
 
 struct Session {
+	example bool
 mut:
 	id      string
 	request string
@@ -22,15 +24,16 @@ const title = 'Queue reliability'
 const denied = 'Only the reader test is available.'
 
 fn (s Session) summary() map[string]json2.Any {
+	rows := if s.example { 4 } else { 0 }
 	return {
 		'id':           json2.Any(s.id)
 		'product':      'dispatch'
 		'title':        title
 		'updatedAt':    '2026-01-01T00:00:00Z'
-		'revision':     1
+		'revision':     if s.example { rows } else { 1 }
 		'archived':     false
 		'activeTasks':  0
-		'messageCount': 0
+		'messageCount': rows
 		'pinCount':     0
 	}
 }
@@ -41,11 +44,16 @@ fn (s Session) view() !json2.Any {
 		rooms << json2.Any(s.summary())
 	}
 	// Only static values and a validated UUID appear in this fixture.
+	rights := if s.example {
+		'["map.view","vroom.read"]'
+	} else {
+		'["map.view","vroom.read","vroom.write","vroom.context"]'
+	}
 	return model.parse_json('{
 		"products":[{"id":"dispatch","name":"Dispatch","owner":"Asha","description":"Reader test",
 		"catalogDigest":"${model.sha('catalog')}","discussionDigest":"${model.sha('discussion')}",
 		"user":"${model.sha('reader')}","comments":[],"providers":[],"vrooms":${model.encode(rooms)},
-		"permissions":["map.view","vroom.read","vroom.write","vroom.context"],
+		"permissions":${rights},
 		"nodes":[{"id":"component:queue","title":"Queue","kind":"component","hash":"${model.sha('queue')}"},
 		{"id":"product:dispatch","title":"Dispatch","kind":"product","hash":"${model.sha('product')}"}]}],
 		"index":{"root":"${model.sha('index')}","total":0,"matched":0,"items":[]},
@@ -65,6 +73,12 @@ fn (r Reader) handle(request map[string]json2.Any) !json2.Any {
 	args := model.field(request, 'args').as_map()
 	id := model.str_field(args, 'id')
 	revision := model.encode(model.field(args, 'revision'))
+	if s.example {
+		if tool == 'vroom.read' && args.len == 1 && id == s.id {
+			return transcript_example(s)
+		}
+		return error(denied)
+	}
 	if tool == 'vroom.write' && s.id == '' && args.len == 5 && model.valid_uuid(id)
 		&& model.valid_uuid(model.str_field(args, 'requestId')) && revision == '0'
 		&& model.str_field(args, 'action') == 'create' {
@@ -110,7 +124,12 @@ fn (r Reader) handle(request map[string]json2.Any) !json2.Any {
 
 fn main() {
 	start := time.new_stopwatch()
-	canvas.serve_managed(Reader{}, none, canvas.Lifecycle{
+	viewer := if os.args.len == 2 && os.args[1] == '--transcript' {
+		Reader{ session: &Session{ example: true, id: example_id } }
+	} else {
+		Reader{}
+	}
+	canvas.serve_managed(viewer, none, canvas.Lifecycle{
 		ready: fn (port int, key string) ! {
 			println('http://127.0.0.1:${port}/#${key}')
 			flush_stdout()

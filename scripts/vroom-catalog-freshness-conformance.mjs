@@ -1,76 +1,10 @@
-// Node 24. Load the pinned Roam catalog declarations and compare their
-// message shapes. No formatter calls, plugin activation or worktree reads.
+// Compare the pinned catalog shapes and stale decisions without a worktree.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
-import { runInNewContext } from 'node:vm';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {stripTypeScriptTypes} from 'node:module';
+import {runInNewContext} from 'node:vm';
+import {blob,languages,mode,plugin,plugins,revision,script,sources,untranslated} from './lib-pinned-catalogs.mjs';
 
-const [repo,mode]=process.argv.slice(2);
-if(!repo || !['--check','--write'].includes(mode) || process.argv.length!==4)
-  throw Error('Usage: node scripts/vroom-catalog-freshness-conformance.mjs <pi-repository> --check|--write');
-const {revision,projects}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
-assert.match(revision,/^[0-9a-f]{40}$/);
-const git=(args,input)=>execFileSync('git',['--no-replace-objects','-C',repo,...args],{
-  env:{...process.env,GIT_NO_LAZY_FETCH:'1'},input,maxBuffer:16*1024*1024,
-});
-const root=revision+':apps/roam';
-assert.equal(git(['cat-file','-t',revision]).toString().trim(),'commit');
-assert.equal(git(['rev-parse','--verify',root]).toString().trim(),projects['apps/roam'].tree);
-const plugin='plugins/translations/';
-const paths=git(['ls-tree','-r','--name-only',root]).toString().trim().split('\n')
-  .filter(path=>/^(?:plugins\/[a-z-]+|src\/things)\/(?:plugin\.json|plugin\.ts|(?:page-)?messages\.ts)$/.test(path)
-    || (path.startsWith(plugin)&&path.endsWith('.ts')&&!path.includes('/test/')));
-const blobs=git(['cat-file','--batch'],paths.map(path=>root+'/'+path+'\n').join(''));
-const files=new Map();
-let offset=0;
-for(const path of paths) {
-  const next=blobs.indexOf(10,offset);
-  const [,size]=/^([a-f0-9]{40}) blob (\d+)$/.exec(blobs.toString('ascii',offset,next)).slice(1);
-  offset=next+1;
-  files.set(path,blobs.toString('utf8',offset,offset+Number(size)));
-  offset+=Number(size)+1;
-}
-assert.equal(blobs.length,offset);
-function blob(path){const code=files.get(path);assert.ok(code,path);return code}
-function script(path){
-  const js=stripTypeScriptTypes(blob(path),{mode:'strip'})
-    .replace(/^import\s+[\s\S]*?from\s*"[^"\n]+";/gm,'').replace(/^export\s+/gm,'');
-  assert.doesNotMatch(js,/\bimport\s*[(.'"]|^\s*import\s/m);
-  return js;
-}
-function declarations(path,expression,inputs={}){
-  return runInNewContext(script(path)+'\n;('+expression+')',{...inputs},
-    {filename:path,codeGeneration:{strings:false,wasm:false}});
-}
-// The source plugin helper receives an English map and an optional
-// subnamespace. Preserve the source list and its original key order.
-const origin=plugin+'sources.ts';
-const aliases={};
-for(const [,path,alias] of blob(origin).matchAll(/\{ file: "([^"]+)", catalog: "[^"]+", messages: (\w+) \}/g)){
-  const [,name,owner]=/export const (\w+) = (\w+)\.messages\(/.exec(blob(path));
-  const [,namespace]=/ = plugin\("([^"]+)"\)/.exec(blob(path.replace(/[^/]+$/,'plugin.ts')));
-  aliases[alias]=declarations(path,name,{[owner]:{
-    messages:({en},suffix)=>({namespace:namespace+(suffix?'.'+suffix:''),translations:[{messages:en}]}),
-  }});
-}
-const {sources,untranslated}=declarations(origin,'{sources,untranslated}',aliases);
-const sourceFiles=paths.filter(p=>p.endsWith('messages.ts')&&!p.startsWith(plugin));
-assert.deepEqual([...sources].map(s=>s.file).sort(),sourceFiles.sort());
-const plugins=paths.filter(p=>p.startsWith('plugins/')&&p.endsWith('/plugin.json'))
-  .map(path=>JSON.parse(blob(path)).name).sort();
-const languagesByName={};
-for(const [,name,id] of blob(plugin+'languages.ts').matchAll(/import \{ (\w+) \} from "\.\/catalogs\/([\w-]+)\.ts"/g)){
-  const path=plugin+'catalogs/'+id+'.ts';
-  const values={};
-  for(const [,source,alias,file] of blob(path).matchAll(/import \{ (\w+)(?: as (\w+))? \} from "\.\/([^"]+)"/g)){
-    values[alias||source]=declarations(plugin+'catalogs/'+file,source);
-  }
-  languagesByName[name]=declarations(path,name,values);
-}
-const languages=declarations(plugin+'languages.ts','languages',languagesByName);
-assert.equal(languages.length,7);
-assert.equal(sources.length,41);
 const declarationsByName=sources.map(({file,catalog,messages})=>{
   const english=messages.translations[0].messages;
   const keys=Object.keys(english);

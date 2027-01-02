@@ -37,18 +37,24 @@ fn (o &StoreOwner) load() !(&StoreProjection, int, bool) {
 	mut projection := &StoreProjection{owner: o.label}
 	mut revision := 0
 	mut replica := false
+	mut series := StoreFragments{}
 	for {
 		page := view.watch(store_scope, o.name, revision, 100)!
 		if page.len == 0 { break }
 		for change in page {
 			if change.put.len != 1 || change.remove.len != 0 { return error(store_invalid) }
-			data := query_object(change.put, 'batch')!
+			part := query_object(change.put, 'batch')!
+			publication := view.lookup(store_scope, o.name, change.revision.str(), sha(encode(part)))!
+			if !publication.duplicate || publication.revision != change.revision { return error(store_invalid) }
+			data := series.accept(part, revision > 0 && !replica)!
+			if data.len == 0 {
+				revision = change.revision
+				continue
+			}
 			role := field(data, 'replica')
 			if data.len != 3 || str_field(data, 'owner') != o.label || role !is bool { return error(store_invalid) }
 			if revision == 0 { replica = role.bool() }
 			if replica != role.bool() { return error(store_invalid) }
-			publication := view.lookup(store_scope, o.name, change.revision.str(), sha(encode(data)))!
-			if !publication.duplicate || publication.revision != change.revision { return error(store_invalid) }
 			if 'archive' in data {
 				items := field(data, 'archive')
 				if items !is []json2.Any || !contracts.archive_target(replica, revision,
@@ -62,21 +68,42 @@ fn (o &StoreOwner) load() !(&StoreProjection, int, bool) {
 			revision = change.revision
 		}
 	}
+	if series.bytes.len > 0 { return error(store_invalid) }
 	return projection, revision, replica
 }
 
 fn (mut o StoreOwner) persist(start int) ! {
+	o.persist_guarded(start, false, fn () ! {})!
+}
+
+fn (mut o StoreOwner) persist_guarded(start int, local bool, guard fn () !) ! {
 	data := {
 		'owner': json2.Any(o.label)
 		'replica': o.replica
 		'commits': o.projection.commits[start..]
 	}
-	o.publish_batch(data)!
+	o.publish_guarded(data, local, guard)!
 }
 
 fn (mut o StoreOwner) publish_batch(data map[string]json2.Any) ! {
-	publication := chord.commit(o.root, store_scope, o.name, o.revision, (o.revision + 1).str(),
-		sha(encode(data)), {'batch': json2.Any(data)}, [])!
+	o.publish_guarded(data, false, fn () ! {})!
+}
+
+fn (mut o StoreOwner) publish_guarded(data map[string]json2.Any, local bool, guard fn () !) ! {
+	raw := encode(data)
+	if local && raw.len > 1048571 {
+		// Apply the same nesting, member and byte bounds as reassembly
+		// before publishing an otherwise unrecoverable packet.
+		members := json_members_bounded(raw, false, store_packet_limit)!
+		mut budget := JsonlBudget{ bytes: store_packet_limit }
+		if !budget.accepts(data, 0) || budget.members != members { return error(store_invalid) }
+		parts := store_fragments(raw)!
+		o.revision = chord.commit_fragments(o.root, store_scope, o.name, o.revision, parts, guard)!
+		o.mint = o.projection.next
+		return
+	}
+	publication := chord.commit_checked(o.root, store_scope, o.name, o.revision, (o.revision + 1).str(),
+		sha(raw), {'batch': json2.Any(data)}, [], guard)!
 	if publication.duplicate || publication.revision != o.revision + 1 { return error(store_invalid) }
 	o.revision = publication.revision
 	o.mint = o.projection.next
@@ -207,6 +234,10 @@ fn (mut o StoreOwner) restore(start int) {
 }
 
 fn (mut o StoreOwner) write(expected i64, items []json2.Any, importing bool) !LiveCommit {
+	return o.write_guarded(expected, items, importing, false, fn () ! {})!
+}
+
+fn (mut o StoreOwner) write_guarded(expected i64, items []json2.Any, importing bool, local bool, guard fn () !) !LiveCommit {
 	o.gate.lock()
 	defer { o.gate.unlock() }
 	start := o.projection.commits.len
@@ -228,7 +259,7 @@ fn (mut o StoreOwner) write(expected i64, items []json2.Any, importing bool) !Li
 	accepted := o.projection.commits.len - start
 	if accepted == 0 { return LiveCommit{previous: expected, refused: true} }
 	if importing && accepted != items.len { return error(store_invalid) }
-	o.persist(start)!
+	o.persist_guarded(start, local, guard)!
 	persisted = true
 	visible := contracts.store_visible(importing, items.len, accepted, persisted)
 	if visible != accepted {

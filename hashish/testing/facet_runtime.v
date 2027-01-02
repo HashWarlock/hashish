@@ -2,6 +2,7 @@ module testing
 
 import hashish.internal.contracts
 import hashish.internal.model
+import hashish.internal.nativefs
 import hashish.internal.pluginworker
 import json2
 import rand
@@ -13,7 +14,32 @@ struct CompiledImage {
 	bytes []u8
 }
 
-fn (r BuildRequest) bind_image(data []u8) !Plugin {
+struct BuildOrigin {
+	root   string
+	id     nativefs.LocalIdentity
+	path   string
+	layout FacetLayout
+}
+
+struct CompiledServer {
+	image  CompiledImage
+	origin BuildOrigin
+}
+
+fn (c CompiledServer) approval_deadline() i64 {
+	return c.image.build.deadline('publish', c.image.spec.digest, '', '', Actor{})
+}
+
+fn (c CompiledServer) permitted() bool {
+	return c.approval_deadline() > time.now().unix()
+}
+
+fn (c CompiledServer) start(rt Runtime) !ServerFacet {
+	handler, stop := c.image.mount(rt)!
+	return ServerFacet{command: handler, close: stop}
+}
+
+fn (r BuildRequest) bind_image(data []u8, origin BuildOrigin) !Plugin {
 	image := CompiledImage{
 		build: r
 		spec:  pluginworker.Spec{
@@ -37,9 +63,7 @@ fn (r BuildRequest) bind_image(data []u8) !Plugin {
 				kind:  .server_commands
 				items: r.members.map(Item{ key: it, reference: it })
 			}]
-			mount:        fn [image] (rt Runtime) !(Handler, Cleanup) {
-				return image.mount(rt)!
-			}
+			compiled_server: CompiledServer{image, origin}
 		}
 	}
 	mut tools := []Tool{}
@@ -58,6 +82,7 @@ fn (r BuildRequest) bind_image(data []u8) !Plugin {
 		name:     r.input.name
 		approved: check
 		tools:    tools
+		compiled_worker: image
 		worker:   fn [image] (rt Runtime) !WorkerFacet { return image.load(rt)! }
 	}
 }

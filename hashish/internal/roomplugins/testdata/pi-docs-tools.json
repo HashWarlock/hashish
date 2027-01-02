@@ -1,0 +1,526 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    "names the docs only while code mode and the docs' read are given",
+    "names Pi Roam's code only while the holding gives This device with Work",
+    "keeps the text shown last until the holding first published, else names no code",
+    "names every folder of Pi Roam's code, the source ones under its root, within its budget"
+  ],
+  "sections": [
+    {
+      "codeMode": false,
+      "read": false,
+      "work": false,
+      "docs": false,
+      "paths": false
+    },
+    {
+      "codeMode": false,
+      "read": false,
+      "work": true,
+      "docs": false,
+      "paths": true
+    },
+    {
+      "codeMode": false,
+      "read": true,
+      "work": false,
+      "docs": false,
+      "paths": false
+    },
+    {
+      "codeMode": false,
+      "read": true,
+      "work": true,
+      "docs": false,
+      "paths": true
+    },
+    {
+      "codeMode": true,
+      "read": false,
+      "work": false,
+      "docs": false,
+      "paths": false
+    },
+    {
+      "codeMode": true,
+      "read": false,
+      "work": true,
+      "docs": false,
+      "paths": true
+    },
+    {
+      "codeMode": true,
+      "read": true,
+      "work": false,
+      "docs": true,
+      "paths": false
+    },
+    {
+      "codeMode": true,
+      "read": true,
+      "work": true,
+      "docs": true,
+      "paths": true
+    }
+  ],
+  "orders": [
+    "list",
+    "read",
+    "manage"
+  ],
+  "offers": [
+    {
+      "disabled": [],
+      "tools": [
+        "pi__docs__tools__list",
+        "pi__docs__tools__read"
+      ],
+      "manage": true
+    },
+    {
+      "disabled": [
+        "list"
+      ],
+      "tools": [
+        "pi__docs__tools__read"
+      ],
+      "manage": true
+    },
+    {
+      "disabled": [
+        "read"
+      ],
+      "tools": [
+        "pi__docs__tools__list"
+      ],
+      "manage": true
+    },
+    {
+      "disabled": [
+        "list",
+        "read"
+      ],
+      "tools": [],
+      "manage": true
+    },
+    {
+      "disabled": [
+        "manage"
+      ],
+      "tools": [
+        "pi__docs__tools__list",
+        "pi__docs__tools__read"
+      ],
+      "manage": false
+    },
+    {
+      "disabled": [
+        "list",
+        "manage"
+      ],
+      "tools": [
+        "pi__docs__tools__read"
+      ],
+      "manage": false
+    },
+    {
+      "disabled": [
+        "read",
+        "manage"
+      ],
+      "tools": [
+        "pi__docs__tools__list"
+      ],
+      "manage": false
+    },
+    {
+      "disabled": [
+        "list",
+        "read",
+        "manage"
+      ],
+      "tools": [],
+      "manage": false
+    }
+  ],
+  "guarded": [
+    {
+      "mode": "live",
+      "ok": true
+    },
+    {
+      "mode": "loading",
+      "ok": true
+    },
+    {
+      "mode": "stale",
+      "ok": false
+    },
+    {
+      "mode": "denied",
+      "ok": false
+    },
+    {
+      "mode": "disabled",
+      "ok": false
+    },
+    {
+      "mode": "gone",
+      "ok": false
+    },
+    {
+      "mode": "overridden",
+      "ok": false
+    }
+  ],
+  "pages": [
+    412,
+    409,
+    403,
+    398,
+    398,
+    398,
+    398,
+    398,
+    398,
+    398,
+    398,
+    398,
+    195
+  ],
+  "sample": "# Guide\n\nPlay.\n## Start\n🪴\n## Stop\nDone.\n",
+  "headings": [
+    {
+      "key": "h1",
+      "title": "Guide",
+      "level": 1,
+      "at": 0
+    },
+    {
+      "key": "h2",
+      "title": "Start",
+      "level": 2,
+      "at": 15
+    },
+    {
+      "key": "h3",
+      "title": "Stop",
+      "level": 2,
+      "at": 27
+    }
+  ],
+  "reads": [
+    {
+      "work": false,
+      "args": {},
+      "answer": null
+    },
+    {
+      "work": false,
+      "args": {
+        "section": "h1"
+      },
+      "answer": {
+        "kind": "text",
+        "doc": "pi:guide",
+        "title": "Guide",
+        "section": "h1",
+        "chars": 15,
+        "part": 0,
+        "parts": 1,
+        "text": "# Guide\n\nPlay.\n"
+      }
+    },
+    {
+      "work": false,
+      "args": {
+        "section": "Start"
+      },
+      "answer": {
+        "kind": "text",
+        "doc": "pi:guide",
+        "title": "Guide",
+        "section": "h2",
+        "chars": 12,
+        "part": 0,
+        "parts": 1,
+        "text": "## Start\n🪴\n"
+      }
+    },
+    {
+      "work": false,
+      "args": {
+        "section": "h2",
+        "part": 1
+      },
+      "answer": {
+        "kind": "text",
+        "doc": "pi:guide",
+        "title": "Guide",
+        "section": "h2",
+        "chars": 12,
+        "part": 1,
+        "parts": 1,
+        "text": "## Start\n🪴\n"
+      }
+    },
+    {
+      "work": false,
+      "args": {
+        "section": "h3",
+        "part": 2
+      },
+      "answer": null
+    },
+    {
+      "work": false,
+      "args": {
+        "section": "missing"
+      },
+      "answer": null
+    },
+    {
+      "work": false,
+      "args": {
+        "outline": true
+      },
+      "answer": {
+        "kind": "outline",
+        "doc": "pi:guide",
+        "title": "Guide",
+        "page": 1,
+        "pages": 1,
+        "headings": [
+          {
+            "key": "h1",
+            "level": 1,
+            "title": "Guide",
+            "own": 15,
+            "span": 15
+          },
+          {
+            "key": "h2",
+            "level": 2,
+            "title": "Start",
+            "own": 12,
+            "span": 12
+          },
+          {
+            "key": "h3",
+            "level": 2,
+            "title": "Stop",
+            "own": 14,
+            "span": 14
+          }
+        ]
+      }
+    },
+    {
+      "work": false,
+      "args": {
+        "outline": true,
+        "page": 2
+      },
+      "answer": null
+    },
+    {
+      "work": false,
+      "args": {
+        "page": 1
+      },
+      "answer": null
+    },
+    {
+      "work": false,
+      "args": {
+        "outline": true,
+        "section": "h1"
+      },
+      "answer": null
+    },
+    {
+      "work": true,
+      "args": {},
+      "answer": null
+    },
+    {
+      "work": true,
+      "args": {
+        "section": "h1"
+      },
+      "answer": {
+        "kind": "text",
+        "doc": "pi:guide",
+        "title": "Guide",
+        "section": "h1",
+        "chars": 15,
+        "part": 0,
+        "parts": 1,
+        "text": "# Guide\n\nPlay.\n",
+        "path": "/work/guide.md"
+      }
+    },
+    {
+      "work": true,
+      "args": {
+        "section": "Start"
+      },
+      "answer": {
+        "kind": "text",
+        "doc": "pi:guide",
+        "title": "Guide",
+        "section": "h2",
+        "chars": 12,
+        "part": 0,
+        "parts": 1,
+        "text": "## Start\n🪴\n",
+        "path": "/work/guide.md"
+      }
+    },
+    {
+      "work": true,
+      "args": {
+        "section": "h2",
+        "part": 1
+      },
+      "answer": {
+        "kind": "text",
+        "doc": "pi:guide",
+        "title": "Guide",
+        "section": "h2",
+        "chars": 12,
+        "part": 1,
+        "parts": 1,
+        "text": "## Start\n🪴\n",
+        "path": "/work/guide.md"
+      }
+    },
+    {
+      "work": true,
+      "args": {
+        "section": "h3",
+        "part": 2
+      },
+      "answer": null
+    },
+    {
+      "work": true,
+      "args": {
+        "section": "missing"
+      },
+      "answer": null
+    },
+    {
+      "work": true,
+      "args": {
+        "outline": true
+      },
+      "answer": {
+        "kind": "outline",
+        "doc": "pi:guide",
+        "title": "Guide",
+        "page": 1,
+        "pages": 1,
+        "headings": [
+          {
+            "key": "h1",
+            "level": 1,
+            "title": "Guide",
+            "own": 15,
+            "span": 15
+          },
+          {
+            "key": "h2",
+            "level": 2,
+            "title": "Start",
+            "own": 12,
+            "span": 12
+          },
+          {
+            "key": "h3",
+            "level": 2,
+            "title": "Stop",
+            "own": 14,
+            "span": 14
+          }
+        ]
+      }
+    },
+    {
+      "work": true,
+      "args": {
+        "outline": true,
+        "page": 2
+      },
+      "answer": null
+    },
+    {
+      "work": true,
+      "args": {
+        "page": 1
+      },
+      "answer": null
+    },
+    {
+      "work": true,
+      "args": {
+        "outline": true,
+        "section": "h1"
+      },
+      "answer": null
+    }
+  ],
+  "listing": {
+    "base": [
+      {
+        "kind": "doc",
+        "doc": "pi:guide",
+        "title": "Guide",
+        "summary": "Play.",
+        "tokens": 13,
+        "whole": false
+      }
+    ],
+    "plugins": []
+  },
+  "queries": [
+    "how to build a plugin for Pi Roam",
+    "what is Pi Roam",
+    "documentation"
+  ],
+  "close": [
+    {
+      "doc": "pi.recipes",
+      "expected": "pi:recipes"
+    },
+    {
+      "doc": "pi:docs",
+      "expected": "pi.docs"
+    },
+    {
+      "doc": "test.docs-probe.guide",
+      "expected": "test.docs-probe:guide"
+    },
+    {
+      "doc": "test:docs-probe",
+      "expected": "test.docs-probe"
+    },
+    {
+      "doc": "test:docs-edited",
+      "expected": ""
+    },
+    {
+      "doc": "test.docs-probe:Guide",
+      "expected": ""
+    },
+    {
+      "doc": "pi:process",
+      "expected": ""
+    },
+    {
+      "doc": "../docs/process",
+      "expected": ""
+    }
+  ]
+}

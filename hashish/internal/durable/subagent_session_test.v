@@ -86,6 +86,43 @@ fn (mut p SubTest) open(root string, mode string) !Subagents {
 	return open_subagents(root, 'children', mode, 'billing', p.host(), p.tools())!
 }
 
+fn test_subagent_management_is_a_separately_registered_namespace() ! {
+	mut p := &SubTest{}
+	name := sub_prefix + 'config'
+	for tool in [p.tool(name, '', false), p.tool('read', sub_namespace, false),
+		p.tool(sub_prefix + 'spawn', sub_namespace, false), p.tool(sub_prefix + 'stop', '', false)] {
+		if _ := sub_binding(p.host(), [tool], 'children', 'billing') { assert false }
+	}
+	b := sub_binding(p.host(), [p.tool(name, sub_namespace, false)], 'children', 'billing')!
+	assert b.selection(false, []).len == 0
+	assert b.selection(false, [name]).len == 0
+	assert b.selection(false, [sub_namespace]).map(it.name) == [name]
+	assert b.selection(true, []).map(it.name) == [name]
+}
+
+fn test_mail_namespace_cannot_be_delegated_even_with_a_missing_scope_flag() ! {
+	mut host := &SubTest{}
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	direct := mail_namespace + '__send'
+	items := [host.tool('read', '', false), host.tool(direct, '', false),
+		host.tool('stop', mail_namespace, false)]
+	for mode in ['create', 'write'] {
+		session := open_subagents(root, 'children', mode, 'billing', host.host(), items)!
+		if mode == 'create' {
+			session.spawn_child('inherit', SubagentOptions{name: 'first', task: 'Check'})!
+			session.spawn_child('named', SubagentOptions{name: 'second', task: 'Check',
+				tools: [direct, mail_namespace, 'stop', 'read']})!
+		}
+		views := session.list(false)!
+		assert views.len == 2
+		for view in views {
+			assert 'read' in view.tools && direct !in view.tools && mail_namespace !in view.tools
+		}
+		session.close()
+	}
+}
+
 fn sub_call_reply(name string, args json2.Any) json2.Any {
 	return {
 		'calls': json2.Any([json2.Any({
@@ -286,6 +323,74 @@ fn test_live_reference_and_grant_expiry_before_and_after_dispatch() ! {
 	}
 	assert current.pending()!.len == 0
 	assert current.list(true)!.len == 0
+}
+
+fn test_user_stop_requires_both_grants_but_not_agent_delegation() ! {
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	s := p.open(root, 'create')!
+	defer { s.close() }
+	s.spawn_child('check', SubagentOptions{name: 'reviewer', task: 'Check'})!
+	p.enabled = false
+	p.use = false
+	if _ := s.stop('agent', 1, false) { assert false }
+	p.block = 'stop'
+	if _ := s.user_stop('refused', 1, false) { assert false }
+	p.block = ''
+	p.approved = false
+	if _ := s.user_stop('inactive', 1, false) { assert false }
+	p.approved = true
+	assert s.result('check')!.state == 'working'
+	s.user_stop('authorized', 1, false)!
+	assert s.result('check')!.state == 'stopped'
+	assert s.pending()!.len == 1
+}
+
+fn test_subagent_model_choice_captured_once_including_retry_and_restart() ! {
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	choices := chan string{cap: 4}
+	choices <- 'other'
+	choices <- 'local'
+	choices <- 'missing'
+	choices <- ''
+	host := SubagentHost{
+		...p.host()
+		current_model: fn [choices] () !string {
+			if choices.len == 0 { return error('unexpected choice') }
+			return <-choices
+		}
+	}
+	assert !json2.encode(SubEvent{op: 'spawn'}).contains('captured')
+	options := SubagentOptions{name: 'one', task: 'Check'}
+	s := open_subagents(root, 'session', 'create', 'billing', host, [])!
+	assert s.spawn_child('one', options)!.agent.model == 'other'
+	assert s.spawn_child('two', SubagentOptions{name: 'two', task: 'Check', model: 'local'})!.agent.model == 'local'
+	assert choices.len == 3
+	s.close()
+	recovered := open_subagents(root, 'session', 'write', 'billing', host, [])!
+	defer { recovered.close() }
+	assert recovered.spawn_child('one', options)!.agent.model == 'other'
+	if _ := recovered.spawn_child('one', SubagentOptions{...options, model: 'other'}) { assert false }
+	assert choices.len == 3
+	p.next = [sub_text('Checked')]
+	assert recovered.run('one', 2)!.agent.model == 'other'
+	assert recovered.update('update', 1, '', none)!.agent.model == 'local'
+	assert recovered.update('update', 1, '', none)!.agent.model == 'local'
+	for i in 0 .. 3 {
+		if _ := recovered.spawn_child('bad' + i.str(), SubagentOptions{name: 'bad', task: 'Check'}) {
+			assert false
+		}
+	}
+	assert choices.len == 0
+	assert recovered.list(false)!.len == 2
+	recovered.close()
+	third := open_subagents(root, 'session', 'write', 'billing', host, [])!
+	defer { third.close() }
+	assert third.update('update', 1, '', none)!.agent.model == 'local'
+	assert third.result('one')!.agent.model == 'other'
 }
 
 fn test_stop_archive_restore_and_queued_delivery_semantics() ! {
@@ -651,6 +756,354 @@ fn test_stop_during_model_discards_late_results_without_losing_accepted_messages
 	assert resumed.answer(1)!.state == 'stopped'
 	assert resumed.pending()!.len == 1
 	assert !json2.encode(resumed.pending()!).contains('Late answer')
+}
+
+struct ReplyAdmission {
+	wait bool
+	once bool
+	rule string
+	ok   bool
+}
+
+struct ReplyCase {
+	label     string
+	rule      string
+	once      bool
+	generated []string
+	invalid   []int
+	reminders int
+	waited    string
+	latest    string
+	archived  bool
+}
+
+struct ReplyFixtures {
+	revision   string
+	ask        string
+	admissions []ReplyAdmission
+	cases      []ReplyCase
+}
+
+fn test_structured_subagents_match_pi_after_each_committed_step() ! {
+	f := json2.decode[ReplyFixtures]($embed_file('testdata/pi-subagent-replies.json').to_string())!
+	assert f.revision == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
+	assert f.admissions.len == 12 && f.cases.len == 11 && f.ask == sub_ask_reply
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	registrations := p.open(root, 'create')!
+	for i, row in f.admissions {
+		key := 'check-' + i.str()
+		mut rule := ?string(none)
+		if row.rule != '' { rule = row.rule }
+		proposal := SubagentOptions{name: key, task: 'Count', wait: row.wait, once: row.once, schema: rule}
+		if view := registrations.spawn_child(key, proposal) {
+			assert row.ok
+			assert ('reply' in view.tools) == (row.rule != '')
+		} else { assert !row.ok }
+	}
+	registrations.close()
+	for sample in f.cases {
+		sub_reply_case(sample)!
+	}
+	println('Pi structured replies | 12 admissions, 11 turns, 20 model responses, reopened after every step')
+}
+
+fn sub_reply_case(sample ReplyCase) ! {
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	for text in sample.generated { p.next << model.parse_json(text)! }
+	opts := SubagentOptions{name: 'counter', task: 'Count', once: sample.once,
+		wait: !sample.once, schema: sample.rule}
+	mut session := p.open(root, 'create')!
+	defer { session.close() }
+	assert 'reply' in session.spawn_child('one', opts)!.tools
+	mut steps := 0
+	for session.result('one')!.state == 'working' {
+		if _ := session.result('one')!.waited() { assert false }
+		session.step(1)!
+		steps++
+		assert steps <= 8
+		before := p.seen.len
+		session.close()
+		session = p.open(root, 'write')!
+		assert p.seen.len == before
+		assert session.spawn_child('one', opts)!.agent.id == 1
+	}
+	result := session.result('one')!
+	store_same(result.waited()!, model.parse_json(sample.waited)!)!
+	answer := session.answer(1)!
+	mut value := {'state': json2.Any(answer.state), 'text': answer.text}
+	if reply := answer.structured() { value['result'] = reply }
+	store_same(json2.Any(value), model.parse_json(sample.latest)!)!
+	assert session.pending()!.len == 0
+	assert session.list(true)![0].archived == sample.archived
+	assert p.next.len == 0 && p.seen.len == sample.generated.len
+	assert p.ran.len == if sample.label == 'other-first' { 1 } else { 0 }
+	for request in p.seen {
+		assert 'reply' in model.field(request.as_map(), 'tools').as_array().map(it.str())
+		store_same(model.field(request.as_map(), 'replySchema'), model.parse_json(sample.rule)!)!
+	}
+	messages := session.owner.state.children[0].turn.messages
+	if sample.label == 'mixed' {
+		assert model.str_field(messages.last().as_map(), 'toolName') == 'codemode'
+		assert model.encode(messages.last()).contains('agents')
+	}
+	assert messages.filter(model.str_field(it.as_map(), 'content') == sub_ask_reply).len == sample.reminders
+	assert messages.filter(model.field(it.as_map(), 'isError') == json2.Any(true)).len == sample.invalid.len
+	if mut object := result.structured() {
+		if mut object is map[string]json2.Any { object['leaked'] = true }
+		assert model.encode(object).contains('leaked')
+		assert !json2.encode(result).contains('reply')
+		assert !result.str().contains(result.reply)
+		store_same(session.result('one')!.waited()!, model.parse_json(sample.waited)!)!
+	}
+}
+
+fn test_reply_is_scoped_and_cannot_be_forged_or_changed_on_replay() ! {
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	s := p.open(root, 'create')!
+	defer { s.close() }
+	options := SubagentOptions{name:'release', task:'Check', wait:true, schema:'{"type":"object"}'}
+	for spec in ['', 'null', '{"type":"array"}', '{"type":"object","type":"object"}',
+		'{"type":"object","properties":{"n":{"type":"number","multipleOf":2}}}', ' '.repeat(8193)] {
+		if _ := s.spawn_child('one', SubagentOptions{...options, schema: spec}) { assert false }
+	}
+	p.block = 'reply'
+	if _ := s.spawn_child('one', options) { assert false }
+	assert s.list(true)!.len == 0
+	p.block = ''
+	s.spawn_child('one', options)!
+	assert s.spawn_child('one', SubagentOptions{...options, schema:'{ "type" : "object" }'})!.agent.id == 1
+	if _ := s.spawn_child('one', SubagentOptions{...options, schema:'{"type":"object","required":["n"]}'}) { assert false }
+	p.next = [sub_call_reply('reply', {'n': json2.Any(9)})]
+	s.step(1)!
+	ch := s.owner.state.get(1)!
+	forged := SubEvent{op:'tools', id:1, model:'local', phase:2, run:ch.turn.run,
+		text:'[{"id":"first","result":{"text":"not the reply"}}]'}
+	if _, _ := s.owner.state.reduce(s.owner.binding, forged) { assert false }
+	p.block = 'reply'
+	if _ := s.step(1) { assert false }
+	if _ := s.result('one') { assert false }
+	p.block = ''
+	assert model.encode(s.run('one', 1)!.waited()!) == '{"result":{"n":9}}'
+	p.block = 'reply'
+	if _ := s.answer(1) { assert false }
+	p.block = ''
+	plain := s.spawn_child('two', SubagentOptions{name:'other', task:'Check', wait:true})!
+	assert 'reply' !in plain.tools
+	p.next = [sub_call_reply('reply', {'n':json2.Any(1)})]
+	assert s.run('two', 1)!.state == 'failed'
+	assert 'replySchema' !in p.seen.last().as_map()
+	assert s.pending()!.len == 0
+}
+
+fn test_reply_reminder_cancellation_and_silent_archive() ! {
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	s := p.open(root, 'create')!
+	defer { s.close() }
+	opts := SubagentOptions{name:'check', task:'Count', once:true, schema:'{"type":"object"}'}
+	p.next = [sub_text('unfinished')]
+	s.spawn_child('one', opts)!
+	assert s.run('one', 1)!.state == 'working'
+	assert !s.list(true)![0].archived
+	if _ := s.send('other', 1, 'New instruction', false) { assert false }
+	s.user_stop('cancel', 1, false)!
+	assert s.result('one')!.state == 'stopped'
+	assert model.encode(s.result('one')!.waited()!).contains('stopped')
+	assert s.list(true)![0].archived
+	assert s.pending()!.len == 0
+	assert s.spawn_child('another', opts)!.agent.id == 2
+	assert p.seen.len == 1
+}
+
+fn test_reply_tools_remain_bound_across_reconfiguration() ! {
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	mut tools := []SubagentTool{}
+	for i in 0 .. 31 { tools << p.tool('read' + i.str(), '', false) }
+	s := open_subagents(root, 'children', 'create', 'billing', p.host(), tools)!
+	defer { s.close() }
+	proposal := SubagentOptions{name:'check', task:'Count', wait:true, schema:'{"type":"object"}'}
+	if _ := s.spawn_child('overflow', proposal) { assert false }
+	p.next = [sub_call_reply('reply', {'count':json2.Any(3)}), sub_text('Later')]
+	s.spawn_child('one', SubagentOptions{...proposal, tools:[]string{}})!
+	assert model.encode(s.run('one', 2)!.waited()!) == '{"result":{"count":3}}'
+	if _ := s.update('large', 1, 'other', none) { assert false }
+	assert s.list(false)![0].agent.model == 'local'
+	names := tools[..30].map(it.name)
+	view := s.update('fit', 1, 'other', names)!
+	assert 'reply' in view.tools && 'read30' !in view.tools
+	s.send('follow', 1, 'Follow up', true)!
+	assert model.encode(s.run('follow', 1)!.waited()!) == '{"text":"Later"}'
+	assert 'replySchema' in p.seen.last().as_map()
+	assert model.encode(s.result('one')!.waited()!) == '{"result":{"count":3}}'
+	assert s.pending()!.len == 0
+}
+
+fn test_structured_reply_cost_samples() ! {
+	mut p := &SubTest{}
+	mut samples := [][]i64{}
+	for i in 0 .. 33 {
+		root := sub_root()!
+		defer { os.rmdir_all(root) or {} }
+		p.next = [sub_text('About three.'), sub_call_reply('reply', {'n':json2.Any(3)})]
+		s := p.open(root, 'create')!
+		mut timer := time.new_stopwatch()
+		s.spawn_child('ask', SubagentOptions{
+			name: 'reviewer'
+			task: 'Count'
+			once: true
+			schema: '{"type":"object","properties":{"n":{"type":"integer"}},"required":["n"]}'
+		})!
+		assert model.encode(s.run('ask', 3)!.waited()!) == '{"result":{"n":3}}'
+		elapsed := timer.elapsed().nanoseconds()
+		s.close()
+		timer.restart()
+		current := p.open(root, 'write')!
+		assert model.encode(current.result('ask')!.waited()!) == '{"result":{"n":3}}'
+		reopen := timer.elapsed().nanoseconds()
+		assert current.list(false)!.len == 0 && current.pending()!.len == 0
+		current.close()
+		if i >= 3 { samples << [elapsed, reopen] }
+	}
+	assert p.seen.len == 66
+	println('Reply timings (ns) ' + json2.encode(samples))
+}
+
+struct SubScriptFixture {
+	revision string
+	code     string
+	name     string
+	response string
+	updates  []string
+	answer   string
+}
+
+fn sub_script_fixture() !SubScriptFixture {
+	f := json2.decode[SubScriptFixture]($embed_file('testdata/pi-subagent-scripts.json').to_string(), strict:true)!
+	assert f.revision == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
+	return f
+}
+
+fn test_script_replays_pinned_pi_messages_and_one_final_report() ! {
+	f := sub_script_fixture()!
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	p.next = [sub_script(f.code), sub_text(f.answer)]
+	s := p.open(root, 'create')!
+	defer { s.close() }
+	s.spawn_child('send', SubagentOptions{name:f.name, task:'Send two parts'})!
+	s.step(1)!
+	// Emulate process loss after committing only the first send.
+	ch := s.owner.state.get(1)!
+	mut work := &SubWork{session:s, address:ch.scope.address, run:ch.turn.run, assistant:ch.turn.assistant}
+	call := ch.turn.calls[0]
+	program := ch.scope.program(call.name, call.args)!
+	assert program.calls.len == 2 && program.accepted(work, ch.scope)
+	seed := s.owner.binding.manifest
+	operation := sub_operation(seed, 1, ch.turn.assistant, call.id, 2, 0)!
+	assert work.control(program.calls[0], operation)! == '{"sent":true}'
+	one := s.pending()!
+	assert one.len == 1 && one[0].text == f.updates[0]
+	s.close()
+	reopened := p.open(root, 'write')!
+	defer { reopened.close() }
+	reopened.step(1)!
+	both := reopened.pending()!
+	assert both.map(it.text) == f.updates && both[0].key == one[0].key
+	assert both[0].key != both[1].key && both.all(it.state == 'message' && it.from.name == f.name)
+	reopened.acknowledge(both[0].key)!
+	assert reopened.run('send', 1)!.text == f.answer
+	assert p.seen.len == 2 && model.encode(p.seen.last()).contains(f.response)
+	reopened.close()
+	last := p.open(root, 'write')!
+	defer { last.close() }
+	pending := last.pending()!
+	assert pending.map(it.state) == ['message', 'answered']
+	assert pending.map(it.text) == [f.updates[1], f.answer]
+	assert pending[0].key == both[1].key && pending[1].key != pending[0].key
+	for report in pending { last.acknowledge(report.key)! }
+	assert last.pending()!.len == 0
+}
+
+fn test_script_preflight_blocks_every_send_on_a_late_invalid_call() ! {
+	f := sub_script_fixture()!
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	s := p.open(root, 'create')!
+	defer { s.close() }
+	first := 'const first = await tools.pi__subagents__tools__send({to:"main",message:"early"}); '
+	for index, code in [
+		first + 'return await tools.pi__subagents__tools__spawn({});',
+		first + 'return await tools.pi__subagents__tools__send({to:"main",message:"no",wait:true});',
+		first + 'return await tools.pi__subagents__tools__send({to:"absent",message:"no"});',
+		first + 'return await tools.pi__subagents__tools__send({to:"main",message:42});',
+		first + 'return await tools.catalog_update({});',
+		first + 'return await tools.catalog_check({bad:true});',
+		first + 'return await tools.catalog_check(first);',
+		first + 'return await tools.read({});',
+		f.code.replace("'Part two.'", "' '"),
+		f.code.replace("message });", "message: other });"),
+		f.code.replace("['Part one.', 'Part two.']", "[]"),
+		f.code + ' return "extra";',
+		f.code.replace("['Part one.', 'Part two.']", '["ok",' + '"ok",'.repeat(15) + '"no"]'),
+	] {
+		key := 'script-' + index.str()
+		p.next = [sub_script(code)]
+		s.spawn_child(key, SubagentOptions{name:key, task:'Review', once:true})!
+		assert s.run(key, 1)!.state == 'failed', key
+		assert s.pending()!.len == 0 && p.ran.len == 0
+	}
+}
+
+fn test_script_outputs_are_scoped_and_rechecked_between_members() ! {
+	root := sub_root()!
+	defer { os.rmdir_all(root) or {} }
+	mut p := &SubTest{}
+	s := p.open(root, 'create')!
+	defer { s.close() }
+	code := 'const x = await tools.catalog_check({}); const y = await tools.pi__subagents__tools__send({to:"main",message:"ok"}); return {x,delivered:y.sent};'
+	p.next = [sub_script(code), sub_text('Done')]
+	s.spawn_child('one', SubagentOptions{name:'audit', task:'Review', wait:true})!
+	s.step(1)!
+	p.revoking = true
+	if _ := s.step(1) { assert false }
+	p.approved = true
+	p.revoking = false
+	assert s.pending()!.len == 0
+	assert p.ran.len == 1
+	assert s.run('one', 2)!.text == 'Done'
+	assert s.pending()!.map(it.text) == ['ok']
+	assert p.ran.len == 2
+	messages := model.field(p.seen.last().as_map(), 'messages').as_array()
+	result := model.field(messages.last().as_map(), 'content').as_array()[0]
+	actual := model.parse_json(model.str_field(result.as_map(), 'text'))!
+	assert model.str_field(actual.as_map(), 'x') == 'private review'
+	assert model.field(actual.as_map(), 'delivered') == json2.Any(true)
+}
+
+fn test_script_operations_are_stable_distinct_and_compatible() ! {
+	assert sub_operation('scope', 1, 7, 'token', 1, 0)! == model.sha('scope/1/7/token')
+	mut seen := map[string]bool{}
+	for i in 0 .. 16 {
+		key := sub_operation('scope', 1, 7, 'token', 16, i)!
+		assert key !in seen && model.valid_digest(key)
+		seen[key] = true
+		assert sub_operation('scope', 1, 7, 'token', 16, i)! == key
+		assert sub_operation('scope', 1, 8, 'token', 16, i)! != key
+	}
+	if _ := sub_operation('scope', 1, 7, 'token/1', 1, 0) { assert false }
+	if _ := sub_operation('scope', 1, 7, 'token', 17, 0) { assert false }
+	if _ := sub_operation('scope', 1, 7, 'token', 2, 2) { assert false }
 }
 
 fn test_subagent_cost_samples() ! {
