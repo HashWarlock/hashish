@@ -67,7 +67,7 @@ fn (mut p LinkedProbe) open(plugins []Plugin) ! {
 	names := plugins.filter(it.worker != none).map(it.name)
 	worker := test_harness(host, HarnessOptions{plugins: names})!
 	pages := host.page_plugins(p.suite.owner)!
-	site := host.loopback(ListenerOptions{objects: pages.objects()})!
+	site := host.probe_loopback(ListenerOptions{objects: pages.objects()}, true)!
 	client := site.client('person', p.suite.person)!
 	actor := client.principal()!
 	if actor.kind != 'person' || actor.id != p.suite.person || actor.sign_in == '' {

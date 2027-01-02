@@ -74,6 +74,13 @@ fn (site Loopback) invoke(req Probe, method int, value json2.Any) !json2.Any {
 		if value !is []json2.Any { return error(unavailable) }
 		args := value.as_array()
 		if args.len != 2 || args[0] !is string || !label(args[0].str()) { return error(unavailable) }
+		// The retention probe keeps this socket open through every generation.
+		// As for swap_read, keep temporary strong pointers off its long-lived
+		// stack. Join before returning the reply or accepting another command.
+		if site.isolate_commands {
+			call := spawn h.command(req.bearer, args[0].str(), args[1])
+			return call.wait()!
+		}
 		return h.command(req.bearer, args[0].str(), args[1])!
 	}
 	authorize := site.options.authorize or { return error(unavailable) }

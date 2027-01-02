@@ -31,6 +31,7 @@ pub struct Loopback {
 	options ListenerOptions
 	sessions map[string][]TestObject
 	router  ?roomplugins.Addresses
+	isolate_commands bool
 pub:
 	address string
 }
@@ -39,6 +40,10 @@ pub:
 // Stop retires identities, drains actions, closes owned clients and joins
 // the acceptor and its bounded worker pool before removing storage.
 pub fn (h Host) loopback(options ListenerOptions) !Loopback {
+	return h.probe_loopback(options, false)!
+}
+
+fn (h Host) probe_loopback(options ListenerOptions, isolate_commands bool) !Loopback {
 	mut s := h.instance
 	s.enter()!
 	defer { s.work.done() }
@@ -66,7 +71,7 @@ pub fn (h Host) loopback(options ListenerOptions) !Loopback {
 	defer { s.gate.unlock() }
 	if !contracts.fixture_listen(s.plan.tier == 3, s.active, s.listener == none,
 		address.starts_with('127.0.0.1:')) { return error(unavailable) }
-	site := Loopback{h, ListenerOptions{...options, other: options.other.clone(), objects: objects, sessions: []}, sessions, router, address}
+	site := Loopback{h, ListenerOptions{...options, other: options.other.clone(), objects: objects, sessions: []}, sessions, router, isolate_commands, address}
 	s.listener = spawn site.accept(mut socket)
 	attached = true
 	return site

@@ -18,8 +18,8 @@ pub:
 
 @[heap]
 struct CommandEdition {
-	facet ServerFacet
 mut:
+	facet ?ServerFacet
 	version int
 	calls   int
 	retired bool
@@ -51,12 +51,13 @@ fn start_commands(factory ServerFactory, runtime Runtime, binary ?CompiledServer
 	}
 }
 
-fn (mut slot CommandSlot) acquire() !&CommandEdition {
+fn (mut slot CommandSlot) acquire() !(&CommandEdition, Handler) {
 	slot.gate.lock()
 	defer { slot.gate.unlock() }
 	if slot.current.retired || slot.current.calls >= 65536 { return error(unavailable) }
+	facet := slot.current.facet or { return error(unavailable) }
 	slot.current.calls++
-	return slot.current
+	return slot.current, facet.command
 }
 
 // Permission callbacks run outside the lock. A grant for an edition
@@ -92,17 +93,25 @@ fn (mut slot CommandSlot) release(mut edition CommandEdition, returned bool) ! {
 		edition.retired = true
 	}
 	last := contracts.swap_release(edition.retired, edition.closed, edition.calls)
-	if last { edition.closed = true }
+	// A returning caller can still hold the edition after its last use.
+	// Move ownership out of that record before invoking plugin code. The
+	// final disposer owns both callbacks even if cleanup itself fails.
+	mut closing := ?ServerFacet(none)
+	if last {
+		edition.closed = true
+		closing = edition.facet
+		edition.facet = none
+	}
 	same := contracts.swap_reply(!edition.retired, edition.version, slot.current.version,
 		!slot.current.retired)
 	slot.gate.unlock()
-	if last { slot.dispose(edition.facet)! }
+	if facet := closing { slot.dispose(facet)! }
 	if returned && !same { return error(unavailable) }
 }
 
 fn (mut slot CommandSlot) call(actor Actor, name string, value json2.Any) !json2.Any {
-	mut edition := slot.acquire()!
-	answer := edition.facet.command(actor, name, value) or {
+	mut edition, command := slot.acquire()!
+	answer := command(actor, name, value) or {
 		slot.release(mut edition, true)!
 		return error(unavailable)
 	}

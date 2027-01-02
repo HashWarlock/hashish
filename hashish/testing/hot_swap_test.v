@@ -159,6 +159,8 @@ fn test_live_server_drains_before_disposal_and_reopens_latest_version() ! {
 	}
 	assert host.server_revision('catalog')! == 1
 	assert host.command(auth, 'inspect', json2.null)!.str() == 'one'
+	slot := host.instance.command_slot('catalog')!
+	previous := slot.current
 	task := spawn host.command(auth, 'inspect', json2.Any('hold'))
 	_ := <-waiting
 	next := host.apply_server('catalog', 1, two) or {
@@ -166,14 +168,19 @@ fn test_live_server_drains_before_disposal_and_reopens_latest_version() ! {
 		return err
 	}
 	prior := closes.len
+	draining := previous.retired && previous.facet != none && !previous.closed
 	resume <- true
 	if _ := task.wait() { assert false }
+	assert draining
+	assert previous.closed && previous.facet == none
+	assert slot.current.facet != none
 	assert next == 2 && prior == 0 && closes.len == 1
 	released := <-closes
 	assert released == 'one'
 	assert host.command(auth, 'inspect', json2.null)!.str() == 'two'
 	new_host := host.restart()!
 	defer { new_host.close() or {} }
+	assert slot.current.closed && slot.current.facet == none
 	assert closes.len == 1
 	stopped := <-closes
 	assert stopped == 'two'
@@ -186,6 +193,32 @@ fn test_live_server_drains_before_disposal_and_reopens_latest_version() ! {
 	last := <-closes
 	assert last == 'two'
 	assert !os.exists(root)
+}
+
+fn test_command_disposal_detaches_callbacks_even_when_cleanup_fails() ! {
+	disposals := chan bool{cap: 2}
+	facet := ServerFacet{
+		command: fn (_ Actor, _ string, _ json2.Any) !json2.Any { return json2.null }
+		close: fn [disposals] () ! {
+			disposals <- true
+			return error('private cleanup error')
+		}
+	}
+	mut slot := &CommandSlot{
+		factory: fn [facet] (_ Runtime) !ServerFacet { return facet }
+		current: &CommandEdition{facet: facet, version: 1}
+	}
+	retired := slot.current
+	for _ in 0 .. 2 {
+		if _ := slot.end() {
+			assert false
+		} else {
+			assert err.msg() == failed_stop
+		}
+		assert retired.closed && retired.retired && retired.facet == none
+	}
+	assert disposals.len == 1
+	if _ := slot.call(Actor{'person', 'owner', ''}, 'view', json2.null) { assert false }
 }
 
 fn test_live_server_suppresses_reply_after_sign_out() ! {

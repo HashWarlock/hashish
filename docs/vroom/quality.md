@@ -2,6 +2,10 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Pinned comparison job
+
+The [Linux comparison job](../../.github/workflows/native.yml) has a 45-minute limit. Two previous runs exhausted 25 minutes at different stages. [Job 164932924154](https://github.com/HashWarlock/hashish/actions/runs/53258830532/job/164932924154) stopped in the 274th comparison. [Job 164898428046](https://github.com/HashWarlock/hashish/actions/runs/53247986904/job/164898428046) finished 299 comparisons before the telemetry exchange was cancelled. A separate [300-comparison run](https://github.com/HashWarlock/hashish/actions/runs/53254741124/job/164919903468) completed in about 16 minutes. The change affects the job deadline alone. All comparisons, individual test limits, permissions, exchanges and failure conditions remain in place.
+
 ## Entry navigation
 
 When someone opens a product page, Back and Forward return to the place they left after a fresh authorized map read. The product inspector stores only an opaque handle in history. The position record stays in memory for the current product and account. A different product, a different user or loss of room access discards the owner. A missing component shows the existing fallback.
@@ -2148,6 +2152,12 @@ The same runner tested the [44 bundled manifest layouts](../../hashish/internal/
 | One plugin at a time | 88 | 89 | 0 | 0 |
 
 In the last mode each visit checks the complete page and worker sections. A new model turn is needed only at startup and after worker updates. Server commands run at startup and on each change to that command. Together these use 59 model turns and 208 signed requests including principal lookups, within the fixture limits of 64 and 256.
+
+[Linux job 164890437974](https://github.com/HashWarlock/hashish/actions/runs/53245500502/job/164890437974) reported that the first context server survived retirement. [Job 164919903392](https://github.com/HashWarlock/hashish/actions/runs/53254741124/job/164919903392) reported the same for the context and files servers. The [command slot](../../hashish/testing/server_edits.v) now takes the handler under its lock and detaches both callbacks from the retired edition after its last call drains. The final disposer runs cleanup outside the lock. Failed cleanup cannot invoke that callback again. The [regression](../../hashish/testing/hot_swap_test.v) keeps the retired record reachable to check callback removal, including during failed cleanup and across restart.
+
+Three local GCC baseline runs passed. With callback cleanup alone, the harness server's first generation survived retirement in one of five TinyCC runs. The [linked probe](../../hashish/testing/hot_swap_linked.v) now runs each signed command on a [separate stack](../../hashish/testing/loopback_calls.v) and joins it before continuing. This isolates temporary references from long-lived socket threads during conservative garbage collection. The client, actor, server, active instances and five-second retirement rule are unchanged. Other test clients retain ordinary command dispatch.
+
+With command isolation alone, two of ten TinyCC runs retained the initial page group in the idle lane. The [page root](../../hashish/internal/roomplugins/page_surface.v) now preallocates the working set, clears retired slots before reusing storage and drops temporary references once publication finishes. All 12 subsequent TinyCC runs passed in pairs on Linux x64. Each run exercised 109 facets, 94 updates, 19 Pi cases and all nine deliberate retentions. The [page tests](../../hashish/internal/roomplugins/page_surface_test.v) and [form regressions](../../hashish/internal/roomplugins/page_forms_test.v) passed eight tests. In 100 samples of a 24-component page during other builds, the median and p95 were 0.124 ms and 3.531 ms for a stable refresh and 0.290 ms and 5.405 ms when changing one component. These are local development measurements. Native CI confirmation remains open.
 
 [Windows job 164875301001](https://github.com/HashWarlock/hashish/actions/runs/53240781998/job/164875301001) reported one failure in 618 V test files. The compiled replacement used `Mutex.try_lock`, which always returns false on this V compiler's default Windows target. The [server update](../../hashish/testing/server_edits.v) now locks the loader before the server, matching worker updates. It rechecks closure, approval expiry and revision before publication. The regression requires revision two on the restored grant. All three compiler tests and nine replacement tests passed on Linux. Both Windows and macOS target checks passed. The native Windows rerun is tracked separately in CI.
 

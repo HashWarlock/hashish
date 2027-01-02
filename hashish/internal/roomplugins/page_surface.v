@@ -158,6 +158,7 @@ pub fn (mut root PageRoot) close() {
 	if !root.open { return }
 	root.open = false
 	for kept in root.installed { kept.component.close() }
+	root.installed.delete_many(0, root.installed.len)
 	root.installed = []MountedComponent{}
 	root.offers.clear()
 }
@@ -190,7 +191,9 @@ fn load_failure(key string, lines []string) FailedPlugin {
 // arrives. Successful siblings remain mounted. Serialize calls per root.
 pub fn (mut root PageRoot) refresh(set PageSet) !PageResult {
 	if !root.open { return error(report_denied) }
-	mut next := []MountedComponent{}
+	// Allocate once. An abandoned backing array can otherwise keep an
+	// entire generation of callbacks reachable during a collection.
+	mut next := []MountedComponent{cap: set.current.len}
 	mut visible := []string{}
 	mut parts := []PagePart{}
 	mut errors := []FailedPlugin{}
@@ -266,9 +269,13 @@ pub fn (mut root PageRoot) refresh(set PageSet) !PageResult {
 	for item in root.installed {
 		if item.script.plugin !in reused { item.component.close() }
 	}
-	root.installed = next.clone()
+	// Drop every retired slot, including its handler and lifetime marker.
+	// clear() alone shortens the array without clearing its backing storage.
+	root.installed.delete_many(0, root.installed.len)
+	root.installed << next
+	next.delete_many(0, next.len)
 	root.first = false
-	for item in next {
+	for item in root.installed {
 		if root.grant(item.script) != item.generation || (item.script != item.requested && root.grant(item.requested) != item.generation) {
 			root.close()
 			return error(report_denied)
