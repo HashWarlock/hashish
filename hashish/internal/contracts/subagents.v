@@ -1,5 +1,48 @@
 module contracts
 
+// List groups in display order. A registered, unobserved child is
+// starting. Only a stop or a reported idle can qualify for Archive all.
+pub fn sub_list_group(failed bool, busy bool, idle bool, observed bool) int
+	ensures
+		(result == 1) == failed
+		(result == 2) == (!failed && (busy || (idle && !observed)))
+		(result == 3) == (!failed && !busy && (!idle || observed))
+		result >= 1 && result <= 3
+{
+	if failed { return 1 }
+	if busy || (idle && !observed) { return 2 }
+	return 3
+}
+
+pub fn sub_list_authority(bound bool, held i64, current i64, read bool, write bool, archive bool) bool
+	ensures
+		result == (bound && held > 0 && current == held && read && (!write || archive))
+		!result || (read && current > 0 && bound)
+		!result || archive || !write
+{
+	if !bound || held <= 0 || held != current || !read { return false }
+	return !write || archive
+}
+
+pub fn sub_list_bulk(archive bool, filtered bool, done int) bool
+	ensures
+		result == (archive && !filtered && done >= 2)
+{
+	return archive && !filtered && done >= 2
+}
+
+// Each pending item must still match the registered conversation and
+// the requested transition. Only an explicit row action may hide a run.
+pub fn sub_list_write(allowed bool, same bool, hidden bool, hide bool, bulk bool, group int) bool
+	ensures
+		result == (allowed && same && hidden != hide && (!bulk || (hide && group == 3)))
+		!result || (allowed && same && hidden != hide)
+		!result || !bulk || (!hidden && group == 3)
+{
+	if !allowed || !same || hidden == hide { return false }
+	return !bulk || (hide && group == 3)
+}
+
 // An explicit model wins. A choice captured at admission wins over
 // the legacy default. A recorded choice must be in the pinned manifest.
 pub fn sub_model_choice(explicit bool, captured bool, offered bool) int

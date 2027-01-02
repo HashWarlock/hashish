@@ -79,6 +79,17 @@ With `wait` the caller collects the result directly through `run` or `result`. W
 
 Call `close()` to drain callbacks and release the worker lock. Use `request_close()` inside callbacks. Reopen the same store in `write` mode with identical bindings. Recovery validates the sequence and receipts and rebuilds child turns without executing callbacks. A retry with changed input under the original request ID fails. After a crash between parent admission and acknowledgment, redelivery reuses the same receiver key.
 
+## Browse a session
+
+Use `hashish.open_vroom_subagent_list` with an existing plugin deployment, a trusted product, principal, session and agent binding, a current permission check and an approved model label lookup. Keep one handle per view. The generation identifies a sign-in and session incarnation. Change it on replacement. Keep the callbacks read-only and avoid calling the deployment from them.
+
+1. Pass host time in milliseconds to `view`. Mount the returned summary and command in that session. Refresh on worker reports, grant changes and after a positive `after_ms` delay. The summary holds the last running count for 1.5 seconds across follow-ups.
+2. Set `list` to show the grouped rows and `expanded` to include archived conversations. Set `menu` for the focused view’s command picker. Supply the query in either mode. Send the selected key to `open` and use the returned session and conversation for navigation. Check transcript access separately.
+3. Start one row with `begin(key, archive)` or all finished rows with `begin_all()`. Render the pending frame. Inspect `request()`, call `apply()` once and continue with the returned successor until none remains. Use `cancel()` on abandonment. Refresh on success or failure. Each completed write survives restart. The uncommitted queue is discarded.
+4. Call `close()` on dismissal of the host view or sign-out. The [example host](../../test/integration/subagent_list/main.v) runs on synthetic identities and local worker reports.
+
+The list reads the deployment session profile. A host must register children and deliver worker observations to that profile. A list edit changes visibility. An explicit Stop request still controls the worker. The host owns navigation and transcript delivery.
+
 ## Scope and verification
 
 The host drives steps and delivery. It supports 64 child records including archives, 4,096 total revisions per store, 31 registered tools, 32 models and 32 configuration changes per child. A fork accepts at most 64 visible messages and 24 KiB of encoded history. [Turn limits](turns.md) apply. Delivery to another turn requires the encoded input to fit its 1,024-byte prompt budget. Use an authorized custom receiver for larger main reports.
@@ -90,6 +101,8 @@ Run the [fixture generator](../../scripts/vroom-subagents-conformance.mjs) with 
 ```sh
 node --disable-warning=ExperimentalWarning scripts/vroom-subagents-conformance.mjs ../pi --check
 node --disable-warning=ExperimentalWarning scripts/vroom-subagent-switches-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-subagent-list-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomplugins/subagent_list_test.v
 .tools/v/v -cc gcc hashish/internal/roomplugins/subagent_switches_test.v
 .tools/v/v -cc gcc hashish/internal/durable/subagent_session_test.v
 .tools/v/v -cc gcc -o bin/turn-restart test/integration/turn_restart

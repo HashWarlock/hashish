@@ -150,6 +150,14 @@ The host checks direct map and Vroom read access on the primary product. Each au
 
 Use the globe in the map header to change [browser language and appearance](translations.md#browser-language-and-appearance). [Dashboard themes](#choose-a-theme) and the [terminal language](terminal.md#pick-a-language) retain their own settings.
 
+### Read status and recovery
+
+The dashboard saves the newest final answer you see while the conversation is visible and focused. Reading an older page leaves newer answers unread. Each account has a [separate read position](README.md#room-status).
+
+If the connection drops, Vroom remembers the highest answer shown in the current room and can save it after reconnecting. An unreadable private store displays “Read status unavailable.” You can continue reading the conversation.
+
+When you lose read access, Vroom removes the transcript and drafts. While you remain on the page with access to the product, the tab keeps the signed-in viewer, product and room identifiers in memory. If access returns, the next background refresh can open a fresh transcript. Navigating away, using the page or changing accounts cancels this recovery. See the [reader checks](quality.md#transcript-reading).
+
 ## Shortcuts
 
 Click a tile to give the dashboard keyboard focus. Text fields retain their normal editing keys. When a pane cannot move or resize, Vroom shows a brief explanation and announces it to screen readers. Metric names include the product in the details view and screen-reader labels.

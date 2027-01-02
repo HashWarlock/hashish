@@ -1,5 +1,19 @@
 module contracts
 
+fn sub_list_commit_step(bound bool, issued i64, before i64, after i64, read bool, archive bool,
+	current_read bool, current_archive bool, same bool, failed bool, busy bool, idle bool,
+	observed bool, hidden bool) bool
+	ensures
+		!result || (bound && issued > 0 && before == issued && after == issued)
+		!result || (read && archive && current_read && current_archive && same && !hidden)
+		!result || (!failed && !busy && (!idle || observed))
+{
+	may := sub_list_authority(bound, issued, before, read, true, archive)
+	group := sub_list_group(failed, busy, idle, observed)
+	written := sub_list_write(may, same, hidden, true, true, group)
+	return written && sub_list_authority(bound, issued, after, current_read, true, current_archive)
+}
+
 fn sub_stop_approval_step(person bool, approved bool, use bool, enabled bool, authorized bool) bool
 	ensures
 		result == (approved && ((person && authorized) || (!person && use && enabled)))

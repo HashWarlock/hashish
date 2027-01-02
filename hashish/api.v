@@ -127,6 +127,25 @@ pub type VroomWorkReply = roomplugins.WorkReply
 pub type VroomSessionWork = roomplugins.SessionWork
 pub type VroomDeploymentPage = roomplugins.DeploymentPage
 
+pub type VroomSubagentScope = roomplugins.SubagentScope
+pub type VroomSubagentAccess = roomplugins.SubagentAccess
+pub type VroomSubagentList = roomplugins.SubagentList
+pub type VroomSubagentDisplay = roomplugins.SubagentDisplay
+pub type VroomSubagentFrame = roomplugins.SubagentFrame
+pub type VroomSubagentTarget = roomplugins.SubagentTarget
+pub type VroomSubagentChange = roomplugins.SubagentChange
+
+// The host binds a signed-in viewer to the agent of one product session.
+// The callback's generation must change on sign-out or session replacement.
+pub fn open_vroom_subagent_list(deployment VroomPluginDeployment, scope VroomSubagentScope,
+	grant fn (VroomSubagentScope) VroomSubagentAccess, label fn (string, string) string) !VroomSubagentList {
+	base := roomplugins.PluginDeployment(deployment)
+	return VroomSubagentList(base.subagent_list(roomplugins.SubagentScope(scope),
+		fn [grant] (s roomplugins.SubagentScope) roomplugins.SubagentAccess {
+			return roomplugins.SubagentAccess(grant(VroomSubagentScope(s)))
+		}, roomfiles.mention_score, label)!)
+}
+
 pub fn open_vroom_plugin_deployment(root string, product string, principal string, owner fn () i64,
 	mount fn (string) !string, inventory string) !VroomPluginDeployment {
 	return VroomPluginDeployment(roomplugins.plugin_deployment(root, product, principal, owner,

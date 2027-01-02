@@ -2302,6 +2302,14 @@ One TCC run on the shared Linux host measured 100 sequential checks of a held li
 
 The test panel runs in a local browser fixture. Integration with signed-in navigation, live provider and policy services, real mobile assistive technology and native platform results still need separate checks. See [host responsibilities and limits](subagents.md).
 
+## Subagent list and commands
+
+The [pinned replay](../../scripts/vroom-subagent-list-conformance.mjs) ran 17 original callbacks in Chromium. Four list, three row and two command cases cover pending edits, ordering, failed rows, filter visibility, keyboard scope, DOM updates and the running indicator. Eight selected cases cover light and dark layouts, dismissal, scrolling, the 40-row list and a child awaiting its first report. The [adapter](../../test/integration/subagent_list/bridge.mjs) supplies the host, keyed DOM updates, focus and navigation. The [V process](../../test/integration/subagent_list/main.v) owns selection, ordering, rendering and SQLite writes. The page uses synthetic identities and worker observations.
+
+Ten queries matched both Pi orderings. Two process restarts preserved the committed prefix of a bulk edit and the subsequent restore. A read-only visit could inspect rows and could not archive. Four [native cases](../../hashish/internal/roomplugins/subagent_list_test.v) exercise sign-out, late revocation, duplicate requests, a reused name, an intervening run, escaping and summary timing. V 0.5.3 at `396bde5` and Z3 proved 200 obligations in 34 subagent decision and composition functions with no skips or unknowns. The proof excludes SQLite, callbacks and DOM code.
+
+On Linux x86-64 with TCC, 100 sequential reads after ten warmups took 11.18 ms median and 19.15 ms p95 by nearest rank. Each read checked the current deployment, loaded the 40-child profile and rendered the grouped HTML. This excludes IPC and browser layout. These are component results. Signed-in transcript navigation, mobile screen readers and complete plugin replay remain open.
+
 ## Local execution environments
 
 The [local V host](environments.md) passed 24 pinned Linux environment cases and five optional listing cases. Pi's Node adapter passed the same 24 standard cases. The [machine tests](../../hashish/internal/roomenv/machine_test.v) exercise the working directory, reload, revoked access and cancellation. Additional checks cover a 2.5 MiB range read, external directory changes, watch limits and symlinks outside the selected tree.
