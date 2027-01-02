@@ -21,6 +21,7 @@ pub:
 	gates      map[string]PolicyLock
 	locked     map[string]PolicyLock
 	released   map[string]PolicyLock
+	keeps      map[string]PolicySwitch
 }
 
 @[heap]
@@ -120,7 +121,7 @@ pub fn (r PolicySnapshots) read(ctx context.Context) !PolicyNow {
 		}
 	}
 	if !d.delivery_live(ctx) { return error(unavailable) }
-	return PolicyNow{true, policy_version(v.docs), limits, urls, gates, locked, released}
+	return PolicyNow{true, policy_version(v.docs), limits, urls, gates, locked, released, v.policy_keeps()}
 }
 
 // Subscribe before sampling to avoid missed installs. User predicates

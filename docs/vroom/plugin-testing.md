@@ -1285,12 +1285,30 @@ assert active.locked['test.board'].fields['notes'] == 'false'
 
 Use an existing board ID. The trusted fixture supplies synthetic converted values and the actual read result of its test adapter. Do not pass credentials. A field contains canonical JSON, or the empty string while frozen. The reader exposes copies. Chord stores the request, field names, withheld permissions and policy generation. Bound values, current attempts, registrations and confirmations stay in memory.
 
-- `generation` advances on changes to effective creation restrictions, URL rules or lock requests. Rebinding or restoring a kind starts another attempt even when that generation stays the same.
+- `generation` advances on changes to effective creation restrictions, URL rules, lock requests or protected items. Rebinding or restoring a kind starts another attempt even when that generation stays the same.
 - A pending or failed mandatory lock blocks the kind. A verified lock exposes its seed and removes the named ticks. For a custom kind, map method slots to granted ticks in `KindBinding.method_ticks`. While ticks are withheld, unmapped methods are unavailable.
 - A failed Pi request moves to `released`. A failed administrator or organization request stays in `gates` with state `heldClosed`. Use the latest entry to retry. Clear requests with `store.install_policy_locks([], ctx)!`. An existing `bind_make_policy` refusal still applies independently.
 - The original attempt's timeout remains valid across a bind. Its read result is stale after a change to bound values. A retry has a fresh attempt ID even at an identical clock reading.
 
 See [policy evidence and limits](quality.md#installed-policy-and-lock-recovery).
+
+### Protect an item from deletion
+
+Install the complete set of protected items from a trusted server plugin. Each entry maps a keyed item to a field on another kind. Use the same kind and key as the original `ServerMake`.
+
+```v
+control := testing.PolicySwitch{kind: 'test.board', field: 'tools'}
+store.install_policy_keeps([
+    testing.PolicyKeep{kind: 'test.remote', key: 'fixture-key', control: control},
+], ctx)!
+id := store.thing_id_for('test.remote', 'fixture-key', ctx)!
+now := server.policy_snapshots(ctx)!.read(ctx)!
+layer := now.kept_by(id)
+```
+
+An empty `layer` means no active protection. A pending field protects its target until a value is bound. Only boolean true continues protection after binding. A missing field, an unregistered controlling kind and a released request give no protection. For a repeated ID the final valid entry wins. Invalid input rejects the entire replacement. Chord stores the resolved ID, kind and field. The original key stays with the caller.
+
+A direct deletion returns `forbidden/policyKept` even for server code. Moving the item carries the protection with it. A signed caller who archives or removes its containing workspace receives `forbidden/policyKeptInside`, including when the item was archived earlier. Restores and trusted server removal of a whole workspace remain possible. A replacement item under the same key immediately inherits the current policy. Clear the mapping with `store.install_policy_keeps([], ctx)!`. See [tests and limits](quality.md#protection-across-workspace-changes).
 
 ## Watch workspace children
 

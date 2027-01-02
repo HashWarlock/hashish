@@ -162,7 +162,7 @@ fn (mut v PeopleView) item_operation(method string, args map[string]json2.Any) !
 			if args.len != 2 || !v.live_place(at) || v.item_home(id) != at {
 				return error(unavailable)
 			}
-			if 'fixed' in v.row('thing/' + id)! { return error('invalid/fixedStays') }
+			v.check_removal(id)!
 			v.erase_item(id)!
 		}
 		else { return error(unavailable) }

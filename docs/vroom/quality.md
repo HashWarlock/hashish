@@ -923,7 +923,13 @@ The [reference runner](../../scripts/vroom-policy-locks-conformance.mjs) execute
 
 The [V replay](../../hashish/testing/policy_snapshots_test.v) matched 27 transitions across Pi, administrator and organization layers using a real Chord directory. It checked the gate or lock, field values, accepted reads, affected rows and access changes. The [signed kind test](../../hashish/testing/kind_server_test.v) checks a held reference, a second item, a method denied on the seed, a different registration after reload, and reinstatement on release. The [decision functions](../../hashish/internal/contracts/policy_locks.v) proved 57 conditions over settlement, timeouts and affected rows with V and Z3. Store writes and callbacks were tested separately.
 
-The [registry](plugin-testing.md#observe-a-policy-lock) covers compiled creation, URL restrictions and seeded locks on the private test server. The test adapter supplies the conversion and read result. Automatic device file watching, trusted value pushers, keeper declarations and switch protection across the full plugin catalog still need integration. Check 06.12 stays open.
+The [registry](plugin-testing.md#observe-a-policy-lock) covers compiled creation, URL restrictions and seeded locks on the private test server. The test adapter supplies the conversion and read result. Automatic device file watching, trusted value pushers, keeper declarations and installation across the full plugin catalog still need integration. Check 06.12 stays open.
+
+## Protection across workspace changes
+
+The [Pi comparison](../../scripts/vroom-policy-keeps-conformance.mjs) runs both original protection tests, compares 40 combinations of lock state and field value and exercises the original store closure over synthetic paths. A new set of protected IDs invalidates the captured paths. Run `node scripts/vroom-policy-keeps-conformance.mjs /path/to/pi --check`.
+
+The [V tests](../../hashish/testing/policy_keeps_test.v) check both refusal keys and the policy layer. The signed workspace editor recomputes the path at commit under the directory lock. The tests use Chord to check a new rule after staging, an archived descendant, a move to a sibling, trusted removal, recreation with the same ID, a crash during a lock and a fresh binding to false. V and Z3 proved 32 [conditions](../../hashish/internal/contracts/policy_keeps.v) on field protection and refusal selection. These checks use a local fixture with synthetic keys.
 
 ## Creation policies and agent tools
 

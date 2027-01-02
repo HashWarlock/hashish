@@ -169,7 +169,7 @@ fn people_service(s &Instance, config PeopleConfig) !ThingService {
 		invoke:    fn [d] (request ThingRequest, ctx context.Context) !string {
 			return d.execute(Actor{ kind: 'server' }, request, ctx) or {
 				if err.msg() in ['invalid/leafHoldsNoWorkspaces', 'invalid/appliesOnlyBelow',
-					'invalid/fixedStays', 'invalid/staysPrivate', 'invalid/groupOutsideSubtree'] {
+					'invalid/fixedStays', 'forbidden/policyKept', 'invalid/staysPrivate', 'invalid/groupOutsideSubtree'] {
 					return err
 				}
 				return error(unavailable)

@@ -65,7 +65,8 @@ fn (b SignedMove) access(q roomregistry.PageMoveRequest) ! {
 			|| !r.right(3) || !v.share_item(r.viewer, w.at, t.id)! {
 			return error(unavailable)
 		}
-		v.authorize_workspace(WorkspaceIntent{ actor: w.actor, at: w.at, method: 'removeThing', item: t.id })!
+		// Check the source placement and guard without requesting deletion.
+		v.placement_check(WorkspaceIntent{ actor: w.actor, at: w.at, method: 'removeThing', item: t.id }, r)!
 	}
 }
 

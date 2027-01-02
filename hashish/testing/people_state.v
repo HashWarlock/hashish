@@ -259,6 +259,8 @@ fn (mut v PeopleView) validate() ! {
 			validate_run_rules(row)!
 		} else if key == policy_locks_key {
 			validate_policy_requests(row)!
+		} else if key == policy_keeps_key {
+			validate_policy_keeps(row)!
 		} else if key == policy_version_key {
 			version := people_time(field(row, 'generation'))!
 			if row.len != 1 || version < 2 || version > max_int { return error(unavailable) }

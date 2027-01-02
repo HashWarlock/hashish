@@ -1,0 +1,370 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "path": "test/things/policy.test.ts",
+  "cases": [
+    "protects a kept thing while its switch is locked on, requested (frozen or bound) or in force",
+    "protects nothing locked off, unlocked, or not kept"
+  ],
+  "steps": [
+    {
+      "state": "applying",
+      "value": "",
+      "by": "admin",
+      "protects": true,
+      "direct": "policyKept",
+      "inside": "policyKeptInside",
+      "layer": "admin"
+    },
+    {
+      "state": "applying",
+      "value": "true",
+      "by": "admin",
+      "protects": true,
+      "direct": "policyKept",
+      "inside": "policyKeptInside",
+      "layer": "admin"
+    },
+    {
+      "state": "applying",
+      "value": "false",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "applying",
+      "value": "null",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "applying",
+      "value": "1",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "applying",
+      "value": "\"true\"",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "applying",
+      "value": "\"\"",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "applying",
+      "value": "missing",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "heldClosed",
+      "value": "",
+      "by": "organization",
+      "protects": true,
+      "direct": "policyKept",
+      "inside": "policyKeptInside",
+      "layer": "organization"
+    },
+    {
+      "state": "heldClosed",
+      "value": "true",
+      "by": "organization",
+      "protects": true,
+      "direct": "policyKept",
+      "inside": "policyKeptInside",
+      "layer": "organization"
+    },
+    {
+      "state": "heldClosed",
+      "value": "false",
+      "by": "organization",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "heldClosed",
+      "value": "null",
+      "by": "organization",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "heldClosed",
+      "value": "1",
+      "by": "organization",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "heldClosed",
+      "value": "\"true\"",
+      "by": "organization",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "heldClosed",
+      "value": "\"\"",
+      "by": "organization",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "heldClosed",
+      "value": "missing",
+      "by": "organization",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "locked",
+      "value": "",
+      "by": "admin",
+      "protects": true,
+      "direct": "policyKept",
+      "inside": "policyKeptInside",
+      "layer": "admin"
+    },
+    {
+      "state": "locked",
+      "value": "true",
+      "by": "admin",
+      "protects": true,
+      "direct": "policyKept",
+      "inside": "policyKeptInside",
+      "layer": "admin"
+    },
+    {
+      "state": "locked",
+      "value": "false",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "locked",
+      "value": "null",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "locked",
+      "value": "1",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "locked",
+      "value": "\"true\"",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "locked",
+      "value": "\"\"",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "locked",
+      "value": "missing",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "released",
+      "value": "",
+      "by": "pi",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "released",
+      "value": "true",
+      "by": "pi",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "released",
+      "value": "false",
+      "by": "pi",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "released",
+      "value": "null",
+      "by": "pi",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "released",
+      "value": "1",
+      "by": "pi",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "released",
+      "value": "\"true\"",
+      "by": "pi",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "released",
+      "value": "\"\"",
+      "by": "pi",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "released",
+      "value": "missing",
+      "by": "pi",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "absent",
+      "value": "",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "absent",
+      "value": "true",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "absent",
+      "value": "false",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "absent",
+      "value": "null",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "absent",
+      "value": "1",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "absent",
+      "value": "\"true\"",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "absent",
+      "value": "\"\"",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    },
+    {
+      "state": "absent",
+      "value": "missing",
+      "by": "admin",
+      "protects": false,
+      "direct": "",
+      "inside": "",
+      "layer": ""
+    }
+  ]
+}

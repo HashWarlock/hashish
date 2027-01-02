@@ -125,13 +125,18 @@ fn (v &PeopleView) authorize_workspace(q WorkspaceIntent) ! {
 		'setRole', 'unsetRole' { v.check_assignment(q, r)! }
 		'hideThing', 'moveThing', 'removeThing', 'renameThing', 'setView' {
 			v.placement_check(q, r)!
+			if q.method == 'removeThing' { v.check_removal(q.item)! }
 		}
 		'removeWorkspace' {
 			if !contracts.workspace_cut(v.known(q.item), q.item == v.config.pi, true, v.parent_of(q.item) == q.at) {
 				return error('invalid/notWorkspaceBelow')
 			}
+			v.check_kept_inside(q)!
 		}
-		'archiveWorkspace' { v.archive_plan(q.at, q.item, q.archive)! }
+		'archiveWorkspace' {
+			v.archive_plan(q.at, q.item, q.archive)!
+			v.check_kept_inside(q)!
+		}
 		'setName', 'setPrivate', 'setShowsThings', 'makeGroup' {}
 		else { return error(unavailable) }
 	}
