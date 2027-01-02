@@ -1949,6 +1949,20 @@ node test/integration/browser-sessions.mjs bin/browser-sessions --world webkit
 node test/integration/browser-sessions.mjs bin/browser-sessions --world firefox
 ```
 
+## Page window events
+
+The [comparison](../../scripts/vroom-page-window-conformance.mjs) runs all 11 callbacks in Pi's `stand-in-window.test.tsx` against the pinned window, history and collection helpers with jsdom 31.0.1. The isolated host provides a two-event click and a synthetic origin. The original checks include weak reference collection, duplicate signal bridges, window listeners, capture and navigation. The [V replay](../../hashish/testing/page_window_test.v) compares 12 pointer sequences, five signal lifetimes and four element sizes. It tests listener replacement during nested dispatch, shared cancellation, failed callbacks and close during dispatch. The [history suite](../../hashish/testing/page_stand_ins_test.v) covers 50 events across 28 navigation steps.
+
+Linux ran eight window tests and three existing stand-in tests. V and Z3 proved 28 conditions across two [decision functions](../../hashish/internal/contracts/page_window.v). Verification covers admission and capture changes. The [V fixture](plugin-testing.md#test-pointer-capture-and-cancellation) checks explicit reference removal. Only Pi's tests observe garbage collection. The V host receives selector matches, represents an element, document and window path, and propagates callback errors to its caller. Full browser layout, arbitrary ancestor chains and live component loading remain separate under 06.12.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+node --disable-warning=ExperimentalWarning scripts/vroom-page-window-conformance.mjs "$PI_REPO" --check
+v hashish/testing/page_window_test.v
+v hashish/testing/page_stand_ins_test.v
+v verify --resource-limit 2000000 hashish/internal/contracts/page_window.v
+```
+
 ## Caret editing
 
 The [source runner](../../scripts/vroom-page-stand-ins-conformance.mjs) executes Pi’s `insertText`, all four original tests and the mentions typing helper in a [blank Chromium document](../../test/integration/insert-text-reference.mjs). The browser permits no network requests. The [V editor tests](../../hashish/testing/page_edit_test.v) match [17 attempts](../../hashish/testing/testdata/pi-insert-text.json), with 14 successful edits, one prevented edit and two missing or misplaced caret refusals. They compare 29 input events, child contents, boundaries and the final caret. Additional cases check Japanese, a combining mark, emoji, newlines and replacing a selection across a chip. The mentions helper covers focusing and typing. Suggestion lists and recipient permissions require separate tests.

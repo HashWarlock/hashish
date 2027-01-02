@@ -73,6 +73,7 @@ pub:
 }
 
 pub struct RecordedWindow {
+	dom WindowDOM = WindowDOM{state: &WindowState{}}
 mut:
 	slots    []HistorySlot
 	layers   []&SheetLease
@@ -226,6 +227,7 @@ pub fn (mut w RecordedWindow) update_navigation_state() ! {
 
 pub fn (mut w RecordedWindow) end() {
 	w.closed = true
+	w.dom.close()
 	w.abort()
 	w.release_layers()
 }

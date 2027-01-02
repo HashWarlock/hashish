@@ -1811,6 +1811,31 @@ Use `testing.stand_in_calls(answers)` to record a method name, contract and JSON
 
 The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exercises six method outcomes and 28 navigation steps. The [V tests](../../hashish/testing/page_stand_ins_test.v) compare 50 events, slot states, IDs, failures and call order. The [two history decisions](../../hashish/internal/contracts/page_testing.v) have 56 proved conditions.
 
+## Test pointer capture and cancellation
+
+Use one [recorded window](../../hashish/testing/page_window.v) per case. A listener name identifies one callback per event type and target. Returning true stops the event after that target's listeners. A failed callback returns its error to the test. In either case, the window releases the pointer after dispatching `pointerup` or `pointercancel`.
+
+```v
+mut page := testing.recorded_window([testing.PageLocation{ path: '/' }], 0)!
+defer { page.end() }
+dom := page.dom()
+divider := dom.element()!
+signal := testing.window_signal()
+divider.listen('pointerdown', 'drag', testing.WindowOptions{ signal: signal }, fn [divider] (event testing.WindowEvent) !bool {
+    divider.set_pointer_capture(event.pointer_id)
+    return false
+})!
+divider.dispatch(testing.WindowEvent{ kind: 'pointerdown', pointer_id: 7, bubbles: true })!
+assert divider.has_pointer_capture(7)
+divider.dispatch(testing.WindowEvent{ kind: 'pointerup', pointer_id: 7, bubbles: true })!
+assert !divider.has_pointer_capture(7)
+signal.abort()
+```
+
+Callbacks run on the test loop. Use `dom.document()` and `dom.window()` to observe bubbling. Reusing a signal across windows is safe. Closing a page releases its registrations, sizes and pointer captures. Other windows retain their registrations until they close or the shared signal aborts. A window accepts up to 1,024 listeners with 1–128 byte names and event types.
+
+To simulate an element's size, supply `dom.set_sizes([testing.ElementSize{ selector: '[data-wide]', width: 300 }])!` and pass the element's matching selectors to `divider.client_size(['[data-wide]'])`. The first matching rule determines both dimensions. Omitted sides default to zero. Use the [browser driver](#drive-signed-in-browser-sessions) for layout, hit testing, complex event paths and focus.
+
 ## Test a page in a workspace
 
 Use `testing.page_world(cases, options, driver, ctx)!` with a native `pi.things` adapter. It starts a private test server, makes Team under the store’s root and signs a person into the browser. The default is Anna, an editor. Set `role` to `owner`, `guest`, `viewer`, `participant`, `editor` or `admin`. A guest must redeem a viewer invitation and receive a new identity. A refusal, a request for more information, an existing person or the owner’s ID stops setup. The V fixture checks the machine owner for every role, including ordinary members.

@@ -8,6 +8,7 @@
     "acorn": "8.19.2",
     "articulated": "1.4.0",
     "esbuild": "0.28.2",
+    "jsdom": "31.0.1",
     "playwright": "1.62.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"
