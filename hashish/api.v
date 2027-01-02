@@ -1528,6 +1528,90 @@ pub const vroom_coding_tools = roomplugins.coding_family
 pub const vroom_model_tools = roomplugins.model_family
 pub const vroom_mail_tools = roomplugins.mail_family
 pub const vroom_subagent_tools = roomplugins.subagent_family
+pub const vroom_docs_tools = roomplugins.docs_family
+pub const vroom_docs_list = roomplugins.docs_list
+pub const vroom_docs_read = roomplugins.docs_read
+
+pub type VroomGuideIdentity = roomplugins.GuideIdentity
+pub type VroomGuidePrompt = roomplugins.GuidePrompt
+pub type VroomGuideFile = roomplugins.GuideFile
+pub type VroomGuidePlugin = roomplugins.GuidePlugin
+pub type VroomGuideIndex = roomplugins.GuideIndex
+pub type VroomGuideContent = roomplugins.GuideContent
+pub type VroomGuideRequest = roomplugins.GuideRequest
+pub type VroomGuideAccess = roomplugins.GuideAccess
+
+pub struct VroomGuideSource {
+pub:
+	access fn (VroomToolScope) VroomGuideAccess @[required]
+	list fn (VroomToolScope,string,fn () bool) !VroomGuideIndex @[required]
+	find fn (VroomToolScope,string,fn () bool) !VroomGuideFile @[required]
+	read fn (VroomToolScope,VroomGuideFile,fn () bool) !VroomGuideContent @[required]
+}
+
+fn (s VroomGuideSource) source() roomplugins.GuideSource {
+	return roomplugins.GuideSource{
+		access: fn [s] (scope roomplugins.ToolScope) roomplugins.GuideAccess {
+			return roomplugins.GuideAccess(s.access(VroomToolScope(scope)))
+		}
+		list: fn [s] (scope roomplugins.ToolScope, prefix string, active roomplugins.GuideLive) !roomplugins.GuideIndex {
+			return roomplugins.GuideIndex(s.list(VroomToolScope(scope),prefix,active)!)
+		}
+		find: fn [s] (scope roomplugins.ToolScope, id string, active roomplugins.GuideLive) !roomplugins.GuideFile {
+			return roomplugins.GuideFile(s.find(VroomToolScope(scope),id,active)!)
+		}
+		read: fn [s] (scope roomplugins.ToolScope, file roomplugins.GuideFile, active roomplugins.GuideLive) !roomplugins.GuideContent {
+			return roomplugins.GuideContent(s.read(VroomToolScope(scope),VroomGuideFile(file),active)!)
+		}
+	}
+}
+
+pub fn vroom_docs_identity(offer VroomToolOffer, source VroomGuideSource, prompt VroomGuidePrompt) !VroomGuideIdentity {
+	return VroomGuideIdentity(offer.docs_identity(source.source(),roomplugins.GuidePrompt(prompt))!)
+}
+
+pub fn vroom_docs_settings(family VroomToolFamily, read_only bool) !VroomModelPanel {
+	return VroomModelPanel(family.docs_panel(read_only)!)
+}
+
+pub fn vroom_docs_form(target VroomToolFamily, ancestor ?VroomToolFamily) !VroomModelPanel {
+	mut parent := ?roomplugins.ToolFamily(none)
+	if inherited := ancestor { parent = roomplugins.ToolFamily(inherited) }
+	return VroomModelPanel(target.docs_form(parent)!)
+}
+
+pub fn vroom_docs_search(offer VroomToolOffer, source VroomGuideSource, query string,
+	limit int, active fn () bool) ![]string {
+	return engine.docs_search(roomplugins.ToolOffer(offer),source.source(),query,limit,active)!
+}
+
+// Documentation reads are available to the authenticated worker's code
+// session. Owner settings stay on the separate management interface.
+pub fn bind_vroom_docs_tools(offer VroomToolOffer, source VroomGuideSource, active fn () bool) ![]VroomCodeTool {
+	backend := source.source()
+	mut result := []VroomCodeTool{}
+	for name in offer.tools() {
+		if name !in [vroom_docs_list,vroom_docs_read] { continue }
+		scope, identity := offer.docs_bound(backend,name,active)!
+		result << VroomCodeTool{
+			name:name
+			version:1
+			script:true
+			replay_safe:true
+			binding:identity
+			available:fn [offer,scope,name,backend,identity,active] (actor string, product string, room string) bool {
+				if actor != scope.principal || product != scope.product || room != scope.room { return false }
+				_, current := offer.docs_bound(backend,name,active) or { return false }
+				return current == identity
+			}
+			accept:fn [name] (args json2.Any) bool { return roomplugins.docs_accept(name,args) }
+			execute:fn [offer,name,backend,identity,active] (_ string,args json2.Any) !json2.Any {
+				return offer.docs_call(backend,name,identity,args,active)!
+			}
+		}
+	}
+	return result
+}
 
 pub type VroomBoard = roomboard.Board
 pub type VroomBoardScope = roomboard.Scope

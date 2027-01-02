@@ -136,6 +136,11 @@ pub fn guide_index(text string, headings []GuideHeading, whole bool) !Guide {
 }
 
 pub fn (g Guide) section(name string) !string {
+	_, text := g.section_named(name)!
+	return text
+}
+
+fn (g Guide) section_named(name string) !(string,string) {
 	if name.len > 65536 { return error(invalid_guide) }
 	key := name.len > 1 && name[0] == `h` && name[1..].bytes().all(it.is_digit())
 	mut wanted := name
@@ -144,10 +149,12 @@ pub fn (g Guide) section(name string) !string {
 		wanted = if tail == '' { 'h0' } else { 'h'+tail }
 	}
 	mut start, mut end, mut at := -1,-1,0
+	mut selected := ''
 	for i,row in g.rows {
 		if (key && row.key == wanted) || (!key && row.level > 0 && g.titles[i] == wanted) {
 			if start >= 0 { return error('Ambiguous guide heading') }
 			start,end = at,at+row.span
+			selected = row.key
 		}
 		at += row.own
 	}
@@ -157,7 +164,7 @@ pub fn (g Guide) section(name string) !string {
 	for i,p in points {
 		if units == start { first = i }
 		units += prompt_width(p)
-		if units == end { return points[first..i+1].string() }
+		if units == end { return selected, points[first..i+1].string() }
 	}
 	return error(invalid_guide)
 }

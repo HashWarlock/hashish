@@ -60,7 +60,7 @@ const switch_lines = ['Returns a label, a score or a yes-or-no answer.',
 	'Where a person made them Admin, agents can switch these tools on or off, including ones turned off here.']
 
 fn (f ToolFamily) panel_row(form bool) !ToolRow {
-	if f.scope.kind !in [model_family, subagent_family] || f.scope.agent { return error(tool_denied) }
+	if f.scope.kind !in [model_family, subagent_family, docs_family] || f.scope.agent { return error(tool_denied) }
 	op := if form { 2 } else { 1 }
 	verb := if form { 'make' } else { 'read' }
 	f.require(op, verb, '', true)!
@@ -161,8 +161,9 @@ pub fn (p ModelPanel) view() !ModelScreen {
 		if state in [1, 2] { busy = true }
 		ready := contracts.model_panel_ready(allowed[i], v.read_only, v.form, v.states[3], state)
 		sub := v.family.scope.kind == subagent_family
-		label := if sub { sub_labels[i] } else { switch_labels[i] }
-		line := if sub { sub_lines[i] } else { switch_lines[i] }
+		docs := v.family.scope.kind == docs_family
+		label := if sub { sub_labels[i] } else if docs { docs_labels[i] } else { switch_labels[i] }
+		line := if sub { sub_lines[i] } else if docs && i < 2 { '' } else { switch_lines[i] }
 		rows << ModelSwitchRow{name, label, line, name !in off, !ready, if state == 3 {
 			'Refused'
 		} else {

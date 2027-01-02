@@ -21,6 +21,23 @@ Use [the V host example](../../hashish/source_views_test.v) with content the cal
 - For an authorized one-file Git patch, use `patch.review()!` and `vroom_review_threads`. Pass comments for the selected file only, oldest first. A thread follows its side's final line or matching quote. A row of `-1` means outdated. Patches marked cut are rejected. The parser does not persist or publish comments. See the [moved-line tests](../../hashish/internal/roomgit/patch_review_test.v).
 - For a POSIX startup plan, pass reviewed inputs to `vroom_shell_plan`. Treat the paths from this function and `vroom_shell_sources` as candidates. Revalidate root access, symlinks and file types before watching anything. For Windows, use `vroom_shell_values` with synthetic or approved nonsecret registry output, an explicit name allowlist and only approved fallback values. Mark a source known only on success or confirmed absence. Failed reads reject the projection. Registry expansion is one level and only uses allowed names. Credentials stay in the system keystore. These functions never launch a shell, run a startup file, read the registry or watch paths. See the [settings tests](../../hashish/internal/roomenv/shell_settings_test.v).
 
+### Give an agent access to product documentation
+
+A V host can expose the documentation already approved for a product and room. Start with the [worker test](../../hashish/docs_tools_test.v) and the [comparison results](quality.md#documentation-tools-and-worker-recovery).
+
+1. Bind `vroom_tool_family` with kind `vroom_docs_tools` and the signed-in user. An editor can seed the thing with `make([], VroomToolChange{})`. The host selects the nearest visible thing on each check and supplies the role, approval and loading state. The catalog key includes product, room, kind and thing.
+2. Use `vroom_docs_settings` for existing switches and `vroom_docs_form` for an override. List, Read and Manage are independent. A pending switch keeps its saved value while another can finish. A form copies the inherited choices and writes them together on submission.
+3. Bind the worker's own family. Call `offer()!` and supply a `VroomGuideSource` with the authorized registry, metadata lookup and content reader. The source must match the scope, restrict IDs to approved rows and advance its revision when access, content or visibility changes. Return top-level Markdown headings with their UTF-16 offsets. For a read, the worker resolves only the requested ID. File paths and the code root require Work on this device. List metadata and summaries must be safe to show without Work.
+4. Pass `bind_vroom_docs_tools(offer, source, active)!` into `open_vroom_code`. The activity callback returns false on cancellation. Rebind after a permission or content change. Durable code sessions check the offer, worker identity, product, room, source revision and Work grant before reusing results. The separate `docs_config`, `docs_override` and `docs_switch` calls retain the management checks. Agent writes require Admin.
+5. Use `vroom_docs_search` to search just these live documentation tools and `vroom_docs_identity` for the English identity section. A cold worker can keep a previous section within the same grant and revision. A missing Work grant removes the source location. Drop the section when the plugin is disabled.
+
+| Script tool | Accepted arguments |
+| --- | --- |
+| `pi__docs__tools__list` | Optional plugin name prefix. Product guides remain in their original order. Plugin names and topics are sorted, with the README first. |
+| `pi__docs__tools__read` | A document ID and optional heading key or exact title, plus an optional one-based part. For headings set `outline` to true and optionally supply the one-based page. A section-only guide refuses a whole read. |
+
+An outline never returns a path. Parts preserve line endings and Unicode characters. For a large result, request one page or part at a time. The source adapter owns file access and path validation. No caller-provided path is opened by the worker.
+
 ### Recover a settings read
 
 Use `vroom_login_read` only in an authorized host. Pass an explicit list of permitted nonsecret settings and up to two `VroomLoginAttempt` observations. Each observation has a process completion flag, a separate completion marker, candidate zsh file paths in the source trace and the approved records. Supply the interactive attempt first. A complete first attempt wins. When it fails, a complete login retry can replace it. The reader discards the partial values and paths, strips one record terminator and keeps embedded newlines. Nushell returns a skipped result. Revalidate the resulting paths before use.

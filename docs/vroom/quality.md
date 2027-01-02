@@ -4450,6 +4450,20 @@ node test/integration/pane-viewport.test.mjs
 .tools/v/v -cc gcc -cflags -pipe hashish/transcript_text_test.v
 ```
 
+## Documentation tools and worker recovery
+
+The [source comparison](../../scripts/vroom-docs-tools-conformance.mjs) evaluates the pinned Docs functions and the shared worker guard with synthetic registry data. The [V tests](../../hashish/internal/roomplugins/docs_tools_test.v) use a private SQLite switch store. The [public API test](../../hashish/docs_tools_test.v) runs a documentation read through a durable code session.
+
+| Scope | Result on Linux x86-64 with V 0.5.3 |
+| --- | --- |
+| Read and outline | All 20 read outcomes matched, including missing sections, invalid combinations, paths with Work and path-free outlines. V returned all 5,001 headings in order across the same 13 pages. Each page stayed within 30,000 UTF-16 units. |
+| Access and recovery | All eight switch combinations and seven live guard outcomes matched. Withdrawing Work during a read suppressed the answer. Reopening the code journal returned the first result with no duplicate read. A disabled tool or changed revision blocked replay. |
+| Identity and lookup | Four Pi identity callbacks passed. V matched eight visibility combinations and eight nearby ID outcomes. The three upstream search queries were checked against the authorized documentation tools alone. |
+| Settings | The V panel preserved the saved value on a pending or rejected change, accepted a separate edit, retried and committed an inherited override as one change. This covers the panel and rendered HTML. Browser interaction in the composed settings page remains open. |
+| Proof scope | [Three decision functions](../../hashish/internal/contracts/docs_tools.v) yielded 25 proved obligations with zero unknown, disproved or skipped. They cover read modes, result release and safe page arithmetic. Runtime tests cover the host callbacks and durable storage. |
+
+Use `node --disable-warning=ExperimentalWarning scripts/vroom-docs-tools-conformance.mjs .reference/pi --check` for the pinned fixture. Run both V test files above and `.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/docs_tools.v` for local verification. The comparisons use a trusted source adapter. They leave the full multi-plugin discovery ranking, remote file sources, composed browser settings and native OS runs open.
+
 ## Reader and plugin checks
 
 The canvas requests a quote view only for a complete room read. After authorization, the server verifies the product and room against the returned snapshot. It inspects up to 256 KiB of candidate text, newest first, with a 4,096-byte limit per message and a budget of 2,048 blocks. The client displays the added text with DOM text nodes. The original entries remain intact for search, references and exports. A partial read, an ordinary API call or a message outside these limits keeps its original representation.

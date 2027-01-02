@@ -101,7 +101,7 @@ pub fn (o ToolOffer) tools() []string {
 pub fn tool_family(root string, scope ToolScope, host ToolHost) !ToolFamily {
 	if root == '' || root.contains('\x00') || os.is_link(root) || !model.valid_principal(scope.principal)
 		|| !roomfs.valid_product(scope.product) || !roomfs.valid_room(scope.room)
-		|| scope.kind !in [coding_family, model_family, context_family, mail_family, subagent_family]
+		|| scope.kind !in [coding_family, model_family, context_family, mail_family, subagent_family, docs_family]
 		|| scope.thing.len !in 1 .. 129
 		|| !scope.thing.bytes().all(it.is_alnum() || it in [45, 46, 58, 95]) {
 		return error(tool_denied)
@@ -115,6 +115,7 @@ fn (f ToolFamily) coding() bool {
 }
 
 fn (f ToolFamily) switches() []string {
+	if f.scope.kind == docs_family { return ['list', 'read', 'manage'] }
 	if f.scope.kind == subagent_family { return ['enabled', 'manage'] }
 	if f.scope.kind == mail_family { return ['send', 'answer', 'stop', 'list', 'manage'] }
 	if f.scope.kind == context_family { return ['search', 'read', 'handoff', 'manage'] }
@@ -153,7 +154,7 @@ fn (f ToolFamily) access(op int, action string, name string, managed bool, wait 
 	role := ['viewer', 'participant', 'editor', 'admin'].index(grant.role) + 1
 	// For an agent creating an override, the origin supplies the nearest
 	// grant. The destination checks its own make permission separately.
-	destination := f.scope.kind == subagent_family && op == 2
+	destination := f.scope.kind in [subagent_family,docs_family] && op == 2
 	allowed := contracts.tool_family_access(op, role, f.scope.agent, grant.live && !grant.loading,
 		grant.approved, grant.cancelled, destination || grant.nearest == f.scope.thing, managed)
 	if f.scope.kind == subagent_family {
@@ -186,6 +187,11 @@ pub fn (f ToolFamily) read() !ToolSettings {
 // invocation. A stale offer cannot regain authority by recycling a thing ID.
 fn (f ToolFamily) enabled(row ToolRow, epoch int, name string, allowed bool) bool {
 	off := row.settings.disabled
+	if f.scope.kind == docs_family {
+		key := docs_switch_for(name)
+		return contracts.tool_switch_call(allowed, row.settings.present, epoch, row.epoch,
+			key != '', key !in off, false, false)
+	}
 	if f.scope.kind == subagent_family {
 		live := contracts.tool_switch_call(allowed, row.settings.present, epoch, row.epoch,
 			true, true, false, false)
@@ -225,7 +231,9 @@ pub fn (f ToolFamily) offer() !ToolOffer {
 	f.require(5, 'offer', '', true)!
 	row := f.snapshot()!
 	if !row.settings.present { return error(tool_denied) }
-	tools := if f.scope.kind == subagent_family {
+	tools := if f.scope.kind == docs_family {
+		[docs_list, docs_read, docs_prefix + 'config', docs_prefix + 'make', docs_prefix + 'switch']
+	} else if f.scope.kind == subagent_family {
 		sub_actions.map(sub_prefix + it)
 	} else if f.scope.kind == mail_family {
 		['send', 'answer', 'stop', 'list', 'inbox', 'make', 'config', 'switch'].map(mail_prefix + it)
