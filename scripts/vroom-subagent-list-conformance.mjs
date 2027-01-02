@@ -271,6 +271,125 @@ async function frames(){
   console.log('Pinned coding frame callbacks',tests.length);
 }
 
+// Use the pinned host definitions, initial messages and original page
+// callbacks. Replace only the surrounding transport and write fixtures.
+// A fresh V deployment owns the grant, names, archives and result links.
+async function conversationPages(suite,viewport,expected){
+  const world=plugin('test/subagents-stand-ins.tsx');
+  const hosts=part(world,'export const HOSTS:',"/** The page's calls").replace('export const','const');
+  const messages=part(world,'subagent: async (name)','setMain: (conversation)');
+  const names=part(plugin('names.ts'),'export const SUBAGENTS_NAMESPACE','\n}')+'\n}';
+  const ts=[hosts,names.replace(/^export /gm,''),agentFunctions,
+    'function writers(agent,conversations){let clock=Date.now();const tick=()=>++clock;return {'+messages+'};}',
+    part(test(suite),'let w:')].join('\n');
+  const code=integration('esbuild').transformSync(ts,{loader:'tsx',target:'es2022'}).code;
+  const {page,errors}=await browserPage(viewport);
+  await page.exposeFunction('restart',()=>launch());
+  try{
+    const passed=await page.evaluate(async({code,sizes,phone})=>{
+      const cases=[],context={},ids={epochMs:x=>x};
+      const assert={
+        ok(v,why){if(!v)throw Error(why||'assertion');},
+        equal(a,b,why){if(a!==b)throw Error((why||'difference')+' '+String(a)+' !== '+String(b));},
+        deepEqual(a,b,why){assert.equal(JSON.stringify(a),JSON.stringify(b),why);}
+      };
+      const waitFor=async check=>{
+        const start=performance.now();
+        for(;;){
+          try{return await check();}catch(error){
+            if(performance.now()-start>5000)throw error;
+            await new Promise(resolve=>setTimeout(resolve,12));
+          }
+        }
+      };
+      let after;
+      async function subagentsStandIns({address,viewport}){
+        assert.equal(viewport.phone,phone,'case viewport');
+        assert.equal(window.innerWidth,viewport.width,'actual viewport width');
+        await restart();
+        const state=host.make();
+        const area=address.includes('app=pi.coding.app');
+        const root=document.querySelector('main'),transcript=root.querySelector('[data-transcript]');
+        transcript.dataset.transcript='1';
+        if(!area){
+          root.removeAttribute('data-coding-session');
+          root.setAttribute('data-transcript-session','');
+          root.querySelector('#bar').remove();
+        }
+        await command('init',{archive:true});
+        let serial=1;
+        const lines=new Map();
+        const operation=(op,data)=>host.enqueue(async()=>{
+          const result=await command(op,data);
+          if(area)await host.refresh();
+          return result;
+        });
+        const agent={
+          register(key,name){operation('register',{key,name});},
+          archive(key,archive=true){operation('external',{key,archive});},
+          report(rows){operation('report',{rows});}
+        };
+        const card=async({tool,args,details})=>{
+          const markup=await operation('card',{tool,args,details});
+          transcript.insertAdjacentHTML('beforeend',markup);
+        };
+        const conversations={
+          writes:{
+            async branch(){return String(++serial);},
+            async input({text,author,conversation}){
+              if(conversation){lines.set(conversation,{input:text});return;}
+              const key=author.conversation;
+              const markup=await operation('message',{key,name:author.name,report:text,area,...lines.get(key)});
+              transcript.insertAdjacentHTML('beforeend',markup);
+            },
+            async answer({conversation,text}){
+              if(conversation)lines.get(conversation).answer=text;
+              else transcript.append(document.createTextNode(text));
+            },
+            call:card
+          },
+          probe:{async script({calls}){
+            for(const {name,args} of calls)await card({tool:name,args});
+          }}
+        };
+        return {
+          agent,conversations,...writers(agent,conversations),
+          page:{errors:state.errors,log:state.log,user:host.user,back:()=>history.back(),
+            history:{get url(){return location.href;},get index(){return history.state.index;}}},
+          setMain(key){
+            host.enqueue(async()=>{
+              transcript.dataset.transcript=await command('main',{key});
+              await host.refresh();
+            });
+          },
+          async close(){
+            await host.drain();
+            assert.deepEqual(state.errors,[]);
+            assert.ok(document.documentElement.scrollWidth<=innerWidth,'horizontal overflow');
+            host.stop();
+          }
+        };
+      }
+      const deps={...sizes,context,assert,ids,waitFor,subagentsStandIns,
+        ROOT_CONVERSATION:'1',BACKGROUND_CONTEXT:context,PI:'pi',P3:'atlas',DEPLOY_FIX:'session',
+        pathTo:(names,piece)=>'/'+names.join('/')+piece,describe:(_,f)=>f(),afterEach:f=>{after=f;},
+        it:(title,fn)=>cases.push({title,fn})};
+      const writers=Function(...Object.keys(deps),'"use strict";\n'+code+'\nreturn writers;')(...Object.values(deps));
+      const done=[];
+      for(const {title,fn} of cases){
+        if(title.includes('phone')!==phone)continue;
+        try{await fn();done.push(title);}
+        catch(error){throw Error(title+' '+error.stack);}
+        finally{await after();}
+      }
+      return done;
+    },{code,sizes,phone:viewport.phone});
+    assert.deepEqual(errors,[]);
+    assert.equal(passed.length,expected);
+    console.log('Pinned conversation callbacks',suite,viewport.width,passed.length);
+  }finally{await page.close();}
+}
+
 async function recovery(){
   const saved=await newRoot();
   await launch(saved);
@@ -331,6 +450,10 @@ try{
   await standIns('rows',3);
   await standIns('conversation-commands',2);
   await frames();
+  for(const viewport of [sizes.DESKTOP,sizes.PHONE]){
+    await conversationPages('page.stand-ins',viewport,4);
+    await conversationPages('states.stand-ins',viewport,2);
+  }
   await recovery();
 }finally{
   try{await chrome?.close();await run?.close();}finally{await rm(dir,{recursive:true,force:true});}

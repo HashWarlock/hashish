@@ -54,6 +54,14 @@ li [data-failure]{flex-basis:100%;overflow-wrap:anywhere}
 [data-command-menu] input{margin:0 0 10px}
 [data-command-row]{display:flex;justify-content:space-between;min-height:44px;align-items:center;padding:8px}
 [data-subagents-pane]{padding:18px;border:1px solid var(--edge);border-radius:14px;background:var(--sheet)}
+#side:not(:empty){position:fixed;inset:82px 16px 16px auto;width:min(400px,calc(100% - 32px));z-index:3}
+[data-subagents-pane]{display:flex;flex-direction:column;height:100%;box-shadow:0 12px 40px #0002;overflow-wrap:anywhere}
+[data-pane-tab],[data-transcript-sender],[data-subagent-card] button{font-weight:650;color:var(--accent)}
+[data-transcript-user],[data-transcript-answer],[data-transcript-markdown]{white-space:pre-wrap;overflow-wrap:anywhere}
+[data-subagents-pane] [data-composer]{flex-direction:column;align-items:stretch;padding:12px}
+[data-subagents-pane] textarea{font:inherit;width:100%;resize:vertical;background:var(--sheet);color:var(--ink);border:none}
+[data-subagent-card],[data-transcript-user]{margin:12px 0}
+@media(min-width:1000px){body:has(#side:not(:empty)) main{width:min(790px,calc(100vw - 476px));margin-left:max(24px,calc((100vw - 1210px)/2))}}
 [data-in]{padding:12px}
 [role=alert]{color:var(--bad)}
 @media(max-width:580px){nav{height:54px;gap:13px;font-size:.88rem}nav img{width:84px}nav span{font-size:.77rem}main{height:calc(100dvh - 54px)}h1{font-size:1.62rem}li{gap:1px}li button+button{min-width:61px;padding:6px}li [data-open]{gap:6px}kbd{font-size:12px}nav{padding:0 4vw}}
@@ -66,6 +74,7 @@ li [data-failure]{flex-basis:100%;overflow-wrap:anywhere}
 <div data-transcript><article><strong>Review the proposed release</strong><p>Check the API, gateway and rollout plan. Flag anything that needs a decision.</p></article></div>
 <div id="bar"><div id="summary"></div><div id="list"></div></div>
 <div data-composer>Message the team<kbd>Ctrl K</kbd></div>
+<aside id="side" aria-label="Conversation"></aside>
 </main>
 <div id="commands"></div>
 </body>

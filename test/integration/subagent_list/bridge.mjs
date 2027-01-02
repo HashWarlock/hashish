@@ -5,7 +5,6 @@ export function mountList(){
   const one=(selector,node=document)=>node.querySelector(selector);
   const parts=document.querySelector('main').innerHTML;
   const buttons=()=>one('[data-subagents-summary]');
-  const main=()=>one('[data-transcript]');
   let state,after,work=Promise.resolve(),serial=0;
   const enqueue=fn=>{
     const prior=state;
@@ -17,9 +16,12 @@ export function mountList(){
     clearTimeout(after);
     document.querySelector('main').innerHTML=parts;
     one('#commands').replaceChildren();
-    state={id,list:false,menu:false,expanded:false,query:'',errors:[],log:{calls:[]},answers,
+    one('main').setAttribute('data-coding-session','');
+    one('main').removeAttribute('data-transcript-session');
+    one('#side').replaceChildren();
+    state={id,list:false,menu:false,expanded:false,query:'',errors:[],log:{calls:[],moves:[]},answers,
       rendered:{},last:{},serial:++serial};
-    history.replaceState(null,'','/review');
+    history.replaceState({index:0},'','/review');
     return state;
   }
   function mark(name,id=null){(state.rendered[name]??=[]).push(id);}
@@ -71,21 +73,27 @@ export function mountList(){
     draw(s,frame);
     if(s.menu)one('[data-choices]').innerHTML=frame.choices;
   }
-  async function choose(key){
-    const result=await command('open',{key,id:state.id});
-    const {session,conversation,name}=result;
-    state.open?.(session,conversation);
+  async function choose(key,index){
+    const s=state;
+    const result=index===undefined?await command('pane',{key,id:s.id}):await command('link',{index,id:s.id});
+    if(state!==s)return;
+    const {session,conversation}=result.target;
+    s.open?.(session,conversation);
+    s.returnTo=document.activeElement;
     one('#commands').replaceChildren();
-    Object.assign(state,{list:false,menu:false,expanded:false,query:''});
+    Object.assign(s,{list:false,menu:false,expanded:false,query:''});
     await refresh();
-    const pane=document.createElement('section');
-    pane.dataset.subagentsPane=conversation;
-    pane.tabIndex=-1;
-    pane.textContent=name;
-    main().replaceChildren(pane);
-    history.pushState(null,'','/review/-/~side/pi.subagents.pane/'+encodeURIComponent(conversation));
-    pane.focus();
+    if(state!==s)return;
+    one('#side').innerHTML=result.markup;
+    history.pushState({index:history.state.index+1},'','/review'+result.path);
+    s.log.moves.push({kind:'push'});
+    one('[data-subagents-pane]').focus();
   }
+  window.addEventListener('popstate',()=>{
+    one('#side').replaceChildren();
+    if(state?.returnTo?.isConnected)state.returnTo.focus();
+    else buttons()?.focus();
+  });
   async function write(button){
     if(button.getAttribute('aria-disabled')==='true')return;
     const all=button.hasAttribute('data-subagents-archive-done');
@@ -121,6 +129,7 @@ export function mountList(){
   }
   async function click(target){
     const button=target.closest('button');
+    if(button?.hasAttribute('data-agent-link'))return choose(undefined,Number(button.dataset.agentLink));
     if(button?.hasAttribute('data-open'))return choose(button.dataset.open);
     if(button?.hasAttribute('data-open-subagent')){
       state.menu=true;state.query='';await refresh();one('[data-command-menu] input').focus();return;

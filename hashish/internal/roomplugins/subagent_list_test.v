@@ -67,6 +67,83 @@ fn list_setup(h PluginDeployment) !DeploymentNotice {
 	return w
 }
 
+fn pane_body(scope SubagentScope, key string) !SubagentMessages {
+	assert scope.session == 'review' && scope.product == 'atlas'
+	return SubagentMessages{'<instruction>', key + '<output>'}
+}
+
+fn test_archived_links_are_stable_and_script_names_are_live() ! {
+	root := list_root()!
+	defer { os.rmdir_all(root) or {} }
+	h := list_host(root)!
+	defer { h.close() }
+	list_setup(h)!
+	mut a := &ListReader{archive: false}
+	p := a.mount(h, 'atlas', 'a')!
+	defer { p.close() }
+	if _ := p.row_link('3') { assert false }
+	p.view(list_all, 100)!
+	row := p.row_link('3')!
+	sender := p.sender('3', 'writer')!
+	assert sender.report('<script>', false, 0)!.contains('&lt;script&gt;')
+	assert !sender.report('words', false, 0)!.contains('data-agent-link')
+	assert sender.report('words', true, 0)!.contains('data-agent-link="0"')
+	args := '{"name":"writer","task":"hidden"}'
+	spawn_tool := sub_prefix + 'spawn'
+	card := p.spawn_link(spawn_tool, args, '{"conversation":"3"}')!
+	script := p.spawn_link(spawn_tool, args, none)!
+	assert !card.card(2)!.contains('hidden')
+	assert !script.pane(pane_body)!.target.archived
+	h.edit_session('review', 'a', 'archive', '{"conversation":"3","archived":true}', '', 11)!
+	if _ := script.pane(pane_body) { assert false }
+	list_child(h, '5', 'writer')!
+	for link in [row, sender, card] {
+		pane := link.pane(pane_body)!
+		assert pane.target.archived && pane.target.conversation == '3'
+		assert pane.path == '/-/~side/pi.subagents.pane/3'
+		assert pane.markup.contains('Sending restores this subagent')
+		assert pane.markup.contains('3&lt;output&gt;') && !pane.markup.contains('<instruction>')
+	}
+	assert script.pane(pane_body)!.target.conversation == '5'
+	for invalid in ['{}', '', 'null', '{"conversation":"1"}', '{"conversation":"4"}',
+		'{"conversation":"3","conversation":"5"}', '{"conversation":"missing"}'] {
+		if _ := p.spawn_link(spawn_tool, args, invalid) { assert false }
+	}
+	if _ := p.spawn_link(spawn_tool, '{"name":"writer","name":"design"}', none) { assert false }
+	if _ := p.spawn_link(sub_prefix + 'send', args, none) { assert false }
+	if _ := p.sender('3', 'design') { assert false }
+	if _ := p.sender('1', 'main') { assert false }
+	a.read = false
+	if _ := sender.pane(pane_body) { assert false }
+	if _ := card.card(2) { assert false }
+	if _ := sender.report('private', true, 0) { assert false }
+}
+
+fn test_pane_checks_changes_during_the_reader_callback() ! {
+	root := list_root()!
+	defer { os.rmdir_all(root) or {} }
+	h := list_host(root)!
+	defer { h.close() }
+	list_setup(h)!
+	mut a := &ListReader{}
+	p := a.mount(h, 'atlas', 'a')!
+	defer { p.close() }
+	link := p.sender('3', 'writer')!
+	if _ := link.pane(fn [h] (_ SubagentScope, _ string) !SubagentMessages {
+		h.edit_session('review', 'a', 'archive', '{"conversation":"3","archived":true}', '', 11)!
+		return SubagentMessages{'private', 'outdated'}
+	}) { assert false }
+	assert link.pane(pane_body)!.target.archived
+	if _ := link.pane(fn (_ SubagentScope, _ string) !SubagentMessages {
+		return SubagentMessages{'private', 'invalid\x00'}
+	}) { assert false }
+	if _ := link.pane(fn [mut a] (_ SubagentScope, _ string) !SubagentMessages {
+		a.epoch++
+		return SubagentMessages{'private', 'expired'}
+	}) { assert false }
+	if _ := link.report('private', true, 1) { assert false }
+}
+
 fn test_list_filters_scope_access_and_escape() ! {
 	root := list_root()!
 	defer { os.rmdir_all(root) or {} }

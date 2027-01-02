@@ -133,7 +133,32 @@ pub type VroomSubagentList = roomplugins.SubagentList
 pub type VroomSubagentDisplay = roomplugins.SubagentDisplay
 pub type VroomSubagentFrame = roomplugins.SubagentFrame
 pub type VroomSubagentTarget = roomplugins.SubagentTarget
+pub type VroomSubagentReference = roomplugins.SubagentReference
+pub type VroomSubagentMessages = roomplugins.SubagentMessages
+pub type VroomSubagentPane = roomplugins.SubagentPane
 pub type VroomSubagentChange = roomplugins.SubagentChange
+
+// References stay with the signed-in host. Supply only a per-visit
+// lookup index to a page, never the raw transcript reader or grant.
+pub fn (list VroomSubagentList) sender(key string, name string) !VroomSubagentReference {
+	return VroomSubagentReference(roomplugins.SubagentList(list).sender(key, name)!)
+}
+
+pub fn (list VroomSubagentList) spawn_link(tool string, args string, details ?string) !VroomSubagentReference {
+	return VroomSubagentReference(roomplugins.SubagentList(list).spawn_link(tool, args, details)!)
+}
+
+pub fn (list VroomSubagentList) row_link(key string) !VroomSubagentReference {
+	return VroomSubagentReference(roomplugins.SubagentList(list).row_link(key)!)
+}
+
+pub fn (link VroomSubagentReference) pane(read fn (VroomSubagentScope, string) !VroomSubagentMessages) !VroomSubagentPane {
+	result := roomplugins.SubagentReference(link).pane(fn [read] (scope roomplugins.SubagentScope,
+		key string) !roomplugins.SubagentMessages {
+		return roomplugins.SubagentMessages(read(VroomSubagentScope(scope), key)!)
+	})!
+	return VroomSubagentPane(result)
+}
 
 // The host binds a signed-in viewer to the agent of one product session.
 // The callback's generation must change on sign-out or session replacement.

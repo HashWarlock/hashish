@@ -90,11 +90,24 @@ Use `hashish.open_vroom_subagent_list` with an existing plugin deployment, a tru
 
 The list reads the deployment session profile. A host must register children and deliver worker observations to that profile. A list edit changes visibility. An explicit Stop request still controls the worker. The host owns navigation and transcript delivery.
 
+## Open a conversation from a report
+
+Store each `VroomSubagentReference` on the signed-in host. Bind its lookup index to the current view. Clear the table when that view closes. In a transcript without side tabs, render the report with `area` set to false and omit the lookup entry.
+
+| Source | Host operation | Destination |
+| --- | --- | --- |
+| Visible list or command choice | `list.row_link(key)!` | The selected conversation after the host verifies the displayed row |
+| Report sender | `list.sender(key, name)!` | The original conversation, even when archived |
+| Completed spawn | `list.spawn_link(tool, args, details)!` | The ID saved in the result. Malformed or mismatched IDs fail. |
+| Settled script without details | `list.spawn_link(tool, args, none)!` | The single active child with that name |
+
+Use the saved link's `report(text, area, index)!` for a report or `card(index)!` for a spawn. On selection call `link.pane(read)!`. The reader receives the bound scope and resolved conversation ID and returns `hashish.VroomSubagentMessages`. Enforce message permissions there. A revoked visit or a changed destination during the read suppresses the response. Mount `pane.markup` beside the transcript and append `pane.path` to the session URL in one history entry. Back should restore focus to the opener. The [local example](../../test/integration/subagent_list/main.v) uses synthetic messages. Its composer shows the archive state and leaves message delivery to the embedding application.
+
 ## Scope and verification
 
 The host drives steps and delivery. It supports 64 child records including archives, 4,096 total revisions per store, 31 registered tools, 32 models and 32 configuration changes per child. A fork accepts at most 64 visible messages and 24 KiB of encoded history. [Turn limits](turns.md) apply. Delivery to another turn requires the encoded input to fit its 1,024-byte prompt budget. Use an authorized custom receiver for larger main reports.
 
-The settings panel is available to an embedding host. Signed-in child tabs, navigation in the main app, the per-child machine picker, automatic scheduling, multi-call child scripts and structured reply schemas remain open. This host supplies no remote shell or network endpoint.
+The settings panel and conversation pane are available to an embedding host. Signed-in navigation in the main app, the per-child machine picker, automatic scheduling, multi-call child scripts and structured reply schemas remain open. This host supplies no remote shell or network endpoint.
 
 Run the [fixture generator](../../scripts/vroom-subagents-conformance.mjs) with Node 24 and the [pinned checkout](upstream.json). The comparison evaluates the original selection, reference, ordering and outcome functions. The V tests exercise the local host separately. See [measurements](quality.md#delegated-conversations) and [recovery models](../../test/verification/subagent_steps.v).
 
@@ -103,6 +116,7 @@ node --disable-warning=ExperimentalWarning scripts/vroom-subagents-conformance.m
 node --disable-warning=ExperimentalWarning scripts/vroom-subagent-switches-conformance.mjs ../pi --check
 node --disable-warning=ExperimentalWarning scripts/vroom-subagent-list-conformance.mjs ../pi --check
 .tools/v/v -cc gcc hashish/internal/roomplugins/subagent_list_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/subagent_pane.v
 .tools/v/v -cc gcc hashish/internal/roomplugins/subagent_switches_test.v
 .tools/v/v -cc gcc hashish/internal/durable/subagent_session_test.v
 .tools/v/v -cc gcc -o bin/turn-restart test/integration/turn_restart

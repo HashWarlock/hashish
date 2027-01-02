@@ -20,6 +20,14 @@ struct Command {
 	key      string
 	name     string
 	rows     []json2.Any
+	tool     string
+	args     string
+	details  ?string
+	area     bool
+	report   string
+	input    string
+	answer   string
+	index    int
 }
 
 struct World {
@@ -29,10 +37,15 @@ mut:
 	workers map[string]plugins.DeploymentNotice
 	number  map[string]int
 	queue   map[string][]plugins.SubagentChange
+	links   map[string][]hashish.VroomSubagentReference
+	threads map[string]map[string]hashish.VroomSubagentMessages
 }
 
 fn (mut f World) mount(c Command) ! {
 	agent := 'agent-' + c.id
+	if old := f.lists[c.id] { old.close() }
+	f.links[c.id] = []hashish.VroomSubagentReference{}
+	f.threads[c.id] = map[string]hashish.VroomSubagentMessages{}
 	if c.op == 'init' {
 		f.base.edit_session(c.id, agent, 'insert', '{"model":null,"location":null,"standIn":""}', '', 1)!
 		f.workers[c.id] = f.base.start_worker(c.id)!
@@ -61,6 +74,17 @@ fn (mut f World) report(c Command) ! {
 	f.number[c.id] = n
 }
 
+// Only this local harness accepts fixture messages. Openers send the
+// index of a server-held link or a key from a currently visible list.
+fn (f &World) pane(id string, link hashish.VroomSubagentReference) !string {
+	threads := (f.threads[id] or { return error('No source') }).clone()
+	page := link.pane(fn [threads, id] (s hashish.VroomSubagentScope, key string) !hashish.VroomSubagentMessages {
+		if s.session != id { return error('Wrong session') }
+		return threads[key] or { hashish.VroomSubagentMessages{} }
+	})!
+	return json2.encode(page)
+}
+
 fn (mut f World) handle(c Command) !string {
 	if c.op in ['init', 'reopen'] {
 		f.mount(c)!
@@ -74,6 +98,31 @@ fn (mut f World) handle(c Command) !string {
 			f.base.edit_session(c.id, agent, 'addAgent', json2.encode({'conversation': c.key, 'name': c.name}), '', 2)!
 		}
 		'report' { f.report(c)! }
+		'main' {
+			f.base.edit_session(c.id, agent, 'setMain', json2.encode({'conversation':c.key}), '', 4)!
+			data := model.parse_json(f.base.session_details(c.id)!)!
+			return json2.encode(model.str_field(data.as_map(), 'main'))
+		}
+		'message' {
+			link := p.sender(c.key, c.name)!
+			markup := link.report(hashish.vroom_display_lines(c.report), c.area, f.links[c.id].len)!
+			f.threads[c.id][c.key] = hashish.VroomSubagentMessages{c.input, c.answer}
+			if c.area { f.links[c.id] << link }
+			return json2.encode(markup)
+		}
+		'card' {
+			if hashish.vroom_subagent_card(c.tool, c.args).verb != 'spawned' { return '""' }
+			link := p.spawn_link(c.tool, c.args, c.details)!
+			markup := link.card(f.links[c.id].len)!
+			f.links[c.id] << link
+			return json2.encode(markup)
+		}
+		'link' {
+			links := f.links[c.id] or { return error('No links') }
+			if c.index < 0 || c.index >= links.len { return error('No link') }
+			return f.pane(c.id, links[c.index])!
+		}
+		'pane' { return f.pane(c.id, p.row_link(c.key)!)! }
 		'external' {
 			f.base.edit_session(c.id, agent, 'archive', json2.encode({
 				'conversation': json2.Any(c.key)
