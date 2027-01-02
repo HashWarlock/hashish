@@ -100,6 +100,7 @@ pub fn (t TestThings) board_kinds(installed bool, ctx context.Context) ! {
 	mut settings := d.settings
 	if settings.boards_absent != installed { return }
 	settings.boards_absent = !installed
+	d.sweeps.signal()
 	if 'test.board' in settings.make_catalog.kinds || 'test.guard' in settings.make_catalog.kinds {
 		next := settings.make_catalog.generation + 1
 		mut changed := settings.make_catalog.kinds.clone()

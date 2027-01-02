@@ -83,7 +83,9 @@ fn (mut v PeopleView) set_archived(args map[string]json2.Any) !json2.Any {
 
 // The bounded fixture publishes the entire cut in one checked commit.
 // Refuse a cut over the Chord edit limit without publishing a partial one.
-fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
+fn (mut v PeopleView) remove_branch(args map[string]json2.Any, staged bool) ! {
+	queued := v.config.workspace_jobs || v.removal_worker
+	defer_rows := staged || queued
 	at := str_field(args, 'workspace')
 	parent := v.parent_of(at)
 	if args.len != 1 + int('parent' in args) || !contracts.workspace_cut(v.known(at), at == v.config.pi, 'parent' in args, str_field(args, 'parent') == parent) {
@@ -93,6 +95,7 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 	for place in v.workspace_ids() {
 		if v.known(place) && v.below(place, at) { cut[place] = true }
 	}
+	if queued { v.queue_sweep(at, cut)! }
 	mut groups := []string{}
 	mut items := []string{}
 	for key, doc in v.docs {
@@ -112,7 +115,7 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 			if key.starts_with('elevation/') && str_field(row, 'at') in cut {
 				v.tell_end(row, Actor{}, true, false, str_field(party, 'session') in cut)!
 			}
-			if held && key.starts_with('elevation/') && str_field(row, 'at') in cut && str_field(row, 'at') != at
+			if defer_rows && key.starts_with('elevation/') && str_field(row, 'at') in cut && str_field(row, 'at') != at
 				&& str_field(party, 'session') !in cut {
 				v.detach_session(row)!
 			}
@@ -135,7 +138,7 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 		v.docs.delete('made/' + place)
 		// A child row may outlive a staged cut. The removal marker
 		// makes it unreachable until a sweep deletes both records.
-		retain := held && place != at && 'workspace/' + place in v.docs
+		retain := defer_rows && place != at && place !in v.config.workspaces && 'workspace/' + place in v.docs
 		if !retain { v.docs.delete('workspace/' + place) }
 		if !retain && place !in v.config.workspaces { continue }
 		v.docs['removed/' + place] = json2.Any({

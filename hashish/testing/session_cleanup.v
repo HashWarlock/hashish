@@ -8,7 +8,7 @@ import json2
 // Split a subtree removal at the sweep boundary for recovery tests.
 // A cut revokes access immediately. Detached session references and
 // tombstones for child workspaces can wait for the explicit sweep.
-// Ordinary removal completes both phases in the same transaction.
+// Durable removals own their retained rows even after a store reload.
 pub fn (t TestThings) cut_workspace(workspace string, ctx context.Context) ! {
 	if t.request('cutWorkspace', encode({
 		'workspace': json2.Any(workspace)
@@ -24,8 +24,15 @@ pub fn (t TestThings) sweep_workspace_cuts(ctx context.Context) !int {
 }
 
 fn (mut v PeopleView) sweep_cuts() int {
+	mut reserved := map[string]bool{}
+	for key, data in v.docs {
+		if key.starts_with(sweep_prefix) {
+			for id, _ in field(data.as_map(), 'nodes').as_map() { reserved[id] = true }
+		}
+	}
 	mut n := 0
 	for key in v.docs.keys() {
+		if key.all_after('/').all_before('/') in reserved { continue }
 		if key.starts_with('removed/') && key.all_after('/') !in v.config.workspaces {
 			v.docs.delete('workspace/' + key.all_after('/'))
 		} else if !key.starts_with('detached/') {

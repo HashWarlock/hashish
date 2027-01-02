@@ -72,11 +72,12 @@ fn (d &PeopleDirectory) expire_due(ctx context.Context, opening bool) !int {
 			return error(unavailable)
 		}
 		mut v := d.load(false)!
-		count := if opening && v.docs.keys().any(it.starts_with('detached/')) {
+		mut count := if opening && v.docs.keys().any(it.starts_with('detached/')) {
 			v.sweep_cuts()
 		} else {
-			v.sweep_elevations()!
+			0
 		}
+		if count == 0 { count = v.sweep_elevations()! }
 		if count == 0 && d.settings.request_restore == '' && v.sweep_questions()! > 0 {
 			v.validate()!
 			d.publish(v, ctx)!

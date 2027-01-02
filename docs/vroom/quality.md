@@ -1646,6 +1646,37 @@ The [pinned runner](../../scripts/vroom-thing-calls-conformance.mjs) executes 17
 
 V and Z3 proved 47 conditions for [four decisions](../../hashish/internal/contracts/thing_calls.v) and 13 for [four sequences](../../test/verification/thing_call_steps.v). The proofs cover counts, the last writer, an intervening call, stale observations and cancellation. Thread scheduling and the shared wakeup channel are exercised in native tests.
 
+## Workspace removal and recovery
+
+The [comparison](../../scripts/vroom-workspace-removal-conformance.mjs) runs all six callbacks from Pi's `test/things/removal.test.ts` at revision `24110871cb139a4a4cfb77fcec32cc6ceb147708`. It executes Pi's cut, clear, item removal, child lookup, jobs, retry loop, watch and crash gate against in-memory tables, a synthetic access view and a controlled plugin registry. The [V tests](../../hashish/testing/workspace_removal_test.v) open a private Chord directory, use signed holders and compare the [recorded results](../../hashish/testing/testdata/pi-workspace-removal.json). Independent notification keys may finish in different orders. The comparison checks per-key counts and the sequence within a broadcast.
+
+| Check | Linux x86-64 result |
+| --- | --- |
+| Revocation | A single commit removed access on held workspace and board handles. Pi refused removal. A five-workspace sweep cleared both branches before their parent and the cut root last. |
+| Retry and reload | The worker retried the failed leaf after 1,000 ms, kept prior progress and sent one archive notice. Replaced hooks ran current code. An uninstalled kind received no missed notification on return. An absent maker delayed only its own deletion. |
+| Crash gates | Five host interruptions during a sweep required a fresh process. Five during a notification waited for changed declarations. Rebinding the same values kept the gate closed. A reload inside a callback could not acknowledge the replacement's work. |
+| Overlap | A blocked callback allowed a second workspace to finish. Holding a call across cleanup produced two notification passes and two workspace deletion passes. The moved board survived. The call table ended empty. |
+| Guardrails | Revoked approval and cancellation left the job pending. Six invalid job shapes failed before dispatch, including a cycle and a reference to a live workspace. |
+| Regression tests | 11 removal, 5 archive, 32 pending creation, 24 composite creation and 7 session grant tests passed. V reported zero errors, warnings or notices in these runs. |
+
+V and Z3 proved 323 obligations in 29 functions in the focused run. The [four removal decisions](../../hashish/internal/contracts/workspace_removal.v) contributed 41 and [five sequences](../../test/verification/workspace_removal_steps.v) contributed 35. The remaining 247 cover shared archive, call tracking, interruption and retry decisions. None were skipped, disproved, cached or unknown. These proofs cover pure decisions. The tests exercise storage and plugin execution, including simulated process loss through the test host's crash and restart API.
+
+The local benchmark used V 0.5.3 (`396bde5`), TCC, Chord and a temporary Linux filesystem during a concurrent build. Each run removed a three-level branch and delivered two no-op notification hooks per workspace. Timings exclude creation. After three warmups the 30 samples measured the following wall times.
+
+| Phase | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Cut and revoke | 5.85 ms | 11.53 ms | 12.35 ms |
+| Drain all jobs by stepping | 59.97 ms | 99.48 ms | 102.02 ms |
+
+The fixture supports 128 workspaces and up to 256 edits per Chord commit. It revokes grants and removes item records at the cut, then clears retained workspace lines one per commit. Pi also defers physical removal of items and grants. The fixture stores a bounded set of outstanding parent edges and reconstructs the child index for each step. The [host guide](plugin-testing.md#recover-workspace-removal) covers automatic and held delivery. The local Windows and macOS checks compile the new suite through the V checker only. Native execution remains a CI check. This evidence covers part of 06.12.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-removal-conformance.mjs ../pi --check
+HASHISH_SWEEP_BENCH=1 .tools/v/v -stats hashish/testing/workspace_removal_test.v
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+```
+
 ## Removed people and plugin cleanup
 
 The [pinned comparison](../../scripts/vroom-removed-persons-conformance.mjs) runs Pi's four original removed-person tests, its job, retry loop, crash gate and registration logic with synthetic time, membership and storage. The [V tests](../../hashish/testing/removed_persons_test.v) use the private Chord directory. See [how to drive the test host](plugin-testing.md#recover-cleanup-for-removed-people).

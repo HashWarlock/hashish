@@ -7,6 +7,7 @@ import hashish.internal.model { field, str_field }
 import hashish.internal.roomplugins
 import hashish.internal.roomroles
 import json2
+import rand
 
 pub const make_request_type = 'pi.things.thing'
 
@@ -25,7 +26,9 @@ pub:
 }
 
 pub struct MakeKind {
+	contribution string = rand.uuid_v4()
 pub:
+	workspace_owner string = 'pi.things'
 	people             bool // Enable signed creation for people through the workspace editor.
 	name               string
 	at_least           string = 'editor'
@@ -96,6 +99,9 @@ fn (t TestThings) install_make_kinds(kinds []MakeKind, interfaces []MakeInterfac
 		faces[face.name] = face.versions.clone()
 	}
 	for k in kinds {
+		if k.workspace_gone != none && (!label(k.workspace_owner) || !d.host.allows_hooks(k.workspace_owner)) {
+			return error('invalid/makeCatalog')
+		}
 		rank := roomroles.ranks.index(k.at_least)
 		if !make_kind_name(k.name) || k.name in entries || rank < 1 || rank > 4
 			|| (k.people && (workspace_maker(k.name) || k.name in making_items
@@ -134,6 +140,7 @@ fn (t TestThings) install_make_kinds(kinds []MakeKind, interfaces []MakeInterfac
 	if installed.len > 512 { return error('invalid/makeCatalog') }
 	if patch { faces = settings.make_catalog.faces.clone() }
 	settings.make_catalog = MakeCatalog{version, installed, faces}
+	d.activate_sweeps(kinds.any(it.workspace_gone != none))
 	d.notify_workspace_catalog()
 	settings.jobs.signal()
 	settings.generation++

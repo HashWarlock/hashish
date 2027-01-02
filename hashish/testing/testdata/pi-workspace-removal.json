@@ -1,0 +1,306 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "cuts the line in one commit: the subtree gives nothing at once; the rest goes in the background",
+      "created": [
+        [
+          "team",
+          "pi",
+          "test.area"
+        ],
+        [
+          "inner",
+          "team",
+          "test.area"
+        ],
+        [
+          "s1",
+          "inner",
+          "test.leaf"
+        ]
+      ],
+      "cleared": [
+        [
+          "s1",
+          "test.leaf"
+        ],
+        [
+          "inner",
+          "test.area"
+        ],
+        [
+          "team",
+          "test.area"
+        ]
+      ],
+      "gone": [
+        "s1",
+        "inner",
+        "team"
+      ],
+      "hooks": [],
+      "delays": [],
+      "errors": 0,
+      "swept": 0,
+      "reruns": 0,
+      "refused": false
+    },
+    {
+      "name": "tells a failed `workspaceGone` again until it succeeds, also after the store restarts",
+      "created": [
+        [
+          "team",
+          "pi",
+          "test.area"
+        ],
+        [
+          "s1",
+          "team",
+          "test.leaf"
+        ]
+      ],
+      "cleared": [
+        [
+          "s1",
+          "test.leaf"
+        ],
+        [
+          "team",
+          "test.area"
+        ]
+      ],
+      "gone": [
+        "s1",
+        "team",
+        "s1"
+      ],
+      "hooks": [],
+      "delays": [
+        1000
+      ],
+      "errors": 1,
+      "swept": 0,
+      "reruns": 0,
+      "refused": false
+    },
+    {
+      "name": "tells a kind uninstalled meanwhile nothing later: a workspace gone without it is not its",
+      "created": [
+        [
+          "early",
+          "pi",
+          "test.area"
+        ],
+        [
+          "team",
+          "pi",
+          "test.area"
+        ]
+      ],
+      "cleared": [
+        [
+          "early",
+          "test.area"
+        ],
+        [
+          "team",
+          "test.area"
+        ]
+      ],
+      "gone": [
+        "early",
+        "team"
+      ],
+      "hooks": [
+        [
+          "test-later",
+          "early"
+        ]
+      ],
+      "delays": [],
+      "errors": 0,
+      "swept": 0,
+      "reruns": 0,
+      "refused": false
+    },
+    {
+      "name": "looks each kind's `workspaceGone` up as it calls it: one reloaded while an earlier one runs is told by its new code",
+      "created": [
+        [
+          "team",
+          "pi",
+          "test.area"
+        ]
+      ],
+      "cleared": [
+        [
+          "team",
+          "test.area"
+        ]
+      ],
+      "gone": [
+        "team"
+      ],
+      "hooks": [
+        [
+          "test-first",
+          "team"
+        ],
+        [
+          "test-second",
+          "team"
+        ]
+      ],
+      "delays": [],
+      "errors": 0,
+      "swept": 0,
+      "reruns": 0,
+      "refused": false
+    },
+    {
+      "name": "clears a workspace after everything below it, the cut one last",
+      "created": [
+        [
+          "team",
+          "pi",
+          "test.area"
+        ],
+        [
+          "inner",
+          "team",
+          "test.area"
+        ],
+        [
+          "deep",
+          "inner",
+          "test.area"
+        ],
+        [
+          "s1",
+          "deep",
+          "test.leaf"
+        ],
+        [
+          "s2",
+          "inner",
+          "test.leaf"
+        ]
+      ],
+      "cleared": [
+        [
+          "s1",
+          "test.leaf"
+        ],
+        [
+          "deep",
+          "test.area"
+        ],
+        [
+          "s2",
+          "test.leaf"
+        ],
+        [
+          "inner",
+          "test.area"
+        ],
+        [
+          "team",
+          "test.area"
+        ]
+      ],
+      "gone": [
+        "s1",
+        "deep",
+        "s2",
+        "inner",
+        "team"
+      ],
+      "hooks": [],
+      "delays": [],
+      "errors": 0,
+      "swept": 0,
+      "reruns": 0,
+      "refused": false
+    },
+    {
+      "name": "refuses Pi",
+      "created": [],
+      "cleared": [],
+      "gone": [],
+      "hooks": [],
+      "delays": [],
+      "errors": 0,
+      "swept": 0,
+      "reruns": 0,
+      "refused": true
+    }
+  ],
+  "retry": {
+    "name": "retry and quiet",
+    "created": [],
+    "cleared": [
+      [
+        "leaf",
+        ""
+      ],
+      [
+        "inner",
+        ""
+      ],
+      [
+        "inner",
+        ""
+      ],
+      [
+        "team",
+        "test.area"
+      ]
+    ],
+    "gone": [],
+    "hooks": [
+      [
+        "a",
+        "team"
+      ],
+      [
+        "b",
+        "team"
+      ],
+      [
+        "a",
+        "team"
+      ],
+      [
+        "b",
+        "team"
+      ],
+      [
+        "a",
+        "team"
+      ],
+      [
+        "b",
+        "team"
+      ]
+    ],
+    "delays": [
+      1000,
+      1000
+    ],
+    "errors": 2,
+    "swept": 1,
+    "reruns": 1,
+    "refused": false
+  },
+  "sweep_gate": [
+    0,
+    1
+  ],
+  "gone_gate": [
+    0,
+    0,
+    1,
+    2
+  ]
+}

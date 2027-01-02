@@ -9,6 +9,7 @@ import sync
 // paths or grants to a live product. The root is included automatically.
 pub struct PeopleConfig {
 pub:
+	workspace_jobs bool // Hold durable removal jobs until the host calls step or start.
 	move_references []WorkspaceMoveReader // Trusted test plugin readers for stored choices.
 	session_items []string // Optional allowlist for the session creation menu and signed writes.
 	session_cleanups []string // Trusted ordered cleanup owners, also pinned in each durable row.
@@ -155,6 +156,7 @@ struct PeopleDirectory {
 	docks      &DockIndex          = &DockIndex{}
 	watches    &GroupIndex         = &GroupIndex{}
 	removals   &RemovalRegistry    = &RemovalRegistry{}
+	sweeps     &SweepQueue         = &SweepQueue{}
 }
 
 fn people_service(s &Instance, config PeopleConfig) !ThingService {
@@ -180,6 +182,7 @@ fn people_service(s &Instance, config PeopleConfig) !ThingService {
 			mut registry := d.registry
 			registry.closed = true
 			d.removals.clear()
+			d.sweeps.stop()
 			d.settings.jobs.stop()
 			d.settings.claims.wake_all()
 			d.close_activities()

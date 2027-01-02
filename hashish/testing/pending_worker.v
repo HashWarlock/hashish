@@ -342,10 +342,6 @@ fn (d &PeopleDirectory) run_pending(t TestThings) {
 	}
 }
 
-fn tell_removed_workspace(tell fn (string, context.Context) !, id string) {
-	tell(id, context.background()) or {}
-}
-
 // A removed item may still have a plugin call in progress. Run an
 // immediate cleanup, retaining the durable obligation for the quiet
 // pass. Whichever finishes last schedules that pass under the gate.

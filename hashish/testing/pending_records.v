@@ -5,6 +5,7 @@ import hashish.internal.contracts
 import hashish.internal.durable
 import hashish.internal.model { encode, field, sorted_keys, str_field }
 import json2
+import rand
 
 // This opt-in test interface is for nonsecret item input. Workspace
 // input is never part of a job. Only trusted code can bind or drive it.
@@ -42,7 +43,10 @@ pub:
 }
 
 pub struct PendingWorkspace {
+	contribution string = rand.uuid_v4()
 pub:
+	workspace_owner string = 'pi.things'
+	workspace_gone ?fn (string, context.Context) !
 	name         string
 	leaf         bool
 	agents       bool
@@ -55,6 +59,9 @@ pub:
 }
 
 struct WorkspaceHandler {
+	contribution string
+	workspace_owner string
+	workspace_gone ?fn (string, context.Context) !
 	registration u64
 	people       bool
 	checkpoint   ?fn (WorkspaceCheckpoint, context.Context)
@@ -86,6 +93,10 @@ fn (t TestThings) install_workspaces(kinds []PendingWorkspace, patch bool, ctx c
 	mut entries := map[string]WorkspaceHandler{}
 	if kinds.len > 128 { return error('invalid/makeCatalog') }
 	for k in kinds {
+		if !label(k.workspace_owner) || ((k.workspace_gone != none || k.setup != none)
+			&& !d.host.allows_hooks(k.workspace_owner)) {
+			return error('invalid/makeCatalog')
+		}
 		if hook := k.hook {
 			if !directory_name(hook.failure) { return error('invalid/makeCatalog') }
 		}
@@ -97,6 +108,9 @@ fn (t TestThings) install_workspaces(kinds []PendingWorkspace, patch bool, ctx c
 		schema := thing_args(k.input_schema)!
 		if str_field(schema, 'type') != 'object' { return error('invalid/makeCatalog') }
 		entries[k.name] = WorkspaceHandler{
+			contribution: k.contribution
+			workspace_owner: k.workspace_owner
+			workspace_gone: k.workspace_gone
 			leaf:       k.leaf
 			agents:     k.agents
 			people:     k.people
@@ -120,6 +134,14 @@ fn (t TestThings) install_workspaces(kinds []PendingWorkspace, patch bool, ctx c
 	}
 	if installed.len > 128 { return error('invalid/makeCatalog') }
 	jobs.spaces = installed
+	mut cleanup := false
+	for kind in kinds {
+		if kind.workspace_gone != none { cleanup = true }
+		if setup := kind.setup {
+			if setup.deleted != none { cleanup = true }
+		}
+	}
+	d.activate_sweeps(cleanup)
 	jobs.version++
 	d.notify_workspace_catalog()
 	jobs.signal()

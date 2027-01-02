@@ -16,6 +16,7 @@ const directory_rungs = ['viewer', 'participant', 'editor', 'admin']
 // Rows never change in place. A failed operation discards the whole
 // proposed revision, including changes a provider made to several groups.
 struct PeopleView {
+	removal_worker  bool
 	make_catalog    MakeCatalog
 	boards_absent   bool
 	extra_absent    bool
@@ -126,7 +127,7 @@ fn (mut v PeopleView) bootstrap() ! {
 
 fn (d &PeopleDirectory) load(opening bool) !PeopleView {
 	snapshot := chord.read(d.host.tree.dirs.state, record_scope, directory_object)!
-	mut view := PeopleView{ config: d.config, before: snapshot, make_catalog: d.available_makers(), boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), declarations: d.settings.declarations.clone(), sources: d.registry.entries.clone() }
+	mut view := PeopleView{ config: d.config, before: snapshot, removal_worker: d.sweeps.cancel != none, make_catalog: d.available_makers(), boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), declarations: d.settings.declarations.clone(), sources: d.registry.entries.clone() }
 	if snapshot.revision == 0 {
 		if !opening || snapshot.docs.len != 0 { return error(unavailable) }
 		view.bootstrap()!
@@ -188,6 +189,7 @@ fn (mut v PeopleView) validate() ! {
 	}
 	if v.config.making_rules && making_seed_key !in v.docs { return error(unavailable) }
 	v.validate_lines()!
+	mut sweeping := map[string]bool{}
 	mut roster_members := 0
 	mut slots := map[string]bool{}
 	for key, data in v.docs {
@@ -262,6 +264,14 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_preparation(key, row)!
 		} else if key.starts_with('made/') {
 			v.made_task(key)!
+		} else if workspace_job(key) {
+			job := v.workspace_job_row(key)!
+			for id, _ in job.nodes {
+				if id in sweeping { return error(unavailable) }
+				sweeping[id] = true
+				if directory_id(id) && id > v.last { v.last = id }
+			}
+			if directory_id(job.id) && job.id > v.last { v.last = job.id }
 		} else if key.starts_with(removal_prefix) {
 			batch := v.removal_row(key)!
 			if batch.people.last() > v.last { v.last = batch.people.last() }
@@ -455,6 +465,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	}
 	settings.directory_last = view.last
 	settings.jobs.changed(put, remove)
+	if put.keys().any(workspace_job(it)) { d.sweeps.signal() }
 	for key in remove {
 		if key.starts_with('thing/') && make_pending_prefix + key.all_after('/') in settings.cache {
 			id := key.all_after('/')
@@ -462,12 +473,6 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 				d.clear_running_item(id)
 			} else {
 				d.schedule_item_cleanup(id)
-			}
-		} else if key.starts_with('workspace/') && 'removed/' + key.all_after('/') !in snapshot.docs {
-			for _, entry in settings.make_catalog.kinds {
-				if tell := entry.kind.workspace_gone {
-					spawn tell_removed_workspace(tell, key.all_after('/'))
-				}
 			}
 		}
 	}
