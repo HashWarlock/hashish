@@ -40,13 +40,24 @@ An outline never returns a path. Parts preserve line endings and Unicode charact
 
 ### Combine tool settings for a signed-in person
 
-Bind one to three existing families with `vroom_tool_settings_page(families, read_only, current)!`. The host supplies the authenticated person's Docs, Models or Subagents families. Pass each kind once, in display order. Every family must belong to the same person, product, room and storage root. The callback returns a positive session generation. Never reuse it after sign-out or an account change.
+Bind one to eight existing families with `vroom_tool_settings_page(families, read_only, current)!`. The host can select Docs, Models, Subagents, Places and Things, Review, Plugin Controls, Terminals and Agent to Agent. For localized switch groups use `reader.tool_settings(families, read_only, current)!` on a Vroom plugin reader. Models and Subagents retain their own panels. Pass each kind once, in display order. Every family must belong to the same person, product, room and storage root. The callback returns a positive session generation. Never reuse it after sign-out or an account change.
 
 1. Keep the page on the server for one visit. Render `page.html()!` inside the host's authenticated POST form with CSRF protection. Each fieldset has a name. Repeated labels such as “Agents pick their own tools” submit a distinct value in each group.
 2. Require exactly one `setting` field. Pass that value to `page.start(value)!`. A button requests an explicit state. A repeated request for the current state fails. Only the host selects a page or resolves the current role.
 3. Call `edit.apply()!` once or cancel the edit. Render the current view after success or refusal. Close the visit with `page.close()` when the person leaves. Reopen on a new generation.
 
 The [V tests](../../hashish/internal/roomplugins/tool_page_test.v) exercise the host. The [browser test](../../test/integration/tool-page.mjs) submits real forms to a private V test process. See [results and limits](quality.md#combined-tool-settings).
+
+### Create a tool override
+
+Use `vroom_tool_family` to bind each end of an override. The six grouped kinds are `vroom_places_tools`, `vroom_review_tools`, `vroom_plugin_tools`, `vroom_terminal_tool_family`, `vroom_docs_tools` and `vroom_mail_tools`.
+
+1. Resolve the nearest parent and the empty destination from trusted host state. Call `reader.tool_override(target, parent, prefill, current)!` once per visit. Both ends use the same person, root, product, room and kind. A prefill lists disabled keys. Pass `none` to inherit.
+2. A draft keeps the first readable choices. An absent or unreadable parent starts at the kind's defaults. For a loading parent, the host can supply a wait callback. If reading still fails, retry opening the form after the parent becomes available. A cancelled visit cannot authorize a write.
+3. Render `panel.html()!` inside a separate CSRF-protected POST form. Require one `action=make` and pass every repeated `enabled` value to `panel.submit_checked(checked)!`. An empty list turns everything off. Unknown and duplicate values fail. Keep the values in order until validation. Call `edit.apply()!` once on the returned edit. Re-render on refusal, then close the panel on success or cancellation. Only the host chooses the destination.
+4. For agent operations, check the offer at invocation and release. Use `group_config`, `group_switch` and `group_override` on the four new groups or Docs. Agent writes require Admin and an enabled management switch. Plugin operations require a separate live Work grant. Mail uses its own main-conversation checks. Supply the operation through a trusted handler.
+
+See the [V host](../../hashish/agent_tool_pages_test.v) and [results](quality.md#tool-settings-and-overrides).
 
 ### Recover a settings read
 

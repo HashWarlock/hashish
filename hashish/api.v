@@ -1529,6 +1529,10 @@ pub const vroom_model_tools = roomplugins.model_family
 pub const vroom_mail_tools = roomplugins.mail_family
 pub const vroom_subagent_tools = roomplugins.subagent_family
 pub const vroom_docs_tools = roomplugins.docs_family
+pub const vroom_places_tools = roomplugins.places_family
+pub const vroom_review_tools = roomplugins.review_family
+pub const vroom_plugin_tools = roomplugins.control_family
+pub const vroom_terminal_tool_family = roomplugins.terminal_family
 pub const vroom_docs_list = roomplugins.docs_list
 pub const vroom_docs_read = roomplugins.docs_read
 
@@ -3419,11 +3423,42 @@ pub fn bind_vroom_model_tools(worker VroomModelWorker) ![]VroomCodeTool {
 pub type VroomModelPanel = roomplugins.ModelPanel
 pub type VroomToolSettingsPage = roomplugins.ToolSettingsPage
 
-// Compose existing Docs, Models and Subagents settings for one visit.
+// Keep legacy controls for the original three panels. The grouped panels
+// use the same messages as the other views of each plugin.
 pub fn vroom_tool_settings_page(families []VroomToolFamily, read_only bool, current fn () i64) !VroomToolSettingsPage {
 	mut selected := []roomplugins.ToolFamily{}
 	for family in families { selected << roomplugins.ToolFamily(family) }
+	if selected.any(it.grouped_panel()) {
+		reader := vroom_plugin_reader('en', [])!
+		return reader.tool_settings(families, read_only, current)!
+	}
 	return VroomToolSettingsPage(roomplugins.tool_settings_page(selected, read_only, current)!)
+}
+
+fn (r &VroomPluginReader) switch_labels() !roomplugins.SwitchText {
+	mut catalogs := map[string]roomlocale.PluginLanguage{}
+	for ns in ['pi.harness', 'pi.vcs', 'pi.control', 'pi.terminals', 'pi.agent-to-agent', 'pi.docs', 'pi.things.page'] {
+		catalogs[ns] = r.language(ns)!
+	}
+	return fn [catalogs] (ns string, key string) !string {
+		language := catalogs[ns] or { return error('Unknown tool group') }
+		return language.text(key, [])!
+	}
+}
+
+pub fn (r &VroomPluginReader) tool_settings(families []VroomToolFamily, read_only bool, current fn () i64) !VroomToolSettingsPage {
+	mut selected := []roomplugins.ToolFamily{}
+	for family in families { selected << roomplugins.ToolFamily(family) }
+	text := r.switch_labels()!
+	return VroomToolSettingsPage(roomplugins.settings_with_labels(selected, read_only, current, text)!)
+}
+
+// A signed visit owns one draft. A submitted value cannot select a parent,
+// destination, identity, grant, plugin or session.
+pub fn (r &VroomPluginReader) tool_override(target VroomToolFamily, parent ?VroomToolFamily, prefill ?[]string, current fn () i64) !VroomModelPanel {
+	mut source := ?roomplugins.ToolFamily(none)
+	if family := parent { source = roomplugins.ToolFamily(family) }
+	return VroomModelPanel(target.override_form(source, prefill, current, r.switch_labels()!)!)
 }
 
 pub type VroomModelEdit = roomplugins.ModelEdit

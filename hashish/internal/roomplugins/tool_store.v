@@ -92,7 +92,7 @@ fn (f ToolFamily) load_row() !ToolRow {
 }
 
 fn (f ToolFamily) change(c ToolChange) !ToolSettings {
-	if f.scope.kind in [subagent_family,docs_family] && f.scope.agent && c.origin == none {
+	if (f.scope.kind in [subagent_family,docs_family] || f.scope.kind in brokered_families) && f.scope.agent && c.origin == none {
 		return error(tool_denied)
 	}
 	f.require(c.op, c.action, c.name, true)!
@@ -143,8 +143,8 @@ fn (f ToolFamily) write_row(c ToolChange) !ToolSettings {
 	}
 	allowed, locked := f.access(c.op, c.action, c.name, managed, false)!
 	if origin := c.origin {
-		if f.scope.kind == docs_family {
-			origin.docs_write(f,c.op,before,db)!
+		if f.scope.kind == docs_family || f.scope.kind in brokered_families {
+			origin.group_write(f,c.op,before,db)!
 		} else {
 			origin.check_sub_write(f, c.op, before, db)!
 		}

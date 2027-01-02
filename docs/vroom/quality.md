@@ -4462,7 +4462,34 @@ The [source comparison](../../scripts/vroom-docs-tools-conformance.mjs) evaluate
 | Settings | The V panel preserved the saved value on a pending or rejected change, accepted a separate edit, retried and committed an inherited override as one change. The combined page tests below exercise existing switches in a browser. The override form still needs a browser test. |
 | Proof scope | [Three decision functions](../../hashish/internal/contracts/docs_tools.v) yielded 25 proved obligations with zero unknown, disproved or skipped. They cover read modes, result release and safe page arithmetic. Runtime tests cover the host callbacks and durable storage. |
 
-Use `node --disable-warning=ExperimentalWarning scripts/vroom-docs-tools-conformance.mjs .reference/pi --check` for the pinned fixture. Run both V test files above and `.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/docs_tools.v` for local verification. The comparisons use a trusted source adapter. They leave the full multi-plugin discovery ranking, remote file sources, override forms in the browser and native OS runs open.
+Use `node --disable-warning=ExperimentalWarning scripts/vroom-docs-tools-conformance.mjs .reference/pi --check` for the pinned fixture. Run both V test files above and `.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/docs_tools.v` for local verification. The comparisons use a trusted source adapter. They leave the full multi-plugin discovery ranking, remote file sources and native OS runs open. See [tool overrides](#tool-settings-and-overrides) for browser results.
+
+## Tool settings and overrides
+
+The [source comparison](../../scripts/vroom-agent-tool-pages-conformance.mjs) executes four pinned page tests and adds Docs and Agent to Agent. It runs Pi's registration, settings, override and worker logic with synthetic storage and grants. The [V implementation tests](../../hashish/internal/roomplugins/switch_groups_test.v) compare the resulting [fixture](../../hashish/internal/roomplugins/testdata/pi-agent-tool-pages.json) with private SQLite state.
+
+| Check | Result and scope |
+| --- | --- |
+| Reference transitions | All 73 matched across Places and Things (39), Review (5), Plugin Controls (14), Terminals (7), Docs (3) and Agent to Agent (5). Management switches count once per group. |
+| Draft and recovery | A delayed read inherited the parent choices. Pending reads, cancellation, corruption and sign-out did not create an override. Permanent denial or a missing row selected the defaults. Changing the parent after opening did not replace a draft. Concurrent edits on three separate rows preserved each change. |
+| Access | The [public host](../../hashish/agent_tool_pages_test.v) rendered six groups in eight catalogs. A plugin operation lost access when Work was withdrawn. Agent management, direct operations with matching suffixes, scope changes and disabled tools were checked separately. |
+| Browser | The [Chromium test](../../test/integration/agent-tool-pages.mjs) ran with page scripts disabled at 390 and 1,280 pixels on Linux. It compared both forms with the reference, submitted 24 POSTs across refusal and retry, reopened saved settings and discarded 12 drafts without a POST. The test uses a local pipe and an intercepted host. Production identity, CSRF protection, physical screen readers and complete plugin deployment remain outside this test. |
+| Verification | V proved 120 obligations across 12 functions in [switch groups](../../hashish/internal/contracts/switch_groups.v), [panels](../../hashish/internal/contracts/model_panel.v), [pages](../../hashish/internal/contracts/tool_page.v) and [tool access](../../hashish/internal/contracts/tool_switches.v). Of those, 17 concern the new group decisions. Callbacks and persistence are exercised at runtime. Both new V test files passed target checks for Windows and macOS. Native execution here used Linux x86-64. |
+| Render cost | V 0.5.3 with TCC, five warmups and 100 samples. Rendering all six groups (19,957 bytes with synthetic labels) from SQLite took 4.61 ms at p50, 8.87 ms at p95 and 9.65 ms at p99. The timings include server-side checks and markup in this workspace. They exclude network and browser work. |
+
+Run with the pinned reference checkout and the integration dependencies installed.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-agent-tool-pages-conformance.mjs .reference/pi --check
+HASHISH_GROUP_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomplugins/switch_groups_test.v
+.tools/v/v -cc gcc -o /tmp/agent-tool-pages hashish/agent_tool_pages_test.v
+/tmp/agent-tool-pages
+CHROMIUM_PATH=/path/to/chromium node test/integration/agent-tool-pages.mjs /tmp/agent-tool-pages
+for part in switch_groups model_panel tool_page tool_switches
+do
+  .tools/v/v verify --resource-limit 2000000 "hashish/internal/contracts/$part.v"
+done
+```
 
 ## Combined tool settings
 

@@ -1,6 +1,6 @@
 module contracts
 
-// Rows 0..2 change independently. Submitting a make form (row 3)
+// Rows change independently. Submitting a make form (the final slot)
 // fixes its choices until refusal or replacement of the form.
 pub fn model_panel_ready(access bool, read_only bool, form bool, submit int, row int) bool
 	ensures

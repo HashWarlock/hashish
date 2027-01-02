@@ -1166,6 +1166,8 @@ jobs:
           node test/integration/model-panel.mjs "$RUNNER_TEMP/model-panel.json"
           .tools/v/v -cc gcc -o "$RUNNER_TEMP/tool-page" hashish/internal/roomplugins/tool_page_test.v
           node test/integration/tool-page.mjs "$RUNNER_TEMP/tool-page"
+          .tools/v/v -cc gcc -o "$RUNNER_TEMP/agent-tool-pages" hashish/agent_tool_pages_test.v
+          node test/integration/agent-tool-pages.mjs "$RUNNER_TEMP/agent-tool-pages"
           for comparison in scripts/vroom-*-conformance.mjs; do
             echo "Checking $comparison"
             node --disable-warning=ExperimentalWarning "$comparison" .reference/pi --check

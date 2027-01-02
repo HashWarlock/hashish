@@ -4,9 +4,11 @@ import encoding.html
 import hashish.internal.contracts
 import strings
 
-const page_kinds = [docs_family, model_family, subagent_family]
-const page_titles = ['Documentation', 'Models', 'Subagents']
-const page_keys = ['docs', 'models', 'subagents']
+const page_kinds = [docs_family, model_family, subagent_family, places_family, review_family,
+	control_family, terminal_family, mail_family]
+const page_titles = ['Documentation', 'Models', 'Subagents', 'Places and things', 'Review tools',
+	'Plugin tools', 'Terminal tools', 'Agent to agent']
+const page_keys = ['docs', 'models', 'subagents', 'places', 'review', 'plugins', 'terminals', 'messages']
 
 struct ToolSection {
 	index int
@@ -23,6 +25,31 @@ pub struct ToolSettingsPage {
 // Use only families selected by the authenticated host. current returns
 // the session generation and changes on sign-out or grant replacement.
 pub fn tool_settings_page(families []ToolFamily, read_only bool, current fn () i64) !ToolSettingsPage {
+	return settings_with_labels(families, read_only, current, none)!
+}
+
+fn (family ToolFamily) for_visit(issued i64, current fn () i64) ToolFamily {
+	origin := family.host
+	return ToolFamily{
+		...family
+		host: ToolHost{
+			authorize: fn [origin, issued, current] (q ToolCheck) ToolAccess {
+				if current() != issued { return ToolAccess{} }
+				grant := origin.authorize(q)
+				if current() != issued { return ToolAccess{} }
+				return grant
+			}
+			settle: fn [origin, issued, current] (q ToolCheck) ! {
+				if current() != issued { return error(tool_denied) }
+				wait := origin.settle or { return error(tool_denied) }
+				wait(q)!
+				if current() != issued { return error(tool_denied) }
+			}
+		}
+	}
+}
+
+pub fn settings_with_labels(families []ToolFamily, read_only bool, current fn () i64, words ?SwitchText) !ToolSettingsPage {
 	if families.len == 0 || families.len > page_kinds.len { return error(tool_denied) }
 	base := families[0]
 	issued := current()
@@ -42,16 +69,12 @@ pub fn tool_settings_page(families []ToolFamily, read_only bool, current fn () i
 			i >= 0, sections.any(it.index == i)) {
 			return error(tool_denied)
 		}
-		origin := family.host
-		bound := ToolFamily{
-			...family
-			host: ToolHost{
-				authorize: fn [origin, issued, current] (q ToolCheck) ToolAccess {
-					if current() != issued { return ToolAccess{} }
-					grant := origin.authorize(q)
-					if current() != issued { return ToolAccess{} }
-					return grant
-				}
+		bound := family.for_visit(issued, current)
+		if read := words {
+			if scope.kind !in [model_family, subagent_family] {
+				labels := switch_copy(scope.kind, read)!
+				sections << ToolSection{i, bound.new_panel(read_only, false, none, none, labels)!}
+				continue
 			}
 		}
 		sections << ToolSection{i, bound.switch_panel(read_only)!}
@@ -71,6 +94,10 @@ pub fn (p ToolSettingsPage) html() !string {
 	mut out := strings.new_builder(3000)
 	for section in p.sections {
 		state := section.panel.view()!
+		if words := section.panel.visit.words {
+			out.write_string(group_markup(state, words, page_keys[section.index]))
+			continue
+		}
 		title := page_titles[section.index]
 		out.write_string('<fieldset aria-busy="${state.busy}"><legend>${title}</legend>')
 		for row in state.rows {

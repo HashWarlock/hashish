@@ -6,6 +6,9 @@ import strings
 // come from the fixed switch schema. No principal, grant, path, server
 // exception or stored free text is written to the page.
 pub fn (p ModelPanel) html() !string {
+	if words := p.visit.words {
+		return group_markup(p.view()!, words, page_keys[page_kinds.index(p.visit.family.scope.kind)])
+	}
 	if p.visit.family.scope.kind == subagent_family { return p.subagent_html()! }
 	docs := p.visit.family.scope.kind == docs_family
 	family := if docs { 'docs' } else { 'model' }

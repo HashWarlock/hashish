@@ -24,46 +24,18 @@ fn docs_switch_for(name string) string {
 }
 
 pub fn (o ToolOffer) docs_switch(name string, on bool) !ToolSettings {
-	if o.family.scope.kind != docs_family || !o.manage || name !in o.family.switches() {
-		return error(tool_denied)
-	}
-	o.check(docs_prefix + 'switch')!
-	return o.family.change(ToolChange{op:3,action:'switch',expected:o.epoch,name:name,on:on,origin:o})!
-}
-
-fn (o ToolOffer) docs_target(target ToolFamily) bool {
-	f := o.family
-	return f.scope.kind == docs_family && target.scope.kind == docs_family &&
-		f.scope.agent && target.scope.agent && f.scope.principal == target.scope.principal &&
-		f.scope.product == target.scope.product && f.scope.room == target.scope.room && f.root == target.root
+	if o.family.scope.kind != docs_family { return error(tool_denied) }
+	return o.group_switch(name, on)!
 }
 
 pub fn (o ToolOffer) docs_override(target ToolFamily, disabled []string) !ToolSettings {
-	if !o.docs_target(target) || target.key == o.family.key { return error(tool_denied) }
-	o.check(docs_prefix + 'make')!
-	row := target.snapshot()!
-	return target.change(ToolChange{op:2,action:'make',disabled:target.ordered(disabled,false)!,
-		expected:row.epoch,origin:o})!
-}
-
-// Check the previous effective row under the destination's write lock.
-// The offer can neither edit a sibling nor create a cross-room override.
-fn (o ToolOffer) docs_write(target ToolFamily, op int, previous ToolRow, db ToolQuery) ! {
-	name := docs_prefix + if op == 2 { 'make' } else { 'switch' }
-	if op !in [2,3] || name !in o.names || (op == 3) != (target.key == o.family.key) {
-		return error(tool_denied)
-	}
-	source := if op == 3 { previous } else { o.family.stored(db)! }
-	allowed, _ := o.family.access(5,'invoke',name,true,false)!
-	if !contracts.sub_switch_origin(o.docs_target(target),source.settings.present,o.epoch,
-		source.epoch,allowed,'manage' !in source.settings.disabled) { return error(tool_denied) }
+	if o.family.scope.kind != docs_family { return error(tool_denied) }
+	return o.group_override(target, disabled)!
 }
 
 pub fn (o ToolOffer) docs_config() !ToolSettings {
-	if o.family.scope.kind != docs_family || !o.manage { return error(tool_denied) }
-	o.check(docs_prefix + 'config')!
-	o.family.require(1,'read','',true)!
-	return o.checked(docs_prefix + 'config',false)!
+	if o.family.scope.kind != docs_family { return error(tool_denied) }
+	return o.group_config()!
 }
 
 pub struct GuideAccess {
