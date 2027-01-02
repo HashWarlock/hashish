@@ -14,6 +14,10 @@ fn dispatch(q testing.BrowserRequest) !testing.BrowserReply {
 }
 
 fn main() {
+	if os.args.len == 3 && os.args[1] == '--lifetime' && os.args[2] in ['runner', 'plain'] {
+		process_driver(os.args[2] == 'runner')!
+		return
+	}
 	if os.args.len == 2 && os.args[1] == '--probes' {
 		run_probes()!
 		return

@@ -1853,6 +1853,27 @@ On Linux x86-64 with Chromium 156.0.8078.79 the [driver replay](../../scripts/vr
 
 The [V manager](../../hashish/testing/browser_pages.v) routes independent live pages over a serial driver stream. The [tests](../../hashish/testing/browser_test.v) exercise stale handles, failed starts, error isolation, the 32-page and 4,096-handle limits, cleanup retries and shutdown through a copied handle during a pending read. All 21 tests passed across the browser, controls and pixel suites on Linux. V and Z3 proved 14 conditions across the two [page handle decisions](../../hashish/internal/contracts/browser_pages.v). These tests use the Playwright process launcher. Chromium process death, startup cancellation and profile cleanup are separate from disposing of a page.
 
+## Browser process recovery
+
+The [pinned process tests](../../scripts/lib-pinned-browser-process.mjs) add eight cases to the nine page and driver callbacks above. The [V controller](../../hashish/testing/browser_process.v) decides when to reuse, replace, stop and clean up a browser generation. A [local adapter](../../test/integration/browser-lifetime.mjs) owns the OS child and private temporary directory. Only lifecycle observations and instructions cross its pipe to V. No credentials or browsing history are involved.
+
+All eight original process assertions passed on Linux x86-64 with Chromium 156.0.8078.79, Node 24.22.3 and V 0.5.3 (396bde5). Each row records one development run including the child test process, launch, teardown and intentional grace periods. These times are unsuitable for estimating page load latency.
+
+| Case | Elapsed (ms) |
+| --- | ---: |
+| Reuse a process for three pages, kill it, reject the interrupted call and restart | 18,350 |
+| Wait for a matching profile user and leave both bystanders alive | 12,562 |
+| Close a standalone browser with its last page, twice | 11,971 |
+| Cancel startup at test end and refuse a later start | 2,112 |
+| Notice an early exit before a browser answers | 1,939 |
+| Stop a stalled launch and let the script exit naturally | 1,753 |
+| Confirm the configured executable stops answering after termination | 2,199 |
+| Recover from a frozen browser and remove its profile | 19,079 |
+
+The comparison runs the upstream callbacks and child scripts with V policy and local I/O. An isolated Node process substitutes for the two silent executables. The host keeps the Chromium sandbox enabled and limits process signals to its own children. On Unix, profile discovery only informs the wait. On Windows, the upstream bystander check is skipped. A browser gets five seconds to close gracefully, followed by five seconds after termination before forced shutdown. A canceled start skips the first interval.
+
+The [V tests](../../hashish/testing/browser_process_test.v) also cover stale events following a restart, failed cleanup, profile substitution, clock regression and the signal deadlines. V and Z3 proved 65 conditions across four [lifecycle decisions](../../hashish/internal/contracts/browser_process.v). Runtime tests cover the host, process signals, directory removal and the browser connection. Run the [signed-in browser comparison](plugin-testing.md#drive-signed-in-browser-sessions) to include all three groups.
+
 ## Browser pixel comparisons
 
 The [signed-in V test](../../test/integration/browser_sessions/visual.v) inspected four PNGs across three isolated contexts on Linux x86-64 with Chromium 156.0.8078.79. Each context closed and no requests left the loopback service.

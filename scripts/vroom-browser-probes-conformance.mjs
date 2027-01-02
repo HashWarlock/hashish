@@ -1,4 +1,4 @@
-// Six original driver callbacks and three original context callbacks.
+// Six driver, three context and eight process callbacks from Pi.
 // V controls input, history, diagnostics, page handles and disposal.
 // Playwright observes the synthetic local page.
 import assert from 'node:assert/strict';
@@ -114,6 +114,8 @@ try {
   }
   const {runBrowserSessions}=await import('../test/integration/browser-sessions.mjs');
   await runBrowserSessions(resolve(driver),replay);
+  const {processChecks}=await import('./lib-pinned-browser-process.mjs');
+  await processChecks(resolve(driver));
 }finally{
   await rm(dir,{recursive:true,force:true});
 }
