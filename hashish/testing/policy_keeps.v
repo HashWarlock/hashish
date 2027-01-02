@@ -60,6 +60,9 @@ pub fn (t TestThings) install_policy_keeps(keeps []PolicyKeep, ctx context.Conte
 			return error('invalid/policyKeep')
 		}
 		id := thing_id_for(v.root_uuid(), keep.kind, keep.key) or { return error('invalid/policyKeep') }
+		if v.config.radius && radius_targets.any(v.radius_id(it) == id) {
+			return error('invalid/policyKeep')
+		}
 		next[id] = json2.Any({
 			'kind':  json2.Any(keep.control.kind)
 			'field': keep.control.field
@@ -80,6 +83,12 @@ fn (v &PeopleView) policy_keeps() map[string]PolicySwitch {
 	mut result := map[string]PolicySwitch{}
 	for id, raw in registry_entries(v.docs, policy_keeps_key) {
 		result[id] = policy_switch(raw.as_map())
+	}
+	if v.config.radius {
+		for target in radius_targets {
+			id := v.radius_id(target)
+			result[id] = target.control
+		}
 	}
 	return result
 }
@@ -104,6 +113,13 @@ pub fn (now PolicyNow) kept_by(thing string) string {
 }
 
 fn (v &PeopleView) protects_thing(id string) bool {
+	if v.config.radius {
+		for target in radius_targets {
+			if id == v.radius_id(target) {
+				return v.locks[radius_account].protects_field(target.control.field)
+			}
+		}
+	}
 	raw := registry_entries(v.docs, policy_keeps_key)[id] or { return false }
 	control := policy_switch(raw.as_map())
 	entry := v.locks[control.kind] or { return false }
@@ -122,10 +138,11 @@ fn (v &PeopleView) check_removal(id string) ! {
 // operation gets a fresh view under the writer lease at commit.
 fn (v &PeopleView) check_kept_inside(q WorkspaceIntent) ! {
 	cutting := q.method == 'removeWorkspace' || (q.method == 'archiveWorkspace' && q.archive)
-	if !cutting || policy_keeps_key !in v.docs { return }
-	entries := registry_entries(v.docs, policy_keeps_key)
+	if !cutting || (!v.config.radius && policy_keeps_key !in v.docs) { return }
+	entries := v.policy_keeps()
 	for id in sorted_keys(entries.keys()) {
-		if !v.protects_thing(id) { continue }
+		control := entries[id]
+		if !v.locks[control.kind].protects_field(control.field) { continue }
 		home := v.item_home(id)
 		inside := home != '' && v.below(home, q.item)
 		if contracts.policy_keep_refusal(true, false, q.actor.kind != 'server', cutting, inside) == 2 {

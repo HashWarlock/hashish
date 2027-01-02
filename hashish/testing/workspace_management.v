@@ -115,6 +115,8 @@ pub fn (t TestThings) board_kinds(installed bool, ctx context.Context) ! {
 		settings.make_catalog = MakeCatalog{ ...settings.make_catalog, kinds: changed, generation: next }
 	}
 	d.refresh_locks(false, now)
+	mut pulse := d.host.policies
+	pulse.signal()
 	settings.generation++
 }
 

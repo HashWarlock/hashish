@@ -68,6 +68,13 @@ fn (v &PeopleView) check_item_rules(row map[string]json2.Any, maker string) ! {
 			return error(unavailable)
 		}
 	}
+	if v.config.radius && str_field(row, 'kind') == radius_account {
+		if maker != 'plugin/pi.radius' || at != v.config.pi || field(row, 'fixed') != json2.Any(true)
+			|| str_field(v.row(radius_key)!, 'account') != id || !directory_id(id) || registered {
+			return error(unavailable)
+		}
+		return
+	}
 	if str_field(row, 'kind') == session_agent_kind {
 		if maker != 'plugin/pi.sessions' || v.row_kind(at) != 'test.session'
 			|| field(row, 'fixed') != json2.Any(true) || row.len != 7 {

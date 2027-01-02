@@ -170,7 +170,9 @@ fn (d &PeopleDirectory) refresh_locks(anew bool, now i64) {
 		for key in fields { frozen[key] = '' }
 		// Reuse a known seed only when the restored directory still
 		// contains that exact item. A new store starts unbound.
-		seed := if old.seed != '' && str_field(registry_entries(s.cache, 'thing/' + old.seed), 'kind') == kind {
+		seed := if d.config.radius && kind == radius_account {
+			str_field(registry_entries(s.cache, radius_key), 'account')
+		} else if old.seed != '' && str_field(registry_entries(s.cache, 'thing/' + old.seed), 'kind') == kind {
 			old.seed
 		} else {
 			''
@@ -198,6 +200,7 @@ fn (d &PeopleDirectory) refresh_locks(anew bool, now i64) {
 fn (d &PeopleDirectory) lock_changed() {
 	mut settings := d.settings
 	settings.generation++
+	d.schedule_radius()
 	mut pulse := d.host.policies
 	pulse.signal()
 	for _, r in d.observers.readers {
@@ -287,6 +290,14 @@ pub fn (t TestThings) step_policy_lock(ticket PolicyLock, step PolicyStep, ctx c
 		view := d.question_snapshot()!
 		if view.before.revision != s.head { return error(unavailable) }
 		id := if needs_seed { step.seed } else { old.seed }
+		if d.config.radius && ticket.kind == radius_account && step.action == .read {
+			row := view.row(radius_key)!
+			for name in ['tools', 'models'] {
+				actual := field(row, name).bool().str()
+				if name in values && values[name] != actual { return error('invalid/policyStep') }
+				values[name] = actual
+			}
+		}
 		if id != '' && (!item_id(id) || view.row_kind(id) != ticket.kind) {
 			return error('invalid/policyStep')
 		}

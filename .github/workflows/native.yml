@@ -20,11 +20,11 @@ on:
 permissions:
   contents: read
 
-# A newer PR revision replaces only the older checks for the same PR.
+# Finish the running PR build. GitHub retains the newest pending revision.
 # Preserve independent push, tag and manual runs, including both Apple targets.
 concurrency:
   group: native-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   native:

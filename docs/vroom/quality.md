@@ -6,6 +6,12 @@ For transcript search, see the [pinned comparisons and benchmark](search.md#refe
 
 The [Linux comparison job](../../.github/workflows/native.yml) has a 45-minute limit. Two previous runs exhausted 25 minutes at different stages. [Job 164932924154](https://github.com/HashWarlock/hashish/actions/runs/53258830532/job/164932924154) stopped in the 274th comparison. [Job 164898428046](https://github.com/HashWarlock/hashish/actions/runs/53247986904/job/164898428046) finished 299 comparisons before the telemetry exchange was cancelled. A separate [300-comparison run](https://github.com/HashWarlock/hashish/actions/runs/53254741124/job/164919903468) completed in about 16 minutes. The change affects the job deadline alone. All comparisons, individual test limits, permissions, exchanges and failure conditions remain in place.
 
+## Native build scheduling
+
+Each PR has one running native workflow and up to one pending revision. A newer push replaces an older pending build while the active build finishes. This preserves platform results on slower runners. Always match the workflow to the revision under review.
+
+The [25-minute comparison job](https://github.com/HashWarlock/hashish/actions/runs/53282031377/job/165006794765) on `41cc20b` reported all 19 steps successful but ended with a cancelled job after about 25 minutes. Its [Linux ARM job](https://github.com/HashWarlock/hashish/actions/runs/53282031377/job/165006795142) passed. The cancellation still counts as an incomplete check.
+
 ## Entry navigation
 
 When someone opens a product page, Back and Forward return to the place they left after a fresh authorized map read. The product inspector stores only an opaque handle in history. The position record stays in memory for the current product and account. A different product, a different user or loss of room access discards the owner. A missing component shows the existing fallback.
@@ -930,6 +936,21 @@ The [registry](plugin-testing.md#observe-a-policy-lock) covers compiled creation
 The [Pi comparison](../../scripts/vroom-policy-keeps-conformance.mjs) runs both original protection tests, compares 40 combinations of lock state and field value and exercises the original store closure over synthetic paths. A new set of protected IDs invalidates the captured paths. Run `node scripts/vroom-policy-keeps-conformance.mjs /path/to/pi --check`.
 
 The [V tests](../../hashish/testing/policy_keeps_test.v) check both refusal keys and the policy layer. The signed workspace editor recomputes the path at commit under the directory lock. The tests use Chord to check a new rule after staging, an archived descendant, a move to a sibling, trusted removal, recreation with the same ID, a crash during a lock and a fresh binding to false. V and Z3 proved 32 [conditions](../../hashish/internal/contracts/policy_keeps.v) on field protection and refusal selection. These checks use a local fixture with synthetic keys.
+
+## Radius switches and recovery
+
+The [reference runner](../../scripts/vroom-radius-sync-conformance.mjs) runs four original field lock tests and six MCP tests. It loads Pi’s lock checks, account lock, effects gate, MCP service, protected item declarations, UUID derivation and `keepOne` from the pinned revision. An isolated host supplies sign-in state, paths, rows, transaction drafts and messages. Run `node scripts/vroom-radius-sync-conformance.mjs /path/to/pi --check`.
+
+The [V replay](../../hashish/testing/radius_sync_test.v) compares 27 steps per switch on Chord. For each step it checks the logical switch, placement, row presence, gate, source availability, MCP URL and error. Related tests cover a false read confirmation, cancellation, owner revocation, restricted creation, a crash between a write and its pass, and automatic retry after an archive or policy change. The [four decisions](../../hashish/internal/contracts/radius_sync.v) proved 66 conditions with V and Z3.
+
+A local Linux x64 run with V 0.5.3 and GCC passed 49 tests from nine suites in one compilation. To repeat the measurement, run `HASHISH_RADIUS_BENCH=1 .tools/v/v -cc gcc hashish/testing/radius_sync_test.v`. The fixture holds background scans, alternates signed disable and enable operations and checks the same ID after each read. The table shows 50 samples per operation after four warmups, in milliseconds. These timings describe this host.
+
+| Operation | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Owner switch and follow | 4.929 | 54.082 | 93.891 |
+| Status read | 1.463 | 6.328 | 16.558 |
+
+This local fixture builds the two plugin-owned rows and atomically records their placement. It uses synthetic access observations. Live gateway authorization, external tool calls and model inference need separate checks. The comparison does not certify all Radius tests or all bundled plugins.
 
 ## Creation policies and agent tools
 

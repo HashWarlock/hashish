@@ -11,6 +11,8 @@ import rand
 @[heap]
 struct RowSettings {
 mut:
+	radius_gateway string
+	radius_failures map[string]string
 	directory_last  string
 	request_restore string
 	request_sending map[string]bool

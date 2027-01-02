@@ -38,6 +38,7 @@ mut:
 	link_intent      ?LinkIntent
 	party_intent     ?PartyIntent
 	private_parent   ?PrivateParent
+	radius_intent    ?RadiusIntent
 	workspace_intent ?WorkspaceIntent
 	request_intent   ?RequestIntent
 	elevation_intent ?ElevationIntent
@@ -135,6 +136,7 @@ fn (d &PeopleDirectory) load(opening bool) !PeopleView {
 	} else {
 		view.machine = str_field(view.row('machine')!, 'person')
 	}
+	if opening && d.config.radius && snapshot.revision == 0 { view.install_radius()! }
 	if opening { view.upgrade_session_work()! }
 	view.validate()!
 	if opening && snapshot.revision > 0 { view.suspend_roster('')! }
@@ -189,6 +191,7 @@ fn (mut v PeopleView) validate() ! {
 		return error(unavailable)
 	}
 	if v.config.making_rules && making_seed_key !in v.docs { return error(unavailable) }
+	if v.config.radius != (radius_key in v.docs) { return error(unavailable) }
 	v.validate_lines()!
 	mut sweeping := map[string]bool{}
 	mut roster_members := 0
@@ -257,6 +260,8 @@ fn (mut v PeopleView) validate() ! {
 			validate_place_receipt(key, row)!
 		} else if key == run_rules_key {
 			validate_run_rules(row)!
+		} else if key == radius_key {
+			v.validate_radius(row)!
 		} else if key == policy_locks_key {
 			validate_policy_requests(row)!
 		} else if key == policy_keeps_key {
@@ -348,6 +353,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	link_intent := view.link_intent
 	party_intent := view.party_intent
 	private_parent := view.private_parent
+	radius_intent := view.radius_intent
 	workspace_intent := view.workspace_intent
 	request_intent := view.request_intent
 	elevation_intent := view.elevation_intent
@@ -363,7 +369,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 		json2.Any(remove.map(json2.Any(it)))]))
 	next_end := view.nearest_end()!
 	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
-		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, private_parent, workspace_intent, request_intent, elevation_intent, make_intent, publisher, finishing] () ! {
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, private_parent, radius_intent, workspace_intent, request_intent, elevation_intent, make_intent, publisher, finishing] () ! {
 			if writer := publisher { writer.check_commit()! }
 			if retiring := finishing {
 				if !retiring.approved() { return error(unavailable) }
@@ -386,6 +392,9 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs }
 				if turn.now < opened { return error(unavailable) }
 				turn.confirm_private(parent)!
+			}
+			if operation := radius_intent {
+				d.radius_boundary(snapshot.docs, operation, ctx)!
 			}
 			if operation := workspace_intent {
 				turn := PeopleView{ locks: d.settings.locks, creators: d.registered_choices(), config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
@@ -497,4 +506,5 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	d.notify_workspace_observers(view, put, remove)
 	if !quiet { d.advance_groups(view, put, remove) }
 	d.schedule_grants(next_end)
+	d.radius_changes(view, put, remove)
 }

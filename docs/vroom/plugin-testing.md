@@ -1292,6 +1292,12 @@ Use an existing board ID. The trusted fixture supplies synthetic converted value
 
 See [policy evidence and limits](quality.md#installed-policy-and-lock-recovery).
 
+### Check a plugin field before a write
+
+Call `registry.check_locks(kind, seed, changes, ctx)!` with the current seed ID and up to 64 `testing.PolicyChange` entries. Supply `from` and `to` as JSON text. A pending field permits an unchanged write. A bound field also permits its expected value. The first conflict returns `forbidden/policyLocked`. A cancelled context or an uninstalled policy stops the check.
+
+Use `registry.read(ctx)!.effects_open(kind)` to check whether the kind is registered and has no pending or failed mandatory gate. A snapshot is a point-in-time observation. When implementing a store, repeat the write check inside the commit guard. [Radius](plugins.md#test-radius-switches-and-recovery) uses the same field rule under the directory lease and rechecks the sign-in, ownership, approval and cancellation at Chord publication.
+
 ### Protect an item from deletion
 
 Install the complete set of protected items from a trusted server plugin. Each entry maps a keyed item to a field on another kind. Use the same kind and key as the original `ServerMake`.

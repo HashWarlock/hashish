@@ -103,6 +103,7 @@ fn (t TestThings) install_make_kinds(kinds []MakeKind, interfaces []MakeInterfac
 			return error('invalid/makeCatalog')
 		}
 		rank := roomroles.ranks.index(k.at_least)
+		if d.config.radius && k.name in [radius_account, 'pi.radius.models'] { return error('invalid/makeCatalog') }
 		if !make_kind_name(k.name) || k.name in entries || rank < 1 || rank > 4
 			|| (k.people && (workspace_maker(k.name) || k.name in making_items
 				|| (k.name in make_options && (k.name != 'test.seeded' || rank != 3))
@@ -142,6 +143,8 @@ fn (t TestThings) install_make_kinds(kinds []MakeKind, interfaces []MakeInterfac
 	if patch { faces = settings.make_catalog.faces.clone() }
 	settings.make_catalog = MakeCatalog{version, installed, faces}
 	d.refresh_locks(false, now)
+	mut pulse := d.host.policies
+	pulse.signal()
 	d.activate_sweeps(kinds.any(it.workspace_gone != none))
 	d.notify_workspace_catalog()
 	settings.jobs.signal()

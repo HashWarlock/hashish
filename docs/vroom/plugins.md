@@ -181,6 +181,25 @@ For a loopback Vroom page, call `host.radius(returns, page, item, gateway, autho
 
 The [public API test](../../hashish/sign_in_test.v) shows a provider rejection and one-time adoption. The [comparison results](quality.md#provider-sign-in) describe the local Radius issuer, remaining browser work and platform limits.
 
+### Test Radius switches and recovery
+
+Enable `radius: true` in a new `testing.PeopleConfig` and register the `pi.radius` and `pi.mcp` fixtures on the local server. The account is fixed at the root. It owns two independent switches, `tools` for the Radius MCP server and `models` for the model provider.
+
+```v
+store := server.things_store(ctx)!
+store.radius_access('https://radius.example', ctx)!
+tools := store.radius_status('tools', ctx)!
+store.set_radius(owner_header, 'models', false, ctx)!
+store.radius_access('', ctx)!
+```
+
+The gateway is a trusted test input. Use only synthetic origins. It stays in memory, and no network calls are made. An empty gateway signs out. Signing out or closing a gate stops access immediately. Moved items retain their IDs. Deleting an item by hand turns off its switch. A lock requiring the item makes it return under the same ID after trusted subtree cleanup.
+
+- Use `set_radius` for a signed owner edit. An administrator without ownership cannot change the switches.
+- Use `write_radius_switch` for a trusted settings push. It commits the switch first. The worker processes the item separately and records a public refusal code in `failure`.
+- Use `hold_radius: true` to pause automatic scans for recovery tests. Call `follow_radius(ctx)!` to run a pass. New bindings always require a fresh access observation.
+- See the [evidence and limits](quality.md#radius-switches-and-recovery) for the comparison with Pi.
+
 ### Serve a provider form
 
 The [public API example](../../hashish/provider_page_test.v) creates a V form. For each authenticated product session, call `hashish.vroom_provider_page(host, config, handler)!`. Configure the exact origin, product item, target, approved HTTPS provider origins and offered methods on the server. Choose `button`, `card`, `row` or `choices`. Set `started_here` for a form that requires fresh consent.

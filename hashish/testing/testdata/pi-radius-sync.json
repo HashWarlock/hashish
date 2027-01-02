@@ -1,0 +1,579 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "path": "test/things/policy.test.ts",
+  "cases": [
+    "refuses a change of a frozen field, requested or in force, and admits an unchanged write",
+    "admits writing the bound value once it is bound",
+    "binds nothing while the lock's seed isn't made",
+    "throws the first refused change through the handle, refuses a cancelled call's write and while no policy is installed"
+  ],
+  "mcp": [
+    "is made at sign-in with the switch on, named radius, by the plugin, at the gateway's /mcp, through its source",
+    "is not made with the switch off",
+    "is deleted when the switch is turned off, and made again under the same id when it is turned on",
+    "stays deleted once deleted by hand, and the switch reads off",
+    "stays while signed out",
+    "name the MCP server and the models, each under the account switch that keeps it while locked on"
+  ],
+  "contributions": [
+    {
+      "kind": "pi.mcp.server",
+      "key": "pi.radius.mcp",
+      "lock": {
+        "kind": "pi.radius.account",
+        "field": "tools"
+      }
+    },
+    {
+      "kind": "pi.radius.models",
+      "key": "models",
+      "lock": {
+        "kind": "pi.radius.account",
+        "field": "models"
+      }
+    }
+  ],
+  "url": "https://radius.example/mcp",
+  "steps": [
+    {
+      "field": "tools",
+      "action": "start",
+      "on": true,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "connect",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "disconnect",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "reconnect",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "off",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "on",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "manual",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "reconnect",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "on",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "archive",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "off",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": "archived"
+    },
+    {
+      "field": "tools",
+      "action": "restore",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "off",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "gate",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": false,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "off",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": false,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "open",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "closed",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": false,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "locked",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "off",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": "policyLocked"
+    },
+    {
+      "field": "tools",
+      "action": "cut",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "archive",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "lockedOff",
+      "on": false,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "restore",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "follow",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "clear",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "on",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "tools",
+      "action": "disconnect",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "start",
+      "on": true,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "connect",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "disconnect",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "reconnect",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "off",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "on",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "manual",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "reconnect",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "on",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "archive",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "off",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": "archived"
+    },
+    {
+      "field": "models",
+      "action": "restore",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "off",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "gate",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": false,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "off",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": false,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "open",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "closed",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": false,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "locked",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "off",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": "policyLocked"
+    },
+    {
+      "field": "models",
+      "action": "cut",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "archive",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "lockedOff",
+      "on": false,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "restore",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "follow",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "clear",
+      "on": false,
+      "placed": false,
+      "exists": false,
+      "open": true,
+      "usable": false,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "on",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": true,
+      "error": ""
+    },
+    {
+      "field": "models",
+      "action": "disconnect",
+      "on": true,
+      "placed": true,
+      "exists": true,
+      "open": true,
+      "usable": false,
+      "error": ""
+    }
+  ]
+}

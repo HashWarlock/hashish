@@ -114,6 +114,7 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 		now := d.config.clock()!
 		settings.request_restore = ''
 		d.refresh_locks(true, now)
+		d.schedule_radius()
 		settings.jobs.signal()
 		settings.wake_request_bridge()
 		d.expire_due(ctx, false)!
@@ -125,6 +126,7 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 	}
 	if server && method == 'beginRestore' {
 		settings.restore_epoch++
+		settings.radius_gateway = ''
 		settings.jobs.cancel_all()
 		settings.claims.wake_all()
 		settings.request_restore = rand.uuid_v4()

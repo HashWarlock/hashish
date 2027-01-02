@@ -62,7 +62,7 @@ fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
 	if row.len != 6 + int('view' in row) + int(guard) + int(requested) + int(registered) + int('fixed' in row) + int('belowOnly' in row) + int('single' in row) + int('runs' in row) || key != 'thing/' + id || id in v.config.workspaces
 		|| id == v.config.pi || 'group/' + id in v.docs || 'person/' + id in v.docs || 'invite/' + id in v.docs
 		|| !v.known(str_field(row, 'workspace')) || !directory_name(str_field(row, 'name'))
-		|| (!requested && !registered && !(v.config.making_rules && str_field(row, 'kind') in making_items) && str_field(row, 'kind') !in [
+		|| (!requested && !registered && !(v.config.making_rules && str_field(row, 'kind') in making_items) && !(v.config.radius && str_field(row, 'kind') == radius_account) && str_field(row, 'kind') !in [
 			session_agent_kind,
 			'test.board',
 			'test.noted',

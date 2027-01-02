@@ -22,6 +22,7 @@ pub:
 	locked     map[string]PolicyLock
 	released   map[string]PolicyLock
 	keeps      map[string]PolicySwitch
+	registered map[string]bool
 }
 
 @[heap]
@@ -60,7 +61,7 @@ fn (d &PeopleDirectory) registration(kind string, catalog MakeCatalog) string {
 	if entry := catalog.kinds[kind] {
 		return d.store_id + '/' + kind + '/' + entry.registration.str()
 	}
-	if kind in make_options || (d.config.making_rules && kind in making_items) || kind == 'test.guard' {
+	if (d.config.radius && kind == radius_account) || kind in make_options || (d.config.making_rules && kind in making_items) || kind == 'test.guard' {
 		return d.store_id + '/builtin/' + kind + '/' + d.settings.kind_versions[kind].str()
 	}
 	return ''
@@ -121,7 +122,7 @@ pub fn (r PolicySnapshots) read(ctx context.Context) !PolicyNow {
 		}
 	}
 	if !d.delivery_live(ctx) { return error(unavailable) }
-	return PolicyNow{true, policy_version(v.docs), limits, urls, gates, locked, released, v.policy_keeps()}
+	return PolicyNow{true, policy_version(v.docs), limits, urls, gates, locked, released, v.policy_keeps(), d.policy_kinds()}
 }
 
 // Subscribe before sampling to avoid missed installs. User predicates

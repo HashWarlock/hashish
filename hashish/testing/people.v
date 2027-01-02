@@ -10,6 +10,8 @@ import sync
 // paths or grants to a live product. The root is included automatically.
 pub struct PeopleConfig {
 pub:
+	hold_radius bool // Pause automatic Radius scans for deterministic crash tests.
+	radius bool // Seed the local Radius account and its two protected switches.
 	workspace_jobs bool // Hold durable removal jobs until the host calls step or start.
 	move_references []WorkspaceMoveReader // Trusted test plugin readers for stored choices.
 	session_items []string // Optional allowlist for the session creation menu and signed writes.
@@ -144,6 +146,7 @@ pub fn (t TestThings) set_owner(header string, person string, owner bool, ctx co
 
 @[heap]
 struct PeopleDirectory {
+	radius_worker &RadiusWorker = &RadiusWorker{}
 	store_id string = rand.uuid_v4()
 	host       &Instance
 	config     PeopleConfig
@@ -195,8 +198,13 @@ fn people_service(s &Instance, config PeopleConfig) !ThingService {
 			docks.holders = map[int]&DockReader{}
 			docks.scopes = map[int]&ScopeReader{}
 			registry.entries = map[string]RosterRegistration{}
+			syncing := d.radius_worker.started
 			started := d.timer.started
 			d.gate.unlock()
+			if syncing {
+				d.radius_worker.signal()
+				_ := <-d.radius_worker.done
+			}
 			if started {
 				d.timer.signal()
 				_ := <-d.timer.done
@@ -339,6 +347,7 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 		settings.directory_last = view.last
 		settings.declarations = view.declarations.clone()
 		d.expire_due(ctx, true)!
+		d.schedule_radius()
 	}
 	return encode(answer)
 }

@@ -102,6 +102,11 @@ fn (d &PeopleDirectory) join_make(input ServerMake, ctx context.Context) !MakeCl
 	if !d.delivery_live(ctx) || d.settings.request_restore != '' { return error(unavailable) }
 	mut v := d.question_snapshot()!
 	id := if key := input.key { thing_id_for(v.root_uuid(), input.kind, key)! } else { v.new_id()! }
+	if d.config.radius && (input.kind in [radius_account, 'pi.radius.models']
+		|| (input.kind == 'pi.mcp.server' && (id == v.radius_id(radius_targets[0])
+			|| str_field(thing_args(input.input)!, 'source') == 'pi.radius'))) {
+		return error('forbidden/sourceFixed')
+	}
 	mut settings := d.settings
 	ticket := MakeClaim{ id: id, token: rand.uuid_v4(), epoch: settings.restore_epoch }
 	settings.claims.by_item[id] << ticket
