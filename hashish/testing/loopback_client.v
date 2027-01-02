@@ -210,7 +210,9 @@ fn (c LocalClient) hold_at(session string, name string, version int, fingerprint
 	reply := s.exchange(data) or { s.finish();return error(unavailable) }
 	if reply.len == 4 && reply[0].str() == 'f' && reply[1].i64() == id {
 		code := model.str_field(reply[3].as_map(), 'code')
-		if code in ['forbidden', 'worker_refused'] { return error(code) }
+		if code in ['forbidden', 'worker_refused'] && model.str_field(reply[3].as_map(), 'kind') == 'plugin' {
+			return PluginRefusal{reason: code}
+		}
 	}
 	if !s.host.instance.live() || reply.len != 2 || reply[0].str() != 'b' { return error(unavailable) }
 	rows := reply[1].as_array()

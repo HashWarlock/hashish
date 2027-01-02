@@ -4,6 +4,7 @@ module roomfiles
 // different OS. Only Workspace.parts and a current grant can open a file.
 import encoding.utf8
 import net.urllib
+import hashish.internal.model
 
 pub struct MachinePath {
 pub:
@@ -11,32 +12,12 @@ pub:
 	names []string
 }
 
-fn drive(name string) bool {
-	return name.len == 2 && name[0].is_letter() && name[1] == `:`
-}
-
-fn share(name string) bool {
-	if !name.starts_with('\\\\') || name.contains('/') { return false }
-	fields := name[2..].split('\\')
-	return fields.len == 2 && fields[0] !in ['', '.', '..', '?'] && fields[1] !in ['', '.', '..']
-}
-
 fn path_root(path string) int {
-	if path.starts_with('/') { return 1 }
-	if path.len >= 3 && drive(path[..2]) && path[2] in [`/`, `\\`] { return 3 }
-	if !path.starts_with('\\\\') { return 0 }
-	mut start := 2
-	for i in 2 .. path.len {
-		if path[i] !in [`/`, `\\`] { continue }
-		if i == start { return 0 }
-		if start != 2 { return i + 1 }
-		start = i + 1
-	}
-	return if start > 2 && start < path.len { path.len } else { 0 }
+	return model.machine_root(path)
 }
 
 fn split_names(text string, windows_path bool) []string {
-	return if windows_path { text.replace('\\', '/').split('/') } else { text.split('/') }
+	return model.machine_names(text, windows_path)
 }
 
 fn (p MachinePath) separator() string {
@@ -54,22 +35,7 @@ fn parse_machine_path(base string, relative string, listing bool) !MachinePath {
 		|| !utf8.validate_str(relative) || base.contains('\x00') || relative.contains('\x00') {
 		return error(unavailable)
 	}
-	full := !listing && path_root(relative) > 0
-	path := if full { relative } else { base }
-	n := path_root(path)
-	if n == 0 { return error(unavailable) }
-	root := if n == 1 { '/' } else { path[..n].trim_right('/\\').replace('/', '\\') + '\\' }
-	mut names := []string{}
-	for part in [path[n..], if full { '' } else { relative }] {
-		for name in split_names(part, n != 1) {
-			if name in ['', '.'] { continue }
-			if name == '..' {
-				if names.len > 0 { names.pop() }
-			} else {
-				names << name
-			}
-		}
-	}
+	root, names := model.machine_parts(base, relative, listing) or { return error(unavailable) }
 	result := MachinePath{root, names}
 	if result.path().len > 4096 { return error(unavailable) }
 	return result
@@ -82,7 +48,7 @@ pub fn machine_path(path string) !MachinePath {
 pub fn placed_path(path string) bool {
 	p := machine_path(path) or { return false }
 	root := p.root[..p.root.len - 1]
-	return p.path() == path && (p.root == '/' || drive(root) || share(root))
+	return p.path() == path && (p.root == '/' || model.machine_drive(root) || model.machine_share(root))
 }
 
 pub fn appended_path(base string, name string) !string {
@@ -138,7 +104,7 @@ fn file_url_path(url string) !string {
 	index := raw.index('/') or { return '/' }
 	path := urllib.path_unescape(raw[index..])!
 	if !utf8.validate_str(path) || path.contains('\x00') { return error(unavailable) }
-	if path.len >= 4 && drive(path[1..3]) && path[3] == `/` { return path[1..] }
+	if path.len >= 4 && model.machine_drive(path[1..3]) && path[3] == `/` { return path[1..] }
 	return path
 }
 
@@ -179,7 +145,7 @@ pub fn segments_path(segments []string) !string {
 		if segment.len > 12288 - size { return error(unavailable) }
 		size += segment.len
 		name := route_name(segment)!
-		if i == 0 && (drive(name) || share(name)) {
+		if i == 0 && (model.machine_drive(name) || model.machine_share(name)) {
 			root = name + '\\'
 		} else {
 			if root != '/' && name.contains('\\') { return error(unavailable) }

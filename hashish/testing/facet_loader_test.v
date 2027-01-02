@@ -640,10 +640,16 @@ fn test_rediscovered_builtin_checkout_and_omitted_manifest_names() ! {
 	defer { loader.close() }
 	trace := loader_trace()!
 	assert trace.root_cases.len == 10
+	assert loader.built_in_plugin('chrome')! == 'chrome'
+	assert loader.built_in_plugin('runner')! == 'runner'
+	for unknown in ['../chrome', 'unknown', 'pi.runner'] {
+		if _ := loader.built_in_plugin(unknown) { assert false }
+	}
 	mut dropped := false
 	for step in trace.root_cases {
 		if !step.present && !dropped {
 			os.rmdir_all(os.join_path(root, 'copy', 'runner'))!
+			if _ := loader.built_in_plugin('runner') { assert false }
 			dropped = true
 		}
 		builds := log.builds.len

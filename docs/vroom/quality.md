@@ -1702,6 +1702,28 @@ The [pinned comparison](../../scripts/vroom-shortcut-conformance.mjs) runs 19 Pi
 
 On Linux x64 with V 0.5.3 at `396bde5` and GCC, 14 table builds and comparisons per batch took a median 1.793 ms, p95 11.789 ms and p99 17.174 ms across [100 batches](shortcut-measurements.json) after ten warm-ups. Concurrent compilation and integration tests contributed to load. These measurements exclude authorization and input dispatch. Run `HASHISH_SHORTCUT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/shortcuts_test.v` to repeat.
 
+## Plugin helper and kind tests
+
+On Linux x86-64, [five helper tests](../../hashish/testing/fixture_helpers_test.v) and [five kind tests](../../hashish/testing/kind_server_test.v) passed with V 0.5.3 (`396bde5`). The [pinned generator](../../scripts/vroom-test-helpers-conformance.mjs) executes selected functions and four ID test callbacks from Pi `24110871cb139a4a4cfb77fcec32cc6ceb147708`. Its stand-ins supply a root, a declared config registry and test values. The native server runs against a private Things directory with real roles, live Chord state and a worker factory.
+
+| Check | Observed result |
+| --- | --- |
+| Identity and navigation | 16 literal helpers, 25 folder paths and 108 page addresses matched. The compiler rejected a group or raw string used as a session and a note used as a meter. |
+| Configuration and calls | Five browser option combinations, nine refusal outcomes, four tool output cases, absent config and duplicate config file ownership matched. |
+| References | Five Pi subscription and release traces matched. Denial of a later caller left no earlier sign-in or held object. Two callers saw the same write. A downgrade prevented a stale write and revocation during a callback withheld its result. |
+| Worker and recovery | Local and inherited depths were 0 and 1. A missing ID or denied item never reached the callback. A retained read tool lost access. A factory failure preserved other workers. The failed reload preserved revision 1, the retry installed revision 2 and old references stopped. |
+| Proof boundary | [Three decision functions](../../hashish/internal/contracts/fixture_helpers.v) produced 19 proved obligations with zero unknown, disproved or skipped. These cover the admission predicates, typed refusal and direct tool execution gates. Callbacks, scheduling, I/O and the browser are covered by tests. |
+
+The [path](../../hashish/internal/roomfiles/paths_test.v), [page](../../hashish/internal/roomregistry/page_routes_test.v), [loader](../../hashish/testing/facet_loader_test.v), [command](../../hashish/testing/command_keys_test.v), [loopback](../../hashish/testing/loopback_test.v) and [fixture](../../hashish/testing/fixture_test.v) suites passed. Windows and macOS target checks covered the helper, kind and folder test sources. Native execution on those systems is tracked separately. The current synthetic [phone fixture](dashboard.md#replay-the-failure-on-a-phone) also passed the creation, five refusals, retry and focus checks in Chromium 156 and WebKit 26.5 on Linux. The physical reader checks remain open.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-test-helpers-conformance.mjs .reference/pi --check
+bash scripts/check-vroom-ids.sh
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/fixture_helpers.v
+.tools/v/v -cc gcc hashish/testing/fixture_helpers_test.v
+.tools/v/v -cc gcc hashish/testing/kind_server_test.v
+```
+
 ## Command preferences and recovery
 
 [Commands](../../scripts/vroom-command-keys-conformance.mjs) ran 25 callbacks from four pinned Pi suites against V on Linux x64. Six cover preference edits, five check file entries, nine use signed-in Chord objects and five check the generated key labels in Chromium. Eight additional edit sequences compare the V value with Pi after each operation. Run `node --disable-warning=ExperimentalWarning scripts/vroom-command-keys-conformance.mjs "$PI_REPO" --check` with the integration dependencies and Chromium available.
