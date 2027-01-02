@@ -8,6 +8,7 @@ import os
 // navigation and wheel bounds stay in V. No script or cookie enters V.
 struct ProbeRequest {
 	op     string
+	handle int
 	target string
 	value  string
 	view   testing.Viewport
@@ -19,6 +20,7 @@ struct ProbeRequest {
 
 struct ProbeResponse {
 	complete bool = true
+	handle   int
 	text     string
 	errors   []string
 	missing  bool
@@ -32,6 +34,7 @@ fn probe_request() !ProbeRequest {
 
 fn probe_target(selector string) !string {
 	return match selector {
+		'#field' { '#field' }
 		'[data-probe-input]' { '#input' }
 		'[data-probe-echo]' { '#echo' }
 		'[data-probe-push]' { '#next' }
@@ -40,15 +43,22 @@ fn probe_target(selector string) !string {
 	}
 }
 
-fn probe_page(view testing.Viewport) ! {
-	cases := testing.new_case_waits('pinned browser driver')
-	defer { cases.end(false) }
-	log := testing.new_page_errors(true, '')
-	page := testing.start_browser(cases, log, view, dispatch)!
-	defer { page.close() or {} }
-	println(json2.encode(ProbeResponse{}))
+fn run_probes() ! {
+	pages := testing.browser_pages(dispatch)
+	defer { pages.finish() or {} }
 	for {
 		request := probe_request()!
+		if request.op == 'end' {
+			pages.finish()!
+			return
+		}
+		if request.op == 'start' {
+			id := pages.start(request.view)!
+			println(json2.encode(ProbeResponse{handle:id}))
+			continue
+		}
+		current := pages.page(request.handle)!
+		page := current.browser
 		mut text := ''
 		mut missing := false
 		match request.op {
@@ -69,19 +79,9 @@ fn probe_page(view testing.Viewport) ! {
 				}
 			}
 			'screenshot' { page.screenshot()! }
-			'close' { page.close()! }
+			'close' { pages.close(request.handle)! }
 			else { return error('Unknown probe operation') }
 		}
-		println(json2.encode(ProbeResponse{ text: text, errors: log.errors(), missing: missing }))
-		if request.op == 'close' { return }
-	}
-}
-
-fn run_probes() ! {
-	for {
-		request := probe_request()!
-		if request.op == 'end' { return }
-		if request.op != 'start' { return error('A browser is required') }
-		probe_page(request.view)!
+		println(json2.encode(ProbeResponse{ handle: request.handle, text: text, errors: current.errors.errors(), missing: missing }))
 	}
 }

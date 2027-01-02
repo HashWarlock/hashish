@@ -1843,6 +1843,32 @@ Measurements include context creation, browser work and concurrent compiler load
 CHROMIUM_PATH=/usr/bin/chromium node test/integration/browser-sessions.mjs
 ```
 
+## Page isolation and disposal
+
+On Linux x86-64 with Chromium 156.0.8078.79 the [driver replay](../../scripts/vroom-browser-probes-conformance.mjs) ran all six original browser callbacks and three context callbacks from Pi. All nine passed. The run disposed of 12 contexts, saved one screenshot and made no external requests.
+
+- Two simultaneous pages at the same loopback origin kept local storage, session storage and cookies separate.
+- The input kept focus and the page stayed visible with another tab of its context in front.
+- Chromium refused to create a target in a disposed context while a fresh page continued to work.
+
+The [V manager](../../hashish/testing/browser_pages.v) routes independent live pages over a serial driver stream. The [tests](../../hashish/testing/browser_test.v) exercise stale handles, failed starts, error isolation, the 32-page and 4,096-handle limits, cleanup retries and shutdown through a copied handle during a pending read. All 21 tests passed across the browser, controls and pixel suites on Linux. V and Z3 proved 14 conditions across the two [page handle decisions](../../hashish/internal/contracts/browser_pages.v). These tests use the Playwright process launcher. Chromium process death, startup cancellation and profile cleanup are separate from disposing of a page.
+
+## Browser pixel comparisons
+
+The [signed-in V test](../../test/integration/browser_sessions/visual.v) inspected four PNGs across three isolated contexts on Linux x86-64 with Chromium 156.0.8078.79. Each context closed and no requests left the loopback service.
+
+| Observation | Region | Changed pixels | Largest channel difference |
+| --- | ---: | ---: | ---: |
+| Desktop tile before and during a drag | 112 × 16 | 1,792 | 226 |
+| Margin beside the tile during the drag | 40 × 16 | 0 | 0 |
+| Dark tile on a phone viewport and after resizing a desktop viewport | 112 × 16 | 0 | 0 |
+
+Four V 0.5.3 (396bde5, TCC) development runs took 2,733.052, 997.668, 961.692 and 1,574.231 ms to read, decode and compare the four images, excluding Chromium capture. The fixture checks solid fills at device scale one. It excludes text rasterization, other engines and physical phone rendering.
+
+The [V tests](../../hashish/testing/browser_pixels_test.v) exercise all 65,536 byte pairs, alpha, region edges, explicit tolerance, changed-pixel limits, malformed images and private file reads. V and Z3 proved all 57 conditions for the three [region, channel and budget decisions](../../hashish/internal/contracts/browser_pixels.v). The decoder, file operations and actual rendered colors use runtime checks.
+
+Run the signed-in browser commands above for the live test. See [compare rendered pixels](plugin-testing.md#compare-rendered-pixels) for the host API.
+
 ## Private port previews
 
 The [comparison](../../scripts/vroom-private-ports-conformance.mjs) uses the pinned owner rule, schema bounds and test carrier for 30 steps across five routes. It normalizes carrier-specific addresses and preserves route identity across edits. [Native tests](../../hashish/internal/roomports/forwards_test.v) check real loopback I/O, closed and stale links, revocation during reads, invalid headers and shutdown. The public API has a [separate embedding test](../../hashish/ports_test.v).

@@ -41,6 +41,7 @@ fn main() {
 		assert page.text('#identity')! == 'Signed in'
 		assert page.text('#path')! == '/w/pi'
 		assert page.text('#storage')! == 'empty'
+		page.settled('#tile')!
 		page.screenshot()!
 	}
 	assert desktop.text('#viewport')! == '1280x900 light desktop'
@@ -65,7 +66,9 @@ fn main() {
 	assert desktop.text('#viewport')! == '390x844 dark phone'
 	desktop.swipe(92, 286, 255, 400)!
 	assert desktop.text('#pointer')! == 'swiped 255,400'
+	desktop.settled('#tile')!
 	desktop.screenshot()!
+	if os.args.len == 3 && os.args[1] == '--visual' { compare_tiles(os.args[2])! }
 	desktop.size(1280, 900, false)!
 	desktop.color_scheme('light')!
 	desktop.navigate('reload')!

@@ -11,6 +11,14 @@ import image.jpeg
 import image.png
 import math
 
+// Match the expected viewport before allocating the decoded RGBA buffer.
+// The browser fixture accepts a single still PNG with no resizing.
+pub fn screenshot_pixels(bytes []u8, width int, height int) ![]u8 {
+	h := header(bytes)!
+	if h.mime != 'image/png' || h.size != Size{width, height} { return error(invalid) }
+	return decode(h, bytes)!.rgba
+}
+
 // Use the pinned V standard library's in-memory decoders. No filename
 // or model-supplied format name reaches a codec.
 fn decode(h Header, bytes []u8) !common.Image {

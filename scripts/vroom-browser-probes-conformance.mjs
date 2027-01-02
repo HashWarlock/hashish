@@ -1,5 +1,6 @@
-// Run the six original driver callbacks. V controls input, history,
-// diagnostics and disposal. Playwright observes the synthetic local page.
+// Six original driver callbacks and three original context callbacks.
+// V controls input, history, diagnostics, page handles and disposal.
+// Playwright observes the synthetic local page.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {mkdtemp,rm,stat} from 'node:fs/promises';
@@ -24,32 +25,43 @@ const eventually=async(read,matches)=>{
   }
   throw Error('The pinned browser condition did not become true');
 };
-async function replay({origin,tmp,command,page,errors:serverErrors}){
+async function replay({origin,tmp,command,context,errors:serverErrors}){
   let turns=0;
   async function start(view=DESKTOP,dark=false) {
     let errors=[];
+    const {handle}=await command({op:'start',view:{...view,dark}});
+    const {cdp,page}=context(handle);
+    const {targetInfo}=await cdp.send('Target.getTargetInfo');
+    assert.ok(targetInfo.browserContextId);
     const send=async(op,data={})=>{
-      const result=await command({op,...data});
+      const result=await command({op,handle,...data});
       if(result.missing)throw Error('no history entry');
       errors=result.errors;
       return result.text;
     };
-    await send('start',{view:{...view,dark}});
     return {
+      context:targetInfo.browserContextId,
       get errors(){return errors},
       size:view=>send('size',{view}),
-      evaluate:expression=>page().evaluate(expression),
+      evaluate:expression=>page.evaluate(expression),
       // Poll the pinned expression directly. In-page string predicates can
       // invoke eval on a later animation frame and violate the fixture CSP.
-      wait:expression=>eventually(()=>page().evaluate(expression),Boolean),
+      wait:expression=>eventually(()=>page.evaluate(expression),Boolean),
       call:async(method,args)=>{
+        if(method==='Target.createTarget'){
+          // The pinned tests try an extra tab in a live context, then
+          // a target in a disposed one. No navigable URL is accepted.
+          assert.deepEqual(args,{url:'about:blank',browserContextId:args.browserContextId});
+          assert.ok(args.browserContextId);
+          return cdp.send(method,args);
+        }
         assert.equal(method,'Input.dispatchMouseEvent');
         assert.equal(args.type,'mouseWheel');
         const {x,y,deltaX:dx,deltaY:dy}=args;
         await send('wheel',{x,y,dx,dy});
         turns++;
       },
-      open:target=>send('open',{target}),
+      open:target=>send('open',{target:target===origin+'/'?'/':target}),
       type:(target,value)=>send('type',{target,value}),
       text:target=>send('text',{target}),
       click:target=>send('click',{target}),
@@ -79,6 +91,14 @@ async function replay({origin,tmp,command,page,errors:serverErrors}){
     it:(name,fn)=>cases.push({name,fn})
   });
   assert.equal(cases.length,6);
+  const contexts=src.indexOf('it("gives two pages at once');
+  const afterContexts=src.indexOf('/** A directory for a run',contexts);
+  assert.ok(contexts>end && afterContexts>contexts);
+  // Use the existing origin, which also serves Pi's field fixture at /.
+  evaluate(src.slice(contexts,afterContexts),{
+    assert,Browser:{start},served:fn=>fn(origin),it:(name,fn)=>cases.push({name,fn})
+  });
+  assert.equal(cases.length,9);
   for(const test of cases) {
     await test.fn();
     console.log('PASS',test.name);

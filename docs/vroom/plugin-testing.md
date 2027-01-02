@@ -629,13 +629,31 @@ Use `open` with a relative path, `ready` with a visible element ID, `click`, `ty
 
 Call `browser.wheel(x, y, dx, dy)!` with a point inside the current viewport in CSS pixels and a nonzero scroll vector. Each delta must be between -4,096 and 4,096. A lost wheel acknowledgement retires the browser. A missing Back or Forward entry returns an error and leaves the page usable.
 
-The [driver comparison](../../scripts/vroom-browser-probes-conformance.mjs) runs the six callbacks from Pi’s browser driver group against Chromium using a local signed-in fixture. The adapter observes the page and supplies the fixture origin. V handles size changes, typing, clicks, wheel events, navigation, screenshots, diagnostics and disposal. This comparison excludes the separate Pi browser process lifecycle group.
+The [driver comparison](../../scripts/vroom-browser-probes-conformance.mjs) runs six Pi browser driver callbacks and three Pi context callbacks against Chromium using a local signed-in fixture. The adapter observes the page and supplies the fixture origin. V handles page lifetimes, size changes, typing, clicks, wheel events, navigation, screenshots, diagnostics and disposal. Process startup, shutdown and profile cleanup have separate requirements.
 
 ```sh
 CHROMIUM_PATH=/usr/bin/chromium node --disable-warning=ExperimentalWarning scripts/vroom-browser-probes-conformance.mjs ../pi --check
 ```
 
 The [live case](../../test/integration/browser_sessions/main.v) runs desktop and phone-sized contexts together. A [Playwright adapter](../../test/integration/browser-sessions.mjs) serves a disposable loopback application and injects a different HTTP-only session cookie into each context. It refuses off-origin requests. A third session checks that a fresh page starts with empty storage. See [browser measurements](quality.md#signed-in-browser-sessions).
+
+### Hold multiple pages open
+
+Use one [page manager](../../hashish/testing/browser_pages.v) per serial driver stream. A run can open 32 pages at once and issue up to 4,096 handles. The host must keep handles local to the run. Each page has its own command sequence, waits and error log.
+
+```v
+pages := testing.browser_pages(driver)
+defer { pages.finish() or {} }
+a := pages.start(testing.Viewport{})!
+b := pages.start(testing.Viewport{width: 390, height: 844, phone: true})!
+pages.page(a)!.browser.open('/w/pi')!
+pages.page(b)!.browser.open('/w/pi')!
+pages.close(a)!
+assert pages.page(b)!.browser.text('#identity')! == 'Signed in'
+pages.finish()!
+```
+
+A failed start consumes its handle. Closing retires the handle before asking the adapter to dispose of the context. `finish` prevents starts through every copy and attempts all remaining closes. Retry it after outstanding input settles or an adapter recovers from a failed close. See [page isolation and disposal](quality.md#page-isolation-and-disposal).
 
 ### Inspect a tile and move it
 
@@ -674,6 +692,24 @@ assert desktop.accessibility()!.any(it.role == 'textbox' && it.name == 'Search'
 Change the viewport with `size(width, height, phone)` and `color_scheme('dark')` or `color_scheme('light')`. Read back the acknowledged `viewport()`. Use `history()` for up to 128 relative paths or `about:blank` entries and the active index. `allow_warnings(reason)` scopes expected warnings to this page. `leave()` navigates to the blank document and returns just the new warnings. The loopback fixture briefly records its synthetic pagehide warnings in tab-local session storage and consumes them once. `console_lines()` retains the last 256 lines. Use synthetic data throughout.
 
 The [pinned comparisons](../../scripts/vroom-browser-sessions-conformance.mjs) include selected input helpers from the provider, session and command plugins. They cover the keys and target coordinates those helpers send. The full plugin journeys and physical screen reader checks have [separate acceptance criteria](acceptance.md).
+
+### Compare rendered pixels
+
+For synthetic pages, capture before and during a drag and compare a stable area of the tile. Wait for the tile to settle before taking the first screenshot. The [live case](../../test/integration/browser_sessions/visual.v) uses a device scale of one and excludes labels so it can run with different system fonts.
+
+```v
+desk := testing.Viewport{}
+normal := testing.browser_capture(root, 0, desk)!
+held := testing.browser_capture(root, 2, desk)!
+fill := testing.PixelRegion{36, 296, 112, 16}
+drag := normal.compare(held, region: fill)!
+assert drag.changed == 1792 && drag.max_delta == 226
+assert drag.first_x == fill.x && drag.first_y == fill.y
+```
+
+The host owns a private temporary directory and writes each `capture-<index>.png` once. Indices run from 0 through 4,095. The reader rejects symbolic links. For in-memory fixtures, use `testing.browser_image(bytes, view)!`. Supply a single PNG up to 20 MiB matching the viewport. Both dimensions must be between 240 and 4,096 pixels.
+
+By default, `compare` checks the entire image and allows zero differences. The optional `region` must fit both equal-sized images. A pixel counts once if any RGBA channel differs by more than `tolerance` (0–255). The result matches if at most `limit` pixels changed. Coordinates are absolute, or −1 when no pixel exceeded the tolerance. The peak difference includes changes within tolerance. Reports omit pixel buffers. See [browser pixel comparisons](quality.md#browser-pixel-comparisons).
 
 ### Check which components redrew
 
@@ -2013,7 +2049,7 @@ Only trusted local callbacks receive flat lists of UTF-8 text. [Wire messages](.
 | Test helpers | [Message catalogs](#check-a-message-catalog), absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [temporary session grants and moves](#test-temporary-session-access), [defaults and marks](#test-workspace-defaults-and-personal-marks), [versioned facts](#test-versioned-row-facts), [caller identity and history](#inspect-things-callers), [group actions and roster sync](#manage-a-group-as-a-signed-in-person), [group watches and worker authority](#watch-access-changes), [signed requests and ballots](#test-delegated-requests), [workspace invitations](#test-workspace-invitations), [Share lists, previews and owner checks](#watch-access-and-preview-a-change), [item permissions and recovery](#test-board-access-and-recovery), [test workspace creation](#make-a-test-workspace), [creation permissions](#check-creation-permissions), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | The host also covers [versioned request forms](#versioned-request-forms), private tallies, [session requests](#test-worker-session-requests), [elevation requests](#test-elevation-requests) and [Make requests](#test-make-requests). Remaining Things operations include other custom creation hooks, additional jobs and live workspace pages. Item invitations and worker actions have test-host coverage. |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |
 | Waits | [Named waits, probe retry, cancellation and ordered reports](#wait-for-a-worker-or-page), [native V hooks, automatic caller locations, lazy labels and cleanup](#use-v-test-hooks-and-caller-locations) | Native results across platforms. The compiler omits receiver frames and only supplies basenames. Use explicit locations for those frames. |
-| Page and browser testing | [Live page values and paged rows](#update-live-page-sources), [signed pane groups and scoped actions](#mount-a-group-of-plugin-panes), [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), [component lifetime and owner reports](#mount-a-reviewed-page-plugin), [component editors](#exercise-a-component-editor), [live product page updates and access changes](#test-a-product-page), [page movement and recovery](#follow-a-page-through-a-move), page diagnostics, warnings, crash handling and [retired Transcript tool cards](quality.md#transcript-reading) | Broader DOM support, arbitrary component layouts, full browser shell and visual comparisons |
+| Page and browser testing | [Live page values and paged rows](#update-live-page-sources), [signed pane groups and scoped actions](#mount-a-group-of-plugin-panes), [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [multi-page isolation](#hold-multiple-pages-open), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [pixel comparisons](#compare-rendered-pixels), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), [component lifetime and owner reports](#mount-a-reviewed-page-plugin), [component editors](#exercise-a-component-editor), [live product page updates and access changes](#test-a-product-page), [page movement and recovery](#follow-a-page-through-a-move), page diagnostics, warnings, crash handling and [retired Transcript tool cards](quality.md#transcript-reading) | Broader DOM support, arbitrary component layouts, full browser shell and wider cross-engine visual coverage |
 
 ## Test product boards
 
