@@ -17,6 +17,7 @@ mut:
 	request_running bool
 	ask_head        int
 	make_catalog    MakeCatalog
+	locks           map[string]PolicyLock
 	claims          MakeQueues
 	jobs            &MakeJobs = &MakeJobs{}
 	restore_epoch   u64

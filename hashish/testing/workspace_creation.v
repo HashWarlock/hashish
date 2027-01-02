@@ -238,7 +238,7 @@ fn (d &PeopleDirectory) creation_setup(q WorkspaceIntent, ctx context.Context) !
 	if d.registry.closed || !d.host.live() || !d.host.tree.intact() || thing_cancelled(ctx) {
 		return error(unavailable)
 	}
-	v := PeopleView{ config: d.config, now: d.config.clock()!, docs: d.settings.cache, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
+	v := PeopleView{ locks: d.settings.locks, config: d.config, now: d.config.clock()!, docs: d.settings.cache, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
 	d.workspace_boundary(q, v, v.now)!
 	return CreationTurn{d, d.settings.kind_versions[q.kind], d.settings.extra_making}
 }

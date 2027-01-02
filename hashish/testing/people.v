@@ -3,6 +3,7 @@ module testing
 import context
 import hashish.internal.model { encode, field, str_field }
 import json2
+import rand
 import sync
 
 // Test data only. Workspace IDs are the fixture's allow-list, never
@@ -143,6 +144,7 @@ pub fn (t TestThings) set_owner(header string, person string, owner bool, ctx co
 
 @[heap]
 struct PeopleDirectory {
+	store_id string = rand.uuid_v4()
 	host       &Instance
 	config     PeopleConfig
 	gate       &sync.Mutex         = sync.new_mutex()
@@ -332,6 +334,7 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 			settings.access_revision = settings.head
 		}
 		settings.cache = view.docs.clone()
+		d.refresh_locks(false, view.now)
 		d.index_session_agents(view)
 		settings.directory_last = view.last
 		settings.declarations = view.declarations.clone()

@@ -99,8 +99,8 @@ fn (v &PeopleView) agent_items(r ReadShare, catalog MakeCatalog, face string) !m
 		if !matched || !v.available_item(r.at, id) { continue }
 		viewer := v.on_item(r.reader, r.at, id)!
 		worker := roomroles.decide_item(agent, [], r.walk, r.reader.grants, id, v.item_home(id))!
-		seen, _ := item_ticks(kind, roomroles.ranks.index(viewer.role), r.actor.kind == 'worker')
-		acts, _ := item_ticks(kind, roomroles.ranks.index(worker.role), true)
+		seen, _ := v.policy_ticks(kind, roomroles.ranks.index(viewer.role), r.actor.kind == 'worker')
+		acts, _ := v.policy_ticks(kind, roomroles.ranks.index(worker.role), true)
 		if contracts.detail_agent(r.manager, own, matched, seen.len > 0, acts.len > 0) {
 			result[id] = encode({
 				'thing': json2.Any(id)

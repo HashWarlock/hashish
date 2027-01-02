@@ -165,6 +165,8 @@ pub fn (t TestThings) install_make_urls(raw string, ctx context.Context) ! {
 	defer { d.gate.unlock() }
 	if !d.delivery_live(ctx) || d.settings.request_restore != '' { return error(unavailable) }
 	mut v := d.question_snapshot()!
+	if registry_entries(v.docs, run_rules_key) == kinds.as_map() { return }
+	v.advance_policy()!
 	if kinds.as_map().len == 0 {
 		v.docs.delete(run_rules_key)
 	} else {

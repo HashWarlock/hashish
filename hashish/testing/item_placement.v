@@ -43,6 +43,7 @@ fn (v &PeopleView) available_default(at string, id string) bool {
 }
 
 fn (v &PeopleView) available_item(at string, id string) bool {
+	if v.locks.len > 0 && v.lock_block(v.row_kind(id), id) != '' { return false }
 	home := v.item_home(id)
 	if !v.live_place(at) || !v.live_place(home) { return false }
 	if v.single_kind(v.row_kind(id)) { return v.available_default(at, id) }

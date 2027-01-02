@@ -110,7 +110,7 @@ fn (v &PeopleView) relocation_items(q WorkspaceIntent, r WorkspaceReader) !([]st
 		kind := v.row_kind(id)
 		if v.boards_absent && kind in ['test.board', 'test.guard'] { continue }
 		// New session agents receive participant rights on things.
-		agents, _ := item_ticks(kind, 2, true)
+		agents, _ := v.policy_ticks(kind, 2, true)
 		if !contracts.move_loses_item(v.item_home(id) != q.item, v.available_item(q.item, id),
 			kind in replacements, v.available_item(q.to, id), agents.len != 0) {
 			continue
@@ -119,7 +119,7 @@ fn (v &PeopleView) relocation_items(q WorkspaceIntent, r WorkspaceReader) !([]st
 		mut readable := false
 		if v.available_item(q.at, id) {
 			role := v.on_item(r.viewer, q.at, id)!.role
-			ticks, _ := item_ticks(kind, roomroles.ranks.index(role), r.worker)
+			ticks, _ := v.policy_ticks(kind, roomroles.ranks.index(role), r.worker)
 			readable = ticks.len != 0
 		}
 		if contracts.move_disclosure(true, readable) == 2 {

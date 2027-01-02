@@ -139,7 +139,7 @@ pub fn (w HeldWorkspace) listed_items(kind string, ctx context.Context) ![]Liste
 			}
 			a := roomroles.decide_item(r.viewer.own, r.viewer.groups, steps, r.viewer.grants, id, step.at)!
 			name := v.row_kind(id)
-			ticks, _ := item_ticks(name, roomroles.ranks.index(a.role), r.worker)
+			ticks, _ := v.policy_ticks(name, roomroles.ranks.index(a.role), r.worker)
 			if ticks.len == 0 { continue }
 			entry := ListedItem{id, name, !available}
 			if available { shown << entry } else { hidden << entry }

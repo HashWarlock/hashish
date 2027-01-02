@@ -52,4 +52,5 @@ pub fn (h Host) reload_people(ctx context.Context) ! {
 	bound := s.things or { return error(unavailable) }
 	bound.service.close()!
 	s.things = none
+	s.policies.signal()
 }

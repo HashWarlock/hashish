@@ -16,6 +16,8 @@ pub:
 }
 
 pub struct KindAccess {
+	lock_attempt string
+	withholds []string
 	revision int
 pub:
 	actor Actor
@@ -28,6 +30,9 @@ pub:
 
 pub struct KindBinding {
 pub:
+	// An enforced lock requires every callable method to name its tick.
+	// Leave unmapped methods inaccessible when ticks are withheld.
+	method_ticks map[int]string
 	object ObjectBinding
 	granted []string
 }

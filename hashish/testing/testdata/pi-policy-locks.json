@@ -1,0 +1,498 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "path": "test/things/policy-locks.test.ts",
+  "cases": [
+    "gates the kind from its install, frozen and unbound; an install changing nothing keeps its state",
+    "binds the seeded thing the store already has at its install, and one made later at once",
+    "binds the seed and values, then is in force with a frozen field at its read value",
+    "fails a read that doesn't hold a bound value",
+    "releases the Pi's own failed lock, holds device policy's closed, and gates a released one again",
+    "never puts a lock in force on a read made before its release: the read isn't taken; bound again, it is",
+    "expires only the attempt it timed: one gated again has a deadline of its own",
+    "is gated anew at a restore's end, bound to the seeded thing the restored store holds",
+    "answers a kind in force with its locked table, and names a locked kind's seed"
+  ],
+  "steps": [
+    {
+      "action": "install",
+      "by": "pi",
+      "state": "applying",
+      "why": "",
+      "seed": "",
+      "fields": {
+        "on": "",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [
+        "test.board"
+      ],
+      "things": [],
+      "access": [
+        "test.board"
+      ]
+    },
+    {
+      "action": "seed",
+      "by": "pi",
+      "state": "applying",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [
+        "test.board"
+      ],
+      "things": [],
+      "access": [
+        "test.board"
+      ]
+    },
+    {
+      "action": "bind",
+      "by": "pi",
+      "state": "applying",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "false",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [],
+      "access": []
+    },
+    {
+      "action": "mismatch",
+      "by": "",
+      "state": "released",
+      "why": "",
+      "seed": "",
+      "fields": {},
+      "changed": true,
+      "taken": true,
+      "kinds": [
+        "test.board"
+      ],
+      "things": [],
+      "access": [
+        "test.board"
+      ]
+    },
+    {
+      "action": "late",
+      "by": "",
+      "state": "released",
+      "why": "",
+      "seed": "",
+      "fields": {},
+      "changed": false,
+      "taken": false,
+      "kinds": [],
+      "things": [],
+      "access": []
+    },
+    {
+      "action": "retry",
+      "by": "pi",
+      "state": "applying",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "true",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [
+        "test.board"
+      ],
+      "things": [],
+      "access": [
+        "test.board"
+      ]
+    },
+    {
+      "action": "match",
+      "by": "pi",
+      "state": "locked",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "true",
+        "notes": "false"
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [
+        "seed-1"
+      ],
+      "access": []
+    },
+    {
+      "action": "restore",
+      "by": "pi",
+      "state": "applying",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [
+        "seed-1"
+      ],
+      "access": []
+    },
+    {
+      "action": "remove",
+      "by": "",
+      "state": "released",
+      "why": "",
+      "seed": "",
+      "fields": {},
+      "changed": true,
+      "taken": true,
+      "kinds": [
+        "test.board"
+      ],
+      "things": [],
+      "access": [
+        "test.board"
+      ]
+    },
+    {
+      "action": "install",
+      "by": "admin",
+      "state": "applying",
+      "why": "",
+      "seed": "",
+      "fields": {
+        "on": "",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [
+        "test.board"
+      ],
+      "things": [],
+      "access": [
+        "test.board"
+      ]
+    },
+    {
+      "action": "seed",
+      "by": "admin",
+      "state": "applying",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [
+        "test.board"
+      ],
+      "things": [],
+      "access": [
+        "test.board"
+      ]
+    },
+    {
+      "action": "bind",
+      "by": "admin",
+      "state": "applying",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "false",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [],
+      "access": []
+    },
+    {
+      "action": "mismatch",
+      "by": "admin",
+      "state": "heldClosed",
+      "why": "policyLockNotHeld",
+      "seed": "seed-1",
+      "fields": {
+        "on": "false",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [
+        "seed-1"
+      ],
+      "access": []
+    },
+    {
+      "action": "late",
+      "by": "admin",
+      "state": "heldClosed",
+      "why": "policyLockNotHeld",
+      "seed": "seed-1",
+      "fields": {
+        "on": "false",
+        "notes": ""
+      },
+      "changed": false,
+      "taken": false,
+      "kinds": [],
+      "things": [],
+      "access": []
+    },
+    {
+      "action": "retry",
+      "by": "admin",
+      "state": "applying",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "true",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [
+        "seed-1"
+      ],
+      "access": []
+    },
+    {
+      "action": "match",
+      "by": "admin",
+      "state": "locked",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "true",
+        "notes": "false"
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [
+        "seed-1"
+      ],
+      "access": []
+    },
+    {
+      "action": "restore",
+      "by": "admin",
+      "state": "applying",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [
+        "seed-1"
+      ],
+      "access": []
+    },
+    {
+      "action": "remove",
+      "by": "",
+      "state": "released",
+      "why": "",
+      "seed": "",
+      "fields": {},
+      "changed": true,
+      "taken": true,
+      "kinds": [
+        "test.board"
+      ],
+      "things": [],
+      "access": [
+        "test.board"
+      ]
+    },
+    {
+      "action": "install",
+      "by": "organization",
+      "state": "applying",
+      "why": "",
+      "seed": "",
+      "fields": {
+        "on": "",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [
+        "test.board"
+      ],
+      "things": [],
+      "access": [
+        "test.board"
+      ]
+    },
+    {
+      "action": "seed",
+      "by": "organization",
+      "state": "applying",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [
+        "test.board"
+      ],
+      "things": [],
+      "access": [
+        "test.board"
+      ]
+    },
+    {
+      "action": "bind",
+      "by": "organization",
+      "state": "applying",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "false",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [],
+      "access": []
+    },
+    {
+      "action": "mismatch",
+      "by": "organization",
+      "state": "heldClosed",
+      "why": "policyLockNotHeld",
+      "seed": "seed-1",
+      "fields": {
+        "on": "false",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [
+        "seed-1"
+      ],
+      "access": []
+    },
+    {
+      "action": "late",
+      "by": "organization",
+      "state": "heldClosed",
+      "why": "policyLockNotHeld",
+      "seed": "seed-1",
+      "fields": {
+        "on": "false",
+        "notes": ""
+      },
+      "changed": false,
+      "taken": false,
+      "kinds": [],
+      "things": [],
+      "access": []
+    },
+    {
+      "action": "retry",
+      "by": "organization",
+      "state": "applying",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "true",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [
+        "seed-1"
+      ],
+      "access": []
+    },
+    {
+      "action": "match",
+      "by": "organization",
+      "state": "locked",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "true",
+        "notes": "false"
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [
+        "seed-1"
+      ],
+      "access": []
+    },
+    {
+      "action": "restore",
+      "by": "organization",
+      "state": "applying",
+      "why": "",
+      "seed": "seed-1",
+      "fields": {
+        "on": "",
+        "notes": ""
+      },
+      "changed": true,
+      "taken": true,
+      "kinds": [],
+      "things": [
+        "seed-1"
+      ],
+      "access": []
+    },
+    {
+      "action": "remove",
+      "by": "",
+      "state": "released",
+      "why": "",
+      "seed": "",
+      "fields": {},
+      "changed": true,
+      "taken": true,
+      "kinds": [
+        "test.board"
+      ],
+      "things": [],
+      "access": [
+        "test.board"
+      ]
+    }
+  ]
+}

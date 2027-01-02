@@ -127,6 +127,7 @@ fn (t TestThings) install_make_kinds(kinds []MakeKind, interfaces []MakeInterfac
 	defer { d.gate.unlock() }
 	if !d.delivery_live(ctx) { return error(unavailable) }
 	mut settings := d.settings
+	now := if policy_locks_key in settings.cache { d.config.clock()! } else { i64(0) }
 	version := settings.make_catalog.generation + 1
 	mut installed := if patch {
 		settings.make_catalog.kinds.clone()
@@ -140,6 +141,7 @@ fn (t TestThings) install_make_kinds(kinds []MakeKind, interfaces []MakeInterfac
 	if installed.len > 512 { return error('invalid/makeCatalog') }
 	if patch { faces = settings.make_catalog.faces.clone() }
 	settings.make_catalog = MakeCatalog{version, installed, faces}
+	d.refresh_locks(false, now)
 	d.activate_sweeps(kinds.any(it.workspace_gone != none))
 	d.notify_workspace_catalog()
 	settings.jobs.signal()

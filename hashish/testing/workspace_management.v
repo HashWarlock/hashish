@@ -34,7 +34,7 @@ fn (w HeldWorkspace) read_workspace(ctx context.Context) !(PeopleView, Workspace
 	if d.registry.closed || !d.host.live() || !d.host.tree.intact() || thing_cancelled(ctx) {
 		return error(unavailable)
 	}
-	v := PeopleView{ creators: d.registered_choices(), config: d.config, now: d.config.clock()!, docs: d.settings.cache, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
+	v := PeopleView{ locks: d.settings.locks, creators: d.registered_choices(), config: d.config, now: d.config.clock()!, docs: d.settings.cache, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
 	r := v.workspace_reader(w.actor, w.at)!
 	if !d.host.signed_action(w.actor, 'scopeAccess') { return error(unavailable) }
 	return v, r, d.start_read(v), d
@@ -71,7 +71,7 @@ pub fn (w HeldWorkspace) managed_items(kind string, ctx context.Context) ![]Mana
 		}
 		rank := if visible { roomroles.ranks.index(v.on_item(r.viewer, w.at, id)!.role) } else { 0 }
 		places := contracts.placement_action(true, true, v.guarded_item(id), r.rank) == 3
-		ticks, known := item_ticks(name, rank, r.worker)
+		ticks, known := v.policy_ticks(name, rank, r.worker)
 		if !known { continue }
 		opens := ticks.len > 0
 		doc := v.docs[key] or { continue }
@@ -99,7 +99,10 @@ pub fn (t TestThings) board_kinds(installed bool, ctx context.Context) ! {
 	}
 	mut settings := d.settings
 	if settings.boards_absent != installed { return }
+	now := if policy_locks_key in settings.cache { d.config.clock()! } else { i64(0) }
 	settings.boards_absent = !installed
+	settings.kind_versions['test.board']++
+	settings.kind_versions['test.guard']++
 	d.sweeps.signal()
 	if 'test.board' in settings.make_catalog.kinds || 'test.guard' in settings.make_catalog.kinds {
 		next := settings.make_catalog.generation + 1
@@ -111,6 +114,7 @@ pub fn (t TestThings) board_kinds(installed bool, ctx context.Context) ! {
 		}
 		settings.make_catalog = MakeCatalog{ ...settings.make_catalog, kinds: changed, generation: next }
 	}
+	d.refresh_locks(false, now)
 	settings.generation++
 }
 

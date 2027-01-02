@@ -75,6 +75,7 @@ fn (d &PeopleDirectory) question_snapshot() !PeopleView {
 	machine := cache['machine'] or { return error(unavailable) }
 	if machine != field(head.docs, 'machine') { return error(unavailable) }
 	return PeopleView{
+		locks: d.settings.locks
 		config:         d.config
 		now:            d.config.clock()!
 		machine:        str_field(machine.as_map(), 'person')
@@ -110,7 +111,9 @@ fn (t TestThings) question_call(actor Actor, target string, method string, raw s
 	mut settings := d.settings
 	if server && method == 'endRestore' {
 		if target == '' || target != settings.request_restore { return error(unavailable) }
+		now := d.config.clock()!
 		settings.request_restore = ''
+		d.refresh_locks(true, now)
 		settings.jobs.signal()
 		settings.wake_request_bridge()
 		d.expire_due(ctx, false)!

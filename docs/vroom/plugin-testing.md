@@ -1253,6 +1253,45 @@ places := here.places_plugin(ctx)!
 
 See the [creation inventory](creation-coverage.md), [test host](../../hashish/testing/agent_creation_test.v) and [results](quality.md#creation-policies-and-agent-tools).
 
+### Observe a policy lock
+
+Use a local test server with the People plugin. The [reader](../../hashish/testing/policy_snapshots.v) never opens the store. It reports `installed == false` before binding and between bindings. A store reload preserves the reader. Closing the host ends pending waits. Supply a context with a deadline to `until`.
+
+```v
+reader := server.policy_snapshots(ctx)!
+store := server.things_store(ctx)!
+store.install_policy_locks([testing.PolicyRequest{
+    kind: 'test.board'
+    by: 'organization'
+    fields: ['on', 'notes']
+    withholds: ['write']
+}], ctx)!
+pending := reader.read(ctx)!.gates['test.board']
+store.step_policy_lock(pending, testing.PolicyStep{
+    action: .bind
+    seed: board_id
+    values: '{"on":true}'
+}, ctx)!
+bound := reader.read(ctx)!.gates['test.board']
+store.step_policy_lock(bound, testing.PolicyStep{
+    action: .read
+    values: '{"on":true,"notes":false}'
+}, ctx)!
+active := reader.until(fn (p testing.PolicyNow) bool {
+    return 'test.board' in p.locked
+}, ctx)!
+assert active.locked['test.board'].fields['notes'] == 'false'
+```
+
+Use an existing board ID. The trusted fixture supplies synthetic converted values and the actual read result of its test adapter. Do not pass credentials. A field contains canonical JSON, or the empty string while frozen. The reader exposes copies. Chord stores the request, field names, withheld permissions and policy generation. Bound values, current attempts, registrations and confirmations stay in memory.
+
+- `generation` advances on changes to effective creation restrictions, URL rules or lock requests. Rebinding or restoring a kind starts another attempt even when that generation stays the same.
+- A pending or failed mandatory lock blocks the kind. A verified lock exposes its seed and removes the named ticks. For a custom kind, map method slots to granted ticks in `KindBinding.method_ticks`. While ticks are withheld, unmapped methods are unavailable.
+- A failed Pi request moves to `released`. A failed administrator or organization request stays in `gates` with state `heldClosed`. Use the latest entry to retry. Clear requests with `store.install_policy_locks([], ctx)!`. An existing `bind_make_policy` refusal still applies independently.
+- The original attempt's timeout remains valid across a bind. Its read result is stale after a change to bound values. A retry has a fresh attempt ID even at an identical clock reading.
+
+See [policy evidence and limits](quality.md#installed-policy-and-lock-recovery).
+
 ## Watch workspace children
 
 Creating a workspace handle leaves the child list detached. Attach while a page is open. A notification carries no row data. Read `children(ctx)!` for the current authorized result. Signals coalesce, so use the latest snapshot.

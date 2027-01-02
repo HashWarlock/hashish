@@ -31,6 +31,15 @@ fn validate_make_limits(row map[string]json2.Any) ! {
 }
 
 fn (v &PeopleView) make_limit(name string) roomroles.CreationLimit {
+	limit := v.compiled_limit(name)
+	if limit.code != 0 { return limit }
+	if policy := v.locks[name] {
+		if policy.active() { return roomroles.CreationLimit{4, policy.by} }
+	}
+	return limit
+}
+
+fn (v &PeopleView) compiled_limit(name string) roomroles.CreationLimit {
 	doc := v.docs[make_limits_key] or { return roomroles.CreationLimit{} }
 	entry := doc.as_map()[name] or { return roomroles.CreationLimit{} }
 	row := entry.as_map()
@@ -77,6 +86,7 @@ pub fn (t TestThings) bind_make_policy(rules []MakeRestriction, ctx context.Cont
 	} else {
 		v.docs[make_limits_key] = json2.Any(next)
 	}
+	v.advance_policy()!
 	v.validate()!
 	d.publish(v, ctx)!
 	d.notify_workspace_catalog()

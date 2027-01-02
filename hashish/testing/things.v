@@ -94,6 +94,7 @@ pub fn (h Host) things_store(ctx context.Context) !TestThings {
 		}
 		pi := result.str()
 		s.things = BoundThings{pi, service}
+		s.policies.signal()
 		accepted = true
 		return TestThings{s, service, pi}
 	}

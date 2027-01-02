@@ -227,6 +227,7 @@ mut:
 	prompt   map[string]string
 	things   ?BoundThings
 	retirements ?ThingJobs
+	policies &PolicyPulse = &PolicyPulse{}
 	thing_activity &RunningCalls = &RunningCalls{}
 	listener ?thread
 	hold_failed bool

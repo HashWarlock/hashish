@@ -917,6 +917,14 @@ The [30 measured pairs](server-creation-measurements.json) followed five warm-up
 | Create a new item | 40,502 | 61,339 | 66,081 |
 | Retry a live key | 3,073 | 11,653 | 13,290 |
 
+## Installed policy and lock recovery
+
+The [reference runner](../../scripts/vroom-policy-locks-conformance.mjs) executes nine callbacks from Pi's [lock tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/policy-locks.test.ts). It uses the pinned policy merge, lock state machine, lookup and role table. The boolean schema check, message constructor and clock are test doubles. Run `node scripts/vroom-policy-locks-conformance.mjs /path/to/pi --check` to compare the saved trace.
+
+The [V replay](../../hashish/testing/policy_snapshots_test.v) matched 27 transitions across Pi, administrator and organization layers using a real Chord directory. It checked the gate or lock, field values, accepted reads, affected rows and access changes. The [signed kind test](../../hashish/testing/kind_server_test.v) checks a held reference, a second item, a method denied on the seed, a different registration after reload, and reinstatement on release. The [decision functions](../../hashish/internal/contracts/policy_locks.v) proved 57 conditions over settlement, timeouts and affected rows with V and Z3. Store writes and callbacks were tested separately.
+
+The [registry](plugin-testing.md#observe-a-policy-lock) covers compiled creation, URL restrictions and seeded locks on the private test server. The test adapter supplies the conversion and read result. Automatic device file watching, trusted value pushers, keeper declarations and switch protection across the full plugin catalog still need integration. Check 06.12 stays open.
+
 ## Creation policies and agent tools
 
 The [creation inventory](creation-coverage.md) tracks 109 core callbacks in eight files and eight callbacks from the Harness plugin. The two offer and agent comparisons matched **21 callbacks in 139 steps**. They include 13 core cases and all eight Harness cases.

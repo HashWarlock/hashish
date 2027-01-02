@@ -170,7 +170,7 @@ fn (v &PeopleView) list_item(scope ItemScope, id string) !OrderedItem {
 	if candidate == 0 { return OrderedItem{} }
 	decision := roomroles.decide_item(r.viewer.own, r.viewer.groups, scope.steps, r.viewer.grants, id, home)!
 	rank := roomroles.ranks.index(decision.role)
-	ticks, known := item_ticks(kind, rank, r.worker)
+	ticks, known := v.policy_ticks(kind, rank, r.worker)
 	shares := contracts.list_share(candidate, r.right(6), rank)
 	guard := v.guarded_item(id)
 	places := !guard || contracts.placement_action(true, true, guard, r.rank) == 3

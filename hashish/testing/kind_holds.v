@@ -41,7 +41,7 @@ fn (s KindServer) answers(actor Actor, at string, ids []string) ![]KindAccess {
 	d.gate.lock()
 	defer { d.gate.unlock() }
 	if !d.delivery_live(s.state.ctx) || ids.len > 256 { return error(unavailable) }
-	v := PeopleView{config:d.config, now:d.config.clock()!, docs:d.settings.cache,
+	v := PeopleView{locks:d.settings.locks,config:d.config, now:d.config.clock()!, docs:d.settings.cache,
 		boards_absent:d.settings.boards_absent, extra_absent:d.settings.extra_absent,
 		session_absent:d.settings.session_absent}
 	signed := d.host.signed_action(actor, 'scopeAccess')
@@ -66,7 +66,19 @@ fn (s KindServer) answers(actor Actor, at string, ids []string) ![]KindAccess {
 			roomroles.ranks.index(role), depth) {
 			return PluginRefusal{reason:'forbidden'}
 		}
-		out << KindAccess{d.settings.access_revision, actor, at, id, kind, role, depth}
+		policy := v.locks[kind]
+		in_force := policy.state == 'locked'
+		out << KindAccess{
+			revision: d.settings.access_revision
+			lock_attempt: if in_force { policy.attempt } else { '' }
+			withholds: if in_force { policy.withholds.clone() } else { []string{} }
+			actor: actor
+			workspace: at
+			thing: id
+			kind: kind
+			role: role
+			depth: depth
+		}
 	}
 	return out
 }
@@ -134,7 +146,12 @@ fn (s KindServer) open_kind(principal Actor, at string, id string) !KindReferenc
 		if !label(name) || name in names { return error(unavailable) }
 		names[name] = true
 	}
-	bound := ObjectBinding{...obj, members:members, followed:obj.followed.clone(), methods:obj.methods.clone()}
+	mut methods := obj.methods.clone()
+	if access.withholds.len != 0 {
+		for name in access.withholds { names.delete(name) }
+		methods = methods.filter(binding.method_ticks[it] in names)
+	}
+	bound := ObjectBinding{...obj, members:members, followed:obj.followed.clone(), methods:methods}
 	cleanup := fn [s, token, watches, bound] () ! {
 		s.forget(token)
 		for watch in watches { watch.dispose() }

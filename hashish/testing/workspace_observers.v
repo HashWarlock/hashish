@@ -141,7 +141,7 @@ fn (d &PeopleDirectory) observer_view(ctx context.Context) !PeopleView {
 	if d.registry.closed || !d.host.live() || !d.host.tree.intact() || thing_cancelled(ctx) {
 		return error(unavailable)
 	}
-	return PeopleView{ config: d.config, now: d.config.clock()!, docs: d.settings.cache, extra_absent: d.settings.extra_absent }
+	return PeopleView{ locks: d.settings.locks, config: d.config, now: d.config.clock()!, docs: d.settings.cache, extra_absent: d.settings.extra_absent }
 }
 
 fn (d &PeopleDirectory) check_observer(v &PeopleView, p PeopleRoles, actor Actor, ctx context.Context) ! {
@@ -150,7 +150,7 @@ fn (d &PeopleDirectory) check_observer(v &PeopleView, p PeopleRoles, actor Actor
 		return error(unavailable)
 	}
 	if now != v.now {
-		later := PeopleView{ config: d.config, now: now, docs: v.docs }
+		later := PeopleView{ locks: d.settings.locks, config: d.config, now: now, docs: v.docs }
 		if later.group_projection(actor)! != p { return error(unavailable) }
 	}
 }

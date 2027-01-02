@@ -16,6 +16,7 @@ const directory_rungs = ['viewer', 'participant', 'editor', 'admin']
 // Rows never change in place. A failed operation discards the whole
 // proposed revision, including changes a provider made to several groups.
 struct PeopleView {
+	locks           map[string]PolicyLock
 	removal_worker  bool
 	make_catalog    MakeCatalog
 	boards_absent   bool
@@ -127,7 +128,7 @@ fn (mut v PeopleView) bootstrap() ! {
 
 fn (d &PeopleDirectory) load(opening bool) !PeopleView {
 	snapshot := chord.read(d.host.tree.dirs.state, record_scope, directory_object)!
-	mut view := PeopleView{ config: d.config, before: snapshot, removal_worker: d.sweeps.cancel != none, make_catalog: d.available_makers(), boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), declarations: d.settings.declarations.clone(), sources: d.registry.entries.clone() }
+	mut view := PeopleView{ locks: d.settings.locks, config: d.config, before: snapshot, removal_worker: d.sweeps.cancel != none, make_catalog: d.available_makers(), boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), declarations: d.settings.declarations.clone(), sources: d.registry.entries.clone() }
 	if snapshot.revision == 0 {
 		if !opening || snapshot.docs.len != 0 { return error(unavailable) }
 		view.bootstrap()!
@@ -256,6 +257,11 @@ fn (mut v PeopleView) validate() ! {
 			validate_place_receipt(key, row)!
 		} else if key == run_rules_key {
 			validate_run_rules(row)!
+		} else if key == policy_locks_key {
+			validate_policy_requests(row)!
+		} else if key == policy_version_key {
+			version := people_time(field(row, 'generation'))!
+			if row.len != 1 || version < 2 || version > max_int { return error(unavailable) }
 		} else if key == make_limits_key {
 			validate_make_limits(row)!
 		} else if key == 'archiveClock' {
@@ -367,11 +373,11 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 				d.elevation_boundary(op, turn, opened)!
 			}
 			if op := make_intent {
-				turn := PeopleView{ config: config, make_catalog: d.available_makers(), now: config.clock()!, before: snapshot, docs: snapshot.docs }
+				turn := PeopleView{ locks: d.settings.locks, config: config, make_catalog: d.available_makers(), now: config.clock()!, before: snapshot, docs: snapshot.docs }
 				d.make_boundary(op, turn, opened, ctx)!
 			}
 			if op := request_intent {
-				turn := PeopleView{ config: config, make_catalog: d.available_makers(), now: config.clock()!, before: snapshot, docs: snapshot.docs }
+				turn := PeopleView{ locks: d.settings.locks, config: config, make_catalog: d.available_makers(), now: config.clock()!, before: snapshot, docs: snapshot.docs }
 				d.question_boundary(op, turn, opened)!
 			}
 			if parent := private_parent {
@@ -380,7 +386,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 				turn.confirm_private(parent)!
 			}
 			if operation := workspace_intent {
-				turn := PeopleView{ creators: d.registered_choices(), config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
+				turn := PeopleView{ locks: d.settings.locks, creators: d.registered_choices(), config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
 				d.workspace_boundary(operation, turn, opened)!
 			}
 			if s := setting {
@@ -449,6 +455,11 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 		}
 	}
 	settings.cache = view.docs.clone()
+	if policy_version_key in put {
+		d.refresh_locks(false, view.now)
+		mut pulse := d.host.policies
+		pulse.signal()
+	}
 	if d.config.session_agents {
 		if put.keys().any(it.starts_with('thing/')) || remove.any(it.starts_with('thing/')) {
 			d.index_session_agents(view)

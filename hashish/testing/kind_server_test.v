@@ -34,6 +34,7 @@ fn sample_kind(source chord.LiveSource, events chan string) KindPlugin {
 			editor := access.role in ['editor','admin']
 			events <- 'open ' + id
 			return KindBinding{
+				method_ticks: {2:'write'}
 				granted: if editor { ['write','read'] } else { ['read'] }
 				object: ObjectBinding{
 					members: {0:json2.Any(access.role)}
@@ -249,4 +250,45 @@ fn test_kind_failed_server_reload_keeps_the_previous_edition() ! {
 		return
 	}
 	assert false
+}
+
+fn test_signed_kind_loses_write_until_policy_releases_after_reload() ! {
+	ctx := context.background()
+	server := new_kind(chan string{cap:64})!
+	defer { server.close() or {} }
+	t := server.things
+	r := server.host.policy_snapshots(ctx)!
+	seed := server.thing_in(server.pi)!
+	other := server.thing_in(server.pi)!
+	who := Actor{kind:'person',id:server.person('Ada','')!.person}
+	kind := 'sample.note'
+	initial := server.holders([who],server.pi,seed)!
+	defer {initial.release() or {}}
+	assert initial.held[0].call(2,json2.Any('before'))!.str() == 'before'
+	t.install_policy_locks([PolicyRequest{kind,'admin',['on'],['write']}],ctx)!
+	if _ := initial.held[0].call(2,json2.Any('lost')) {assert false}
+	if _ := server.granted(who,server.pi,seed) {assert false}
+	before := r.read(ctx)!.gates[kind]
+	t.step_policy_lock(before,PolicyStep{action:.bind,seed:seed,values:'{"on":true}'},ctx)!
+	bound := r.read(ctx)!.gates[kind]
+	t.step_policy_lock(bound,PolicyStep{action:.read,values:'{"on":true}'},ctx)!
+	old := r.read(ctx)!.locked[kind]
+	assert old.registration != ''
+	assert server.granted(who,server.pi,seed)! == ['read']
+	if _ := server.granted(who,server.pi,other) {assert false}
+	protected := server.holders([who],server.pi,seed)!
+	defer {protected.release() or {}}
+	if _ := protected.held[0].call(2,json2.Any('lost')) {assert false}
+	assert protected.held[0].member(1)!.str() == 'before'
+	server.reload()!
+	new_gate := r.read(ctx)!.gates[kind]
+	assert new_gate.registration != old.registration && new_gate.seed == seed
+	assert !t.step_policy_lock(old,PolicyStep{action:.read},ctx)!.changed
+	if _ := protected.held[0].member(1) {assert false}
+	if _ := server.granted(who,server.pi,seed) {assert false}
+	t.step_policy_lock(new_gate,PolicyStep{action:.read,values:'{"on":true}'},ctx)!
+	assert server.granted(who,server.pi,seed)! == ['read']
+	t.install_policy_locks([],ctx)!
+	assert server.granted(who,server.pi,seed)! == ['read','write']
+	assert server.granted(who,server.pi,other)! == ['read','write']
 }

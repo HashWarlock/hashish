@@ -80,7 +80,7 @@ fn (v &PeopleView) admit_sharing(q ShareQuery, p PeopleRoles, worker bool) !(int
 	mut shares := false
 	if available {
 		level := roomroles.ranks.index(v.on_item(p, q.at, q.on)!.role)
-		ticks, known_kind := item_ticks(v.row_kind(q.on), level, worker)
+		ticks, known_kind := v.policy_ticks(v.row_kind(q.on), level, worker)
 		entered = known_kind && ticks.len > 0
 		shares = known_kind && v.share_item(p, q.at, q.on)!
 	}

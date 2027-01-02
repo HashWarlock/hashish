@@ -145,6 +145,7 @@ fn (mut s Instance) shutdown(crashed bool) {
 	s.cancel_sessions = none
 	s.gate.unlock()
 	if cancel := cancel_sessions { cancel() }
+	s.policies.signal()
 	s.thing_activity.stop()
 	s.work.done()
 	s.work.wait()

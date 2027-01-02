@@ -86,7 +86,7 @@ fn (d &PeopleDirectory) read_session(actor Actor, session string, caller string)
 		return error('forbidden')
 	}
 	settings := d.settings
-	v := PeopleView{ config: d.config, now: d.config.clock()!, docs: settings.cache, session_absent: settings.session_absent }
+	v := PeopleView{ locks: d.settings.locks, config: d.config, now: d.config.clock()!, docs: settings.cache, session_absent: settings.session_absent }
 	answer := d.current_session(v, session, caller)
 	if mut reader := d.readers.views[session + '/' + caller] {
 		return reader.observe(answer)
