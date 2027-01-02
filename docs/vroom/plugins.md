@@ -38,6 +38,16 @@ A V host can expose the documentation already approved for a product and room. S
 
 An outline never returns a path. Parts preserve line endings and Unicode characters. For a large result, request one page or part at a time. The source adapter owns file access and path validation. No caller-provided path is opened by the worker.
 
+### Combine tool settings for a signed-in person
+
+Bind one to three existing families with `vroom_tool_settings_page(families, read_only, current)!`. The host supplies the authenticated person's Docs, Models or Subagents families. Pass each kind once, in display order. Every family must belong to the same person, product, room and storage root. The callback returns a positive session generation. Never reuse it after sign-out or an account change.
+
+1. Keep the page on the server for one visit. Render `page.html()!` inside the host's authenticated POST form with CSRF protection. Each fieldset has a name. Repeated labels such as “Agents pick their own tools” submit a distinct value in each group.
+2. Require exactly one `setting` field. Pass that value to `page.start(value)!`. A button requests an explicit state. A repeated request for the current state fails. Only the host selects a page or resolves the current role.
+3. Call `edit.apply()!` once or cancel the edit. Render the current view after success or refusal. Close the visit with `page.close()` when the person leaves. Reopen on a new generation.
+
+The [V tests](../../hashish/internal/roomplugins/tool_page_test.v) exercise the host. The [browser test](../../test/integration/tool-page.mjs) submits real forms to a private V test process. See [results and limits](quality.md#combined-tool-settings).
+
 ### Recover a settings read
 
 Use `vroom_login_read` only in an authorized host. Pass an explicit list of permitted nonsecret settings and up to two `VroomLoginAttempt` observations. Each observation has a process completion flag, a separate completion marker, candidate zsh file paths in the source trace and the approved records. Supply the interactive attempt first. A complete first attempt wins. When it fails, a complete login retry can replace it. The reader discards the partial values and paths, strips one record terminator and keeps embedded newlines. Nushell returns a skipped result. Revalidate the resulting paths before use.

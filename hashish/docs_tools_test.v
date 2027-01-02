@@ -48,6 +48,13 @@ fn test_docs_script_keeps_one_receipt_and_rejects_cached_result_on_authority_cha
 	panel := vroom_docs_settings(editor,false)!
 	assert panel.html()!.contains('Read docs and sections')
 	panel.close()
+	settings := vroom_tool_settings_page([editor], false, fn () i64 { return 1 })!
+	assert settings.html()!.contains('value="docs.manage.off"')
+	settings.start('docs.manage.off')!.apply()!
+	assert editor.read()!.disabled == ['manage']
+	settings.start('docs.manage.on')!.apply()!
+	settings.close()
+	if _ := settings.html() { assert false }
 	prompt := vroom_docs_identity(offer,source,VroomGuidePrompt{code_mode:true,ready:true,location:'/hidden'})!
 	assert prompt.text.contains('pi__docs__tools') && !prompt.text.contains('/hidden')
 	tools := bind_vroom_docs_tools(offer,source,fn () bool { return true })!

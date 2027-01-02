@@ -3417,6 +3417,15 @@ pub fn bind_vroom_model_tools(worker VroomModelWorker) ![]VroomCodeTool {
 }
 
 pub type VroomModelPanel = roomplugins.ModelPanel
+pub type VroomToolSettingsPage = roomplugins.ToolSettingsPage
+
+// Compose existing Docs, Models and Subagents settings for one visit.
+pub fn vroom_tool_settings_page(families []VroomToolFamily, read_only bool, current fn () i64) !VroomToolSettingsPage {
+	mut selected := []roomplugins.ToolFamily{}
+	for family in families { selected << roomplugins.ToolFamily(family) }
+	return VroomToolSettingsPage(roomplugins.tool_settings_page(selected, read_only, current)!)
+}
+
 pub type VroomModelEdit = roomplugins.ModelEdit
 pub type VroomModelScreen = roomplugins.ModelScreen
 

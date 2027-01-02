@@ -1,7 +1,11 @@
 name: Native harness
 
 on:
+  # Run the Vroom port against the PR merge commit. Each update previously
+  # scheduled the whole matrix a second time on the unmerged branch.
   push:
+    branches-ignore: ['codex/vroom-*']
+    tags: ['**']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -15,6 +19,12 @@ on:
 
 permissions:
   contents: read
+
+# A newer PR revision replaces only the older checks for the same PR.
+# Preserve independent push, tag and manual runs, including both Apple targets.
+concurrency:
+  group: native-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   native:
@@ -1154,6 +1164,8 @@ jobs:
           .tools/v/v -cc gcc -o "$VROOM_REVIEWER" test/integration/git_review
           HASHISH_MODEL_PANEL_FRAMES=1 .tools/v/v -cc gcc hashish/internal/roomplugins/model_panel_test.v > "$RUNNER_TEMP/model-panel.json"
           node test/integration/model-panel.mjs "$RUNNER_TEMP/model-panel.json"
+          .tools/v/v -cc gcc -o "$RUNNER_TEMP/tool-page" hashish/internal/roomplugins/tool_page_test.v
+          node test/integration/tool-page.mjs "$RUNNER_TEMP/tool-page"
           for comparison in scripts/vroom-*-conformance.mjs; do
             echo "Checking $comparison"
             node --disable-warning=ExperimentalWarning "$comparison" .reference/pi --check

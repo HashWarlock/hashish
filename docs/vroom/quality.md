@@ -4459,10 +4459,21 @@ The [source comparison](../../scripts/vroom-docs-tools-conformance.mjs) evaluate
 | Read and outline | All 20 read outcomes matched, including missing sections, invalid combinations, paths with Work and path-free outlines. V returned all 5,001 headings in order across the same 13 pages. Each page stayed within 30,000 UTF-16 units. |
 | Access and recovery | All eight switch combinations and seven live guard outcomes matched. Withdrawing Work during a read suppressed the answer. Reopening the code journal returned the first result with no duplicate read. A disabled tool or changed revision blocked replay. |
 | Identity and lookup | Four Pi identity callbacks passed. V matched eight visibility combinations and eight nearby ID outcomes. The three upstream search queries were checked against the authorized documentation tools alone. |
-| Settings | The V panel preserved the saved value on a pending or rejected change, accepted a separate edit, retried and committed an inherited override as one change. This covers the panel and rendered HTML. Browser interaction in the composed settings page remains open. |
+| Settings | The V panel preserved the saved value on a pending or rejected change, accepted a separate edit, retried and committed an inherited override as one change. The combined page tests below exercise existing switches in a browser. The override form still needs a browser test. |
 | Proof scope | [Three decision functions](../../hashish/internal/contracts/docs_tools.v) yielded 25 proved obligations with zero unknown, disproved or skipped. They cover read modes, result release and safe page arithmetic. Runtime tests cover the host callbacks and durable storage. |
 
-Use `node --disable-warning=ExperimentalWarning scripts/vroom-docs-tools-conformance.mjs .reference/pi --check` for the pinned fixture. Run both V test files above and `.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/docs_tools.v` for local verification. The comparisons use a trusted source adapter. They leave the full multi-plugin discovery ranking, remote file sources, composed browser settings and native OS runs open.
+Use `node --disable-warning=ExperimentalWarning scripts/vroom-docs-tools-conformance.mjs .reference/pi --check` for the pinned fixture. Run both V test files above and `.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/docs_tools.v` for local verification. The comparisons use a trusted source adapter. They leave the full multi-plugin discovery ranking, remote file sources, override forms in the browser and native OS runs open.
+
+## Combined tool settings
+
+The [V page](../../hashish/internal/roomplugins/tool_page.v) binds the authorized Docs, Models and Subagents settings for one person. The [test host](../../hashish/internal/roomplugins/tool_page_test.v) uses synthetic roles and private SQLite storage. The [browser test](../../test/integration/tool-page.mjs) intercepts form submissions locally with page scripts disabled. It passes each selected button value to V over a pipe and renders the next V response.
+
+- On Linux x86-64, Chromium passed at 390 and 1,280 pixels. Both views contained three named groups and eight switches with no horizontal overflow. Tab, Space, Enter and click produced the expected submission order. Each view sent six edits. The three management switches retained independent values on reopen.
+- Downgrading Docs to a viewer after render refused the stale request, preserved its value and kept Models editable. Restoring access enabled retry. All eight controls were disabled on the read-only visit and a direct write failed.
+- Native tests rejected mixed people, roots, rooms and products, duplicate and unsupported panels, malformed keys, a closed visit and a late write from an older session. V proved six obligations in [two decision functions](../../hashish/internal/contracts/tool_page.v). These proofs cover scope selection and switch admission. The role checks and the SQLite commit run in the tests.
+- The browser test exercises the V fragment inside an isolated form. A production host supplies authentication, CSRF checks and a session generation. This does not cover the full Vroom shell, remote deployments, override forms or physical phone accessibility.
+
+Run `.tools/v/v -cc gcc -o /tmp/tool-page hashish/internal/roomplugins/tool_page_test.v` on Linux, then `CHROMIUM_PATH=/path/to/chromium node test/integration/tool-page.mjs /tmp/tool-page` with the integration dependencies installed. The [native workflow](../../.github/workflows/native.yml) runs this check with its pinned comparisons.
 
 ## Reader and plugin checks
 
