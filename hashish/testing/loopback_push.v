@@ -21,6 +21,13 @@ fn (mut o ObjectSession) collect() ![]ObjectPush {
 			continue
 		}
 		if o.pending >= 2 { continue }
+		if refresh := obj.refresh {
+			refresh() or {
+				o.release(id)
+				o.gone << id
+				continue
+			}
+		}
 		stream := o.streams[id] or { return error(unavailable) }
 		data := stream.state(id)!
 		if data.len == 0 { continue }

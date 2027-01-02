@@ -16,6 +16,9 @@ pub:
 }
 
 pub struct ObjectBinding {
+	// Refresh host-owned sources once per collection, separately from
+	// the admission checks that can run several times for one push.
+	refresh ?fn () !
 	// Serializes the snapshot with writes in a built-in fixture.
 	observe_gate ?&sync.Mutex
 	// Only trusted fixtures can select a merge strategy. Each ordered
@@ -188,7 +191,7 @@ fn (mut o ObjectSession) receive(expected int, raw []u8) !([]u8,bool) {
 			}
 			o.last = id
 			result := o.acquire(id,fields,session) or {
-				if session != '' {
+				if session != '' || err.msg() == 'forbidden' {
 					code := if err.msg() == 'worker_refused' { 'worker_refused' } else { 'forbidden' }
 					failure := json2.Any({'kind':json2.Any('plugin'),'code':code,'message':unavailable})
 					return site_message([json2.Any('f'),fields[1],json2.Any('d'),failure])!,false

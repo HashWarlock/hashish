@@ -186,6 +186,14 @@ Each pane is a single keyboard target. Page Up and Page Down move through the re
 
 Tab to a divider and use arrow keys for a 5-point step, Shift + arrow for 10, Home or End for the limits, and Enter to center it. Double-clicking the divider also centers it. Large pane trees scroll within the workspace. Minimum window sizes can limit movement on small screens.
 
+### Personal dashboard shortcuts
+
+On desktop, open **Keyboard shortcuts** and choose **Customize shortcuts**. Find a command and assign a letter or number. Select **Unassigned** to remove it. Keys in use show their current action. Your choices follow your account on the same map and leave the built-in shortcuts available.
+
+For example, assign C to **Focus chat**. Focus a tile, press Ctrl+Shift+K on Linux or Windows or ⌘⇧K on macOS, then press C within one second. Escape cancels. Moving focus or starting composition clears the pending key. The prefix only applies to the focused tile. Mobile keeps chat and swipe navigation.
+
+Vroom saves each edit against the revision you saw. If someone edits the same account in another tab, review the reloaded assignments before retrying. The editor shows 15 dashboard actions. It leaves other plugin commands and private arguments out of the response.
+
 ## Check a registered SSH host
 
 The [native connector](../../hashish/internal/roomssh/connection.v) authenticates one approved machine and returns its public host fingerprint after a fixed readiness check. Call `hashish.connect_vroom_ssh(target, authorize, tools)!` for each connection or reconnect.

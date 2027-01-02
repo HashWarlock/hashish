@@ -550,3 +550,16 @@ aside{position:fixed;z-index:4;display:flex;flex-direction:column;min-width:0;ov
 [data-plugin-panes] [data-pane-body] label { display:flex; align-items:center; gap:.5rem; margin:.5rem 0 }
 [data-plugin-panes=chips] [data-pane-body], [data-plugin-panes=chips] [data-pane-body] * { touch-action:pan-y pinch-zoom }
 [data-plugin-panes=chips] [role=tab] { border-radius:2rem; min-height:44px }
+
+/* Signed-in desktop shortcut preferences */
+.customize-keys{justify-self:start;background:var(--gold);border-color:var(--gold);color:var(--on)}
+.key-prompt{position:fixed;bottom:112px;left:50%;transform:translateX(-50%);z-index:10;background:var(--solid);color:var(--inverse);padding:10px 16px;border-radius:9px;font-size:14px}
+.key-editor{display:grid;gap:12px;min-width:0}
+.key-back{justify-self:start;padding:5px 0;color:var(--accent);background:none;border:none}
+.key-editor .search{margin:0}
+.key-hint,.key-status{font-size:14px;color:var(--muted)}
+.key-status{color:var(--accent);min-height:1.55em}
+.key-list{max-height:42vh;overflow:auto;overscroll-behavior:contain;padding:4px}
+.key-action{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.key-action select{width:40%;min-height:38px;border:1px solid var(--line);color:var(--ink);background:var(--tint);border-radius:7px;padding:7px;font:inherit}
+.key-action select:focus-visible{outline:3px solid var(--accent);outline-offset:1px}

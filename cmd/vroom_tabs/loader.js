@@ -22,5 +22,5 @@ globalThis.VroomTabControls = (() => {
     const index=v.tab_target(plan,tabs.indexOf(pane),tabs.length);
     return index<0?[]:[{kind:'activate',pane:tabs[index]},{kind:'focus',pane:tabs[index],by:'tab'}];
   }
-  return Object.freeze({events,key:v.tab_key, target:v.tab_target, drop:v.tab_drop, reply:v.tab_reply, share:v.tab_share});
+  return Object.freeze({events,dashboardKey:v.dashboard_key,key:v.tab_key, target:v.tab_target, drop:v.tab_drop, reply:v.tab_reply, share:v.tab_share});
 })();

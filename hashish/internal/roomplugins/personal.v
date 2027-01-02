@@ -5,10 +5,12 @@ module roomplugins
 // database row or plugin manifest supplies validators or migrations.
 import hashish.internal.contracts
 import hashish.internal.model { field, str_field, valid_principal }
+import hashish.internal.roomregistry
 import hashish.internal.schema { schema_integer }
 import json2
 
 pub const detail_key = 'pi.transcript.detail'
+pub const commands_key = 'pi.commands.keys'
 pub const personal_conflict = 'Personal preference changed'
 const personal_invalid = 'Invalid personal preference'
 
@@ -31,6 +33,12 @@ fn detail_value(value json2.Any) bool {
 
 fn theme_value(value json2.Any) bool {
 	return value is string && value in ['system', 'light', 'dark']
+}
+
+fn commands_value(value json2.Any) bool {
+	if value !is map[string]json2.Any || '$schema' in value.as_map() { return false }
+	roomregistry.read_key_entries(json2.encode(value)) or { return false }
+	return true
 }
 
 fn language_value(value json2.Any) bool {
@@ -67,6 +75,7 @@ fn personal_definitions() []PersonalDefinition {
 		PersonalDefinition{ key: detail_key, version: 1, fallback: 2, validate: detail_value },
 		PersonalDefinition{ key: 'pi.chrome.theme', version: 1, fallback: 'system', validate: theme_value },
 		PersonalDefinition{ key: 'pi.chrome.language', version: 1, validate: language_value },
+		PersonalDefinition{ key: commands_key, version: 1, fallback: map[string]json2.Any{}, validate: commands_value },
 	]
 }
 

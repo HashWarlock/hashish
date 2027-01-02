@@ -491,6 +491,16 @@ Use `page.client.preference(key)!` from a linked page. Version 1 supports `pi.ch
 
 On restart, start a new listener with preferences enabled and sign in again. Clients attached to the old listener cannot read or write. The [live tests](../../hashish/testing/personal_test.v) use four connections, two people, a worker and a restart. The fixture has its own contract identity and uses Chord's explicit follow set for the current value.
 
+## Follow command keys
+
+Use [the signed-in fixture](../../hashish/testing/command_keys_test.v) for Commands defaults and owner diagnostics. Pass an absolute administrator folder or an empty string and a permission callback to `server.command_keys`. Return the current membership, owner flag, grant generation and expiry in Unix milliseconds. Supply those objects to `server.loopback` with `preferences: true` to test personal writes separately.
+
+- Hold `client.command_keys()!` for the member’s shared defaults. Call `current()!` after a file change to collect `admin` and `keys` from the same generation.
+- Use `client.command_keys_file()!` as an owner for `layers` and `file`. Report paths and rejection reasons stay in this view. Key labels omit arguments.
+- Change the role or generation while a handle is open. The next collection must fail. Workers and removed members cannot acquire defaults. A member cannot acquire the report. Close each handle and the host.
+
+The [pinned replay](../../scripts/vroom-command-keys-conformance.mjs) exercises these objects over the private Chord listener. The host checks for changes on collection. It does not require an operating system file notification.
+
 ## Follow the page language
 
 Use `language := client.page_language()!`, read `language.pick()!` and call `language.close()!` on teardown. With no active `pi.chrome`, no preference storage, or a worker principal, the initial pick is JSON `null` and writes fail. This lets the page use the browser language immediately. The server identifies the plugin by its name, independent of its repository folder.

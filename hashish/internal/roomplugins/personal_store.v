@@ -108,7 +108,9 @@ pub fn page_preferences(root string, user string) !map[string]json2.Any {
 	mut out := map[string]json2.Any{}
 	mut scopes := map[string]string{}
 	for d in definitions {
-		if !d.registered() { continue }
+		// Command arguments are private to the explicit preference
+		// read. They do not belong in page or presentation snapshots.
+		if d.key == commands_key || !d.registered() { continue }
 		scopes[d.key] = personal_scope(root, user, d.key)!
 		out[d.key] = d.response(PersonalRow{})
 	}

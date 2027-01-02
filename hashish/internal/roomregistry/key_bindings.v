@@ -1,6 +1,7 @@
 module roomregistry
 
 import hashish.internal.contracts
+import hashish.internal.model
 import json2
 
 pub struct KeyChange {
@@ -36,19 +37,52 @@ pub:
 	problems []KeyProblem
 }
 
-fn key_binding(command string, layer string, key string, apple bool) !BoundKey {
-	steps := shortcut_steps(key)!
-	return BoundKey{command, layer, steps.map(it.text()).join(' '), steps.map(it.label(apple)).join(' ')}
+// Keep argument-bearing bindings separate from the display table.
+struct PendingKey {
+	BoundKey
+	args string
+}
+
+pub struct KeyLayers {
+pub:
+	admin  KeyEntries
+	pi     KeyEntries
+	person KeyEntries
+}
+
+fn plain_layer(changes map[string]KeyChange) KeyEntries {
+	mut rows := map[string]KeyEntry{}
+	for command, change in changes {
+		// One entry past the plain API limit is enough to retain the
+		// validation error without allocating a user-sized conversion.
+		add := if change.add.len > 33 { change.add[..33] } else { change.add }
+		rows[command] = KeyEntry{
+			add: add.map(StoredKey{key: it})
+			remove: change.remove
+		}
+	}
+	return KeyEntries{rows}
+}
+
+fn (rules KeyRules) layers() KeyLayers {
+	return KeyLayers{plain_layer(rules.admin), plain_layer(rules.pi), plain_layer(rules.person)}
+}
+
+fn key_binding(command string, layer string, key StoredKey, apple bool) !PendingKey {
+	steps := shortcut_steps(key.key)!
+	preview := BoundKey{command, layer, steps.map(it.text()).join(' '), steps.map(it.label(apple)).join(' ')}
+	return PendingKey{preview, key.args}
 }
 
 // Apply an override only after parsing the complete entry. A broken
 // addition must never retire a working shortcut from a lower layer.
-fn key_change(before []BoundKey, command string, layer string, change KeyChange, apple bool) ![]BoundKey {
-	if change.add.len > 32 || change.remove.len > 32 { return error(shortcut_error) }
+fn key_change(before []PendingKey, command string, layer string, change KeyEntry, apple bool,
+	stored bool) ![]PendingKey {
+	if !contracts.shortcut_lists(change.add.len, change.remove.len, stored) { return error(shortcut_error) }
 	mut remove := map[string]bool{}
 	for raw in change.remove { remove[shortcut_text(raw)!] = true }
 	kept := before.filter(it.text !in remove)
-	mut next := []BoundKey{}
+	mut next := []PendingKey{}
 	for raw in change.add {
 		key := key_binding(command, layer, raw, apple)!
 		if !kept.any(it.text == key.text) { next << key }
@@ -57,26 +91,26 @@ fn key_change(before []BoundKey, command string, layer string, change KeyChange,
 	return next
 }
 
-fn key_table(view View, rules KeyRules, apple bool) !Bindings {
+fn pending_keys(view View, rules KeyLayers, apple bool, stored bool) !([]PendingKey, []KeyProblem) {
 	mut problems := []KeyProblem{}
-	mut groups := map[string][]BoundKey{}
+	mut groups := map[string][]PendingKey{}
 	layers := ['admin', 'pi', 'person']
 	mut count := 0
 	for entry in view.entries {
 		command := entry.item.key
-		mut keys := []BoundKey{}
+		mut keys := []PendingKey{}
 		for raw in entry.item.keys {
 			// Registry composition already reports invalid defaults.
-			key := key_binding(command, 'default', raw, apple) or { continue }
+			key := key_binding(command, 'default', StoredKey{key: raw}, apple) or { continue }
 			keys << key
 		}
 		for layer in layers {
 			change := match layer {
-				'admin' { rules.admin[command] or { continue } }
-				'pi' { rules.pi[command] or { continue } }
-				else { rules.person[command] or { continue } }
+				'admin' { rules.admin.rows[command] or { continue } }
+				'pi' { rules.pi.rows[command] or { continue } }
+				else { rules.person.rows[command] or { continue } }
 			}
-			keys = key_change(keys, command, layer, change, apple) or {
+			keys = key_change(keys, command, layer, change, apple, stored) or {
 				problems << KeyProblem{command, layer}
 				continue
 			}
@@ -85,9 +119,20 @@ fn key_table(view View, rules KeyRules, apple bool) !Bindings {
 		if count > 4096 { return error(shortcut_error) }
 		for key in keys { groups[key.layer] << key }
 	}
-	mut ordered := []BoundKey{cap: count}
+	mut ordered := []PendingKey{cap: count}
 	for layer in ['person', 'pi', 'admin', 'default'] { ordered << groups[layer] }
-	return Bindings{ordered, problems}
+	return ordered, problems
+}
+
+fn key_table(view View, rules KeyRules, apple bool) !Bindings {
+	ordered, problems := pending_keys(view, rules.layers(), apple, false)!
+	return Bindings{ordered.map(it.BoundKey), problems}
+}
+
+pub fn (r Registry) key_preview(rules KeyLayers, apple bool) !Bindings {
+	if r.core.scope.kind != .commands { return error(refused) }
+	ordered, problems := pending_keys(r.read()!, rules, apple, true)!
+	return Bindings{ordered.map(it.BoundKey), problems}
 }
 
 pub fn (r Registry) bindings(rules KeyRules, apple bool) !Bindings {
@@ -100,21 +145,39 @@ pub fn (r Registry) bindings(rules KeyRules, apple bool) !Bindings {
 // winning registration so its replacement cannot inherit an old selection.
 pub fn (r Registry) shortcut(rules KeyRules, apple bool, presses []ShortcutPress,
 	run fn (Entry) !json2.Any) !json2.Any {
+	return r.dispatch_key(rules.layers(), apple, presses, false,
+		fn [run] (entry Entry, _ ?json2.Any) !json2.Any {
+			return run(entry)!
+		})
+}
+
+pub fn (r Registry) shortcut_with_args(rules KeyLayers, apple bool, presses []ShortcutPress,
+	run fn (Entry, ?json2.Any) !json2.Any) !json2.Any {
+	return r.dispatch_key(rules, apple, presses, true, run)
+}
+
+fn (r Registry) dispatch_key(rules KeyLayers, apple bool, presses []ShortcutPress, stored bool,
+	run fn (Entry, ?json2.Any) !json2.Any) !json2.Any {
 	if r.core.scope.kind != .commands || presses.len !in 1 .. 3 || presses.any(it.blocked()) {
 		return error(refused)
 	}
 	first := presses[0]
 	last := presses.last()
 	view := r.read()!
-	table := key_table(view, rules, apple)!
-	for key in table.keys {
+	keys, _ := pending_keys(view, rules, apple, stored)!
+	for key in keys {
 		steps := shortcut_steps(key.text)!
 		if !contracts.shortcut_match(steps.len, steps[0].matches(first, apple),
 			steps.last().matches(last, apple), presses.len, last.at_ms - first.at_ms, false) {
 			continue
 		}
 		for entry in view.entries {
-			if entry.item.key == key.command { return r.invoke_entry(entry, run) }
+			if entry.item.key != key.command { continue }
+			args := key.args
+			return r.invoke_entry(entry, fn [run, args] (selected Entry) !json2.Any {
+				if args == '' { return run(selected, none)! }
+				return run(selected, model.parse_json(args)!)!
+			})
 		}
 		return error(refused)
 	}

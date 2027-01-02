@@ -86,3 +86,19 @@ test('late replies cannot repopulate a withdrawn surface or replay a write',()=>
         assert.equal(reply(live,same,allowed,write,expected,got),decision);
       }
 });
+
+test('personal tile prefix requires focus, one second and an assigned second key',()=>{
+  const personal=globalThis.VroomTabControls.dashboardKey;
+  assert.equal(personal(true,false,true,false,true,107,false,0,false),1);
+  assert.equal(personal(true,false,true,false,false,107,false,0,false),0);
+  assert.equal(personal(true,false,false,false,false,27,true,20,false),2);
+  for (const code of [48,57,97,122]) {
+    for (const elapsed of [-1,0,999,1000,1001])
+      assert.equal(personal(true,false,false,false,false,code,true,elapsed,true),elapsed>=0&&elapsed<=1000?3:0);
+    for (const flags of [[false,false,false,false,false],[true,true,false,false,false],
+      [true,false,true,false,false],[true,false,false,true,false],[true,false,false,false,true]])
+      assert.equal(personal(...flags,code,true,100,true),0);
+    assert.equal(personal(true,false,false,false,false,code,true,100,false),0);
+    assert.equal(personal(true,false,false,false,false,code,false,100,true),0);
+  }
+});

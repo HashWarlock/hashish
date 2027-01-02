@@ -41,7 +41,7 @@ class NativeDashboard {
       } catch (error) {
         // Recheck every grant on failure. The renderer reconciles a stale
         // revision by asking for the latest personal layout.
-        if (live() && error.message !== 'Dashboard revision conflict' && !(tool==='dashboard.read' && args.view==='panes')) await refresh({},true);
+        if (live() && args.view!=='shortcuts' && error.message !== 'Dashboard revision conflict' && !(tool==='dashboard.read' && args.view==='panes')) await refresh({},true);
         throw error;
       }
       if (!live()) throw Error('Dashboard closed');
@@ -52,6 +52,9 @@ class NativeDashboard {
       models:new RoomProviderMenu(live),
       onClose:() => { if (live()) $('#canvas').click() },
       read:() => preferences('dashboard.read',{}),
+      keysAllowed:() => live() && !!data?.personalDetail,
+      readKeys:() => preferences('dashboard.read',{view:'shortcuts'}),
+      saveKey:(revision,command,key) => preferences('dashboard.save',{view:'shortcuts',revision,command,key}),
       tabsAllowed:() => live() && data.products.every(p=>!p.tabsDisabled),
       readGroups:() => preferences('dashboard.read',{view:'panes'}),
       editGroup:(revision,edit) => preferences('dashboard.save',{view:'panes',revision,edit}),

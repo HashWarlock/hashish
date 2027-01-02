@@ -1702,6 +1702,22 @@ The [pinned comparison](../../scripts/vroom-shortcut-conformance.mjs) runs 19 Pi
 
 On Linux x64 with V 0.5.3 at `396bde5` and GCC, 14 table builds and comparisons per batch took a median 1.793 ms, p95 11.789 ms and p99 17.174 ms across [100 batches](shortcut-measurements.json) after ten warm-ups. Concurrent compilation and integration tests contributed to load. These measurements exclude authorization and input dispatch. Run `HASHISH_SHORTCUT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/shortcuts_test.v` to repeat.
 
+## Command preferences and recovery
+
+[Commands](../../scripts/vroom-command-keys-conformance.mjs) ran 25 callbacks from four pinned Pi suites against V on Linux x64. Six cover preference edits, five check file entries, nine use signed-in Chord objects and five check the generated key labels in Chromium. Eight additional edit sequences compare the V value with Pi after each operation. Run `node --disable-warning=ExperimentalWarning scripts/vroom-command-keys-conformance.mjs "$PI_REPO" --check` with the integration dependencies and Chromium available.
+
+The [registry tests](../../hashish/internal/roomregistry/key_entries_test.v) exercise malformed settings, unreadable files, deletion, replacement of a trusted directory, revoked access and private arguments. [SQLite checks](../../hashish/internal/roomplugins/dashboard_keys_test.v) preserve argument objects, empty lists and hidden defaults across dashboard edits. The [map suite](../../hashish/internal/engine/map_test.v) checks the authorized projection. The [signed-in browser suite](../../test/integration/dashboard-tabs.mjs) covers focus, persistence, a concurrent save and removal.
+
+V 0.5.3 at `396bde5` and Z3 proved 236 conditions across 17 functions in [shortcut decisions](../../hashish/internal/contracts/shortcut.v), [preference decisions](../../hashish/internal/contracts/shortcut_entries.v) and [registry policy](../../hashish/internal/contracts/plugin_registries.v), plus 415 conditions across five [tab functions](../../cmd/vroom_tabs/tabs.v). Both runs reported zero unknown, disproved, skipped or cached results. File handling, SQLite, the network and browser event delivery have runtime tests. The regenerated tabs module used 7,707 of 8,192 bytes.
+
+| Read of three settings files | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Unchanged | 0.037 ms | 0.254 ms | 1.006 ms |
+| Changed | 0.129 ms | 1.486 ms | 2.312 ms |
+| Malformed, previous keys retained | 0.127 ms | 1.055 ms | 1.918 ms |
+
+Each Linux x64 TCC series used 10 warmups and 100 timed reads on a shared host. Timing includes two authorization checks, file probes and the second snapshot for changes. It excludes the preceding write, assertions and network transport. Changes alternate trailing whitespace so the file bytes change on each sample. Repeat with `HASHISH_KEYS_BENCH=1 .tools/v/v -cc tcc hashish/internal/roomregistry/key_entries_test.v`.
+
 ## Markdown prompts
 
 The [source comparison](../../scripts/vroom-prompt-files-conformance.mjs) runs 54 Pi tests from five prompt modules. The [V replay](../../hashish/internal/roomplugins/prompt_files_test.v) checks 23 documents, four source lists, 56 template renders and ten command names. The [native handoff](../../hashish/prompt_files_test.v) covers a denied invocation and a user-approved turn across restart. The [contracts](../../hashish/internal/contracts/prompt_files.v) and [sequence checks](../../test/verification/prompt_file_steps.v) prove 42 and six conditions for reference boundaries, output size, slice bounds and source priority. These proofs exclude the Markdown parser and storage engine.

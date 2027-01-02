@@ -3,11 +3,19 @@ module engine
 import hashish.internal.dashboard
 import hashish.internal.durable
 import hashish.internal.model { field, sorted_keys, str_field, strings_any }
+import hashish.internal.roomplugins
 import json2
 
 // Snapshot only the direct map permissions and room summaries needed by
 // the dashboard. Discovery uses the same grants and store as map.view.
 fn (h Harness) dashboard_action(host Host, op Operation, skills map[string]string) !json2.Any {
+	args := field(op.request, 'args').as_map()
+	if str_field(args, 'view') == 'shortcuts' {
+		if 'vroom.read' !in skills || op.action !in ['map.dashboard.read', 'map.dashboard.save'] {
+			return error('Vroom access denied')
+		}
+		return roomplugins.dashboard_keys(h.root, host.user, op.action == 'map.dashboard.save', args)!
+	}
 	mut card := {
 		'id':          json2.Any(h.broker.product_id)
 		'permissions': strings_any(sorted_keys(skills.keys()))
@@ -21,7 +29,6 @@ fn (h Harness) dashboard_action(host Host, op Operation, skills map[string]strin
 	if op.action == 'map.dashboard.card' { return card }
 	mut cards := [json2.Any(card)]
 	cards << field(op.request, 'others').as_array()
-	args := field(op.request, 'args').as_map()
 	if str_field(args, 'view') == 'panes' {
 		for item in cards {
 			if 'tabsDisabled' in item.as_map() { return error('Grouped panes unavailable') }
@@ -69,8 +76,8 @@ fn (session MapSession) dashboard_request(tool string, args json2.Any) !json2.An
 
 fn (session MapSession) handle_dashboard(tool string, args json2.Any) !json2.Any {
 	return session.dashboard_request(tool, args) or {
-		if err.msg().starts_with(dashboard.conflict + ' (trace ') {
-			return error(dashboard.conflict)
+		for conflict in [dashboard.conflict, roomplugins.personal_conflict] {
+			if err.msg().starts_with(conflict + ' (trace ') { return error(conflict) }
 		}
 		return error('Dashboard request declined. Refresh and check access and tiles.')
 	}

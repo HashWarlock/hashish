@@ -208,7 +208,7 @@ fn (c LocalClient) hold_at(session string, name string, version int, fingerprint
 	data := site_message(request)!
 	s.last_hold = id
 	reply := s.exchange(data) or { s.finish();return error(unavailable) }
-	if session != '' && reply.len == 4 && reply[0].str() == 'f' && reply[1].i64() == id {
+	if reply.len == 4 && reply[0].str() == 'f' && reply[1].i64() == id {
 		code := model.str_field(reply[3].as_map(), 'code')
 		if code in ['forbidden', 'worker_refused'] { return error(code) }
 	}

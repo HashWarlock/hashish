@@ -31,7 +31,15 @@ The [native example](../../hashish/shortcut_test.v) binds a split command to `mo
 - Send presses to `record_vroom_shortcut` only when editing a shortcut. Use the same monotonic millisecond clock for both presses. Keep the returned state on `recorded`. Enter commits, Escape cancels and `leave` keeps normal field handling. A second press may complete the shortcut through 1,000 ms. Reset the state on focus or account changes.
 - Pass one or two completed presses only from the active command scope to `shortcut(rules, apple, presses, handler)`. Exclude ordinary typing, password entry and repeated events at the host. V ignores prevented events, modifiers alone and input method composition. A match uses the first eligible personal, host, device or default binding, in that order. The registry rechecks live access before the call and before releasing the result.
 
-The V API supports string bindings and physical codes such as `[KeyA]`. It installs no keyboard listener and records no key history. The editor UI, file watchers, command arguments in bindings, platform-specific declarations and browser menu integration remain outside this comparison.
+The native registry supports string bindings and physical codes such as `[KeyA]`. It keeps no key history. The desktop [dashboard editor](dashboard.md#personal-dashboard-shortcuts) handles personal tile actions. Platform-specific command declarations, the full Pi editor and browser menu integration remain outside this comparison.
+
+### Store and dispatch keys
+
+Use `read_vroom_key_entries` to validate a whole personal preference before replacing it. Each command has up to 50 additions and 50 removals. A bad entry rejects the import. Use `edit` to add, drop an own key, remove, restore or reset. Compare edits with `changes_to` and serialize a private copy with `export_json`. An empty argument string means no argument. The text `null` binds JSON null.
+
+Open `open_vroom_key_files` once for trusted absolute admin and host directories. The admin directory is optional. The reader loads `keybindings.json` from each and merges the admin’s `keybindings.d/*.json` in name order. Each layer accepts at most 1 MiB, 64 levels and 128 drop-ins. The reader verifies directory identity and rechecks the caller’s grant. Use `read` or `wait` to collect defaults, `inspect` for an owner report and `close` on shutdown. A parse failure can reuse that file’s last valid contents. An unreadable source holds the previous layer. A settled deletion forgets the source.
+
+Pass the shared and personal layers to `key_preview` and `shortcut_with_args`. The preview excludes arguments. Only the selected registration receives them after access checks. Shared files are visible to authorized members. Keep credentials in the system keystore. See the [public example](../../hashish/shortcut_test.v) and [measurements](quality.md#command-preferences-and-recovery).
 
 ## Composition
 

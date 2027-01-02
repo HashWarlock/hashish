@@ -106,3 +106,26 @@ pub fn tab_reply(live bool, same bool, allowed bool, write bool, expected int, r
 	if !allowed || expected < 0 || received < expected { return 0 }
 	return 1
 }
+
+// Desktop dashboard aliases. A prefix can only start on a tile and
+// ends at focus loss, after one second or on the first non-modifier.
+// 0 leave, 1 arm, 2 cancel, 3 invoke one registered local action.
+pub fn dashboard_key(tile bool, blocked bool, primary bool, modified bool, shift bool,
+	key int, armed bool, elapsed int, assigned bool) int
+// verify 	ensures
+// verify 		result >= 0 && result <= 3
+// verify 		result == 0 || (tile && !blocked)
+// verify 		(result == 1) == (tile && !blocked && primary && !modified && shift && key == 107)
+// verify 		result != 2 || (armed && key == 27)
+// verify 		result != 3 || (armed && assigned && !primary && !modified && !shift)
+// verify 		result != 3 || (elapsed >= 0 && elapsed <= 1000)
+// verify 		result != 3 || (key >= 97 && key <= 122) || (key >= 48 && key <= 57)
+{
+	if !tile || blocked { return 0 }
+	if primary && !modified && shift && key == 107 { return 1 }
+	if !armed || elapsed < 0 || elapsed > 1000 || primary || modified || shift { return 0 }
+	if key == 27 { return 2 }
+	if !assigned { return 0 }
+	if (key >= 97 && key <= 122) || (key >= 48 && key <= 57) { return 3 }
+	return 0
+}

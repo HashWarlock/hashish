@@ -16,8 +16,13 @@ window.VroomTabDashboard = class extends window.VroomDashboard {
     this.$('.mode').append(this.tabButton);
     this.tabButton.hidden=!this.options.tabsAllowed();
     this.tabButton.textContent=this.label('tabs','Tabs');
-    window.addEventListener('blur',()=>this.disarm(),{signal:this.cancel.signal});
+    const {signal}=this.cancel;
+    window.addEventListener('blur',()=>this.disarm(),{signal});
+    for(const event of ['focusin','focusout','pointerdown','compositionstart']) {
+      this.root.addEventListener(event,()=>this.disarm(),{signal});
+    }
     await super.boot();
+    if(this.alive && this.state)this.loadKeys();
     if(this.alive && this.state && this.remember())await this.readTabs();
   }
   // This bit only restores the mode in the same browser tab. IDs, layouts
@@ -32,7 +37,13 @@ window.VroomTabDashboard = class extends window.VroomDashboard {
   get tiled(){return this.grouped||super.tiled}
   get centeredGroups(){return !this.zoomed&&this.snapshot.tree.direction==='column'}
   get current(){return this.index?.get(this.selected)}
-  disarm(){this.armed=false;clearTimeout(this.expire)}
+  disarm(){
+    this.armed=false;
+    clearTimeout(this.expire);
+    this.keyStart=null;
+    this.keyTarget=null;
+    this.keyPrompt?.remove();
+  }
   closeMode() {
     this.turn++;this.disarm();this.drag=null;
     if(!this.grouped)return;
@@ -58,11 +69,12 @@ window.VroomTabDashboard = class extends window.VroomDashboard {
       this.options.models?.cancel();
     }
     super.update(tiles);
+    this.loadKeys();
     this.tabButton.hidden=!this.options.tabsAllowed();
     this.tabButton.textContent=this.label('tabs','Tabs');
     if(was && !this.tabButton.hidden)this.readTabs();
   }
-  destroy(){this.closeMode();super.destroy()}
+  destroy(){this.disarm();this.shortcuts=null;this.closeMode();super.destroy()}
   allowed(answer) {
     const collect=node=>{
       if (node.kind==='split')return node.children.flatMap(collect);
@@ -308,7 +320,127 @@ window.VroomTabDashboard = class extends window.VroomDashboard {
     close(t('closeAll','Close group'),group.tabs);
     this.show(t('groupMenu','Tab actions'),choices);
   }
+  async loadKeys() {
+    const request=this.keysRequest={};
+    this.disarm();
+    this.shortcuts=null;
+    if(!this.options.keysAllowed?.())return;
+    try {
+      const result=await this.options.readKeys();
+      if(this.alive&&this.keysRequest===request&&this.options.keysAllowed())this.shortcuts=result;
+    } catch { /* The built-in bindings continue to work. */ }
+  }
+  personalKey(e) {
+    if(!this.shortcuts||!this.state||this.mobile||this.modal.open||!this.options.keysAllowed?.())return false;
+    if(['Control','Meta','Shift','Alt'].includes(e.key))return false;
+    const apple=/Mac|iPhone|iPad/.test(navigator.platform);
+    const letter=e.key.toLowerCase();
+    const code=e.key==='Escape'?27:letter.length===1?letter.charCodeAt(0):0;
+    const binding=this.shortcuts.actions.find(item=>item.key&&item.key===letter);
+    const now=performance.now();
+    const plan=VroomTabControls.dashboardKey(e.target===this.activeCard,
+      e.isComposing||e.keyCode===229||e.defaultPrevented||e.repeat,
+      apple?e.metaKey:e.ctrlKey,e.altKey||(apple?e.ctrlKey:e.metaKey),e.shiftKey,
+      code,this.keyStart!=null&&this.keyTarget===e.target,Math.ceil(now-this.keyStart),!!binding);
+    if(this.keyStart!=null)this.disarm();
+    if(!plan)return false;
+    e.preventDefault();
+    if(plan===1){
+      this.disarm();
+      this.keyStart=now;
+      this.keyTarget=e.target;
+      this.keyPrompt=this.el('span','key-prompt','Press a shortcut key');
+      this.keyPrompt.setAttribute('role','status');
+      this.$('.frame').append(this.keyPrompt);
+      this.expire=setTimeout(()=>this.disarm(),1000);
+    }else if(plan===3){
+      const {action}=binding;
+      if(action==='split-right')this.library('x');
+      else if(action==='split-down')this.library('y');
+      else if(action==='zoom')this.zoom();
+      else if(action==='details')this.inspect();
+      else if(action==='library')this.library();
+      else if(action==='chat')this.input.focus();
+      else if(action==='theme')this.theme();
+      else if(action.startsWith('resize-'))this.shiftDivider(action.slice(7));
+      else if(action.startsWith('focus-'))this.step(action.slice(6));
+    }
+    return true;
+  }
+  async editKeys() {
+    const box=this.el('div','key-editor');
+    const search=this.el('input','search');
+    search.placeholder='Find a command';
+    search.setAttribute('aria-label',search.placeholder);
+    search.autocomplete='off';
+    search.spellcheck=false;
+    const hint=this.el('p','key-hint','Loading shortcuts…');
+    const status=this.el('p','key-status');
+    status.setAttribute('role','status');
+    const list=this.el('div','key-list');
+    const back=this.button('Back to shortcuts',()=>this.help(),'key-back');
+    box.append(back,search,hint,status,list);
+    this.show('Customize shortcuts',box);
+    search.focus();
+    const active=()=>this.alive&&this.modal.open&&box.isConnected&&!this.mobile&&this.options.keysAllowed();
+    const apple=/Mac|iPhone|iPad/.test(navigator.platform);
+    let saving=false;
+    const draw=(focus='')=>{
+      list.replaceChildren();
+      if(!this.shortcuts){
+        hint.textContent='Shortcuts unavailable. Reopen the dashboard to retry.';
+        return;
+      }
+      const {actions,codes,revision}=this.shortcuts;
+      const prefix=apple?this.shortcuts.apple:this.shortcuts.other;
+      hint.textContent='Focus a tile, press '+prefix+', then the assigned key within one second.';
+      const term=search.value.trim().toLowerCase();
+      for(const item of actions) {
+        if(term&&!item.title.toLowerCase().includes(term)&&item.key!==term)continue;
+        const label=this.el('label','key-action');
+        const select=this.el('select');
+        select.setAttribute('aria-label',item.title);
+        select.append(new Option('Unassigned',''));
+        for(const code of codes) {
+          const assigned=actions.find(row=>row.key===code&&row.id!==item.id);
+          const option=new Option(code.toUpperCase()+(assigned?' · '+assigned.title:''),code);
+          option.disabled=!!assigned;
+          select.append(option);
+        }
+        select.value=item.key;
+        select.onchange=async()=>{
+          if(saving||!active())return;
+          saving=true;
+          for(const field of list.querySelectorAll('select'))field.disabled=true;
+          status.textContent='Saving…';
+          const request=this.keysRequest={};
+          try {
+            const result=await this.options.saveKey(revision,item.id,select.value);
+            if(!this.alive||this.keysRequest!==request||!this.options.keysAllowed())return;
+            this.shortcuts=result;
+            status.textContent=item.title+(select.value?' · '+prefix+' '+select.value.toUpperCase():' · Shortcut removed');
+          }catch(error){
+            if(!this.alive||this.keysRequest!==request)return;
+            await this.loadKeys();
+            status.textContent=error.message==='Personal preference changed'?
+              'Shortcuts changed. Review the latest assignments.':'Could not save. Check your access and retry.';
+          }finally{
+            saving=false;
+            if(active())draw(item.id);
+          }
+        };
+        label.append(this.el('span','',item.title),select);
+        list.append(label);
+        if(focus===item.id)select.focus({preventScroll:true});
+      }
+      if(!list.childElementCount)list.append(this.el('p','key-hint','No matching commands.'));
+    };
+    search.oninput=()=>{if(!saving)draw()};
+    await this.loadKeys();
+    if(active())draw();
+  }
   key(e) {
+    if(this.personalKey(e))return;
     if(!this.grouped||this.mobile||this.modal.open)return super.key(e);
     if(['Control','Meta','Shift','Alt'].includes(e.key))return;
     const field=e.target.matches('input,textarea,select,[contenteditable]');
@@ -347,13 +479,19 @@ window.VroomTabDashboard = class extends window.VroomDashboard {
     this.edit(event);
   }
   help() {
-    if(!this.grouped||this.mobile)return super.help();
-    this.show('Tab shortcuts',
+    this.disarm();
+    if(!this.grouped||this.mobile)super.help();
+    else this.show('Tab shortcuts',
       this.el('p','','Press Ctrl + ; (⌘ + ; on Mac), then one key.'),
       this.rows([{name:'Focus a group',value:'Arrows'},{name:'Move a tab',value:'Shift + arrow'},
         {name:'Split right or down',value:'\\ or –'},{name:'Previous or next',value:'[ or ]'},
         {name:'Go to tab',value:'1–9'},{name:'Zoom or close',value:'Z or W'}]),
       this.el('p','','Drag a tab to an edge to split, or onto another tab to reorder. Use arrows on a divider to resize.'));
+    if(!this.mobile && this.options.keysAllowed?.()) {
+      const edit=this.button('Customize shortcuts',()=>this.editKeys(),'customize-keys');
+      this.$('.dialog-body').prepend(edit);
+      edit.focus();
+    }
   }
   command(text,raw=text) {
     const cmd=text.toLowerCase().trim().replace(/^\//,'');

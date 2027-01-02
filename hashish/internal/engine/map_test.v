@@ -1301,3 +1301,46 @@ fn test_unavailable_personal_marks_leave_room_readable_and_do_not_expose_storage
 	assert 'readStatusUnavailable' !in room.as_map()
 	assert os.read_file(path)! == 'private storage failure'
 }
+
+fn test_dashboard_shortcuts_are_personal_atomic_and_do_not_echo_arguments() ! {
+	root := os.join_path(os.temp_dir(), 'hs-shortcuts-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	host := map_fixture(root, 'dispatch')!
+	source := map_source(root, host)!
+	session := MapSession{[source]}
+	peer := MapSession{[map_source(root, Host{...host, identify:teammate_identity})!]}
+	viewer := MapSession{[map_source(root, Host{...host, actor:'viewer'})!]}
+	get := '{"tool":"dashboard.read","args":{"view":"shortcuts"}}'
+	save := '{"tool":"dashboard.save","args":{"view":"shortcuts","revision":1,"command":"vroom.dashboard.chat","key":"c"}}'
+	read := parse_json(get)!.as_map()
+	first := session.handle(read)!
+	assert field(first.as_map(), 'revision').int() == 0
+	assert field(first.as_map(), 'actions').as_array().len == 15
+	assert field(first.as_map(), 'other').str() == 'Ctrl+Shift+K'
+	initial := '{"tool":"preferences.save","args":{"key":"pi.commands.keys","version":1,"revision":0,"value":{"my.plugin":{"add":[{"key":"mod+7","args":{"tab":"private-marker"}}]}}}}'
+	session.handle(parse_json(initial)!.as_map())!
+	answer := session.handle(parse_json(save)!.as_map())!
+	assert !encode(answer).contains('private-marker') && !encode(answer).contains('my.plugin')
+	assert encode(answer).contains('"key":"c"')
+	assert encode(session.handle(read)!) == encode(answer)
+	assert encode(peer.handle(read)!) == encode(first)
+	assert !encode(map_read(session,'{}')!).contains('private-marker')
+	map_denied(session, save)!
+	map_denied(viewer, get)!
+	map_denied(viewer, save)!
+	next := save.replace('"revision":1','"revision":2')
+	for denied in [
+		next.replace('dashboard.chat','dashboard.zoom'),
+		next.replace('"key":"c"', '"key":"ctrl+k"'),
+		next.replace('"key":"c"', '"key":false'),
+		next.replace('"key":"c"', '"key":"c","user":"another"'),
+		next.replace('dashboard.chat','dashboard.delete'),
+		next.replace('vroom.dashboard.chat','my.plugin'),
+		next.replace('"revision":2','"revision":2.5'),
+	] { map_denied(session,denied)! }
+	assert encode(session.handle(read)!) == encode(answer)
+	reset := session.handle(parse_json(next.replace('"key":"c"', '"key":""'))!.as_map())!
+	assert !encode(reset).contains('"key":"c"')
+	mine := session.handle(parse_json('{"tool":"preferences.read","args":{"key":"pi.commands.keys"}}')!.as_map())!
+	assert encode(mine).contains('private-marker') && !encode(mine).contains('dashboard.chat')
+}

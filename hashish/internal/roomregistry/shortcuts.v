@@ -2,6 +2,7 @@ module roomregistry
 
 // Native command keys. See docs/vroom/PI-LICENSE. Input is supplied by an
 // explicitly focused host. No event listener, history or logging is installed.
+import encoding.html
 import encoding.utf8
 import hashish.internal.contracts
 import unicode
@@ -160,7 +161,7 @@ fn (s KeyStep) text() string {
 	return words.join('+')
 }
 
-fn (s KeyStep) label(apple bool) string {
+fn (s KeyStep) caps(apple bool) []string {
 	mut words := []string{}
 	if s.ctrl || (!apple && s.primary) { words << if apple { '⌃' } else { 'Ctrl' } }
 	if s.alt { words << if apple { '⌥' } else { 'Alt' } }
@@ -183,7 +184,26 @@ fn (s KeyStep) label(apple bool) string {
 		}
 		else { key_caps[name] or { name.to_upper() } }
 	}
-	return words.join(if apple { '' } else { '+' })
+	return words
+}
+
+fn (s KeyStep) label(apple bool) string {
+	return s.caps(apple).join(if apple { '' } else { '+' })
+}
+
+// The accessible text of the grouped caps stays identical to the
+// shortcut label. Pass a CSS class token, never a markup fragment.
+pub fn shortcut_caps(raw string, apple bool, class_name string) !string {
+	if class_name.len > 128 || !class_name.bytes().all(it.is_alnum() || it in [45, 95]) {
+		return error(shortcut_error)
+	}
+	class := if class_name == '' { '' } else { ' class="' + class_name + '"' }
+	mut groups := []string{}
+	for step in shortcut_steps(raw)! {
+		caps := step.caps(apple).map('<kbd' + class + '>' + html.escape(it) + '</kbd>')
+		groups << '<span data-key-step="">' + caps.join(if apple { '' } else { '+' }) + '</span>'
+	}
+	return '<span data-key-caps=""' + class + '>' + groups.join(' ') + '</span>'
 }
 
 pub fn shortcut_label(raw string, apple bool) !string {

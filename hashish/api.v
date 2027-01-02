@@ -366,6 +366,13 @@ pub type VroomShortcutPress = roomregistry.ShortcutPress
 pub type VroomShortcutRecording = roomregistry.ShortcutRecording
 pub type VroomKeyChange = roomregistry.KeyChange
 pub type VroomKeyRules = roomregistry.KeyRules
+pub type VroomKeyEdit = roomregistry.KeyEdit
+pub type VroomKeyEntries = roomregistry.KeyEntries
+pub type VroomKeyLayers = roomregistry.KeyLayers
+pub type VroomKeyGrant = roomregistry.KeyGrant
+pub type VroomKeyFiles = roomregistry.KeyFiles
+pub type VroomKeyDefaults = roomregistry.KeyDefaults
+pub type VroomKeyReport = roomregistry.KeyReport
 pub type VroomBindings = roomregistry.Bindings
 pub type VroomAppOptions = roomregistry.AppOptions
 pub type VroomAppSnapshot = roomregistry.AppSnapshot
@@ -738,6 +745,10 @@ pub fn vroom_shortcut_label(raw string, apple bool) !string {
 	return roomregistry.shortcut_label(raw, apple)
 }
 
+pub fn vroom_shortcut_caps(raw string, apple bool, class_name string) !string {
+	return roomregistry.shortcut_caps(raw, apple, class_name)
+}
+
 pub fn vroom_shortcut_text(raw string) !string {
 	return roomregistry.shortcut_text(raw)
 }
@@ -749,6 +760,33 @@ pub fn record_vroom_shortcut(previous VroomShortcutRecording, press VroomShortcu
 
 pub fn (r VroomPluginRegistry) bindings(rules VroomKeyRules, apple bool) !VroomBindings {
 	return VroomBindings(r.host.bindings(roomregistry.KeyRules(rules), apple)!)
+}
+
+pub fn read_vroom_key_entries(text string) !VroomKeyEntries {
+	return VroomKeyEntries(roomregistry.read_key_entries(text)!)
+}
+
+// Pass trusted absolute settings directories, with an empty admin
+// directory name to disable the optional device policy.
+pub fn open_vroom_key_files(admin string, pi string,
+	authorize fn (string) VroomKeyGrant) !VroomKeyFiles {
+	return VroomKeyFiles(roomregistry.new_key_files(admin, pi,
+		fn [authorize] (person string) roomregistry.KeyGrant {
+			return roomregistry.KeyGrant(authorize(person))
+		})!)
+}
+
+pub fn (r VroomPluginRegistry) key_preview(layers VroomKeyLayers, apple bool) !VroomBindings {
+	return VroomBindings(r.host.key_preview(roomregistry.KeyLayers(layers), apple)!)
+}
+
+pub fn (r VroomPluginRegistry) shortcut_with_args(layers VroomKeyLayers, apple bool,
+	presses []VroomShortcutPress, run fn (VroomRegistryEntry, ?json2.Any) !json2.Any) !json2.Any {
+	return r.host.shortcut_with_args(roomregistry.KeyLayers(layers), apple,
+		presses.map(roomregistry.ShortcutPress(it)),
+		fn [run] (entry roomregistry.Entry, args ?json2.Any) !json2.Any {
+			return run(VroomRegistryEntry(entry), args)!
+		})
 }
 
 pub fn (r VroomPluginRegistry) shortcut(rules VroomKeyRules, apple bool, presses []VroomShortcutPress,

@@ -892,6 +892,8 @@ The controller stores the automatic setting and completed checks in `.hashstack/
 
 ## Track bundled behavior
 
+[Commands](quality.md#command-preferences-and-recovery) supports personal keys, shared file layers, owner diagnostics and argument-aware dispatch. See the [registry API](plugin-registries.md#store-and-dispatch-keys) and [dashboard editor](dashboard.md#personal-dashboard-shortcuts). The [replay inventory](bundled-replay.md) tracks individual source files separately from full plugin acceptance.
+
 The [provider, transcript and Coding replays](quality.md#provider-transcript-and-coding-replays) compare refresh authorization, card notifications and resolved message links with Pi. Each observer belongs to one authorized session. Destroy it when access changes. The cache worker uses only caller-supplied timers and snapshots. It makes no provider requests on its own.
 
 Use a signed-in `VroomFileHold` for [file suggestions](quality.md#file-suggestions). Machine Use must be current for the hold, the lookup and any link target. A read-only file grant still permits an authorized read. The [workspace example](../../examples/vroom/workspace/main.v) limits discovery to the review folder.
