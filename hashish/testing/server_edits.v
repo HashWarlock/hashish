@@ -171,10 +171,13 @@ fn (mut s Instance) install_command(mut slot CommandSlot, expected int, next Com
 		s.gate.unlock()
 		current := binary.approval_deadline()
 		inputs := state.inspect() or { []FacetInput{} }
-		s.gate.lock()
-		// Never wait on a loader while holding the server gate.
-		if binary.image.build.input !in inputs || !state.gate.try_lock() { return error(unavailable) }
+		// Match apply_workers' loader -> server lock order. V's default
+		// Windows build reports false from Mutex.try_lock even when free.
+		// Wait without the server gate and recheck expiry after both locks.
+		state.gate.lock()
 		defer { state.gate.unlock() }
+		s.gate.lock()
+		if binary.image.build.input !in inputs { return error(unavailable) }
 		if !contracts.plugin_publish(next.began, time.now().unix(), next.lease, current, state.closed) {
 			return error(unavailable)
 		}

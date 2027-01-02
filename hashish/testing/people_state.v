@@ -262,6 +262,9 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_preparation(key, row)!
 		} else if key.starts_with('made/') {
 			v.made_task(key)!
+		} else if key.starts_with(removal_prefix) {
+			batch := v.removal_row(key)!
+			if batch.people.last() > v.last { v.last = batch.people.last() }
 		} else if key.starts_with('seed/') {
 			v.validate_seed(key, row)!
 		} else if key.starts_with(end_prefix) {

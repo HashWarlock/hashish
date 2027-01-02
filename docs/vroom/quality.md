@@ -1646,6 +1646,28 @@ The [pinned runner](../../scripts/vroom-thing-calls-conformance.mjs) executes 17
 
 V and Z3 proved 47 conditions for [four decisions](../../hashish/internal/contracts/thing_calls.v) and 13 for [four sequences](../../test/verification/thing_call_steps.v). The proofs cover counts, the last writer, an intervening call, stale observations and cancellation. Thread scheduling and the shared wakeup channel are exercised in native tests.
 
+## Removed people and plugin cleanup
+
+The [pinned comparison](../../scripts/vroom-removed-persons-conformance.mjs) runs Pi's four original removed-person tests, its job, retry loop, crash gate and registration logic with synthetic time, membership and storage. The [V tests](../../hashish/testing/removed_persons_test.v) use the private Chord directory. See [how to drive the test host](plugin-testing.md#recover-cleanup-for-removed-people).
+
+| Check | Observed on Linux x86-64 |
+| --- | --- |
+| Contributions | All four cases matched. A late hook drained waiting work, each plugin ran, a replacement took effect between calls and a failed hook retried. |
+| Atomic removal | A single revision removed one to three accounts and added one job. Prior sign-ins failed immediately. A cancelled removal left the account active and scheduled no work. The [invitation replay](../../hashish/testing/invite_links_test.v) matched the exact IDs as well as 419 steps and 286 final records in 43 Pi scenarios. |
+| Recovery | After five simulated host crashes the same code remained paused, including through a store reload. A new contribution or a fresh process resumed the same two IDs. Late returns could not acknowledge a new reservation. Six directory reloads during delivery preserved the original batch without incrementing the crash count. |
+| Failure and denial | The first nine delays matched Pi at 1, 2, 4, 8, 16, 32, 60, 60 and 60 seconds on the manual clock. A second batch completed independently. Revoked hooks and cancelled contexts could not finish a job. Active or duplicate IDs, invalid counters and malformed pause records failed before delivery. |
+| Proofs | V verified 27 obligations in [two new decisions](../../hashish/internal/contracts/removed_persons.v) and 105 across [seven recovery functions](../../hashish/internal/contracts/thing_recovery.v). Formal scope includes dispatch, acknowledgement and backoff. Chord persistence and plugin callbacks are covered by runtime tests. |
+| Delivery time | V 0.5.3 with TCC, three warmups and 50 samples. Reserving, calling two no-op steps and acknowledging one batch took 7.90 ms at p50, 19.83 ms at p95 and 30.95 ms maximum during concurrent builds. Account creation, removal and retries are outside the timer. |
+
+This replay covers test-host callbacks and restart of the local directory. It uses no production identity service. Windows and macOS target checks are separate from native execution.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-removed-persons-conformance.mjs .reference/pi --check
+HASHISH_SIGNOUT_BENCH=1 .tools/v/v -cc gcc hashish/testing/removed_persons_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/removed_persons.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/thing_recovery.v
+```
+
 ## Things retirement recovery
 
 [Pi's lifecycle and crash-test helper](../../scripts/vroom-thing-recovery-conformance.mjs) run against Chord's SQLite job records. The adapter controls the clock, registry changes and crash schedule. The [V replay](../../hashish/testing/thing_jobs_test.v) matched five interrupted reservations, five gate observations, 36 calls in order, nine retry delays and the attempt numbers that the hooks received. It also checks rejected and stale updates, revocation inside a call and unrelated work while one target waits. The [writer test](../../hashish/internal/durable/job_host_test.v) exits five processes during execution and one on each side of the replacement commit. The final process finds one fresh run with the original target and key.
@@ -2018,6 +2040,8 @@ The same runner tested the [44 bundled manifest layouts](../../hashish/internal/
 | One plugin at a time | 88 | 89 | 0 | 0 |
 
 In the last mode each visit checks the complete page and worker sections. A new model turn is needed only at startup and after worker updates. Server commands run at startup and on each change to that command. Together these use 59 model turns and 208 signed requests including principal lookups, within the fixture limits of 64 and 256.
+
+[Windows job 164875301001](https://github.com/HashWarlock/hashish/actions/runs/53240781998/job/164875301001) reported one failure in 618 V test files. The compiled replacement used `Mutex.try_lock`, which always returns false on this V compiler's default Windows target. The [server update](../../hashish/testing/server_edits.v) now locks the loader before the server, matching worker updates. It rechecks closure, approval expiry and revision before publication. The regression requires revision two on the restored grant. All three compiler tests and nine replacement tests passed on Linux. Both Windows and macOS target checks passed. The native Windows rerun is tracked separately in CI.
 
 The [Billing test](../../hashish/testing/facet_compiler_test.v) compiles and runs separate V server and worker processes. The server continued to return `Hold for review` after the worker changed and after the host revoked approval during server startup. A reviewed replacement returned `Cleared for release`. Restart preserved revision 2 and the new result. The old token failed and a fresh sign-in succeeded.
 
@@ -3186,6 +3210,8 @@ The [pinned comparison](../../scripts/vroom-registries-conformance.mjs) runs Pi'
 Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/live_registry_test.v`. The timer covers a two-source commit, one owner withdrawal, two observed derived values, detachment and an unobserved write. It excludes setup and the final on-demand read. Native CI checks delivery counts and recomputes nearest-rank p50, p95 and p99 from 100 nanosecond samples after ten warmups. These are in-process costs. See the [handoff example](registries.md).
 
 ## Registered job recovery
+
+[Apple Silicon job 164875301615](https://github.com/HashWarlock/hashish/actions/runs/53240781998/job/164875301615) exited with code 3 before the reservation. The earlier test mapped every open error to that code. The [recovery test](../../hashish/internal/durable/job_host_test.v) now uses the physical temporary directory and distinguishes lock, root, restore, claim, progress and replacement failures. Only the child opening the fixture after its predecessor exits retries an unavailable worker lock, for up to 1.5 seconds. Normal job owners still reject a second owner immediately. All 12 tests passed on Linux, including seven child exits. A native macOS run is needed to identify or clear the original failure.
 
 The [pinned comparison](../../scripts/vroom-jobs-conformance.mjs) records Pi job phases and outcomes using its transaction and SQLite implementations. The [V tests](../../hashish/internal/durable/job_host_test.v) also check two competing claimants, interrupted commits, stale handlers, independent waits and deterministic backoff.
 

@@ -359,6 +359,12 @@ fn link_facts(host Host) ![]string {
 	return facts
 }
 
+@[heap]
+struct LinkSignOuts {
+mut:
+	people []string
+}
+
 fn run_link_trace(trace LinkTrace) ! {
 	mut clock := &InviteClock{}
 	host := link_server(mut clock)!
@@ -409,6 +415,20 @@ fn run_link_trace(trace LinkTrace) ! {
 		}
 	}
 	assert r.ids.len == trace.minted.len
+	// Pi collects every committed sign-out in a separate outbox. Drain
+	// the corresponding V jobs before comparing the remaining facts.
+	mut observed := &LinkSignOuts{}
+	jobs := r.store.removed_jobs()!
+	step := removed_step('sessions', fn [mut observed] (people []string, _ context.Context) ! {
+		observed.people << people
+	})!
+	jobs.reload('pi.things', 0, [step])!
+	pending := jobs.runs(ctx)!
+	for _ in 0 .. pending {
+		delivered := jobs.step(ctx)!
+		assert delivered, trace.title
+	}
+	assert jobs.runs(ctx)! == 0
 	mut expected := trace.facts.map(r.map_ids(it))
 	expected.sort()
 	assert link_facts(host)! == expected, trace.title
@@ -420,6 +440,8 @@ fn run_link_trace(trace LinkTrace) ! {
 	mut wanted := trace.ended.map(r.ids[it])
 	ended.sort()
 	wanted.sort()
+	observed.people.sort()
+	assert observed.people == wanted, trace.title
 	assert ended == wanted, trace.title
 }
 
@@ -431,7 +453,7 @@ fn test_original_link_traces() ! {
 	mut actions := 0
 	mut facts := 0
 	for trace in ref.traces {
-		run_link_trace(trace)!
+		run_link_trace(trace) or { return error(trace.title + ' / ' + err.msg()) }
 		actions += trace.steps.len
 		facts += trace.facts.len
 	}

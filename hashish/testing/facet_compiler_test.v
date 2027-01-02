@@ -240,7 +240,13 @@ fn test_reviewed_v_facets_authorization_reload_and_restart() ! {
 	assert host.server_revision('ext.billing')! == 1
 	kept := host.command(user, 'review', json2.null)!
 	assert model.str_field(kept.as_map(), 'status') == 'Hold for review'
-	assert reviewed.apply_server(host, 1, 'billing')! == 2
+	// Reuse the reviewed candidate after revocation. This must also
+	// publish on Windows with the compiler's default target flags.
+	revision := reviewed.apply_server(host, 1, 'billing') or {
+		return error('Reviewed Billing server replacement failed after grant restoration')
+	}
+	assert revision == 2
+	assert host.server_revision('ext.billing')! == revision
 	if _ := reviewed.apply_server(host, 2, 'billing') { assert false }
 	reviewed.close_checked()!
 	if _ := host.command(reader, 'review', json2.null) { assert false }

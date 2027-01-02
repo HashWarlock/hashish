@@ -154,6 +154,7 @@ struct PeopleDirectory {
 	readers    &SessionReaders     = &SessionReaders{}
 	docks      &DockIndex          = &DockIndex{}
 	watches    &GroupIndex         = &GroupIndex{}
+	removals   &RemovalRegistry    = &RemovalRegistry{}
 }
 
 fn people_service(s &Instance, config PeopleConfig) !ThingService {
@@ -178,6 +179,7 @@ fn people_service(s &Instance, config PeopleConfig) !ThingService {
 			d.gate.lock()
 			mut registry := d.registry
 			registry.closed = true
+			d.removals.clear()
 			d.settings.jobs.stop()
 			d.settings.claims.wake_all()
 			d.close_activities()
@@ -308,7 +310,10 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	} else {
 		view.change(request.method, args, actor)!
 	}
-	if view.retired.len > 0 { view.retire_recipients()! }
+	if view.retired.len > 0 {
+		view.retire_recipients()!
+		view.record_removals()!
+	}
 	if request.method != 'pi' { view.validate()! }
 	d.publish(view, ctx)!
 	mut registry := d.registry
