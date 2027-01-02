@@ -1908,6 +1908,39 @@ node --disable-warning=ExperimentalWarning scripts/vroom-link-conformance.mjs ..
 HASHISH_TEST_STREAMS_BENCH=1 .tools/v/v -cc gcc hashish/testing/loopback_streams_test.v
 ```
 
+## Live plugin replacement
+
+The [pinned comparison](../../scripts/vroom-hot-swap-conformance.mjs) runs Pi's probe with synthetic directories, host results, page and collector readings. It matched 19 control cases, 28 completed updates and 10 stops. All nine expected observations of deliberately retained versions were present. The [native V tests](../../hashish/testing/hot_swap_test.v) use Boehm weak references. The probe requires the current instance to be alive and checks that older instances disappear after the handover interval. It detects a missing live version even if the driver reports success.
+
+The [linked runner](../../hashish/testing/hot_swap_linked.v) kept a signed Chord client, a Durable worker and a mounted page open through four updates. The table shows what the command, worker prompt and rendered page returned. Each update offered the same new version on all three hosts.
+
+| Event | Server | Worker | Page |
+| --- | --- | --- | --- |
+| Initial load | 0 | 0 | 0 |
+| Server rejected version 1 | 0 | 1 | 1 |
+| Worker rejected version 2 | 2 | 1 | 2 |
+| Page rejected version 3 | 3 | 3 | 2 |
+| All accepted version 4 | 4 | 4 | 4 |
+
+The same runner tested the [44 bundled manifest layouts](../../hashish/internal/roomplugins/catalog.json) with a linked command for each of 39 server facets, a prompt section for each of 29 worker facets and a rendered component for each of 41 web facets. These controls test replacement, grants and object lifetimes. A separate replay is needed to verify each plugin's business actions. The single-plugin updates share a signed session and exercise every plugin twice. Pi's own standalone cases start a fresh session per plugin.
+
+| Mode | Updates | Visits | Unexpected setup failures | Retained past handover |
+| --- | ---: | ---: | ---: | ---: |
+| Together | 3 | 4 | 0 | 0 |
+| Idle | 3 | 1 | 0 | 0 |
+| One plugin at a time | 88 | 89 | 0 | 0 |
+
+In the last mode each visit checks the complete page and worker sections. A new model turn is needed only at startup and after worker updates. Server commands run at startup and on each change to that command. Together these use 59 model turns and 208 signed requests including principal lookups, within the fixture limits of 64 and 256.
+
+The [six V decisions](../../hashish/internal/contracts/hot_swap.v) proved 43 conditions with no skipped functions or unknown results. The [native adapter](../../hashish/internal/nativeprocess/lifetime.c.v) owns weak handle creation. Collection, thread scheduling and external callbacks are runtime checks. The measurements cover Linux with a native V page root. They do not include browser heap paths, third-party deployments or physical phone observations.
+
+~~~sh
+node --disable-warning=ExperimentalWarning scripts/vroom-plugin-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-hot-swap-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/testing/hot_swap_test.v
+.tools/v/v verify --resource-limit 2000000 hashish/internal/contracts/hot_swap.v
+~~~
+
 ## Live page sources
 
 The [Pi comparison](../../scripts/vroom-page-sources-conformance.mjs) and [native tests](../../hashish/testing/page_sources_test.v) matched 15 changes across three observer traces. The checks include an equal value with reordered fields, a listener detaching another during delivery, a new listener after unobserved changes, exact replacement and splice operations, and sorting by hidden state, name and ID.

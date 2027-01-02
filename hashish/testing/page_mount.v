@@ -3,6 +3,7 @@ module testing
 // A page attaches to a specific private server and one live sign-in.
 // The host resolves reviewed V components by digest. A name on its
 // own never selects an implementation.
+import hashish.internal.contracts
 import hashish.internal.roomplugins
 import hashish.internal.model
 import json2
@@ -21,6 +22,7 @@ pub type WebForm = roomplugins.PageForm
 pub type WebControls = roomplugins.PageControls
 
 pub struct WebComponent {
+	mark ?&contracts.GenerationMark
 pub:
 	controls ?WebControls
 	view     fn () !ComponentContent @[required]
@@ -86,15 +88,19 @@ pub fn (t TestPagePlugins) mount(client LocalClient, allow WebAccess, load WebLo
 	}, fn [user, load] (script roomplugins.PageScript) roomplugins.ComponentLoad {
 		item := load(user, WebScript(script))
 		if component := item.component {
+			// A V closure can outlive the mounted component. Capture only
+			// the view callback and keep the probe on the component itself.
+			render := component.view
 			return roomplugins.ComponentLoad{
 				component: roomplugins.PageComponent{
+					mark: component.mark
 					controls: if controls := component.controls {
 						roomplugins.PageControls(controls)
 					} else {
 						none
 					}
-					view:     fn [component] () !roomplugins.ComponentView {
-						value := component.view()!
+					view:     fn [render] () !roomplugins.ComponentView {
+						value := render()!
 						return roomplugins.ComponentView{value.title, value.lines}
 					}
 					close:    component.close

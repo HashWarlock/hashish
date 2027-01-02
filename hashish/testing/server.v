@@ -124,7 +124,12 @@ pub fn (h Host) command(header string, key string, args json2.Any) !json2.Any {
 		if !s.live() { return error(unavailable) }
 		return action(actor, entry.item.reference, args)!
 	}) or { return error(unavailable) }
-	if !s.live() { return error(unavailable) }
+	if s.plan.tier == 3 {
+		current := h.authenticate(header) or { return error(unavailable) }
+		if current != actor { return error(unavailable) }
+	} else if !s.live() {
+		return error(unavailable)
+	}
 	return answer
 }
 
@@ -205,10 +210,22 @@ pub fn (h Host) restart() !Host {
 	if !contracts.fixture_handoff(s.plan.tier == 3, s.ended, s.failed, s.handed, s.removed, s.tree.intact()) {
 		return error(unavailable)
 	}
-	next := start(s.plan, s.tree)!
+	// The host has drained every publisher and caller. Only the last
+	// accepted factory may start in the new private instance.
+	mut plugins := s.plan.plugins.clone()
+	for i, plugin in plugins {
+		if slot := s.commands[plugin.name] {
+			plugins[i] = Plugin{ ...plugin, server: slot.factory }
+		}
+	}
+	next := start(Plan{ ...s.plan, plugins: plugins }, s.tree)!
 	// Stopped servers no longer accept edits. Pass the same generation
 	// with the private tree, before anyone can acquire the next host.
 	mut target := next.instance
+	for key, mut slot in target.commands {
+		previous := s.commands[key] or { continue }
+		slot.current.version = previous.current.version
+	}
 	target.sources = s.sources.clone()
 	target.revision = s.revision
 	s.handed = true

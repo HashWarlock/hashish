@@ -11,6 +11,7 @@ pub type WorkerAction = fn (string, json2.Any) !json2.Any
 pub type WorkerFactory = fn (Runtime) !WorkerFacet
 
 pub struct WorkerFacet {
+	mark ?&contracts.GenerationMark
 pub:
 	actions  map[string]WorkerAction
 	sections map[string]string
@@ -240,7 +241,7 @@ fn (mut w Worker) load_workers(turn durable.TurnSession, opening bool) ! {
 
 fn (mut w Worker) retire_workers() ! {
 	old := w.objects.clone()
-	w.objects.clear()
+	w.objects = []Object{}
 	retire(old) or {
 		w.cleanup_failed = true
 		return error(failed_stop)

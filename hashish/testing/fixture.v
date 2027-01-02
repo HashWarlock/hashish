@@ -99,6 +99,7 @@ pub:
 	name         string
 	repository   string
 	start        ?fn (Runtime) !Cleanup
+	server       ?ServerFactory
 	worker       ?WorkerFactory
 	things       ?ThingFactory
 	declarations []Declaration
@@ -164,6 +165,8 @@ fn selected(options Options) ![]Plugin {
 				built[name] = true
 			}
 			valid := label(name) && name == name.to_lower() && !name.contains(':')
+				&& (plugin.server == none || (plugin.mount == none && plugin.command == none
+				&& plugin.start == none && plugin.approved == none && plugin.declarations.any(it.kind == .server_commands)))
 				&& (plugin.repository == '' || repository_name(plugin.repository))
 				&& (plugin.provider == (name == 'pi.test-model-provider'))
 				&& (plugin.things == none || name == 'pi.things')
@@ -215,6 +218,7 @@ mut:
 	base_record ?BaseInputs
 	reading_bases bool
 	sources  map[string]Source
+	commands map[string]&CommandSlot
 	runner   chord.RunnerIdle
 	file_queue &FileQueue = &FileQueue{}
 	isolated map[string]IsolatedAction
@@ -347,6 +351,15 @@ fn (mut s Instance) table(kind Kind) !roomregistry.Registry {
 
 fn (mut s Instance) attach(plugin Plugin, runtime Runtime) ! {
 	mut command := plugin.command
+	if load := plugin.server {
+		if s.plan.tier != 3 || runtime.kind != 'server' { return error(unavailable) }
+		mut slot := start_commands(load, runtime)!
+		s.commands[plugin.name] = slot
+		s.cleanups << fn [mut slot] () ! { slot.end()! }
+		command = fn [mut slot] (actor Actor, name string, value json2.Any) !json2.Any {
+			return slot.call(actor, name, value)!
+		}
+	}
 	if mount := plugin.mount {
 		if runtime.kind != 'server' || command != none { return error(unavailable) }
 		callback, release := mount(runtime) or { return error(unavailable) }

@@ -97,6 +97,7 @@ pub:
 
 pub struct PageComponent {
 pub:
+	mark     ?&contracts.GenerationMark
 	controls ?PageControls
 	view     fn () !ComponentView @[required]
 	close    fn ()                @[required]
@@ -157,7 +158,7 @@ pub fn (mut root PageRoot) close() {
 	if !root.open { return }
 	root.open = false
 	for kept in root.installed { kept.component.close() }
-	root.installed.clear()
+	root.installed = []MountedComponent{}
 	root.offers.clear()
 }
 
