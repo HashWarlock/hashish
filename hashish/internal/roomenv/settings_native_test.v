@@ -1,6 +1,7 @@
 module roomenv
 
 import hashish.internal.contracts
+import hashish.internal.nativefs
 import json2
 import os
 import rand
@@ -83,7 +84,7 @@ fn fixture_monitor(mut b MonitorFixture) !&SettingsMonitor {
 	return machine.watch_settings(reader)
 }
 
-fn (mut m SettingsMonitor) events_until(mut b MonitorFixture, calls int) ![]SettingsNotice {
+fn (mut m SettingsMonitor) events_until(mut b MonitorFixture, calls int, test string) ![]SettingsNotice {
 	mut all := []SettingsNotice{}
 	timer := time.new_stopwatch()
 	mut attempts := 0
@@ -93,7 +94,7 @@ fn (mut m SettingsMonitor) events_until(mut b MonitorFixture, calls int) ![]Sett
 		all << m.wait(900)!
 		if m.f.stopped || m.f.watch == 0 { break }
 	}
-	assert b.calls == calls
+	assert b.calls == calls, 'expected ${calls} reads, got ${b.calls} after ${attempts} waits in ${test}'
 	return all
 }
 
@@ -128,7 +129,7 @@ fn test_native_edit_coalescing_and_rename() ! {
 	assert b.calls == 2 && m.f.paths.event_ms >= 0
 	os.write_file(file, 'jade')!
 	timer := time.new_stopwatch()
-	mut changes := m.events_until(mut b, 3)!
+	mut changes := m.events_until(mut b, 3, @FN)!
 	elapsed := timer.elapsed().milliseconds()
 	assert elapsed >= 480 && changes.len == 1
 	assert m.resolve(changes[0])!.text == 'jade'
@@ -137,7 +138,7 @@ fn test_native_edit_coalescing_and_rename() ! {
 	temp := os.join_path(root, 'save')
 	os.write_file(temp, 'onyx')!
 	replace(temp, file)!
-	changes = m.events_until(mut b, 4)!
+	changes = m.events_until(mut b, 4, @FN)!
 	assert changes.len == 1 && m.resolve(changes[0])!.text == 'onyx'
 	m.follow('a', id, [])!
 	assert m.handles.len == 0 && m.resolve(changes[0]) == none
@@ -158,16 +159,16 @@ fn test_absent_parent_appears_then_disappears() ! {
 	mut m := fixture_monitor(mut b)!
 	defer { m.close() }
 	m.register('a', ['ROOM_THEME'])!
-	first := m.events_until(mut b, 2)!
+	first := m.events_until(mut b, 2, @FN)!
 	assert !m.resolve(first.last())!.present && '/' in m.handles
 	dir := os.join_path(root, 'missing', 'nested')
 	os.mkdir_all(dir)!
 	os.write_file(os.join_path(dir, 'theme'), 'gold')!
-	made := m.events_until(mut b, 3)!
+	made := m.events_until(mut b, 3, @FN)!
 	assert made.len == 1 && m.resolve(made[0])!.text == 'gold'
 	assert '/missing/nested' in m.handles
 	os.rmdir_all(dir)!
-	gone := m.events_until(mut b, 4)!
+	gone := m.events_until(mut b, 4, @FN)!
 	assert gone.len == 1 && !m.resolve(gone[0])!.present
 	assert '/missing' in m.handles
 }
@@ -183,18 +184,57 @@ fn test_directory_replacement_rebinds_events() ! {
 	mut m := fixture_monitor(mut b)!
 	defer { m.close() }
 	m.register('a', ['ROOM_THEME'])!
-	m.events_until(mut b, 2)!
+	m.events_until(mut b, 2, @FN)!
 	old := m.handles['/conf.d'] or { return error('folder not armed') }
+	before := nativefs.prefix_under(root, ['conf.d', 'theme'], 0)!.file
+	assert m.same_file('/conf.d/theme', before)!
 	os.rename(folder, os.join_path(root, 'old'))!
 	os.mkdir_all(folder)!
 	os.write_file(file, 'jade')!
-	changed := m.events_until(mut b, 3)!
+	changed := m.events_until(mut b, 3, @FN)!
 	assert m.resolve(changed.last())!.text == 'jade'
 	new := m.handles['/conf.d'] or { return error('folder not rearmed') }
 	assert new.identity != old.identity
+	assert !m.same_file('/conf.d/theme', before)!
+	$if macos {
+		// A rename of the parent leaves the old file alive. The watch
+		// must now refer to the replacement before its first in-place edit.
+		watched := m.handles['/conf.d/theme'] or { return error('file not rearmed') }
+		assert watched.file && m.same_file('/conf.d/theme', watched.identity)!
+	}
 	os.write_file(file, 'blue')!
-	last := m.events_until(mut b, 4)!
+	last := m.events_until(mut b, 4, @FN)!
 	assert m.resolve(last.last())!.text == 'blue'
+}
+
+fn test_file_watch_identity_needs_live_grants_and_an_unchanged_target() ! {
+	root := fixture_root()!
+	defer { os.rmdir_all(root) or {} }
+	file := os.join_path(root, 'theme')
+	os.write_file(file, 'gold')!
+	mut b := &MonitorFixture{root: root}
+	mut m := fixture_monitor(mut b)!
+	defer { m.close() }
+	first := nativefs.prefix_under(root, ['theme'], 0)!
+	assert first.data.len == 0 && first.file.size == 4
+	assert m.same_file('/theme', first.file)!
+	os.write_file(file, 'longer')!
+	assert m.same_file('/theme', first.file)!
+	for denied in ['watch', 'read'] {
+		b.blocked = denied
+		if _ := m.same_file('/theme', first.file) { assert false }
+	}
+	b.blocked = ''
+	os.write_file(os.join_path(root, 'save'), 'longer')!
+	replace(os.join_path(root, 'save'), file)!
+	assert !m.same_file('/theme', first.file)!
+	assert !contracts.settings_same_object(2, 3, 1, 3)
+	assert !contracts.settings_same_object(2, 0, 2, 0)
+	assert contracts.settings_same_object(max_u64, max_u64, max_u64, max_u64)
+	$if !windows {
+		os.symlink('theme', os.join_path(root, 'alias'))!
+		if _ := m.same_file('/alias', first.file) { assert false }
+	}
 }
 
 fn test_native_cached_access_and_late_result_are_revoked() ! {
@@ -215,7 +255,7 @@ fn test_native_cached_access_and_late_result_are_revoked() ! {
 		mut m := fixture_monitor(mut b)!
 		defer { m.close() }
 		m.register('a', ['ROOM_THEME'])!
-		first := m.events_until(mut b, 2)!
+		first := m.events_until(mut b, 2, @FN)!
 		assert m.resolve(first.last())!.text == 'gold'
 		b.blocked = blocked
 		assert m.resolve(first.last()) == none && m.handles.len == 0
@@ -241,15 +281,15 @@ fn test_real_changes_withdraw_and_restore_settings() ! {
 	mut m := fixture_monitor(mut b)!
 	defer { m.close() }
 	m.register('a', ['ROOM_THEME'])!
-	first := m.events_until(mut b, 2)!
+	first := m.events_until(mut b, 2, @FN)!
 	b.fail = true
 	os.write_file(file, 'jade')!
-	gone := m.events_until(mut b, 3)!
+	gone := m.events_until(mut b, 3, @FN)!
 	assert gone.len == 1 && m.status_current(gone[0])
 	assert gone[0].uncovered == ['ROOM_THEME'] && m.resolve(first.last()) == none
 	b.fail = false
 	os.write_file(file, 'blue')!
-	recovered := m.events_until(mut b, 4)!
+	recovered := m.events_until(mut b, 4, @FN)!
 	assert recovered.map(it.kind) == ['changed', 'status']
 	assert m.resolve(recovered[0])!.text == 'blue'
 	assert m.status_current(recovered[1]) && recovered[1].uncovered.len == 0
@@ -260,7 +300,7 @@ fn test_real_changes_withdraw_and_restore_settings() ! {
 	assert m.f.stopped
 	b.blocked = ''
 	m.reload()
-	restored := m.events_until(mut b, 6)!
+	restored := m.events_until(mut b, 6, @FN)!
 	assert restored.any(it.kind == 'changed')
 	assert m.resolve(recovered[0]) == none
 	b.cancel = true
@@ -308,15 +348,15 @@ fn test_native_link_target_changes_and_retargeting() ! {
 	mut m := fixture_monitor(mut b)!
 	defer { m.close() }
 	m.register('a', ['ROOM_THEME'])!
-	first := m.events_until(mut b, 2)!
+	first := m.events_until(mut b, 2, @FN)!
 	assert m.resolve(first.last())!.text == 'jade' && '/nested' in m.handles
 	os.write_file(target, 'gold')!
-	next := m.events_until(mut b, 3)!
+	next := m.events_until(mut b, 3, @FN)!
 	assert m.resolve(next.last())!.text == 'gold'
 	os.write_file(os.join_path(root, 'theme'), 'blue')!
 	os.symlink('theme', os.join_path(root, 'tmp'))!
 	replace(os.join_path(root, 'tmp'), file)!
-	last := m.events_until(mut b, 4)!
+	last := m.events_until(mut b, 4, @FN)!
 	assert m.resolve(last.last())!.text == 'blue' && '/nested' !in m.handles
 }
 
@@ -374,7 +414,7 @@ fn test_native_fish_discovery_and_in_place_edit() ! {
 	mut m := fixture_monitor(mut b)!
 	defer { m.close() }
 	m.register('a', ['ROOM_THEME'])!
-	first := m.events_until(mut b, 2)!
+	first := m.events_until(mut b, 2, @FN)!
 	assert first.len == 2 && m.resolve(first[1])!.text == 'gold'
 	assert m.f.paths.sources.map(local_name(it)) == tape.fish
 	os.write_file(notes, 'extra')!
@@ -383,10 +423,10 @@ fn test_native_fish_discovery_and_in_place_edit() ! {
 	quiet := m.wait(650)!
 	assert ignored.len == 0 && quiet.len == 0 && b.calls == 2
 	os.write_file(snippet, 'jade')!
-	change := m.events_until(mut b, 3)!
+	change := m.events_until(mut b, 3, @FN)!
 	assert change.len == 1 && m.resolve(change[0])!.text == 'jade'
 	os.write_file(os.join_path(folder, 'layout.fish'), 'grid')!
-	discovery := m.events_until(mut b, 5)!
+	discovery := m.events_until(mut b, 5, @FN)!
 	assert discovery.len == 0
 	assert m.f.paths.sources == ['/conf.d/keys.fish', '/conf.d/layout.fish']
 	b.blocked = 'list'
@@ -408,17 +448,17 @@ fn test_native_removing_one_follower_releases_its_private_sources() ! {
 	defer { m.close() }
 	m.register('a', ['ROOM_THEME'])!
 	id := m.register('b', ['ROOM_LAYOUT'])!
-	notes := m.events_until(mut b, 2)!
+	notes := m.events_until(mut b, 2, @FN)!
 	layout := notes.filter(it.name == 'ROOM_LAYOUT').first()
 	assert m.resolve(layout)!.text == 'grid' && '/extra' in m.handles
 	m.remove('b', id)
 	assert m.handles.len == 0 && m.f.paths.stamps.len == 0
 	assert m.resolve(layout) == none
-	fresh := m.events_until(mut b, 4)!
+	fresh := m.events_until(mut b, 4, @FN)!
 	assert fresh.len == 1 && m.resolve(fresh[0])!.text == 'gold'
 	assert '/extra' !in m.handles && m.f.paths.sources == ['/theme']
 	assert m.resolve(layout) == none
 	os.write_file(file, 'jade')!
-	updates := m.events_until(mut b, 5)!
+	updates := m.events_until(mut b, 5, @FN)!
 	assert updates.len == 1 && m.resolve(updates[0])!.text == 'jade'
 }

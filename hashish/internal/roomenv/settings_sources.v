@@ -69,6 +69,17 @@ fn (mut m SettingsMonitor) drop(path string) {
 	m.handles.delete(path)
 }
 
+// A directory replacement need not send an event to its old files.
+// Probe the authorized path through the same no-follow walk as a read.
+// A zero-byte prefix obtains the identity without reading preferences.
+fn (mut m SettingsMonitor) same_file(path string, held nativefs.LocalIdentity) !bool {
+	m.require_source('watch', path)!
+	m.require_source('read', path)!
+	parts := path_parts(m.env.directory, local_name(path))!
+	current := nativefs.prefix_under(m.env.directory, parts, 0)!.file
+	return contracts.settings_same_object(held.device, held.inode, current.device, current.inode)
+}
+
 fn (mut m SettingsMonitor) install(wanted map[string]bool) ! {
 	if wanted.len > 64 { return error(invalid_setting) }
 	for path in m.handles.keys() {
@@ -76,7 +87,7 @@ fn (mut m SettingsMonitor) install(wanted map[string]bool) ! {
 	}
 	for path, file in wanted {
 		if prior := m.handles[path] {
-			if prior.file && file { continue }
+			if prior.file && file && m.same_file(path, prior.identity)! { continue }
 			if !prior.file && !file {
 				// A parent may signal replacement before its child queue
 				// wakes. Never keep watching the old directory in that case.

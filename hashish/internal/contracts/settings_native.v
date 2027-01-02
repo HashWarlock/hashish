@@ -1,5 +1,16 @@
 module contracts
 
+// A pathname can be reused while a monitor still holds the old vnode.
+// File length is deliberately absent. An in-place edit does not move it.
+pub fn settings_same_object(device u64, inode u64, current_device u64, current_inode u64) bool
+	ensures
+		result == (inode != 0 && device == current_device && inode == current_inode)
+		!result || current_inode != 0
+		(device == current_device && inode == current_inode) || !result
+{
+	return inode != 0 && device == current_device && inode == current_inode
+}
+
 // A name-free notification calls for comparison. A Linux self-rename
 // is removal even if the old inode has already been reused. A stale
 // owner never acts. -1 failed, 0 ignored, 1 compare, 2 retrace.
