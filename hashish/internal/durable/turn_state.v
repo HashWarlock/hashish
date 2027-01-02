@@ -105,6 +105,7 @@ struct TurnDraft {
 mut:
 	state  TurnState
 	writes []json2.Any
+	reply  string
 }
 
 fn (mut d TurnDraft) emit(kind string, value json2.Any) {

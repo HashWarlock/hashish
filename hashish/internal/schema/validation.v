@@ -40,6 +40,9 @@ pub fn schema_type(value json2.Any, wanted string) bool {
 		i8, i16, i32, int, i64, u8, u16, u32, u64 { 'integer' }
 		f32, f64 {
 			n := value.f64()
+			// A fractional value is a JSON number. NaN and infinities
+			// are never numbers that can be serialized as JSON.
+			if math.is_nan(n) || math.is_inf(n, 0) { return false }
 			return contracts.schema_type_matches(wanted, 'float', contracts.schema_float_range(n,
 				math.trunc(n)))
 		}

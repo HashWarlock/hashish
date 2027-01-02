@@ -4,6 +4,45 @@ import hashish
 import json2
 import os
 
+fn structured_answer(input json2.Any, messages []json2.Any) !json2.Any {
+	if 'replySchema' !in input.as_map() { return error('Missing reply schema') }
+	if messages.len == 1 {
+		mark('first')
+		return {'answer': json2.Any('About three.')}
+	}
+	if messages.len != 3 || !messages.last().as_map()['content']!.str().contains('Call the reply tool') {
+		return error('Missing or duplicated reminder')
+	}
+	mark('requested')
+	return {
+		'calls': json2.Any([
+			json2.Any({'id': json2.Any('value'), 'name': 'reply', 'arguments': {'n': json2.Any(3)}}),
+			json2.Any({'id': json2.Any('other'), 'name': 'inspect', 'arguments': map[string]json2.Any{}}),
+		])
+	}
+}
+
+fn recover_structured(s hashish.VroomSubagents) ! {
+	s.spawn_child('one', hashish.VroomSubagentOptions{
+		name: 'reviewer'
+		task: 'Count'
+		tools: ['inspect']
+		once: true
+		schema: '{"type":"object","properties":{"n":{"type":"integer"}},"required":["n"]}'
+	})!
+	for checkpoint in ['reminder', 'proposed', 'archived'] {
+		if s.result('one')!.state != 'working' { break }
+		s.step(1)!
+		if os.args[2] == 'create' { mark(checkpoint) }
+	}
+	response := s.result('one')!
+	if hashish.compact(response.waited()!) != '{"result":{"n":3}}' || s.pending()!.len != 0
+		|| s.list(false)!.len != 0 || s.list(true)!.len != 1 {
+		return error('Invalid one-shot outcome')
+	}
+	println('complete')
+}
+
 fn recover_subagents() ! {
 	host := hashish.VroomSubagentHost{
 		product:   'billing'
@@ -26,6 +65,7 @@ fn recover_subagents() ! {
 		generate:  fn (agent hashish.VroomSubagentAddress, input json2.Any) !json2.Any {
 			if agent.id != 1 || agent.name != 'reviewer' { return error('Unexpected child') }
 			messages := input.as_map()['messages']!.as_array()
+			if os.args[4] == 'structured' { return structured_answer(input, messages)! }
 			if messages.len == 1 {
 				mark('model')
 				return {
@@ -62,6 +102,7 @@ fn recover_subagents() ! {
 	}]
 	s := hashish.open_vroom_subagents(os.args[1], 'children', os.args[2], 'billing', host, tools)!
 	defer { s.close() }
+	if os.args[4] == 'structured' { return recover_structured(s) }
 	s.spawn_child('one', hashish.VroomSubagentOptions{ name: 'reviewer', task: 'Check Billing', tools: ['inspect'] })!
 	mark('registered')
 	response := s.run('one', 3)!

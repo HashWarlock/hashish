@@ -2335,6 +2335,25 @@ On shared Linux x86-64, the [30 rounds](subagent-measurements.json) used V 0.5.3
 | Reopen and replay the session | 1.643 | 3.118 |
 | Read and acknowledge the report | 3.840 | 14.943 |
 
+## Structured subagent replies
+
+The [Pi comparison](../../scripts/vroom-subagent-replies-conformance.mjs) executes the pinned schema compiler, reply extension, round termination hook, outcome reader and waiting task phases with an in-memory conversation adapter. The [native V tests](../../hashish/internal/durable/subagent_session_test.v) replay 12 admission decisions and 11 conversations with 20 model responses, reopening Chord after every committed step. They check tool errors, a mixed reply and list call, the first valid reply, one reminder, the last answer, silent archival and the value seen by the caller.
+
+| Linux x64 check | Result |
+| --- | --- |
+| V regression tests | 49 passed across the turn, recovery, review, compaction, drawn input, telemetry and subagent suites. These include 20 subagent tests. The separate schema suite passed nine tests. |
+| [Process loss](../../test/integration/turn-restart.mjs) | All 36 cases passed. Six stop a structured request during the first model call, after reminder admission, during the second call, after the tool proposal, inside a sibling tool and after archival. Each case reopens twice, checks the stored result, and checks one applied side effect under a stable operation key. |
+| [Decisions](../../hashish/internal/contracts/subagent_replies.v) and [sequences](../../test/verification/subagent_steps.v) | V 0.5.3 at `396bde5` and Z3 proved 247 conditions across 39 subagent functions, including 32 in the three new reply decisions. The separate [schema contract](../../hashish/internal/contracts/validation.v) proved 91 conditions in nine functions. No unknown, skipped, cached or disproved conditions. The proofs cover pure decisions. The process and host tests cover I/O. |
+
+The native test used a local scripted model, temporary storage and TCC. Each sample started with an empty session. After three warmups, 30 samples gave these nearest-rank times. They exclude network and external provider latency.
+
+| Operation | p50 ms | p95 ms |
+| --- | ---: | ---: |
+| Spawn, admit a reminder, validate the second answer, archive and read the result | 11.526 | 17.570 |
+| Reopen the session and read the structured result | 4.790 | 26.287 |
+
+The [supported schema subset](subagents.md#request-a-structured-answer) is narrower than Pi's full validator. Cross-platform runs and the rest of the bundled plugin workflows remain tracked in [acceptance](acceptance.md).
+
 ## Subagent settings and model recovery
 
 The [comparison](../../scripts/vroom-subagent-switches-conformance.mjs) ran 34 original callbacks from seven Pi suites. The [test host](../../test/integration/subagents/main.v) uses the Vroom API, SQLite, Chord and generated HTML. The directory, people, policy file notifications, main transcript and model answers are synthetic. Pi supplies the reference declaration, diagnostic wording, reference watches and test assertions. Browser event dispatch is a test adapter.

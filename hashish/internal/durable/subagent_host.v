@@ -89,6 +89,8 @@ pub:
 	tools ?[]string
 	wait  bool
 	once  bool
+	// Optional JSON Schema object. Accepted only at spawn with wait or once.
+	schema ?string
 }
 
 pub struct SubagentView {
@@ -101,6 +103,9 @@ pub:
 }
 
 pub struct SubagentResult {
+	// Keep the checked value immutable across concurrent readers.
+	reply   string @[skip]
+	missing bool   @[skip]
 pub:
 	agent SubagentAddress
 	state string
@@ -243,16 +248,18 @@ fn (b SubBinding) scope(a SubagentAddress, inherit bool, names []string) !SubSco
 	if names.len > 64 || names.any(!task_label(it)) || a.model !in b.host.models {
 		return error(sub_unavailable)
 	}
-	return SubScope{a, b.selection(inherit, names)}
+	return SubScope{address: a, tools: b.selection(inherit, names)}
 }
 
 struct SubScope {
 	address SubagentAddress
 	tools   []SubagentTool
+	reply   ?SubReply
 }
 
 fn (b SubBinding) current(scope SubScope) bool {
 	if !b.allowed(scope.address, 'model', scope.address.model) { return false }
+	if scope.reply != none && !b.allowed(scope.address, 'tool', 'reply') { return false }
 	for t in scope.tools {
 		if !b.allowed(scope.address, 'tool', t.name) { return false }
 	}

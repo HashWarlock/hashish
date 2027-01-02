@@ -1,5 +1,33 @@
 module contracts
 
+// A waiting one-shot can ask for a missing reply once. A second
+// answer always settles, archives and leaves no pending report.
+fn sub_reply_retry_step(first bool, second bool, once bool) int
+	ensures
+		result == 2 || result == 3
+		(result == 3) == (first || second)
+		(result == 2) == (!first && !second)
+{
+	initial := sub_reply_outcome(true, true, false, first)
+	finish := if initial == 1 { sub_reply_outcome(true, true, true, second) } else { initial }
+	archived := sub_archive(false, false, once, finish != 1)
+	if archived != once || sub_report(true, true, false, false, false) { return 0 }
+	return finish
+}
+
+fn sub_reply_round_step(valid bool, other_reply bool, other_valid bool) int
+	ensures
+		(result == 1) == valid
+		(result == 2) == (!valid && other_reply && other_valid)
+		(result == 0) == (!valid && (!other_reply || !other_valid))
+{
+	first := sub_reply_take(true, valid, false)
+	next := sub_reply_take(other_reply, other_valid, first)
+	if next { return 2 }
+	if first { return 1 }
+	return 0
+}
+
 fn sub_list_commit_step(bound bool, issued i64, before i64, after i64, read bool, archive bool,
 	current_read bool, current_archive bool, same bool, failed bool, busy bool, idle bool,
 	observed bool, hidden bool) bool

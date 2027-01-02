@@ -106,10 +106,12 @@ fn (mut w SubWork) control(plan SubPlan, operation string) !string {
 		if !r.access(r.state, id, 'answer', sender.str()) { return error(sub_unavailable) }
 		answer := r.state.get(id)!.answer()
 		if id !in w.observed { w.observed << id }
-		return model.encode({
+		mut value := {
 			'state': json2.Any(answer.state)
 			'text':  answer.text
-		})
+		}
+		if result := answer.structured() { value['result'] = result }
+		return model.encode(value)
 	}
 	r.publish(SubEvent{
 		op:      'send'
@@ -174,6 +176,7 @@ fn (b SubBinding) child_turn(scope SubScope, work ?&SubWork) !TurnBindings {
 		}
 	}
 	tools << b.child_tool(scope, work, 'codemode')
+	if rule := scope.reply { tools << rule.tool(b.host.version) }
 	host := TurnHost{
 		model:      scope.address.model
 		version:    b.host.version
@@ -183,7 +186,7 @@ fn (b SubBinding) child_turn(scope SubScope, work ?&SubWork) !TurnBindings {
 			w := work or { return false }
 			return w.current(kind, name)
 		}
-		generate:   fn [b, work, members] (request json2.Any) !json2.Any {
+		generate:   fn [b, work, members, scope] (request json2.Any) !json2.Any {
 			w := work or { return error(sub_unavailable) }
 			if !w.current('model', w.address.model) { return error(sub_unavailable) }
 			mut input := request.as_map().clone()
@@ -194,10 +197,15 @@ fn (b SubBinding) child_turn(scope SubScope, work ?&SubWork) !TurnBindings {
 				available << member
 			}
 			input['callable'] = model.strings_any(available)
+			if rule := scope.reply {
+				if !w.current('tool', 'reply') { return error(sub_unavailable) }
+				input['replySchema'] = model.parse_json(rule.source)!
+			}
 			return b.host.generate(w.address, input)!
 		}
 	}
-	return turn_bind(host, tools)!
+	base := turn_bind(host, tools)!
+	return TurnBindings{...base, reply: scope.reply}
 }
 
 fn (mut r SubRunner) begin_child(id int) !SubChild {

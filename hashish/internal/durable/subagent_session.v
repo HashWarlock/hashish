@@ -36,6 +36,8 @@ pub fn (s Subagents) spawn_child(request string, options SubagentOptions) !Subag
 }
 
 fn (s Subagents) spawn_with_history(request string, options SubagentOptions, prior string) !SubagentView {
+	mut rule := ''
+	if raw := options.schema { rule = sub_reply_definition(raw) or { return error(sub_unavailable) } }
 	return s.command(SubEvent{
 		op:      'spawn'
 		request: request
@@ -47,6 +49,7 @@ fn (s Subagents) spawn_with_history(request string, options SubagentOptions, pri
 		tools:   options.tools or { []string{} }
 		wait:    options.wait
 		once:    options.once
+		reply_schema: rule
 	})!
 }
 
@@ -115,7 +118,7 @@ pub fn (s Subagents) result(request string) !SubagentResult {
 		return error(sub_unavailable)
 	}
 	if result := r.state.results[request] { return result }
-	return SubagentResult{r.state.get(rc.id)!.scope.address, 'working', ''}
+	return SubagentResult{agent: r.state.get(rc.id)!.scope.address, state: 'working'}
 }
 
 // A waiting host chooses its own deadline. Exceeding the step budget

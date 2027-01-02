@@ -48,6 +48,7 @@ fn (tool TurnTool) visible() bool {
 }
 
 struct TurnBindings {
+	reply    ?SubReply
 	host     TurnHost
 	tools    map[string]TurnTool
 	manifest json2.Any
@@ -92,9 +93,9 @@ fn turn_bind(host TurnHost, tools []TurnTool) !TurnBindings {
 	if cfg := host.compaction {
 		manifest['compaction'] = cfg.manifest()!
 		bound := TurnCompaction{...cfg, before: cfg.before.clone()}
-		return TurnBindings{TurnHost{...host,compaction:bound}, indexed, json2.Any(manifest)}
+		return TurnBindings{host: TurnHost{...host,compaction:bound}, tools: indexed, manifest: json2.Any(manifest)}
 	}
-	return TurnBindings{host, indexed, json2.Any(manifest)}
+	return TurnBindings{host: host, tools: indexed, manifest: json2.Any(manifest)}
 }
 
 fn turn_text(value json2.Any) bool {

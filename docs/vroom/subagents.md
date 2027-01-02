@@ -79,6 +79,31 @@ With `wait` the caller collects the result directly through `run` or `result`. W
 
 Call `close()` to drain callbacks and release the worker lock. Use `request_close()` inside callbacks. Reopen the same store in `write` mode with identical bindings. Recovery validates the sequence and receipts and rebuilds child turns without executing callbacks. A retry with changed input under the original request ID fails. After a crash between parent admission and acknowledgment, redelivery reuses the same receiver key.
 
+## Request a structured answer
+
+Set `schema` when spawning a child with `wait` or `once`. The host must grant the child the `reply` tool. For example, a release review can return a decision that the next workflow node can read without parsing prose.
+
+```v
+session.spawn_child('review-1', hashish.VroomSubagentOptions{
+	name: 'reviewer'
+	task: 'Review the release and return a decision.'
+	once: true
+	schema: '{"type":"object","required":["decision"],"properties":{"decision":{"type":"string","enum":["hold","release"]}},"additionalProperties":false}'
+})!
+outcome := session.run('review-1', 8)!
+if outcome.state != 'working' {
+	value := outcome.waited()!
+	// A successful value has the form {"result":{"decision":"hold"}}.
+	// Handle {"error":...} before passing a result to the next node.
+}
+```
+
+The model receives the schema in `replySchema`. Bind it to the parameters of `reply`. A well-formed call with invalid arguments returns a tool error so the model can correct it. The first valid reply wins after the other calls in its round finish. If the child answers in plain text, Vroom asks once for the structured result. A second plain answer returns an error to the waiting caller. The latest text is still available from `answer(id)`. A one-shot child archives on settlement and sends no duplicate report.
+
+For a working result, continue with the same request ID. After recovery, `result(request)` returns the outcome for that request. `structured()` returns a fresh copy of the checked object when present. The original schema remains attached to the child across configuration changes. A later `send` can return text and does not start another reminder. A changed schema under a previously committed request ID is rejected.
+
+Use a JSON object schema of at most 8 KiB and at most 30 direct application tools. Arguments use the existing 2,048-byte task limit. Supported rules include typed properties, required keys, extra-property policies, nested objects, arrays with typed items, string enums, integer bounds and size constraints. Finite numbers include fractions. Vroom rejects unsupported validation keywords at admission. See the [comparison and recovery results](quality.md#structured-subagent-replies).
+
 ## Browse a session
 
 Use `hashish.open_vroom_subagent_list` with an existing plugin deployment, a trusted product, principal, session and agent binding, a current permission check and an approved model label lookup. Keep one handle per view. The generation identifies a sign-in and session incarnation. Change it on replacement. Keep the callbacks read-only and avoid calling the deployment from them.
@@ -107,12 +132,13 @@ Use the saved link's `report(text, area, index)!` for a report or `card(index)!`
 
 The host drives steps and delivery. It supports 64 child records including archives, 4,096 total revisions per store, 31 registered tools, 32 models and 32 configuration changes per child. A fork accepts at most 64 visible messages and 24 KiB of encoded history. [Turn limits](turns.md) apply. Delivery to another turn requires the encoded input to fit its 1,024-byte prompt budget. Use an authorized custom receiver for larger main reports.
 
-The settings panel and conversation pane are available to an embedding host. Signed-in navigation in the main app, the per-child machine picker, automatic scheduling, multi-call child scripts and structured reply schemas remain open. This host supplies no remote shell or network endpoint.
+The settings panel and conversation pane are available to an embedding host. Signed-in navigation in the main app, the per-child machine picker, automatic scheduling, multi-call child scripts and the wider Pi schema vocabulary remain open. This host supplies no remote shell or network endpoint.
 
 Run the [fixture generator](../../scripts/vroom-subagents-conformance.mjs) with Node 24 and the [pinned checkout](upstream.json). The comparison evaluates the original selection, reference, ordering and outcome functions. The V tests exercise the local host separately. See [measurements](quality.md#delegated-conversations) and [recovery models](../../test/verification/subagent_steps.v).
 
 ```sh
 node --disable-warning=ExperimentalWarning scripts/vroom-subagents-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-subagent-replies-conformance.mjs ../pi --check
 node --disable-warning=ExperimentalWarning scripts/vroom-subagent-switches-conformance.mjs ../pi --check
 node --disable-warning=ExperimentalWarning scripts/vroom-subagent-list-conformance.mjs ../pi --check
 .tools/v/v -cc gcc hashish/internal/roomplugins/subagent_list_test.v
